@@ -1,0 +1,230 @@
+---
+title: Turning Point
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/xrp/lessons/12-turning-point/files/src/main/java/first/robot/Constants.java';
+import XRPDrive from '!!raw-loader!@site/training/xrp/lessons/12-turning-point/files/src/main/java/first/robot/XRPDrive.java';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/12-turning-point/files/src/main/java/first/robot/Robot.java';
+
+# 🔄 Turning Point
+
+<LessonHeader
+  course="XRP Java Course"
+  number={12}
+  total={13}
+  time="75–90 min"
+  objectives={[
+    'Turn in place with P control, and add a D term to stop overshoot',
+    'Wrap angle errors so the robot always turns the short way',
+    'Use the modulus operator (%), and know how it behaves with negative numbers',
+    'Sweep through a curve using the track width',
+    'Explain and use method overloading',
+  ]}
+  prerequisites={[<a href="./ROBOTS_HAVE_ECHOLOCATION">Lesson 11: Robots Have Echolocation?!</a>]}
+/>
+
+## Two ways to turn
+
+Our robot drives straight, corrects itself, and avoids walls, but it has never turned.
+
+Think about a **tank** and a **car**. A tank spins in place: one track forward, one backward. A car
+sweeps through a curve: both wheels forward, the outside one faster. Our XRP can do both.
+
+## Part 1: The point turn
+
+If the left wheel goes backward while the right goes forward, the robot rotates around its own
+center. That's a **point turn**.
+
+We'll use the same P-control idea as driving straight: the bigger the angle left to turn, the
+faster we turn, slowing down as we get close. Heading follows the usual math convention:
+**counter-clockwise (left) is positive**. The robot starts facing 180°, so `turn(270)` faces a
+quarter turn to the left of where it started, and `turn(90)` a quarter turn to the right.
+
+```java
+public void turn(double targetAngle) {
+  double error = targetAngle - getAngle();
+  double turnSpeed = Constants.TURN_KP * error;
+  motorLeft.setThrottle(-turnSpeed);
+  motorRight.setThrottle(turnSpeed);
+}
+```
+
+Try `drive.turn(270.0)` in `robotPeriodic()`.
+
+### Real motors aren't perfect
+
+Watch closely: does it stop exactly on target? Or creep past, then wobble back?
+
+Our math assumes the motor responds smoothly to any command. At low power, real motors stick, then
+suddenly grab. The tiny corrections P wants near the target don't turn into tiny movements, and the
+robot coasts right past.
+
+## Adding D: PD control
+
+What if we also braked based on **how fast we're already turning**? If we're close to the target
+but still spinning fast, we're about to overshoot, so we should push back.
+
+That's the **D** (derivative) term. Derivative is a fancy word for *rate of change*, here how fast
+the angle is changing. The gyro measures that directly with `getRateZ()`, in degrees per second:
+
+<Snippet code={XRPDrive} region="d-term" title="XRPDrive.java" />
+
+$$
+\text{output} = k_P \cdot \text{error} - k_D \cdot \text{rate}
+$$
+
+Subtracting $k_D \cdot \text{rate}$ acts like a brake: the faster we're spinning, the harder it
+pulls back, even when the angle error is already small. That lets us use a bigger $k_P$ for snappy
+turns without overshooting.
+
+<Snippet code={Constants} region="turning" title="Constants.java" />
+
+`MAX_TURN_SPEED` caps the output with `Math.clamp(value, min, max)` so a huge error doesn't slam the
+motors to full power.
+
+<Exercise title="P vs. PD" course="xrp" lesson="12-turning-point" file="src/main/java/first/robot/XRPDrive.java">
+
+Run `turn(270.0)` with the D term, then comment out `- Constants.TURN_KD * rate` and run it again.
+Which stops more cleanly? (Listen for a whine at the end. That's the motor stalling, too weak to
+move but still powered.)
+
+</Exercise>
+
+## The long way around
+
+Now try `turn(270.0)`, let it settle, then change to `turn(0.0)`… then `turn(360.0)`. Or turn to
+`90.0`. Sometimes the robot spins almost a full circle to reach a heading that was a quarter turn
+away!
+
+The gyro keeps counting past 360, and 0° and 360° point the same direction. But
+`error = target − current` doesn't know that. From 90° to 270°, it computes `+180`, then from 350° to
+0° it computes `-350`: almost a full spin when `+10` would do.
+
+### Wrapping the error
+
+We want every error squeezed into **−180 to 180**, so the short way always wins. That's what the
+**modulus operator** `%` is for: it gives the remainder of a division (`370 % 360` is `10`).
+
+<Snippet code={XRPDrive} region="wrap" title="XRPDrive.java" />
+
+:::caution Java's % and negative numbers
+In Java, `%` keeps the sign of the left number: `-90 % 360` is **-90**, not 270. The common shortcut
+`(error + 180) % 360 - 180` gives wrong answers for errors below -180 (try `-270` by hand!). The
+`if (wrapped < 0)` line fixes that. Test math like this with a few numbers on paper before you trust
+it.
+:::
+
+Use it right after computing the error:
+
+<Snippet code={XRPDrive} region="wrap-call" title="XRPDrive.java (in turn)" />
+
+## Part 2: Turning like a car
+
+Sometimes spinning in place isn't what we want. We want to sweep around a corner while still moving
+forward.
+
+### Track width
+
+The two wheels travel different-sized circles. Picture walking around a curve holding a friend's
+hand: the person on the inside takes small steps, the one outside has to hustle. How much
+different depends on the **track width**, the distance between the wheels: **6.1 inches** on the
+XRP.
+
+If the robot's center follows a circle of radius $r$ and the track width is $w$, the inside wheel's
+circle has radius $r - \frac{w}{2}$ and the outside wheel's has $r + \frac{w}{2}$. The wheels need
+speeds in the same ratio:
+
+$$
+\text{inner speed} = \text{outer speed} \times \frac{r - w/2}{r + w/2}
+$$
+
+The outer wheel uses our PD output, and the inner wheel is scaled down. Which wheel is "inner"
+depends on which way we're turning:
+
+<Snippet code={XRPDrive} region="radius-turn" title="XRPDrive.java" />
+
+`Math.abs` takes the absolute value (drops the minus sign). The *direction* is handled by which
+wheel gets which speed.
+
+## Two methods named turn?
+
+We now have `turn(double targetAngle)` **and** `turn(double targetAngle, double radiusInches)`.
+Is that allowed?
+
+Yes! This is **method overloading**: methods can share a name as long as their **parameter lists
+differ** (in how many there are or their types). Java picks the right one based on the arguments
+you pass:
+
+```java
+drive.turn(270.0);        // point turn, a quarter turn left of the start
+drive.turn(270.0, 12.0);  // sweep around a 12" radius
+```
+
+You've used overloading since Lesson 4: `System.out.println` has versions for `String`, `int`,
+`double`, `boolean`, and more.
+
+### Overloading driveDistance
+
+`driveDistance` always holds the starting heading (180°), so after turning it would steer you back! Give it the same
+treatment: a two-argument version that holds any heading (with the same wrap), and keep the
+one-argument version as a shortcut:
+
+<Snippet code={XRPDrive} region="driveDistance-overloads" title="XRPDrive.java" />
+
+<Exercise title="Turning and heading" course="xrp" lesson="12-turning-point" file="src/main/java/first/robot/Robot.java">
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+Try each line in turn. Then, for the radius turn, compare `turn(270.0, 6.0)` with
+`turn(270.0, 24.0)`. What happens if the radius is *smaller* than half the track width?
+
+<Hint>With r less than w/2, the inner speed comes out negative: the inner wheel turns backward.
+At r = 0 it becomes a point turn!</Hint>
+
+</Exercise>
+
+<RunOnXRP>
+Since everything runs inside `robotPeriodic()`, each change means restarting the program. Next
+lesson fixes that properly with commands.
+</RunOnXRP>
+
+:::caution Common mistakes
+- **Turns the wrong way.** Swap which motor gets the negative sign.
+- **Oscillates at the end.** Lower `TURN_KP` or raise `TURN_KD`.
+- **Never quite reaches the target.** The motor can't overcome friction at tiny outputs. A slightly
+  higher `TURN_KP` or a small minimum output helps.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What does the D term in PD control respond to?',
+      options: ['How far from the target we are', 'How fast the error is changing', 'How long we have been turning'],
+      answer: 1,
+    },
+    {
+      question: 'Using our wrapDegrees, what is the wrapped error for -270°?',
+      options: ['-270', '90', '-90'],
+      answer: 1,
+      explanation: '-270 + 180 = -90; -90 % 360 = -90; +360 = 270; 270 - 180 = 90. Turning +90 reaches the same heading.',
+    },
+    {
+      question: 'Which pair is a legal overload?',
+      options: [
+        'void turn(double a) and void turn(double b)',
+        'void turn(double a) and void turn(double a, double r)',
+        'void turn(double a) and double turn(double a)',
+      ],
+      answer: 1,
+      explanation: 'Overloads must differ in their parameter lists. Names and return types alone do not count.',
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Derivative term](../../controls/closed_loop_control/DERIVATIVE.md), [PID tuning](../../controls/closed_loop_control/PID_TUNING.md)
+- [Geometry concepts](../../robot_code/GEOMETRY_CONCEPTS.md): angles and rotations on real FRC robots

@@ -1,0 +1,36 @@
+---
+title: FRC 2024 · Crescendo
+---
+
+# 🎵 FRC 2024 · Crescendo
+
+**Robots:** Snapback and Whiplash · **Source:** [Team-190/2k24-Robot-Code](https://github.com/Team-190/2k24-Robot-Code)
+
+Two robots built around picking up notes and shooting them into the speaker. Their code is a great first look at flywheels, arms, and multi-step scoring sequences.
+
+:::info Partly built
+Lesson 1 is ready. The rest are being built. Every lesson's code is modeled on the real 2k24
+mechanism (same names, gear ratios, goals, and measured gains), written for **WPILib 2027**, and
+runs in the browser simulator on top of a simulated swerve drive. Do
+[FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first; it covers rollers and velocity
+control, which this track would otherwise start with.
+:::
+
+## Lessons
+
+| # | Lesson | Real code | What you'll learn |
+| --- | --- | --- | --- |
+| 1 | [Arm](./ARM.mdx) | `whiplash/arm` | Angle-dependent gravity (kG·cos θ), profiled position control, Mechanism2d |
+| 2 | Intake with note detection | `WhiplashIntake` / `SnapbackIntake` | Sensors as triggers, stopping on a game piece |
+| 3 | Flywheel shooter and hood | `WhiplashShooter`, `SnapbackHood` | Velocity control at two speeds, distance-based aiming |
+| 4 | Scoring sequences | `CompositeCommands` | Intake → handoff → spin up → shoot |
+| 5 | Vision pose estimation | `subsystems/shared/vision` | AprilTags and fusing vision with odometry |
+| 6 | Autos | `AutonomousCommands`, `deploy/pathplanner/autos` | Run the real match autos |
+
+## How it works
+
+1. Open the track in the [IDE](/ide). You get your own repo, `Team-190/frc2024-<you>`.
+2. Your project starts with a simulated swerve drive. Each lesson adds one of that season's real
+   mechanisms, rebuilt for the simulator with the real code's names, constants, and logic.
+3. You write it, simulate it, and check it against the lesson's expected results in AdvantageScope.
+   Each lesson links to the real code so you can see what the competition version adds.

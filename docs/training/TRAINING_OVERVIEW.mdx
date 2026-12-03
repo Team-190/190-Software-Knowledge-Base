@@ -1,0 +1,60 @@
+---
+title: How Training Works
+---
+
+# 🎓 How Training Works
+
+190's software training runs right here on this site. Each lesson teaches one small idea, with
+an explanation, a hands-on exercise, hints, and a quick self-check quiz. The code you write lives in
+**your own GitHub repository** in the Team-190 organization.
+
+## How lessons work
+
+- **You write the code.** Lessons explain the idea and show you *where* your code goes. They never
+  show the answer. If you're stuck, open the hints one at a time: each one is more specific than
+  the last. Still stuck? Ask a mentor.
+- **Lessons are small.** Most are one method or one block of code, about 10–30 minutes. A robot
+  track has 50–100 of them, grouped into units like Drive, Intake and Shooter.
+- **Your project always runs.** In a robot track your project holds the whole robot from day one.
+  Parts you haven't written yet are marked `// TODO(<lesson>)` and do something harmless until you
+  fill them in, so you can simulate after every lesson.
+- **Every lesson ends with a check**: something to look for in the simulator or AdvantageScope.
+
+## The tracks
+
+| Track | What you build | Runs on |
+| --- | --- | --- |
+| [XRP Java Course](./xrp_java_course/XRP_SETUP.mdx) | Java from zero, on a small real robot | Browser sim + a real XRP |
+| [FRC Foundations](./frc_foundations/FROM_XRP_TO_FRC.mdx) | How 190's competition code is structured | Browser sim |
+| [Horse](./horse/OVERVIEW.mdx) | 190's 2026 SystemCore robot, on GompeiLib: the gentlest first robot (53 small lessons) | Browser sim |
+| [Turnover](./turnover/OVERVIEW.mdx) | 190's 2026 turret robot: four-bar intake, hopper, shooting on the move (97 small lessons) | Browser sim |
+| [DoomSpiral](./doomspiral/OVERVIEW.mdx) | 190's 2026 spindexer robot: chassis aiming, climber, Choreo autos (79 small lessons) | Browser sim |
+
+The 2024 (Snapback, Whiplash) and 2025 (StackUp, Redundancy, Poot) robot tracks are coming next.
+
+Start with the XRP course unless a mentor tells you otherwise. The FRC tracks assume you know
+everything in it.
+
+## The built-in IDE
+
+Every exercise has an **Open in the IDE** button. The [IDE](/ide):
+
+- **Signs you in with GitHub.** You must be a member of Team-190; ask a mentor to add you.
+- **Gives you your own repo** the first time you open a track, e.g. `Team-190/xrp-<you>`.
+- **Saves as you type and commits for you.** You never lose work, and mentors can see your history
+  to help you.
+- **Builds and simulates your robot** on the team's server, with a Driver Station, live data, and
+  AdvantageScope in your browser.
+
+To drive a **real XRP**, pull the same repo into WPILib VS Code on your laptop. The XRP lessons
+walk you through it.
+
+## The code is always real
+
+The robot tracks are the code 190 actually ran, updated to WPILib 2027 and current GompeiLib. When
+you finish a track, your project is the team's robot code.
+
+Code on these pages isn't pasted in by hand. It's pulled straight from the lesson projects in
+[`training/`](https://github.com/Team-190/190-Software-Knowledge-Base/tree/main/training), and every
+lesson's starting point is compiled against the current WPILib release on every change. If it's on
+the page, it builds.

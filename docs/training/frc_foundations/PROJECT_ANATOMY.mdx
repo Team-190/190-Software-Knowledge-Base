@@ -1,0 +1,99 @@
+---
+title: Project Anatomy
+---
+
+import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/Constants.java';
+import Robot from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/Robot.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/RobotContainer.java';
+
+# 🗂️ Project Anatomy
+
+<LessonHeader
+  course="FRC Foundations"
+  number={2}
+  total={5}
+  time="40 min"
+  objectives={[
+    'Find your way around a 190-style robot project',
+    'Explain the REAL / SIM / REPLAY modes',
+    'Trace what happens from power-on to the first command running',
+  ]}
+  prerequisites={[<a href="./FROM_XRP_TO_FRC">From XRP to FRC</a>]}
+/>
+
+## The layout
+
+Open the [IDE](/ide?course=frc-foundations&lesson=02-project-anatomy). Every 190 robot project
+looks like this:
+
+```
+src/main/java/first/
+  Main.java                  starts the robot; never edit
+  robot/
+    Robot.java               logging setup + mode methods (tiny)
+    RobotContainer.java      builds subsystems, binds controls, picks autos
+    Constants.java           robot-wide constants + the current Mode
+    subsystems/<name>/       one folder per mechanism (next lesson)
+    commands/                commands that coordinate several subsystems
+vendordeps/                  vendor libraries (Phoenix 6, AdvantageKit, ...)
+```
+
+Compare it with the real thing: [2k26-SystemCore-Alpha](https://github.com/Team-190/2k26-SystemCore-Alpha/tree/main/src/main/java/first/robot)
+has the same skeleton, just with more subsystems and one `RobotContainer` per robot version.
+
+## Modes: REAL, SIM, REPLAY
+
+<Snippet code={Constants} region="mode" title="Constants.java" />
+
+The **same code** runs in three situations, and only a few lines in the whole project care which:
+
+- **REAL**: on SystemCore, talking to real motors.
+- **SIM**: on your laptop or the training server, talking to physics models.
+- **REPLAY**: on your laptop, feeding a recorded log back through the code.
+
+## Robot.java: logging first
+
+`Robot` extends AdvantageKit's `LoggedRobot` instead of `TimedRobot`. Before anything else, it
+decides where logs go:
+
+<Snippet code={Robot} region="logging" title="Robot.java" />
+
+The `switch` with `->` arrows is a **switch expression**, a compact way to pick behavior per enum
+value. See [switch](../../java/control_flow/SWITCH.md).
+
+## RobotContainer: assembly
+
+<Snippet code={RobotContainer} title="RobotContainer.java" />
+
+Right now it holds an Xbox controller and nothing else. Over the next two lessons you'll add a
+subsystem and bind buttons to it.
+
+<Exercise title="Trace the startup" course="frc-foundations" lesson="02-project-anatomy" file="src/main/java/first/robot/Robot.java">
+
+Click **Simulate**, then in the console find the line where AdvantageKit starts logging. In order,
+list every constructor and method that ran between `Main.main` and the robot sitting disabled.
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Which file should you never need to edit?',
+      options: ['Robot.java', 'Main.java', 'RobotContainer.java'],
+      answer: 1,
+    },
+    {
+      question: 'In which mode does the code read sensor values from a log file?',
+      options: ['REAL', 'SIM', 'REPLAY'],
+      answer: 2,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Robot code architecture](../../robot_code/ROBOT_CODE_ARCHITECTURE.md)
+- [Robot code lifecycle](../../robot_code/ROBOT_CODE_LIFECYCLE.md)

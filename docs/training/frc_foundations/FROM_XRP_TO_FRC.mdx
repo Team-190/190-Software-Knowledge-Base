@@ -1,0 +1,102 @@
+---
+title: From XRP to FRC
+---
+
+import { LessonHeader, Quiz } from '@site/src/components/training';
+
+# 🚀 From XRP to FRC
+
+<LessonHeader
+  course="FRC Foundations"
+  number={1}
+  total={5}
+  time="30 min"
+  objectives={[
+    'Name what changes between XRP code and competition code, and what stays the same',
+    'Explain what SystemCore, CAN, and vendor libraries are',
+    'Know why 190 simulates almost everything before it touches the robot',
+  ]}
+  prerequisites={[<a href="../xrp_java_course/KEEPING_A_SCHEDULE">XRP Lesson 13: Keeping A Schedule</a>]}
+/>
+
+## What stays the same
+
+Almost everything you learned on the XRP is exactly how competition code works:
+
+| XRP course | On 190's robots |
+| --- | --- |
+| `TimedRobot` calling `robotPeriodic()` every 20 ms | Same loop, same 20 ms |
+| Subsystems + commands + `RobotContainer` | Same structure, many more subsystems |
+| P and PD control | Full PID + feedforward, usually running *on the motor controller* |
+| Constants instead of magic numbers | Same, with one constants file per subsystem |
+| Git commits for every change | Same, plus pull requests and code review |
+
+## What changes
+
+### The robot controller
+
+The XRP's Pico just relays messages; your code ran on your laptop. A competition robot carries its
+own computer, **SystemCore** (it replaced the roboRIO in 2027), and your code is **deployed** onto
+it and runs there. See [robot controllers](../../hardware_context/robot_controller/ROBOT_CONTROLLER.mdx).
+
+### CAN instead of ports
+
+XRP motors were "port 0" and "port 1." FRC motor controllers sit on a shared wire called the
+**CAN bus**, and each device has a **CAN ID**. One cable daisy-chains dozens of motors and sensors,
+each reporting position, velocity, current, and temperature back to the code. See
+[CAN bus](../../controls/hardware_communication/CAN_BUS.md).
+
+### Vendor libraries
+
+WPILib doesn't include drivers for every company's hardware. Vendors ship **vendordeps**, JSON files
+in `vendordeps/` that pull in their libraries. 190 uses CTRE **Phoenix 6** (TalonFX motors, CANcoders,
+Pigeon gyros), **AdvantageKit** for logging, and **PathPlanner** for autos.
+
+### Logging everything: AdvantageKit
+
+On a real robot you can't `System.out.println` your way through a match. 190 uses **AdvantageKit**,
+which records every sensor input and output to a log file. With **replay**, you can re-run the
+exact match through modified code on your laptop. You'll set this up in
+[IO Layers](./IO_LAYERS.mdx).
+
+### Simulation first
+
+Robot time is scarce, and mistakes on a 120 lb robot are expensive. 190 writes every subsystem so it
+can run against a **physics simulator** first. In these trainings *everything* runs in simulation,
+in your browser. When you join the build season, the same code runs on the real robot by swapping
+one class.
+
+## How these trainings work
+
+- **FRC Foundations** (this track): the project structure, IO layers, commands, and logging that every
+  190 robot uses.
+- **Robot tracks**: one per robot. You rebuild a real 190 robot's code yourself, in many small
+  lessons, on WPILib 2027, in simulation. [Horse](../horse/OVERVIEW.mdx),
+  [Turnover](../turnover/OVERVIEW.mdx) and [DoomSpiral](../doomspiral/OVERVIEW.mdx) (2026) are
+  ready. The 2025 robots (Poot, Redundancy, StackUp) and 2024 robots (Whiplash, Snapback) are next.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Where does robot code run on a competition robot?',
+      options: ['On the driver station laptop', 'On the robot controller (SystemCore)', 'On each motor'],
+      answer: 1,
+    },
+    {
+      question: 'What identifies a motor controller on the CAN bus?',
+      options: ['Its port number', 'Its CAN ID', 'Its serial number printed on the case'],
+      answer: 1,
+    },
+    {
+      question: 'What does AdvantageKit replay let you do?',
+      options: [
+        'Re-run a recorded match through modified code',
+        'Replay the driver\'s joystick inputs on the real robot',
+        'Undo a git commit',
+      ],
+      answer: 0,
+    },
+  ]}
+/>

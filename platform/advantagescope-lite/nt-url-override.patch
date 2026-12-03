@@ -1,0 +1,70 @@
+diff --git a/src/hub/dataSources/nt4/NT4.ts b/src/hub/dataSources/nt4/NT4.ts
+index b88f28d..13d79a7 100644
+--- a/src/hub/dataSources/nt4/NT4.ts
++++ b/src/hub/dataSources/nt4/NT4.ts
+@@ -11,6 +11,33 @@ export const NT4_PORTS_DEFAULT = [5810];
+ export const NT4_PORTS_DS = [6767];
+ export const NT4_PORTS_SYSTEMCORE = [6810];
+ 
++/**
++ * FRC 190 training platform: an `nt` query parameter on the page (e.g.
++ * `?nt=wss://api.frc190code.com/api/workspaces/xrp/nt`) points the client at a websocket proxy
++ * instead of ws://<host>:<port>. Only hosts in this page's parent domain are accepted.
++ */
++function ntUrlOverride(): string | null {
++  let raw: string | null = null;
++  for (const w of [window, window.parent, window.top]) {
++    try {
++      raw = new URLSearchParams(w!.location.search).get("nt");
++    } catch {
++      raw = null; // cross-origin parent
++    }
++    if (raw) break;
++  }
++  if (!raw) return null;
++  try {
++    const url = new URL(raw);
++    const parent = window.location.hostname.split(".").slice(1).join(".");
++    const sameSite = url.hostname === window.location.hostname || (parent.includes(".") && url.hostname.endsWith("." + parent));
++    if (!["ws:", "wss:"].includes(url.protocol) || !sameSite) return null;
++    return url.toString().replace(/\/+$/, "");
++  } catch {
++    return null;
++  }
++}
++
+ const typestrIdxLookup: { [id: string]: number } = {
+   boolean: 0,
+   double: 1,
+@@ -174,8 +201,20 @@ export class NT4_Client {
+     }, this.RTT_PERIOD_MS_V41);
+   }
+ 
++  private urlOverride = ntUrlOverride();
++  private overrideAttempts = 0;
++
+   private async connectOnAlive() {
+     if (!this.serverConnectionRequested) return;
++    if (this.urlOverride !== null) {
++      // The proxy isn't plain HTTP, so skip the liveness probe; retry with a delay instead.
++      setTimeout(() => {
++        if (!this.serverConnectionRequested) return;
++        this.activeServerPort = 0;
++        this.ws_connect();
++      }, this.overrideAttempts++ === 0 ? 0 : 1000);
++      return;
++    }
+     let result: Response | null = null;
+     let requestStart = new Date().getTime();
+     try {
+@@ -678,7 +717,9 @@ export class NT4_Client {
+   private ws_connect(rttWs = false) {
+     if (this.activeServerPort === null) return;
+     let ws = new WebSocket(
+-      "ws://" + this.serverAddr + ":" + this.activeServerPort.toString() + "/nt/" + this.appName,
++      this.urlOverride !== null
++        ? this.urlOverride + "/" + this.appName
++        : "ws://" + this.serverAddr + ":" + this.activeServerPort.toString() + "/nt/" + this.appName,
+       rttWs ? ["rtt.networktables.first.wpi.edu"] : ["v4.1.networktables.first.wpi.edu", "networktables.first.wpi.edu"]
+     );
+     if (rttWs) {

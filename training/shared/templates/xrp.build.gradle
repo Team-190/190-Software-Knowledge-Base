@@ -1,0 +1,64 @@
+// GENERATED from training/shared/templates/xrp.build.gradle by `npm run training`. Do not edit here.
+plugins {
+    id "java"
+    id "application"
+    id "org.wpilib.GradleRIO" version "{{WPILIB_VERSION}}"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_{{JAVA_VERSION}}
+    targetCompatibility = JavaVersion.VERSION_{{JAVA_VERSION}}
+}
+
+def ROBOT_MAIN_CLASS = "{{MAIN_CLASS}}"
+
+// Set this to true to enable desktop support.
+def includeDesktopSupport = true
+
+// Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
+// Also defines JUnit 5.
+dependencies {
+    annotationProcessor wpi.java.deps.wpilibAnnotations()
+    implementation wpi.java.deps.wpilib()
+    implementation wpi.java.vendor.java()
+
+    nativeDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.desktop)
+    nativeDebug wpi.java.vendor.jniDebug(wpi.platforms.desktop)
+    simulationDebug wpi.sim.enableDebug()
+
+    nativeRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.desktop)
+    nativeRelease wpi.java.vendor.jniRelease(wpi.platforms.desktop)
+    simulationRelease wpi.sim.enableRelease()
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+}
+
+// Simulation configuration (e.g. environment variables).
+// FRC190_PLATFORM_SIM is set by the frc190code.com training server: it runs the robot headless
+// and talks to the in-browser Driver Station / AdvantageScope over websockets instead of the
+// desktop sim GUI and a real XRP. On your own laptop it is unset, so everything behaves like a
+// normal WPILib XRP project.
+def platformSim = System.getenv("FRC190_PLATFORM_SIM") != null
+wpi.sim.addGui().defaultEnabled = !platformSim
+wpi.sim.addDriverstation()
+wpi.sim.addWebsocketsServer().defaultEnabled = platformSim
+
+//Sets the XRP Client Host
+wpi.sim.envVar("HALSIMXRP_HOST", "192.168.42.1")
+wpi.sim.addXRPClient().defaultEnabled = !platformSim
+
+application.mainClass = ROBOT_MAIN_CLASS
+
+wpi.java.configureApplication(application)
+wpi.java.configureTestTasks(test)
+
+// Configure string concat to always inline compile
+tasks.withType(JavaCompile) {
+    options.compilerArgs.add '-XDstringConcat=inline'
+}

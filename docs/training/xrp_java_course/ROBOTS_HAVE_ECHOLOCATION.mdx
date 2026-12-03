@@ -1,0 +1,138 @@
+---
+title: Robots Have Echolocation?!
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/xrp/lessons/11-robots-have-echolocation/files/src/main/java/first/robot/Constants.java';
+import XRPDrive from '!!raw-loader!@site/training/xrp/lessons/11-robots-have-echolocation/files/src/main/java/first/robot/XRPDrive.java';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/11-robots-have-echolocation/files/src/main/java/first/robot/Robot.java';
+
+# 🦇 Robots Have Echolocation?!
+
+<LessonHeader
+  course="XRP Java Course"
+  number={11}
+  total={13}
+  time="40 min"
+  objectives={[
+    'Explain how an ultrasonic rangefinder measures distance',
+    'Read the XRP rangefinder and pay attention to its units',
+    'Combine two conditions with && (and)',
+    'Make the robot stop before it hits a wall',
+  ]}
+  prerequisites={[<a href="./ON_THE_STRAIGHT_AND_NARROW">Lesson 10: On The Straight And Narrow</a>]}
+/>
+
+## What if there's a wall?
+
+`driveDistance` drives straight and stops at the target. But the robot has no idea what's in
+front of it. If there's a wall closer than the target, it drives right into it. Let's give it some
+senses.
+
+## How bats do it
+
+A bat flying in total darkness shouts a sound too high for us to hear and listens for the echo.
+The longer the echo takes to come back, the farther away the object is.
+
+An **ultrasonic rangefinder** does exactly that: it sends a burst of sound above human hearing
+("ultra" sonic), times the echo, and since we know the speed of sound, turns that time into a
+distance. It's the pair of "eyes" on the front of your XRP.
+
+## XRPRangefinder
+
+WPILib's class is `XRPRangefinder`, in `org.wpilib.xrp`. There's only one on the board, so its
+constructor takes no arguments. Same pattern as always:
+
+<Snippet code={XRPDrive} region="rangefinder-field" title="XRPDrive.java" />
+
+<Snippet code={XRPDrive} region="rangefinder-construct" title="XRPDrive.java" />
+
+<Snippet code={XRPDrive} region="getDistanceToWall" title="XRPDrive.java" />
+
+:::caution Check the units!
+`getDistance()` returns **meters**. Read the method docs every time. Mixing up units has crashed
+real spacecraft (look up the Mars Climate Orbiter). Putting the unit in the method name
+(`getDistanceToWallMeters`) makes the mistake much harder to make.
+:::
+
+<Exercise title="Watch the rangefinder" course="xrp" lesson="11-robots-have-echolocation" file="src/main/java/first/robot/Robot.java">
+
+Print the distance in `robotPeriodic()`, then on a real XRP move your hand toward and away from the
+sensor. What's the closest it can read? What happens past 4 meters?
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+</Exercise>
+
+## Two conditions at once
+
+Now the robot should keep driving only while **both** are true:
+
+1. it hasn't reached the target distance, **and**
+2. nothing is too close in front of it.
+
+Java's **and** operator is `&&`. `a && b` is `true` only when both are `true`. (There's also `||`
+for **or**, which is `true` when *either* is.)
+
+"Too close" is a judgment call that we'll want to tune, so it goes in `Constants`:
+
+<Snippet code={Constants} region="wall" title="Constants.java" />
+
+<Snippet code={XRPDrive} region="two-conditions" title="XRPDrive.java (inside driveDistance)" />
+
+Everything else, including last lesson's P control, stays the same.
+
+<Exercise title="Stop before the wall" course="xrp" lesson="11-robots-have-echolocation" file="src/main/java/first/robot/XRPDrive.java">
+
+Put a book a foot or two in front of your XRP and run it. It should stop before reaching it. Move
+the book closer and farther: does it always stop in time?
+
+</Exercise>
+
+<RunOnXRP />
+
+:::tip Tips & tricks
+- **Sound bounces strangely.** Soft, angled, or very thin objects (a chair leg) may not echo back
+  well. Test with a flat, hard surface first.
+- **Stopping isn't instant.** At higher speeds the robot coasts after the motors stop. If it still
+  bumps the wall, either raise the stop distance or drive slower.
+:::
+
+<Exercise title="Slow down near walls" challenge course="xrp" lesson="11-robots-have-echolocation" file="src/main/java/first/robot/XRPDrive.java">
+
+Instead of a hard stop, scale the drive speed by how close the wall is: full speed when it's far
+away, slowing smoothly to zero at the stop distance. (Hint: this is P control again, on distance
+instead of angle!)
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What unit does XRPRangefinder.getDistance() return?',
+      options: ['Inches', 'Meters', 'Encoder pulses'],
+      answer: 1,
+    },
+    {
+      question: 'When is `a && b` true?',
+      options: ['When either is true', 'When both are true', 'When both are false'],
+      answer: 1,
+    },
+    {
+      question: 'The robot taps the wall even though it "stopped." What is the most likely reason?',
+      options: [
+        'The rangefinder is broken',
+        'It coasts after the motors stop; raise the stop distance or go slower',
+        'The && should be ||',
+      ],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Conditionals](../../java/control_flow/CONDITIONALS.md) (logical operators)
+- [Operators](../../java/fundamentals/OPERATORS.md)

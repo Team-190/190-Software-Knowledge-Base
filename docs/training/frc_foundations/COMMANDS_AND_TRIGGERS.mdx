@@ -1,0 +1,88 @@
+---
+title: Commands And Triggers
+---
+
+import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/04-commands-and-triggers/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🎮 Commands And Triggers
+
+<LessonHeader
+  course="FRC Foundations"
+  number={4}
+  total={5}
+  time="45 min"
+  objectives={[
+    'Bind controller buttons to commands with triggers',
+    'Choose between whileTrue, onTrue, and toggleOnTrue',
+    'Compose commands with sequence, waits, and timeouts',
+    'Name commands so they show up clearly in logs',
+  ]}
+  prerequisites={[<a href="./IO_LAYERS">IO Layers</a>]}
+/>
+
+## Triggers
+
+A **trigger** is a condition that can start and stop commands. Every controller button is one:
+`driver.a()` is a trigger that's true while A is held.
+
+| Binding | Starts the command… | Stops it… |
+| --- | --- | --- |
+| `whileTrue(cmd)` | when the trigger becomes true | when it becomes false |
+| `onTrue(cmd)` | when the trigger becomes true | when the command finishes on its own |
+| `toggleOnTrue(cmd)` | on the first press | on the next press |
+
+<Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
+
+`runVoltage` uses `runEnd`, so cancelling it (releasing the button) runs the "end" action and stops
+the roller. That's why `whileTrue` is safe here.
+
+Triggers aren't just buttons. Any `BooleanSupplier` works: `new Trigger(() -> roller.hasGamePiece())`
+can start a command the moment a sensor sees a game piece. 190's robots use this constantly.
+
+## Composing an auto
+
+<Snippet code={RobotContainer} region="auto" title="RobotContainer.java" />
+
+- `withTimeout(s)` ends a command after `s` seconds.
+- `Commands.waitSeconds(s)` does nothing for `s` seconds: a pause in a sequence.
+- `withName(...)` labels the command. AdvantageKit logs which commands are running, and good names
+  make logs readable.
+
+<Exercise title="Drive the roller" course="frc-foundations" lesson="04-commands-and-triggers" file="src/main/java/first/robot/RobotContainer.java">
+
+Add the bindings and auto. Simulate, enable **Teleop**, and plug in a gamepad (or tick *WASD
+joystick*, though buttons need a real gamepad). Hold A and B. Then switch to **Autonomous** and
+watch the sequence run.
+
+</Exercise>
+
+<Exercise title="Toggle and a trigger" challenge course="frc-foundations" lesson="04-commands-and-triggers" file="src/main/java/first/robot/RobotContainer.java">
+
+1. Make the right bumper *toggle* the intake.
+2. Add a public `isSpinning()` to `Roller` (velocity above 50 rad/s), and use
+   `new Trigger(roller::isSpinning)` to log a message when the roller gets up to speed.
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'You want the intake to run only while the driver holds A. Which binding?',
+      options: ['onTrue', 'whileTrue', 'toggleOnTrue'],
+      answer: 1,
+    },
+    {
+      question: 'What does withTimeout(2.0) do?',
+      options: ['Waits 2 s, then starts', 'Ends the command after 2 s', 'Repeats every 2 s'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## What's next
+
+You can make a mechanism move on command. Next, make it hit an exact *speed*, and tune it live:
+[Tuning With AdvantageScope](./TUNING.mdx).

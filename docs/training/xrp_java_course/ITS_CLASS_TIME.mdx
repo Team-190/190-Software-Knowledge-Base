@@ -1,0 +1,203 @@
+---
+title: It's Class Time!
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/xrp/lessons/09-its-class-time/files/src/main/java/first/robot/Constants.java';
+import XRPDrive from '!!raw-loader!@site/training/xrp/lessons/09-its-class-time/files/src/main/java/first/robot/XRPDrive.java';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/09-its-class-time/files/src/main/java/first/robot/Robot.java';
+
+# 🏫 It's Class Time!
+
+<LessonHeader
+  course="XRP Java Course"
+  number={9}
+  total={13}
+  time="60–75 min"
+  objectives={[
+    'Explain the difference between a class and an object',
+    'Write your own class with fields, a constructor, parameters, and methods',
+    'Choose between public and private',
+    'Use public static final constants to get rid of magic numbers',
+  ]}
+  prerequisites={[<a href="./TERMS_AND_CONDITIONALS_APPLY">Lesson 8: Terms And Conditionals Apply</a>]}
+/>
+
+## Look how far you've come
+
+You've installed the tools, spun motors, read encoders, read documentation, converted units, and
+made the robot stop on its own. But look at `Robot.java`: motors, encoders, IDs, conversion math,
+and driving logic are all piled into one file.
+
+`Robot.java` is supposed to be the **coordinator**. On a real FRC robot with a drivetrain, arm,
+intake, and shooter, piling everything into one file is how code becomes impossible to understand.
+Let's give driving its own home.
+
+## Classes vs. objects
+
+A **class** is a **blueprint**. An **object** is a thing built from that blueprint. `XRPMotor` is a
+class; `motorLeft` and `motorRight` are two objects built from it, each with its own port.
+
+We've been *using* other people's classes. Now we'll write one: `XRPDrive`.
+
+## Step 1: The class declaration
+
+Create `XRPDrive.java` in `src/main/java/first/robot`. The file name must match the class name:
+
+```java
+package first.robot;
+
+public class XRPDrive {}
+```
+
+## Step 2: Fields
+
+Variables that belong to an object are called **fields**. Move the motors and encoders in, but
+notice they no longer have `= new ...`:
+
+<Snippet code={XRPDrive} region="fields" title="XRPDrive.java" />
+
+We **declare** them here but don't **assign** them yet. Why? A blueprint has to work for *any*
+robot. What if someone's motors are plugged in differently? The values should come from whoever
+builds the object.
+
+## Access modifiers: your backpack and the whiteboard
+
+Picture a classroom. Your **backpack** is yours; only you dig through it. The **whiteboard** at the
+front belongs to everyone; anyone can read it or write on it.
+
+- **`private`** is your backpack: only this exact class can use it.
+- **`public`** is the whiteboard: any class anywhere can use it.
+
+Our motors and encoders are `private`. That's the whole point of `XRPDrive`: nothing else can
+reach in and mess with the motors directly. Other classes can only use what `XRPDrive` chooses to
+put on the whiteboard.
+
+:::tip Default to private
+Make everything `private` unless another class truly needs it. Fewer public things means fewer
+ways for code elsewhere to break this class.
+:::
+
+## Step 3: The constructor and parameters
+
+A **constructor** is the code that builds the object. It's named exactly like the class and has no
+return type. It's `public` because `Robot.java` needs to be able to build an `XRPDrive`.
+
+The constructor takes **parameters**: blanks for whoever builds the object to fill in, like lines
+on a form. Each one has a type and a name, just like a variable:
+
+<Snippet code={XRPDrive} region="constructor" title="XRPDrive.java" />
+
+Six parameters means more typing, not more thinking. Each one fills in a field.
+
+## Step 4: A method that drives
+
+Right now `XRPDrive` holds the motors but can't *do* anything. Public **methods** are how we put
+actions on the whiteboard. This is your if/else from last lesson, moved into a method, with the
+distance as a parameter:
+
+<Snippet code={XRPDrive} region="driveDistance" title="XRPDrive.java" />
+
+`void` means "this method doesn't hand anything back."
+
+## Step 5: Constants.java
+
+Now build one in `Robot.java`:
+
+```java
+XRPDrive drive = new XRPDrive(0, 1, 4, 5, 6, 7);
+```
+
+…and we're back to magic numbers! Which one is the right encoder's channel B? Give every number one
+named home: create `Constants.java`.
+
+<Snippet code={Constants} title="Constants.java" />
+
+Each value is **`public static final`**:
+
+- `public`: any class can read it.
+- `final`: it can never change.
+- **`static`**: it belongs to the **class itself**, not to an object. You don't need to build a
+  `Constants` object; you write `Constants.LEFT_MOTOR_ID` directly on the class name.
+
+Constants are written in `UPPER_SNAKE_CASE` so they stand out.
+
+## Step 6: Use it
+
+<Snippet code={Robot} title="Robot.java" />
+
+Compare that to last lesson's `Robot.java`. Same behavior, a fraction of the code, and every number
+has a name.
+
+<Exercise title="Refactor into XRPDrive" course="xrp" lesson="09-its-class-time" file="src/main/java/first/robot/Robot.java">
+
+Create `Constants.java` and `XRPDrive.java`, then shrink `Robot.java` to just building the drive and
+calling `driveDistance`. The robot should behave exactly as it did in Lesson 8. Changing structure
+without changing behavior is called **refactoring**.
+
+</Exercise>
+
+<RunOnXRP />
+
+:::caution Common mistakes
+- **`cannot assign a value to final variable`.** You assigned a `final` field outside the
+  constructor, or twice.
+- **`XRPDrive() in XRPDrive cannot be applied to given types`.** The number or types of arguments
+  in `new XRPDrive(...)` don't match the constructor's parameters.
+- **`motorLeft has private access in XRPDrive`.** That's the backpack doing its job! Add a public
+  method to `XRPDrive` instead of reaching in from `Robot`.
+:::
+
+<Exercise title="Add stop() and getDistance()" challenge course="xrp" lesson="09-its-class-time" file="src/main/java/first/robot/XRPDrive.java">
+
+`XRPDrive` already has a public `stop()`. Add a public `getAverageDistance()` that returns the
+average of both encoders, and use it in `driveDistance`. Why might the average be better than just
+the left encoder?
+
+<Hint>A method that hands back a value declares the type instead of `void`: `public double getAverageDistance()`, and ends with `return ...;`.</Hint>
+
+</Exercise>
+
+That was one of the biggest jumps in the whole course. If your brain feels a little fried, that's
+normal. Everyone re-reads this stuff, and experienced programmers still look things up all the time.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What is the relationship between a class and an object?',
+      options: [
+        'They are the same thing',
+        'A class is a blueprint; an object is a thing built from it',
+        'An object is a blueprint; a class is built from it',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'Why are the motors private in XRPDrive?',
+      options: [
+        'Private makes them faster',
+        'So only XRPDrive can control them directly',
+        'Java requires all fields to be private',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'How do you read a static constant?',
+      options: ['new Constants().LEFT_MOTOR_ID', 'Constants.LEFT_MOTOR_ID', 'LEFT_MOTOR_ID.Constants'],
+      answer: 1,
+    },
+    {
+      question: 'What does `void` mean on a method?',
+      options: ['The method is empty', 'The method returns nothing', 'The method is private'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Classes and objects](../../java/oop/CLASSES_AND_OBJECTS.md), [constructors](../../java/oop/CONSTRUCTORS.md)
+- [Access modifiers](../../java/oop/ACCESS_MODIFIERS.md), [static vs. instance](../../java/oop/STATIC_VS_INSTANCE.md)
+- [Constants](../../java/fundamentals/CONSTANTS.md)

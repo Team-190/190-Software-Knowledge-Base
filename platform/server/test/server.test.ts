@@ -1,0 +1,162 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
+import type { GitHubLike as GitHub } from '../src/server.js';
+import type { Runner } from '../src/runner.js';
+import { buildServer } from '../src/server.js';
+import { SESSION_COOKIE, encodeSession } from '../src/session.js';
+
+const ROBOT = 'src/main/java/first/robot/Robot.java';
+let tmp: string;
+let app: Awaited<ReturnType<typeof buildServer>>;
+const SECRET = 's'.repeat(32);
+
+function git(cwd: string, ...args: string[]) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@t' },
+  }).trim();
+}
+
+/** A fake GitHub where "repos" are local bare repos created from a seed. */
+function fakeGitHub(): GitHub {
+  const repos = path.join(tmp, 'github');
+  fs.mkdirSync(repos);
+  return {
+    async ensureStudentRepo(_template: string, repo: string) {
+      const dir = path.join(repos, `${repo}.git`);
+      if (!fs.existsSync(dir)) {
+        git(tmp, 'init', '--quiet', '--bare', '--initial-branch=main', dir);
+        const seed = fs.mkdtempSync(path.join(tmp, 'seed-'));
+        git(tmp, 'clone', '--quiet', dir, seed);
+        fs.mkdirSync(path.join(seed, 'src/main/java/first/robot'), { recursive: true });
+        fs.writeFileSync(path.join(seed, ROBOT), `// ${repo}\n`);
+        git(seed, 'add', '-A');
+        git(seed, 'commit', '--quiet', '-m', 'template');
+        git(seed, 'push', '--quiet', 'origin', 'HEAD:main');
+      }
+      return `Team-190/${repo}`;
+    },
+    async authedUrl(fullName: string) {
+      return path.join(repos, `${fullName.split('/')[1]}.git`);
+    },
+    webhooks: { on() {}, verifyAndReceive: async () => {} },
+  } as unknown as GitHub;
+}
+
+const fakeSession = { touch() {}, on() {}, simRunning: false, build: async () => ({ ok: true, diagnostics: [] }) };
+const fakeRunner = {
+  session: async () => fakeSession,
+  get: () => fakeSession,
+  queuedBuilds: 0,
+  shutdown: async () => {},
+} as unknown as Runner;
+
+const cookieFor = (login: string, id: number) => ({
+  [SESSION_COOKIE]: encodeSession({ id, login, name: login, mentor: false }, SECRET),
+});
+
+beforeEach(async () => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-test-'));
+  const config = loadConfig({
+    SESSION_SECRET: SECRET,
+    GITHUB_OAUTH_CLIENT_ID: 'x',
+    GITHUB_OAUTH_CLIENT_SECRET: 'x',
+    GITHUB_APP_ID: '1',
+    GITHUB_APP_PRIVATE_KEY: 'BEGIN',
+    GITHUB_APP_INSTALLATION_ID: '1',
+    GITHUB_WEBHOOK_SECRET: 'x',
+    WORKSPACES_DIR: path.join(tmp, 'workspaces'),
+    AUTOSAVE_COMMIT_SECONDS: '3600',
+  });
+  app = await buildServer({ config, github: fakeGitHub(), runner: fakeRunner });
+});
+
+afterEach(async () => {
+  await app.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+describe('server', () => {
+  it('lists courses from training/*/course.json', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/courses' });
+    expect(res.json().map((c: { id: string }) => c.id)).toContain('xrp');
+  });
+
+  it('requires sign-in for workspaces', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open' });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('rejects forged session cookies', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/workspaces/xrp/open',
+      cookies: { [SESSION_COOKIE]: 'eyJsb2dpbiI6ImFsaWNlIn0.forged' },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('opens, edits, and checkpoints a student workspace', async () => {
+    const cookies = cookieFor('alice', 1);
+    const open = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    expect(open.statusCode).toBe(200);
+    expect(open.json().repo).toBe('Team-190/xrp-alice');
+    expect(open.json().tree).toContainEqual({ path: ROBOT, writable: true });
+
+    const put = await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'hi\n' } });
+    expect(put.statusCode).toBe(200);
+    const cp = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/checkpoint', cookies, payload: { message: 'Lesson 4 done' } });
+    expect(cp.json()).toMatchObject({ status: 'ok', committed: true });
+    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s|%ae', 'main')).toBe(
+      'Lesson 4 done|1+alice@users.noreply.github.com',
+    );
+  });
+
+  it("keeps students in their own workspace and repo", async () => {
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor('alice', 1) });
+    await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies: cookieFor('alice', 1), payload: { path: ROBOT, content: 'alice secret\n' } });
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor('bob', 2) });
+    const bob = await app.inject({ method: 'GET', url: `/api/workspaces/xrp/file?path=${ROBOT}`, cookies: cookieFor('bob', 2) });
+    expect(bob.json().content).toBe('// xrp-bob\n');
+    const escape = await app.inject({ method: 'GET', url: `/api/workspaces/xrp/file?path=../../alice/xrp/${ROBOT}`, cookies: cookieFor('bob', 2) });
+    expect(escape.statusCode).toBe(400);
+  });
+
+  it('blocks writes to the toolchain', async () => {
+    const cookies = cookieFor('alice', 1);
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    const res = await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: 'build.gradle', content: 'x' } });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('rejects websockets opened from other sites', async () => {
+    await app.ready();
+    const closeCode = (url: string, origin: string) =>
+      new Promise<number>((resolve) => {
+        void app.injectWS(
+          url,
+          {
+            headers: { origin, cookie: `${SESSION_COOKIE}=${cookieFor('alice', 1005)[SESSION_COOKIE]}` },
+            socket: { remoteAddress: '127.0.0.1' },
+          } as never,
+          // Attach before the handshake finishes: the server closes immediately.
+          { onInit: (ws) => ws.on('close', (code) => resolve(code)) },
+        );
+      });
+    expect(await closeCode('/api/workspaces/xrp/console', 'https://evil.example')).toBe(4403);
+    expect(await closeCode('/api/workspaces/xrp/halsim', 'https://ascope.frc190code.com')).toBe(4403);
+    // AdvantageScope may reach NT4; it gets past the origin check (and stops at "sim not running").
+    expect(await closeCode('/api/workspaces/xrp/nt/AdvantageScopeLite', 'https://ascope.frc190code.com')).toBe(4409);
+  });
+
+  it('only redirects back to the site after login', async () => {
+    const res = await app.inject({ method: 'GET', url: '/auth/login?returnTo=https://evil.example' });
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toContain('github.com/login/oauth/authorize');
+  });
+});

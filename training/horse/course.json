@@ -1,0 +1,283 @@
+{
+  "title": "Horse",
+  "templateRepo": "Team-190/horse-training-template",
+  "studentRepoPrefix": "horse-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "GompeiLib"
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/horse-training-solutions",
+  "lessons": [
+    {
+      "id": "01-robot-mode",
+      "doc": "training/horse/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "02-logging",
+      "doc": "training/horse/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "03-robot-periodic",
+      "doc": "training/horse/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "04-auto-and-teleop",
+      "doc": "training/horse/auto-and-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "05-drive-gains",
+      "doc": "training/horse/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "06-bumpers",
+      "doc": "training/horse/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "07-odometry",
+      "doc": "training/horse/odometry",
+      "unit": "Drive"
+    },
+    {
+      "id": "08-sim-drive",
+      "doc": "training/horse/sim-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "09-real-drive",
+      "doc": "training/horse/real-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "10-deadband",
+      "doc": "training/horse/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "11-field-velocities",
+      "doc": "training/horse/field-velocities",
+      "unit": "Drive"
+    },
+    {
+      "id": "12-robot-relative",
+      "doc": "training/horse/robot-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "13-default-command",
+      "doc": "training/horse/default-command",
+      "unit": "Drive"
+    },
+    {
+      "id": "14-drive-overrides",
+      "doc": "training/horse/drive-overrides",
+      "unit": "Drive"
+    },
+    {
+      "id": "15-align-calculate",
+      "doc": "training/horse/align-calculate",
+      "unit": "Drive"
+    },
+    {
+      "id": "16-point-at-hub",
+      "doc": "training/horse/point-at-hub",
+      "unit": "Drive"
+    },
+    {
+      "id": "17-rollerfloor-hardware",
+      "doc": "training/horse/rollerfloor-hardware",
+      "unit": "Roller floor"
+    },
+    {
+      "id": "18-rollerfloor-states",
+      "doc": "training/horse/rollerfloor-states",
+      "unit": "Roller floor"
+    },
+    {
+      "id": "19-rollerfloor-command",
+      "doc": "training/horse/rollerfloor-command",
+      "unit": "Roller floor"
+    },
+    {
+      "id": "20-rollerfloor-wiring",
+      "doc": "training/horse/rollerfloor-wiring",
+      "unit": "Roller floor"
+    },
+    {
+      "id": "21-intake-roller-voltages",
+      "doc": "training/horse/intake-roller-voltages",
+      "unit": "Intake"
+    },
+    {
+      "id": "22-intake-extension-positions",
+      "doc": "training/horse/intake-extension-positions",
+      "unit": "Intake"
+    },
+    {
+      "id": "23-intake-roller-goals",
+      "doc": "training/horse/intake-roller-goals",
+      "unit": "Intake"
+    },
+    {
+      "id": "24-intake-extension-states",
+      "doc": "training/horse/intake-extension-states",
+      "unit": "Intake"
+    },
+    {
+      "id": "25-intake-commands",
+      "doc": "training/horse/intake-commands",
+      "unit": "Intake"
+    },
+    {
+      "id": "26-intake-wiring",
+      "doc": "training/horse/intake-wiring",
+      "unit": "Intake"
+    },
+    {
+      "id": "27-intake-manual-extend",
+      "doc": "training/horse/intake-manual-extend",
+      "unit": "Intake"
+    },
+    {
+      "id": "28-shot-table",
+      "doc": "training/horse/shot-table",
+      "unit": "Shooter"
+    },
+    {
+      "id": "29-distance-to-hub",
+      "doc": "training/horse/distance-to-hub",
+      "unit": "Shooter"
+    },
+    {
+      "id": "30-shot-lookup",
+      "doc": "training/horse/shot-lookup",
+      "unit": "Shooter"
+    },
+    {
+      "id": "31-shooter-stop-states",
+      "doc": "training/horse/shooter-stop-states",
+      "unit": "Shooter"
+    },
+    {
+      "id": "32-shooter-score-states",
+      "doc": "training/horse/shooter-score-states",
+      "unit": "Shooter"
+    },
+    {
+      "id": "33-hopper-feedforward",
+      "doc": "training/horse/hopper-feedforward",
+      "unit": "Shooter"
+    },
+    {
+      "id": "34-shooter-at-goal",
+      "doc": "training/horse/shooter-at-goal",
+      "unit": "Shooter"
+    },
+    {
+      "id": "35-shooter-wiring",
+      "doc": "training/horse/shooter-wiring",
+      "unit": "Shooter"
+    },
+    {
+      "id": "36-intake-composites",
+      "doc": "training/horse/intake-composites",
+      "unit": "Commands"
+    },
+    {
+      "id": "37-intake-spit",
+      "doc": "training/horse/intake-spit",
+      "unit": "Commands"
+    },
+    {
+      "id": "38-aimed-for-shot",
+      "doc": "training/horse/aimed-for-shot",
+      "unit": "Commands"
+    },
+    {
+      "id": "39-score-or-feed",
+      "doc": "training/horse/score-or-feed",
+      "unit": "Commands"
+    },
+    {
+      "id": "40-stop-shooter",
+      "doc": "training/horse/stop-shooter",
+      "unit": "Commands"
+    },
+    {
+      "id": "41-fixed-shot",
+      "doc": "training/horse/fixed-shot",
+      "unit": "Commands"
+    },
+    {
+      "id": "42-auto-score",
+      "doc": "training/horse/auto-score",
+      "unit": "Commands"
+    },
+    {
+      "id": "43-driver-intake-bindings",
+      "doc": "training/horse/driver-intake-bindings",
+      "unit": "Controls"
+    },
+    {
+      "id": "44-driver-shoot-binding",
+      "doc": "training/horse/driver-shoot-binding",
+      "unit": "Controls"
+    },
+    {
+      "id": "45-reset-heading",
+      "doc": "training/horse/reset-heading",
+      "unit": "Controls"
+    },
+    {
+      "id": "46-fixed-shot-bindings",
+      "doc": "training/horse/fixed-shot-bindings",
+      "unit": "Controls"
+    },
+    {
+      "id": "47-operator-intake-bindings",
+      "doc": "training/horse/operator-intake-bindings",
+      "unit": "Controls"
+    },
+    {
+      "id": "48-operator-tuning-bindings",
+      "doc": "training/horse/operator-tuning-bindings",
+      "unit": "Controls"
+    },
+    {
+      "id": "49-vision-wiring",
+      "doc": "training/horse/vision-wiring",
+      "unit": "Vision"
+    },
+    {
+      "id": "50-vision-measurements",
+      "doc": "training/horse/vision-measurements",
+      "unit": "Vision"
+    },
+    {
+      "id": "51-auto-backup-shoot",
+      "doc": "training/horse/auto-backup-shoot",
+      "unit": "Autos"
+    },
+    {
+      "id": "52-auto-double-dip",
+      "doc": "training/horse/auto-double-dip",
+      "unit": "Autos"
+    },
+    {
+      "id": "53-auto-chooser",
+      "doc": "training/horse/auto-chooser",
+      "unit": "Autos"
+    }
+  ]
+}

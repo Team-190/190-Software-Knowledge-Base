@@ -1,0 +1,155 @@
+---
+title: Elevator
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import ElevatorConstants from '!!raw-loader!@site/training/frc-2025/lessons/01-elevator/files/src/main/java/first/robot/subsystems/elevator/ElevatorConstants.java';
+import ElevatorIOSim from '!!raw-loader!@site/training/frc-2025/lessons/01-elevator/files/src/main/java/first/robot/subsystems/elevator/ElevatorIOSim.java';
+import Elevator from '!!raw-loader!@site/training/frc-2025/lessons/01-elevator/files/src/main/java/first/robot/subsystems/elevator/Elevator.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2025/lessons/01-elevator/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🛗 Elevator
+
+<LessonHeader
+  course="FRC 2025 · Reefscape"
+  number={1}
+  total={1}
+  time="90 min"
+  objectives={[
+    'Model a mechanism that fights gravity, and compute its feedforward from physics',
+    'Move it smoothly with a trapezoidal motion profile',
+    'Tell the goal, the setpoint, and the measurement apart in a log',
+    'Draw the mechanism in AdvantageScope with LoggedMechanism2d',
+  ]}
+  prerequisites={[<a href="../frc_foundations/TUNING">FRC Foundations 5: Tuning</a>]}
+/>
+
+## The robot
+
+Poot (`V3_Poot` in [2k25-Robot-Code](https://github.com/Team-190/2k25-Robot-Code)) scored coral on
+all four levels of the reef. Everything started with the elevator: get the manipulator to the right
+height, fast, and stop *exactly* there.
+
+<Snippet code={ElevatorConstants} region="positions" title="subsystems/elevator/ElevatorConstants.java" />
+
+## Gravity changes everything
+
+A roller spinning freely needs 0 V to stay still. An elevator carriage needs voltage just to **not
+fall**. That constant is **kG**, and you can calculate it before you ever touch the robot:
+
+| Step | Value |
+| --- | --- |
+| Weight of the carriage: 6.8 kg × 9.81 m/s² | 66.7 N |
+| Torque at the drum (radius 2.81 cm) | 1.87 N·m |
+| Torque per motor, after the 4:1 gearbox, split over 2 motors | 0.23 N·m |
+| Current for that torque (Kraken X60: 0.0194 N·m/A) | 12.1 A |
+| Voltage for that current (winding resistance 0.033 Ω) | **≈ 0.40 V** |
+
+190 measured **0.355 V** on the real Poot. Physics got within 15% with no robot at all.
+
+<Snippet code={ElevatorConstants} region="gains" title="subsystems/elevator/ElevatorConstants.java" />
+
+## Don't jump: profile
+
+Ask a P loop to go from 0 to 1.27 m and it slams full voltage into the motors. On a real robot that
+tips the robot, browns out the battery, and launches coral. A **trapezoidal profile** speeds up at
+a fixed acceleration, cruises, and slows down to arrive gently. See
+[trapezoidal profiles](../../controls/motion_profiling/TRAPEZOIDAL.md).
+
+<Snippet code={ElevatorConstants} region="profile" title="subsystems/elevator/ElevatorConstants.java" />
+
+Three numbers to keep straight, and the inputs log all of them:
+
+- **Goal**: where you finally want to be (L4: 1.27 m).
+- **Setpoint**: where the profile says you should be *this loop*, on the way there.
+- **Position**: where the carriage actually is.
+
+Feedback closes the gap between position and **setpoint**, not goal. That's what keeps the motion
+smooth.
+
+## The sim
+
+<Snippet code={ElevatorIOSim} region="sim" title="subsystems/elevator/ElevatorIOSim.java" />
+
+`ElevatorSim` knows about gravity and the hard stops at the top and bottom.
+
+<Snippet code={ElevatorIOSim} region="control" title="subsystems/elevator/ElevatorIOSim.java" />
+
+`feedforward.calculate(v)` returns `kS·sign(v) + kG + kV·v`. During the profile's cruise, that's
+almost the whole voltage; feedback only nudges.
+
+## The subsystem
+
+<Snippet code={Elevator} region="at-goal" title="subsystems/elevator/Elevator.java" />
+
+<Snippet code={Elevator} region="commands" title="subsystems/elevator/Elevator.java" />
+
+<Snippet code={Elevator} region="mechanism" title="subsystems/elevator/Elevator.java" />
+
+<Exercise title="Tour the reef" course="frc-2025" lesson="01-elevator" file="src/main/java/first/robot/subsystems/elevator/ElevatorIOSim.java">
+
+1. Write the elevator files and the bindings.
+2. Simulate and run **Autonomous**: the elevator visits L2, L4, L3, and back down.
+3. In AdvantageScope, graph `Elevator/PositionMeters`, `Elevator/SetpointMeters`, and
+   `Elevator/GoalMeters` together. The goal jumps; the setpoint ramps; the position follows the
+   setpoint within a few centimeters.
+4. Add a **Mechanism** tab with `RealOutputs/Elevator/Mechanism` and watch it move.
+5. While the elevator holds at L4, what is `Elevator/AppliedVolts`? Compare it to kG.
+
+</Exercise>
+
+<Exercise title="Lie about gravity" challenge course="frc-2025" lesson="01-elevator" file="src/main/java/first/robot/subsystems/elevator/ElevatorConstants.java">
+
+1. Set `KG` to 0. Where does the elevator settle at L4? Why is it *below* the goal, and why does
+   P alone never quite fix it?
+2. Put kG back and set `MAX_ACCELERATION` to 40. How much faster is the tour? Look at
+   `AppliedVolts`: what limits you now?
+
+</Exercise>
+
+<Hint>
+For part 1, at steady state the P term has to supply the missing kG by itself: 40 V/m × error = 0.40 V.
+Solve for the error.
+</Hint>
+
+:::tip Tips from Poot
+- **Measure kG first** on a real elevator: slowly raise the voltage until the carriage just starts
+  to rise, and slowly lower it until it just starts to fall. kG is the average; kS is half the gap.
+- **Use a slower profile to stow.** The real code has separate `STOW_CONSTRAINTS` so the elevator
+  doesn't slam into the bottom hard stop.
+:::
+
+:::caution Common mistakes
+- **Checking "at goal" against the setpoint.** The setpoint reaches the goal before the carriage
+  does; the command would end early.
+- **Forgetting the hard stops in sim.** Without them, a bad gain drives the sim carriage through
+  the floor and you never notice.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The elevator holds perfectly still at L3. Roughly what voltage is applied?',
+      options: ['0 V', 'About kG', '12 V'],
+      answer: 1,
+    },
+    {
+      question: 'Which value does the feedback (P) term compare the measured position against?',
+      options: ['The goal', 'The profile setpoint', 'The previous position'],
+      answer: 1,
+    },
+    {
+      question: 'Doubling the carriage mass changes which gain the most?',
+      options: ['kG', 'kV', 'kS'],
+      answer: 0,
+    },
+  ]}
+/>
+
+## Further reading
+
+- The real [`Elevator.java`](https://github.com/Team-190/2k25-Robot-Code/tree/main/src/main/java/frc/robot/subsystems/shared/elevator)
+  (all four 2025 robots share it, with per-robot constants)
+- [Feedforward with profiles](../../controls/motion_profiling/FEEDFORWARD_WITH_PROFILES.md)

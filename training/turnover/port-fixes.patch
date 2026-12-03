@@ -1,0 +1,3584 @@
+diff -ruN pa/src/main/java/first/robot/commands/shared/AutoAlignCommand.java pb2/src/main/java/first/robot/commands/shared/AutoAlignCommand.java
+--- a/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-03 06:15:00.070992933 -0500
++++ b/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-03 06:15:00.075487598 -0500
+@@ -17,6 +17,12 @@
+ import org.littletonrobotics.junction.Logger;
+ 
+ public class AutoAlignCommand extends Command {
++  /**
++   * "No acceleration limit" for TrapezoidProfile. 2k26 used Double.POSITIVE_INFINITY, but WPILib
++   * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
++   */
++  private static final double UNLIMITED_ACCELERATION = 1e6;
++
+   private final SwerveDrive drive;
+   private final Pose2d targetPose;
+   private final BooleanSupplier valid;
+@@ -75,7 +81,7 @@
+             constants.rotationGains().kD().get(),
+             new TrapezoidProfile.Constraints(
+                 constants.rotationConstraints().maxVelocity().get().in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+ 
+     alignXController.setTolerance(constants.xConstraints().goalTolerance().get().in(Meters), 0);
+     alignYController.setTolerance(constants.xConstraints().goalTolerance().get().in(Meters), 0);
+@@ -162,11 +168,15 @@
+    */
+   public static double calculate(
+       ProfiledPIDController controller, double setpoint, double measurement, double speed) {
++    // #student shared-align-calculate PID output toward the setpoint, unless already at the setpoint: then reset the controller (with the current speed) and output 0.
+     double pidOutput = 0.0;
+ 
+     if (!controller.atSetpoint()) pidOutput = controller.calculate(measurement, setpoint);
+     else controller.reset(measurement, speed);
+ 
+     return pidOutput;
++    // #else
++    // return 0.0;
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/commands/shared/DriveCommands.java pb2/src/main/java/first/robot/commands/shared/DriveCommands.java
+--- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:15:00.071012496 -0500
++++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:15:00.075435161 -0500
+@@ -19,8 +19,7 @@
+ import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
+ import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.AutoAlignConstants;
+ import first.robot.FieldConstants;
+-import first.robot.subsystems.v1_DoomSpiral.V1_DoomSpiralRobotState;
+-import first.robot.subsystems.v1_DoomSpiral.shooter.ShotCalculator;
++// DoomSpiral-only: import first.robot.subsystems.v1_DoomSpiral.shooter.ShotCalculator;
+ import first.robot.util.AllianceFlipUtil;
+ import java.text.DecimalFormat;
+ import java.text.NumberFormat;
+@@ -33,6 +32,12 @@
+ import org.littletonrobotics.junction.Logger;
+ 
+ public final class DriveCommands {
++  /**
++   * "No acceleration limit" for TrapezoidProfile. 2k26 used Double.POSITIVE_INFINITY, but WPILib
++   * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
++   */
++  private static final double UNLIMITED_ACCELERATION = 1e6;
++
+ 
+   @Setter private static double lastCardinalDirection = 0.0;
+   @Getter private static double slowFactor = 0.5;
+@@ -76,6 +81,7 @@
+     return Commands.run(
+         () -> {
+           // Apply deadband
++          // #student shared-deadband Turn the sticks into a magnitude and a direction: deadband them, and square the magnitude for finer control.
+           double linearMagnitude =
+               MathUtil.applyDeadband(
+                   Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
+@@ -86,16 +92,28 @@
+           double omega =
+               MathUtil.applyDeadband(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
+           linearMagnitude *= linearMagnitude;
++          // #else
++          // double linearMagnitude = 0.0;
++          // Rotation2d linearDirection = Rotation2d.ZERO;
++          // double omega = 0.0;
++          // #endstudent
+ 
+           // Calculate new linear velocities
+ 
++          // #student shared-field-velocities Scale the stick direction and magnitude to real speeds (m/s and rad/s) using the drive's max speeds.
+           double fieldRelativeXVel =
+               linearMagnitude * linearDirection.getCos() * drive.getMaxLinearSpeedMetersPerSec();
+           double fieldRelativeYVel =
+               linearMagnitude * linearDirection.getSin() * drive.getMaxLinearSpeedMetersPerSec();
+ 
+           double angular = omega * drive.getMaxAngularSpeedRadPerSec();
++          // #else
++          // double fieldRelativeXVel = 0.0;
++          // double fieldRelativeYVel = 0.0;
++          // double angular = 0.0;
++          // #endstudent
+ 
++          // #student shared-drive-overrides Let other commands take over x, y, or rotation (the "hijack" lists), and apply slow mode.
+           fieldRelativeXVel =
+               hijackXSuppliers.stream()
+                   .filter(pair -> pair.getFirst().getAsBoolean())
+@@ -122,9 +140,15 @@
+                   .map(pair -> pair.getSecond().getAsDouble())
+                   .findFirst()
+                   .orElse(slowMode.getAsBoolean() ? (angular * slowFactor.getAsDouble()) : angular);
++          // #else
++          // #endstudent
+ 
++          // #student shared-robot-relative The speeds are field-relative; the drive needs robot-relative. Convert using the robot's heading (flipped for red).
+           ChassisVelocities chassisSpeeds =
+               new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular).toRobotRelative(AllianceFlipUtil.apply(rotationSupplier.get()));
++          // #else
++          // ChassisVelocities chassisSpeeds = new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular);
++          // #endstudent
+ 
+           Logger.recordOutput("Drive/JoystickDrive/chassisSpeeds", chassisSpeeds);
+ 
+@@ -180,7 +204,7 @@
+                     .maxVelocity()
+                     .get()
+                     .in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+     omegaController.enableContinuousInput(-Math.PI, Math.PI);
+     omegaController.setTolerance(
+         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
+@@ -193,7 +217,7 @@
+                 driveConstants.autoAlignConstants.rotationGains().kD().get()));
+ 
+     return Commands.sequence(
+-        Commands.runOnce(ShotCalculator::clear),
++        // (2k26 also cleared DoomSpiral's ShotCalculator here; Turnover doesn't use it.)
+         joystickDrive(
+             drive,
+             driveConstants,
+@@ -247,7 +271,7 @@
+                     .maxVelocity()
+                     .get()
+                     .in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+     omegaController.enableContinuousInput(-Math.PI, Math.PI);
+     omegaController.setTolerance(
+         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
+@@ -337,7 +361,7 @@
+                     .maxVelocity()
+                     .get()
+                     .in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+     omegaController.enableContinuousInput(-Math.PI, Math.PI);
+ 
+     omegaController.setTolerance(
+@@ -350,8 +374,8 @@
+                             omegaController,
+                             targetRotation.get().getRadians(),
+                             currentRotation.get().getRadians(),
+-                            drive.getMeasuredChassisVelocities().omega)).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
+-        .beforeStarting(ShotCalculator::clear);
++                            drive.getMeasuredChassisVelocities().omega)).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))));
++    // (2k26 also cleared DoomSpiral's ShotCalculator before starting; Turnover doesn't use it.)
+   }
+ 
+   public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {
+@@ -379,7 +403,7 @@
+       Pose2d targetPose,
+       AutoAlignConstants constants) {
+     return new AutoAlignCommand(
+-        drive, targetPose, () -> true, robotPoseSupplier, constants, Double.POSITIVE_INFINITY);
++        drive, targetPose, () -> true, robotPoseSupplier, constants, UNLIMITED_ACCELERATION);
+   }
+ 
+   public static Command autoAlignTowerCommand(
+@@ -391,34 +415,8 @@
+         constants);
+   }
+ 
+-  public static Command aimAtHub(SwerveDrive drive, SwerveDriveConstants driveConstants) {
+-    ProfiledPIDController omegaController =
+-        new ProfiledPIDController(
+-            driveConstants.autoAlignConstants.rotationGains().kP().get(),
+-            0.0,
+-            driveConstants.autoAlignConstants.rotationGains().kD().get(),
+-            new TrapezoidProfile.Constraints(
+-                driveConstants
+-                    .autoAlignConstants
+-                    .rotationConstraints()
+-                    .maxVelocity()
+-                    .get()
+-                    .in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
+-    omegaController.enableContinuousInput(-Math.PI, Math.PI);
+-    omegaController.setTolerance(
+-        driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
+-        0);
+-    return Commands.run(
+-        () -> {
+-          drive.runVelocity(
+-              new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
+-                      omegaController,
+-                      V1_DoomSpiralRobotState.getRobotToHubAngle().getRadians(),
+-                      V1_DoomSpiralRobotState.getHeading().getRadians(),
+-                      drive.getMeasuredChassisVelocities().omega)).toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
+-        });
+-  }
++  // aimAtHub() (DoomSpiral only: it reads V1_DoomSpiralRobotState) is left out of this track.
++
+ 
+   public static Command wheelRadiusCharacterization(
+       SwerveDrive drive, SwerveDriveConstants driveConstants) {
+diff -ruN pa/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java pb2/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java
+--- a/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-03 06:15:00.071051634 -0500
++++ b/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-03 06:15:00.075472298 -0500
+@@ -29,6 +29,7 @@
+       SwerveDrive drive,
+       Consumer<Pose2d> resetHeadingConsumer,
+       Supplier<Translation2d> currentRobotTranslation) {
++    // #student shared-reset-heading Keep the position, but say the robot now faces "forward" for its alliance. Should work while disabled.
+     return Commands.runOnce(
+             () -> {
+               resetHeadingConsumer.accept(
+@@ -36,6 +37,9 @@
+                       currentRobotTranslation.get(), AllianceFlipUtil.apply(new Rotation2d())));
+             })
+         .ignoringDisable(true);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command deployClimber(Intake intake, Climber climber) {
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-03 06:15:00.071151008 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-03 06:15:00.075552284 -0500
+@@ -18,6 +18,7 @@
+ import java.util.function.BooleanSupplier;
+ 
+ public class V2_TurnoverAutoDepot {
++  // #region routine
+   public static Command getAutoRoutine(
+       SwerveDrive drive, Intake intake, V2_TurnoverClopper clopper, V2_TurnoverShooter shooter) {
+ 
+@@ -29,6 +30,7 @@
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+ 
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-depot Reset pose and deploy (rollers on), follow the path while holding, stop, then score while squeezing the intake in, and finally set the shooter IDLE.
+       return Commands.sequence(
+           Commands.runOnce(
+                   () ->
+@@ -52,6 +54,9 @@
+                   Commands.waitSeconds(1.5),
+                   intake.deploy())),
+           shooter.setGoal(ShooterGoal.IDLE));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.runOnce(
+@@ -64,4 +69,5 @@
+           .ignoringDisable(true);
+     }
+   }
++  // #endregion
+ }
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-03 06:15:00.071188714 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-03 06:15:00.075583395 -0500
+@@ -43,6 +43,7 @@
+       RobotModeTriggers.autonomous()
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
++      // #student autos-depot Reset pose and deploy (rollers on), follow the path while holding, stop, then score while squeezing the intake in, and finally set the shooter IDLE.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -52,6 +53,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_DEPOT_1), AutoBuilder.followPath(FOLLOW_DEPOT_2)),
+           DriveCommands.stop(drive).alongWith(V2_TurnoverCompositeCommands.hold(clopper, shooter)));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-03 06:15:00.071172508 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-03 06:15:00.075568350 -0500
+@@ -44,6 +44,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-depot Reset pose and deploy (rollers on), follow the path while holding, stop, then score while squeezing the intake in, and finally set the shooter IDLE.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -53,6 +54,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_DEPOT_1), AutoBuilder.followPath(FOLLOW_DEPOT_2)),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-03 06:15:00.071205541 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-03 06:15:00.075599435 -0500
+@@ -44,6 +44,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-feed Feeding autos: follow the path while feeding fuel to your side, then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -53,6 +54,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_1), AutoBuilder.followPath(FOLLOW_2)),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-03 06:15:00.071221905 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-03 06:15:00.075614474 -0500
+@@ -44,6 +44,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-feed Feeding autos: follow the path while feeding fuel to your side, then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -53,6 +54,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_1), AutoBuilder.followPath(FOLLOW_2)),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-03 06:15:00.071240132 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-03 06:15:00.075629621 -0500
+@@ -44,6 +44,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-feed Feeding autos: follow the path while feeding fuel to your side, then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -53,6 +54,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_1), AutoBuilder.followPath(FOLLOW_2)),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-03 06:15:00.071256647 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-03 06:15:00.075645370 -0500
+@@ -44,6 +44,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-feed Feeding autos: follow the path while feeding fuel to your side, then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -53,6 +54,9 @@
+           AutoCommandBuilder.sequence(
+               AutoBuilder.followPath(FOLLOW_1), AutoBuilder.followPath(FOLLOW_2)),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-03 06:15:00.071273466 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-03 06:15:00.075660694 -0500
+@@ -37,6 +37,7 @@
+           .negate()
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-half Reset the pose to the path start (flipped for red), deploy the intake with rollers at 11 V, follow the path, then score or feed.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -45,6 +46,9 @@
+           intake.deploy().alongWith(intake.setOverrideRollerVoltage(11)),
+           AutoBuilder.followPath(HALF),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+ 
+     } catch (Exception e) {
+       e.printStackTrace();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-03 06:15:00.071308530 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-03 06:15:00.075690447 -0500
+@@ -47,6 +47,7 @@
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+ 
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-op Two paths: collect on the first; on the second, stow the shooter late in the path (it does not require the shooter), then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -62,6 +63,9 @@
+                       clopper.stopBallTunnel(),
+                       clopper.stopRollerFloor())),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.runOnce(
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-03 06:15:00.071291514 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-03 06:15:00.075675643 -0500
+@@ -48,6 +48,7 @@
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+ 
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-op Two paths: collect on the first; on the second, stow the shooter late in the path (it does not require the shooter), then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -63,6 +64,9 @@
+                       clopper.stopBallTunnel(),
+                       clopper.stopRollerFloor())),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.runOnce(
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-03 06:15:00.071325968 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-03 06:15:00.075706186 -0500
+@@ -43,6 +43,7 @@
+               0,
+               pathAdjustmentModeSupplier);
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-path-correction Two jobs at once: (1) reset, deploy, and drive both paths, each followed by an AdjustPathCommand that corrects the end position until close enough; (2) hold, score, intake, hold, score with timeouts.
+       return Commands.parallel(
+           Commands.sequence(
+               Commands.runOnce(
+@@ -87,6 +88,9 @@
+               intake.stopRollerOverride(),
+               V2_TurnoverCompositeCommands.scoreOrFeedCommand(
+                   shooter, clopper, invertScoreLocation)));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.none();
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-03 06:15:00.071362156 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-03 06:15:00.075740705 -0500
+@@ -46,6 +46,7 @@
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+ 
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-op Two paths: collect on the first; on the second, stow the shooter late in the path (it does not require the shooter), then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -61,6 +62,9 @@
+                       clopper.stopBallTunnel(),
+                       clopper.stopRollerFloor())),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.runOnce(
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java pb2/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-03 06:15:00.071345350 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-03 06:15:00.075725361 -0500
+@@ -47,6 +47,7 @@
+           .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
+ 
+       BooleanSupplier invertScoreLocation = () -> false;
++      // #student autos-op Two paths: collect on the first; on the second, stow the shooter late in the path (it does not require the shooter), then score.
+       return Commands.sequence(
+           Commands.runOnce(
+               () ->
+@@ -62,6 +63,9 @@
+                       clopper.stopBallTunnel(),
+                       clopper.stopRollerFloor())),
+           V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     } catch (Exception e) {
+       e.printStackTrace();
+       return Commands.runOnce(
+diff -ruN pa/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java pb2/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java
+--- a/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-03 06:15:00.071087075 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-03 06:15:00.075757096 -0500
+@@ -21,16 +21,21 @@
+ public class V2_TurnoverCompositeCommands {
+ 
+   public static Command hold(V2_TurnoverClopper clopper, V2_TurnoverShooter shooter) {
++    // #student composite-hold Hold fuel: stop the tunnel and roller floor, idle the clopper, stow the shooter, and clear the shot calculator, all at once.
+     return Commands.parallel(
+         clopper.stopBallTunnel(),
+         clopper.stopRollerFloor(),
+         clopper.idle(),
+         shooter.setGoal(() -> ShooterGoal.STOW),
+         Commands.runOnce(V2_TurnoverShotCalculator::clear));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command holdAndIntake(
+       V2_TurnoverClopper clopper, V2_TurnoverShooter shooter, Intake intake) {
++    // #student composite-hold-and-intake Like hold, but also: shooter IDLE then stop everything, linkage voltage 0, and run the intake rollers at 8 V.
+     return Commands.parallel(
+         clopper.stopBallTunnel(),
+         clopper.stopRollerFloor(),
+@@ -39,6 +44,9 @@
+         intake.setLinkageVoltage(0),
+         intake.setOverrideRollerVoltage(8),
+         Commands.runOnce(V2_TurnoverShotCalculator::clear));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   private static boolean toggleShouldHold = false;
+@@ -56,8 +64,10 @@
+             });
+   }
+ 
++  // #region score-or-feed
+   public static Command scoreOrFeedCommand(
+       V2_TurnoverShooter shooter, V2_TurnoverClopper clopper, BooleanSupplier invert) {
++    // #student composite-score-or-feed Shooter goal SCORE in the alliance zone, FEED outside it (swapped when invert is held), while running the hopper when ready.
+     return Commands.parallel(
+         shooter.setGoal(
+             () ->
+@@ -69,19 +79,29 @@
+                         ? ShooterGoal.SCORE
+                         : ShooterGoal.FEED)),
+         runHopperWhenReady(shooter, clopper));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
++  // #endregion
+ 
+   public static Command fixedShotCommand(
+       V2_TurnoverShooter shooter,
+       V2_TurnoverClopper clopper,
+       V2_TurnoverRobotState.FixedShots fixedShot) {
++    // #student composite-fixed-shot Clear the shot calculator, run the fixed shot, and run the hopper when ready.
+     return Commands.parallel(
+         Commands.runOnce(V2_TurnoverShotCalculator::clear),
+         shooter.runFixedShot(fixedShot),
+         runHopperWhenReady(shooter, clopper));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
++  // #region run-hopper
+   public static Command runHopperWhenReady(V2_TurnoverShooter shooter, V2_TurnoverClopper clopper) {
++    // #student composite-run-hopper Feed only when allowed and the shooter is ready. If allowed but not ready, stop feeding and push the side rollers back (-5 V). If not allowed, stop.
+     return new ContinuousConditionalCommand(
+         clopper.feedShooterRollerFloor().alongWith(clopper.feedShooterBallTunnel(), clopper.idle()),
+         new ContinuousConditionalCommand(
+@@ -91,7 +111,11 @@
+             clopper.stopBallTunnel().alongWith(clopper.stopRollerFloor(), clopper.idle()),
+             () -> !V2_TurnoverRobotState.isProhibitShot() && !shooter.atGoal()),
+         () -> !V2_TurnoverRobotState.isProhibitShot() && shooter.atGoal());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
++  // #endregion
+ 
+   public static Command deployClimber(Intake intake, Climber climber) {
+     return Commands.sequence(
+diff -ruN pa/src/main/java/first/robot/Constants.java pb2/src/main/java/first/robot/Constants.java
+--- a/src/main/java/first/robot/Constants.java	2026-12-03 06:15:00.070824482 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-03 06:15:00.075773932 -0500
+@@ -8,6 +8,7 @@
+   public static final double LOOP_PERIOD_SECONDS = 0.02;
+ 
+   public static RobotMode getMode() {
++    // #student shared-robot-mode Return REAL, REPLAY, or SIM depending on RobotConfig.ROBOT (and whether this is a real robot).
+     switch (RobotConfig.ROBOT) {
+       case V0_FUNKY, V1_DOOMSPIRAL, V2_TURNOVER:
+         return RobotBase.isReal() ? RobotMode.REAL : RobotMode.REPLAY;
+@@ -18,6 +19,9 @@
+       default:
+         return RobotMode.REAL;
+     }
++    // #else
++    // return RobotMode.SIM;
++    // #endstudent
+   }
+ 
+   public static void main(String... args) {
+diff -ruN pa/src/main/java/first/robot/Robot.java pb2/src/main/java/first/robot/Robot.java
+--- a/src/main/java/first/robot/Robot.java	2026-12-03 06:15:00.070886419 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-03 06:15:00.075293315 -0500
+@@ -7,10 +7,14 @@
+ import com.pathplanner.lib.pathfinding.Pathfinding;
+ import org.wpilib.math.util.MathShared;
+ import org.wpilib.math.util.MathSharedStore;
+-import edu.wpi.first.math.MathUsageId;
+ import org.wpilib.net.WebServer;
+-import org.wpilib.framework.*;
+-import edu.wpi.first.wpilibj.livewindow.LiveWindow;
++import org.wpilib.driverstation.DriverStationErrors;
++import org.wpilib.framework.IterativeRobotBase;
++import org.wpilib.system.Filesystem;
++import org.wpilib.system.RobotController;
++import org.wpilib.system.Timer;
++import org.wpilib.system.Watchdog;
++import org.wpilib.util.Alert;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.CommandScheduler;
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
+@@ -19,8 +23,6 @@
+ import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
+ import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
+ import first.robot.util.*;
+-import first.robot.util.Alert;
+-import first.robot.util.Alert.AlertType;
+ import java.io.File;
+ import java.lang.reflect.Field;
+ import java.lang.reflect.InvocationTargetException;
+@@ -48,7 +50,8 @@
+   private static double startupTimestamp = Double.NEGATIVE_INFINITY;
+   private final Timer disabledTimer = new Timer();
+   private final Alert logReceiverQueueAlert =
+-      new Alert("Logging queue exceeded capacity, data will NOT be logged.", AlertType.WARNING);
++      new Alert(
++          "Alerts", "Logging queue exceeded capacity, data will NOT be logged.", Alert.Level.MEDIUM);
+   private final Elastic.Notification lowBatteryAlert =
+       new Elastic.Notification(
+           Elastic.NotificationLevel.WARNING,
+@@ -60,6 +63,7 @@
+   public Robot() {
+     super(Constants.LOOP_PERIOD_SECONDS);
+     GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
++    robotInit();
+   }
+ 
+   public static boolean isJitting() {
+@@ -70,11 +74,10 @@
+    * This function is run when the robot is first started up and should be used for any
+    * initialization code.
+    */
+-  @Override
+-  public void robotInit() {
++  // WPILib 2027 removed robotInit(); the constructor calls this instead.
++  private void robotInit() {
+     Pathfinding.setPathfinder(new LocalADStarAK());
+     SignalLogger.enableAutoLogging(false);
+-    LiveWindow.disableAllTelemetry();
+     // Record metadata
+     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+     Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+@@ -95,6 +98,7 @@
+     }
+ 
+     // Set up data receivers & replay source
++    // #student shared-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
+     switch (Constants.getMode()) {
+       case REAL:
+         // Running on a real robot, log to a USB stick ("/U/logs")
+@@ -117,13 +121,15 @@
+         Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+         break;
+     }
++    // #else
++    // Logger.addDataReceiver(new NT4Publisher());
++    // #endstudent
+ 
+     // Start AdvantageKit logger
+     Logger.start();
+ 
+     // Start timers
+     disabledTimer.restart();
+-    DriverStation.silenceJoystickConnectionWarning(true);
+ 
+     try {
+       Field watchdogField = IterativeRobotBase.class.getDeclaredField("m_watchdog");
+@@ -148,11 +154,6 @@
+           }
+ 
+           @Override
+-          public void reportUsage(MathUsageId id, int count) {
+-            mathShared.reportUsage(id, count);
+-          }
+-
+-          @Override
+           public double getTimestamp() {
+             return mathShared.getTimestamp();
+           }
+@@ -189,7 +190,8 @@
+ 
+     WebServer.start(5800, DEPLOY_DIR);
+ 
+-    RobotController.setBrownoutVoltage(6);
++    // WPILib 2027: SystemCore's brownout thresholds are set with setBrownoutVoltages(...); the
++    // 2026 code lowered the roboRIO's to 6 V here. Not needed in simulation.
+     // Instantiate our RobotContainer. This will perform all our button bindings,
+     // and put our autonomous chooser on the dashboard.
+     robotContainer =
+@@ -211,10 +213,14 @@
+     // finished or interrupted commands, and running subsystem periodic() methods.
+     // This must be called from the robot's periodic block in order for anything in
+     // the Command-based framework to work.
++    // #student shared-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the container, and the command scheduler (order matters).
+     PhoenixUtil.refreshAll();
+     VirtualSubsystem.periodicAll();
+     robotContainer.robotPeriodic();
+     CommandScheduler.getInstance().run();
++    // #else
++    // CommandScheduler.getInstance().run();
++    // #endstudent
+ 
+     // Check logging fault
+     logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
+@@ -242,12 +248,15 @@
+   public void autonomousInit() {
+     Elastic.selectTab("Autonomous");
+ 
++    // #student shared-auto-teleop Get the selected auto from the container; if there is one, clear any running commands and schedule it.
+     autonomousCommand = robotContainer.getAutonomousCommand();
+ 
+     if (autonomousCommand != null) {
+       CommandScheduler.getInstance().cancelAll();
+       CommandScheduler.getInstance().schedule(autonomousCommand);
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   /** This function is called periodically during autonomous. */
+@@ -262,9 +271,12 @@
+     // continue until interrupted by another command, remove
+     // this line or comment it out.
+     HubActivePeriod.initialize();
++    // #student shared-auto-teleop When teleop starts, cancel the auto if it is still running.
+     if (autonomousCommand != null) {
+       CommandScheduler.getInstance().cancel(autonomousCommand);
+     }
++    // #else
++    // #endstudent
+     Elastic.selectTab("Teleoperated");
+   }
+ 
+@@ -274,14 +286,14 @@
+ 
+   /** This function is called once when test mode is enabled. */
+   @Override
+-  public void testInit() {
++  public void utilityInit() {
+     // Cancels all running commands at the start of test mode.
+     CommandScheduler.getInstance().cancelAll();
+   }
+ 
+   /** This function is called periodically during test mode. */
+   @Override
+-  public void testPeriodic() {}
++  public void utilityPeriodic() {}
+ 
+   /** This function is called once when the robot is first started up. */
+   @Override
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/climber/Climber.java pb2/src/main/java/first/robot/subsystems/shared/climber/Climber.java
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:15:00.071446508 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:15:00.075852402 -0500
+@@ -43,9 +43,11 @@
+             ClimberConstants.SLOT_2_GAINS.kP().get(),
+             0,
+             ClimberConstants.SLOT_2_GAINS.kD().get(),
++            // ROLL_PID_CONSTANTS is all zeros and this controller is only used in commented-out
++            // code. WPILib 2026 accepted zero constraints; 2027 throws, so clamp to a tiny value.
+             new TrapezoidProfile.Constraints(
+-                ClimberConstants.ROLL_PID_CONSTANTS.maxVelocity(),
+-                ClimberConstants.ROLL_PID_CONSTANTS.maxAcceleration()));
++                Math.max(ClimberConstants.ROLL_PID_CONSTANTS.maxVelocity(), 1e-6),
++                Math.max(ClimberConstants.ROLL_PID_CONSTANTS.maxAcceleration(), 1e-6)));
+     arm.setPosition(Rotation2d.ZERO);
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java pb2/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-03 06:15:00.071538236 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-03 06:15:00.075914961 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.shared.fourbarlinkage;
+ 
++import org.wpilib.units.measure.Angle;
+ import org.wpilib.hardware.bus.CANPort;
+ import com.ctre.phoenix6.CANBus;
+ import com.ctre.phoenix6.signals.SensorDirectionValue;
+@@ -33,9 +34,11 @@
+   @NonNull public final Double momentOfInertia;
+   @NonNull public final DCMotor motorConfig;
+ 
+-  @NonNull public final Rotation2d minAngle;
+-  @NonNull public final Rotation2d maxAngle;
+-  @NonNull public final Rotation2d startAngle;
++  // WPILib 2027's Rotation2d wraps angles into (-180°, 180°], so a 190° limit would read as -170°.
++  // Limits that can pass 180° are Angles (which don't wrap); 2k26 used Rotation2d here.
++  @NonNull public final Angle minAngle;
++  @NonNull public final Angle maxAngle;
++  @NonNull public final Angle startAngle;
+ 
+   @NonNull public final Gains gains;
+   @NonNull public final AngularPositionConstraints constraints;
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java pb2/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-03 06:15:00.071555364 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-03 06:15:00.075933817 -0500
+@@ -12,15 +12,17 @@
+   @AutoLog
+   class FourBarLinkageIOInputs {
+ 
+-    public Rotation2d position = new Rotation2d();
++    // Angles, not Rotation2d: the linkage passes 180° (agitate goes to ~186°), and WPILib 2027's
++    // Rotation2d wraps to (-180°, 180°].
++    public Angle position = Radians.of(0);
+     public AngularVelocity velocity = RadiansPerSecond.zero();
+     public Voltage appliedVolts = Volts.zero();
+     public Current supplyCurrent = Amps.zero();
+     public Current torqueCurrent = Amps.zero();
+     public Temperature temperature = Celsius.zero();
+-    public Rotation2d positionGoal = new Rotation2d();
+-    public Rotation2d positionSetpoint = new Rotation2d();
+-    public Rotation2d positionError = new Rotation2d();
++    public Angle positionGoal = Radians.of(0);
++    public Angle positionSetpoint = Radians.of(0);
++    public Angle positionError = Radians.of(0);
+ 
+     public Rotation2d canCoderAbsolutePosition = new Rotation2d();
+   }
+@@ -32,10 +34,10 @@
+   default void setVoltageGoal(Voltage volts) {}
+ 
+   /** Sets motor closed loop position. */
+-  default void setPosition(Rotation2d position) {}
++  default void setPosition(Angle position) {}
+ 
+   /** Sets motor closed loop position setpoint. */
+-  default void setPositionGoal(Rotation2d position) {}
++  default void setPositionGoal(Angle position) {}
+ 
+   /** Sets motor PID gains. */
+   default void setGains(Gains gains) {}
+@@ -44,7 +46,7 @@
+   default void setProfile(AngularPositionConstraints constraints) {}
+ 
+   /** Checks if the linkage is at the goal position. */
+-  default boolean atPositionGoal(Rotation2d positionReference) {
++  default boolean atPositionGoal(Angle positionReference) {
+     return false;
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java pb2/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-03 06:15:00.071572998 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-03 06:15:00.075967179 -0500
+@@ -9,6 +9,7 @@
+ import org.wpilib.math.system.Models;
+ import org.wpilib.math.trajectory.TrapezoidProfile;
+ import org.wpilib.math.trajectory.TrapezoidProfile.Constraints;
++import org.wpilib.units.measure.Angle;
+ import org.wpilib.units.measure.Voltage;
+ import org.wpilib.simulation.SingleJointedArmSim;
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
+@@ -35,10 +36,10 @@
+             constants.motorConfig,
+             constants.gearRatio,
+             constants.pinLength,
+-            constants.minAngle.getRadians(),
+-            constants.maxAngle.getRadians(),
++            constants.minAngle.in(Radians),
++            constants.maxAngle.in(Radians),
+             false,
+-            constants.startAngle.getRadians());
++            constants.startAngle.in(Radians));
+ 
+     feedback =
+         new ProfiledPIDController(
+@@ -64,13 +65,13 @@
+ 
+     motorSim.update(GompeiLib.getLoopPeriod());
+ 
+-    inputs.position = Rotation2d.fromRadians(motorSim.getAngle());
++    inputs.position = Radians.of(motorSim.getAngle());
+     inputs.velocity = RadiansPerSecond.of(motorSim.getVelocity());
+     inputs.supplyCurrent = Amps.of(motorSim.getCurrentDraw());
+     inputs.appliedVolts = Volts.of(appliedVolts);
+-    inputs.positionGoal = Rotation2d.fromRadians(feedback.getGoal().position);
+-    inputs.positionSetpoint = Rotation2d.fromRadians(feedback.getSetpoint().position);
+-    inputs.positionError = Rotation2d.fromRadians(feedback.getPositionError());
++    inputs.positionGoal = Radians.of(feedback.getGoal().position);
++    inputs.positionSetpoint = Radians.of(feedback.getSetpoint().position);
++    inputs.positionError = Radians.of(feedback.getPositionError());
+   }
+ 
+   /** Set voltage. */
+@@ -79,15 +80,15 @@
+   }
+ 
+   /** Set closed loop position setpoint. */
+-  public void setPositionGoal(Rotation2d position) {
++  public void setPositionGoal(Angle position) {
+     appliedVolts =
+-        feedback.calculate(motorSim.getAngle(), position.getRadians())
++        feedback.calculate(motorSim.getAngle(), position.in(Radians))
+             + feedforward.calculate(feedback.getSetpoint().velocity);
+   }
+ 
+-  public void setPosition(Rotation2d position) {
+-    motorSim.setState(position.getRadians(), motorSim.getVelocity());
+-    feedback.reset(position.getRadians(), motorSim.getVelocity());
++  public void setPosition(Angle position) {
++    motorSim.setState(position.in(Radians), motorSim.getVelocity());
++    feedback.reset(position.in(Radians), motorSim.getVelocity());
+   }
+ 
+   @Override
+@@ -108,8 +109,8 @@
+   }
+ 
+   /** Check if the linkage is within tolerance */
+-  public boolean atPositionGoal(Rotation2d positionReference) {
+-    return Math.abs(positionReference.getRadians() - motorSim.getAngle())
++  public boolean atPositionGoal(Angle positionReference) {
++    return Math.abs(positionReference.in(Radians) - motorSim.getAngle())
+         <= constants.constraints.goalTolerance().get().in(Radians);
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java pb2/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-03 06:15:00.071593846 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-03 06:15:00.075949016 -0500
+@@ -69,9 +69,9 @@
+         constants.constraints.maxAcceleration().get().in(RotationsPerSecondPerSecond);
+     talonFXConfig
+         .SoftwareLimitSwitch
+-        .withForwardSoftLimitThreshold(constants.maxAngle.getRotations())
++        .withForwardSoftLimitThreshold(constants.maxAngle.in(Rotations))
+         .withForwardSoftLimitEnable(true)
+-        .withReverseSoftLimitThreshold(constants.minAngle.getRotations())
++        .withReverseSoftLimitThreshold(constants.minAngle.in(Rotations))
+         .withReverseSoftLimitEnable(true);
+ 
+     PhoenixUtil.tryUntilOk(5, () -> talonFX.getConfigurator().apply(talonFXConfig, 0.25));
+@@ -93,7 +93,7 @@
+ 
+     // talonFX.setPosition(canCoder.getAbsolutePosition().getValueAsDouble());
+ 
+-    talonFX.setPosition(constants.startAngle.getRotations());
++    talonFX.setPosition(constants.startAngle.in(Rotations));
+     positionRotations = talonFX.getPosition();
+     velocity = talonFX.getVelocity();
+     torqueCurrent = talonFX.getTorqueCurrent();
+@@ -137,16 +137,16 @@
+   @Override
+   public void updateInputs(FourBarLinkageIOInputs inputs) {
+ 
+-    inputs.position = Rotation2d.fromRotations(positionRotations.getValueAsDouble());
++    inputs.position = Rotations.of(positionRotations.getValueAsDouble());
+     inputs.velocity = velocity.getValue();
+     inputs.supplyCurrent = supplyCurrent.getValue();
+     inputs.torqueCurrent = torqueCurrent.getValue();
+     inputs.appliedVolts = appliedVolts.getValue();
+     inputs.temperature = temperature.getValue();
+-    inputs.positionGoal = new Rotation2d(positionControlRequest.getPositionMeasure());
++    inputs.positionGoal = positionControlRequest.getPositionMeasure();
+     inputs.positionSetpoint =
+-        Rotation2d.fromRotations(positionSetpointRotations.getValueAsDouble());
+-    inputs.positionError = Rotation2d.fromRotations(positionErrorRotations.getValueAsDouble());
++        Rotations.of(positionSetpointRotations.getValueAsDouble());
++    inputs.positionError = Rotations.of(positionErrorRotations.getValueAsDouble());
+ 
+     inputs.canCoderAbsolutePosition =
+         Rotation2d.fromRotations(absolutePositionRotations.getValueAsDouble() / 2.0);
+@@ -158,13 +158,13 @@
+   }
+ 
+   @Override
+-  public void setPositionGoal(Rotation2d position) {
+-    talonFX.setControl(positionControlRequest.withPosition(position.getRotations()));
++  public void setPositionGoal(Angle position) {
++    talonFX.setControl(positionControlRequest.withPosition(position.in(Rotations)));
+   }
+ 
+   @Override
+-  public void setPosition(Rotation2d position) {
+-    talonFX.setPosition(position.getRotations());
++  public void setPosition(Angle position) {
++    talonFX.setPosition(position.in(Rotations));
+   }
+ 
+   @Override
+@@ -188,9 +188,9 @@
+   }
+ 
+   @Override
+-  public boolean atPositionGoal(Rotation2d positionReference) {
++  public boolean atPositionGoal(Angle positionReference) {
+     return Math.abs(
+-            positionRotations.getValue().minus(positionReference.getMeasure()).in(Rotations))
++            positionRotations.getValue().minus(positionReference).in(Rotations))
+         <= constants.constraints.goalTolerance().get().in(Rotations);
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java pb2/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-03 06:15:00.071511555 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-03 06:15:00.076000097 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.shared.fourbarlinkage;
+ 
++import static org.wpilib.units.Units.Radians;
+ import static org.wpilib.units.Units.Seconds;
+ import static org.wpilib.units.Units.Volts;
+ 
+@@ -9,6 +10,7 @@
+ import org.wpilib.math.geometry.Translation3d;
+ import org.wpilib.units.AngleUnit;
+ import org.wpilib.units.VoltageUnit;
++import org.wpilib.units.measure.Angle;
+ import org.wpilib.units.measure.AngularVelocity;
+ import org.wpilib.units.measure.Current;
+ import org.wpilib.units.measure.Voltage;
+@@ -108,10 +110,10 @@
+         subsystem,
+         name,
+         new Setpoint<>(
+-            constants.minAngle.getMeasure(),
++            constants.minAngle,
+             constants.positionOffsetStep.getMeasure(),
+-            constants.minAngle.getMeasure(),
+-            constants.maxAngle.getMeasure()),
++            constants.minAngle,
++            constants.maxAngle),
+         new Setpoint<>(Volts.of(0), constants.voltageOffsetStep, Volts.of(-12), Volts.of(12)));
+   }
+ 
+@@ -135,23 +137,27 @@
+ 
+     Logger.processInputs(aKitTopic, inputs);
+ 
+-    Logger.recordOutput(aKitTopic + "/Position Goal", positionGoal.getSetpoint());
+-    Logger.recordOutput(aKitTopic + "/Voltage Goal", voltageGoal.getSetpoint());
+-    Logger.recordOutput(aKitTopic + "/Position Offset", positionGoal.getOffset());
+-    Logger.recordOutput(aKitTopic + "/Voltage Offset", voltageGoal.getOffset());
++    Logger.recordOutputMeasure(aKitTopic + "/Position Goal", positionGoal.getSetpoint());
++    Logger.recordOutputMeasure(aKitTopic + "/Voltage Goal", voltageGoal.getSetpoint());
++    Logger.recordOutputMeasure(aKitTopic + "/Position Offset", positionGoal.getOffset());
++    Logger.recordOutputMeasure(aKitTopic + "/Voltage Offset", voltageGoal.getOffset());
+     Logger.recordOutput(aKitTopic + "/At Position Goal", atPositionGoal());
+     Logger.recordOutput(aKitTopic + "/At Voltage Goal", atVoltageGoal());
+     Logger.recordOutput(aKitTopic + "/State", currentState);
+ 
++    // #student shared-fourbar-periodic Each loop, send the goal for the current state to the IO: voltage when open-loop, position when closed-loop.
+     switch (currentState) {
+       case OPEN_LOOP_VOLTAGE_CONTROL -> {
+         io.setVoltageGoal((Voltage) voltageGoal.getNewSetpoint());
+       }
+       case CLOSED_LOOP_POSITION_CONTROL ->
+-          io.setPositionGoal(new Rotation2d(positionGoal.getNewSetpoint().baseUnitMagnitude()));
++          io.setPositionGoal((Angle) positionGoal.getNewSetpoint());
+       default -> {}
+     }
++    // #else
++    // #endstudent
+ 
++    // #student shared-fourbar-mechanism Draw the linkage: take each link's angle from getLinkagePoses() and set the Mechanism2d ligaments (each ligament's angle is relative to the one before it).
+     List<Rotation2d> currentPoses = getLinkagePoses().stream().map(LinkageState::rotation).toList();
+ 
+     Rotation2d crankAngle = currentPoses.get(0);
+@@ -163,6 +169,8 @@
+     coupler.setAngle(couplerAngle.minus(crankAngle));
+     follower.setAngle(followerAngle.minus(couplerAngle));
+     ground.setAngle(groundAngle.minus(followerAngle));
++    // #else
++    // #endstudent
+ 
+     Logger.recordOutput(aKitTopic + "/LinkageMechanism", mechanism2d);
+   }
+@@ -172,7 +180,7 @@
+    *
+    * @return The current position of the linkage as a Rotation2d.
+    */
+-  public Rotation2d getPosition() {
++  public Angle getPosition() {
+     return inputs.position;
+   }
+ 
+@@ -204,9 +212,9 @@
+    * @param position the goal
+    * @return A command to set the goal to the specified value.
+    */
+-  public void setPositionGoal(Rotation2d position) {
++  public void setPositionGoal(Angle position) {
+     currentState = FourBarLinkageState.CLOSED_LOOP_POSITION_CONTROL;
+-    positionGoal.setSetpoint(position.getMeasure());
++    positionGoal.setSetpoint(position);
+   }
+ 
+   public void setVoltageGoal(Setpoint<VoltageUnit> voltageGoal) {
+@@ -219,7 +227,7 @@
+     this.positionGoal = positionGoal;
+   }
+ 
+-  public void setPosition(Rotation2d position) {
++  public void setPosition(Angle position) {
+     io.setPosition(position);
+   }
+ 
+@@ -229,7 +237,7 @@
+    * @return If the linkage is within tolerance of the goal (true) or not (false).
+    */
+   public boolean atPositionGoal() {
+-    return io.atPositionGoal(new Rotation2d(positionGoal.getNewSetpoint().baseUnitMagnitude()));
++    return io.atPositionGoal((Angle) positionGoal.getNewSetpoint());
+   }
+ 
+   /**
+@@ -238,7 +246,7 @@
+    * @param position The state to check goal against.
+    * @return If the linkage is within tolerance of the goal (true) or not (false).
+    */
+-  public boolean atPositionGoal(Rotation2d positionReference) {
++  public boolean atPositionGoal(Angle positionReference) {
+     return io.atPositionGoal(positionReference);
+   }
+ 
+@@ -293,8 +301,9 @@
+     double groundLength = constants.linkLengths.DA();
+ 
+     double theta1 = constants.intakeAngleOffset.getRadians();
+-    double theta2 = -inputs.position.minus(constants.zeroOffset).getRadians() - theta1;
++    double theta2 = -(inputs.position.in(Radians) - constants.zeroOffset.getRadians()) - theta1;
+ 
++    // #student shared-fourbar-coupler-angle Freudenstein's equation: from the link lengths and the crank angle theta2, solve for the coupler angle theta3.
+     double k1 = groundLength / crankLength;
+     double k4 = groundLength / couplerLength;
+     double k5 =
+@@ -311,9 +320,13 @@
+     double theta3_num = -E - Math.sqrt(Math.pow(E, 2) - (4 * D * F));
+     double theta3_den = 2 * D;
+     double theta3 = 2 * Math.atan2(theta3_num, theta3_den);
++    // #else
++    // double theta3 = 0.0;
++    // #endstudent
+ 
+     Translation3d point1 = new Translation3d(0, 0, 0);
+ 
++    // #student shared-fourbar-joints With the crank and coupler angles known, walk along the links to find each joint (x, z), then the follower angle theta5.
+     double x2 = crankLength * Math.cos(theta2 + theta1);
+     double z2 = crankLength * Math.sin(theta2 + theta1);
+     Translation3d point2 = new Translation3d(x2, 0, z2);
+@@ -327,6 +340,12 @@
+     Translation3d point4 = new Translation3d(x4, 0, z4);
+ 
+     double theta5 = Math.atan2(z4 - z3, x4 - x3);
++    // #else
++    // Translation3d point2 = new Translation3d();
++    // Translation3d point3 = new Translation3d();
++    // Translation3d point4 = new Translation3d();
++    // double theta5 = 0.0;
++    // #endstudent
+ 
+     Pose3d crankPose = new Pose3d(point1, new Rotation3d(0, -(theta2 + theta1), 0));
+     Pose3d couplerPose = new Pose3d(point2, new Rotation3d(0, -(theta3 + theta1), 0));
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java pb2/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java
+--- a/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-03 06:15:00.071727117 -0500
++++ b/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-03 06:15:00.076110015 -0500
+@@ -38,6 +38,7 @@
+   @Override
+   @Trace
+   public void updateInputs(HoodIOInputs inputs) {
++    // #student shared-hood-sim Simulate the hood: give the physics sim the motor's voltage, step it one loop, then tell the simulated TalonFX where its rotor is (remember the gear ratio).
+     hoodController.setSupplyVoltage(RobotController.getBatteryVoltage());
+     double hoodVoltage = hoodController.getMotorVoltage();
+ 
+@@ -53,5 +54,8 @@
+     hoodController.setRotorVelocity(rotorVelocity);
+ 
+     super.updateInputs(inputs);
++    // #else
++    // super.updateInputs(inputs);
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/hood/Hood.java pb2/src/main/java/first/robot/subsystems/shared/hood/Hood.java
+--- a/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-03 06:15:00.071650369 -0500
++++ b/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-03 06:15:00.076037229 -0500
+@@ -108,12 +108,18 @@
+     Logger.processInputs(aKitTopic, inputs);
+ 
+     switch (currentState) {
++      // #student shared-hood-periodic In each state, send the right goal to the IO: position in CLOSED_LOOP, voltage in OPEN_LOOP.
+       case CLOSED_LOOP_POSITION_CONTROL:
+         io.setPositionGoal(new Rotation2d(positionGoal.getNewSetpoint().baseUnitMagnitude()));
+         break;
++      // #else
++      // #endstudent
++      // #student shared-hood-periodic (the voltage case)
+       case OPEN_LOOP_VOLTAGE_CONTROL:
+         io.setVoltage((Voltage) voltageGoal.getNewSetpoint());
+         break;
++      // #else
++      // #endstudent
+       case IDLE:
+         break;
+     }
+@@ -121,11 +127,11 @@
+     Logger.recordOutput(aKitTopic + "/At Position Goal", atPositionGoal());
+     Logger.recordOutput(aKitTopic + "/At Voltage Goal", atVoltageGoal());
+     Logger.recordOutput(aKitTopic + "/State", currentState);
+-    Logger.recordOutput(aKitTopic + "/Voltage Goal", voltageGoal.getSetpoint());
+-    Logger.recordOutput(aKitTopic + "/Voltage Offset", voltageGoal.getOffset());
++    Logger.recordOutputMeasure(aKitTopic + "/Voltage Goal", voltageGoal.getSetpoint());
++    Logger.recordOutputMeasure(aKitTopic + "/Voltage Offset", voltageGoal.getOffset());
+     Logger.recordOutput(
+         aKitTopic + "/Position Goal", new Rotation2d((Angle) positionGoal.getSetpoint()));
+-    Logger.recordOutput(aKitTopic + "/Position Offset", positionGoal.getOffset());
++    Logger.recordOutputMeasure(aKitTopic + "/Position Offset", positionGoal.getOffset());
+   }
+ 
+   /**
+@@ -135,8 +141,11 @@
+    * @return A command that sets the specified voltage.
+    */
+   public void setVoltageGoal(Voltage voltageGoal) {
++    // #student shared-hood-goals Switch to open-loop voltage control and store the voltage goal.
+     currentState = HoodState.OPEN_LOOP_VOLTAGE_CONTROL;
+     this.voltageGoal.setSetpoint(voltageGoal);
++    // #else
++    // #endstudent
+   }
+ 
+   public void setVoltageGoal(Setpoint<VoltageUnit> voltageGoal) {
+@@ -145,8 +154,11 @@
+   }
+ 
+   public void setPositionGoal(Rotation2d positionGoal) {
++    // #student shared-hood-goals Switch to closed-loop position control and store the position goal (as a measure).
+     currentState = HoodState.CLOSED_LOOP_POSITION_CONTROL;
+     this.positionGoal.setSetpoint(positionGoal.getMeasure());
++    // #else
++    // #endstudent
+   }
+ 
+   public void setPositionGoal(Setpoint<AngleUnit> positionGoal) {
+@@ -210,6 +222,7 @@
+    * @return A command sequence that resets the hood to the zero position
+    */
+   public Command resetHoodZero() {
++    // #student shared-hood-zero Re-zero by driving into the hard stop: go IDLE, push down gently until the current shows it has stopped, then set the position to zero.
+     return Commands.sequence(
+         Commands.runOnce(() -> currentState = HoodState.IDLE),
+         Commands.run(() -> io.setVoltage(constants.zeroVoltage.times(-1)))
+@@ -218,6 +231,9 @@
+                     inputs.torqueCurrent.isNear(
+                         constants.zeroCurrentThreshold, constants.zeroCurrentEpsilon)),
+         Commands.runOnce(() -> io.setPosition(Rotation2d.ZERO)));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   /**
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java pb2/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-03 06:15:00.071810793 -0500
++++ b/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-03 06:15:00.076156799 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.shared.intake;
+ 
++import org.wpilib.units.measure.Angle;
+ import org.wpilib.hardware.bus.CANPort;
+ import static org.wpilib.units.Units.*;
+ 
+@@ -46,8 +47,8 @@
+   public static final Rotation2d INTAKE_ANGLE_OFFSET;
+ 
+   public static final Rotation2d ZERO_OFFSET;
+-  public static final Rotation2d MIN_ANGLE;
+-  public static final Rotation2d MAX_ANGLE;
++  public static final Angle MIN_ANGLE; // Angle, not Rotation2d: see FourBarLinkageConstants
++  public static final Angle MAX_ANGLE;
+ 
+   public static final double PIN_LENGTH;
+ 
+@@ -104,8 +105,8 @@
+         INTAKE_ANGLE_OFFSET = Rotation2d.fromDegrees(-30.9603232217);
+ 
+         ZERO_OFFSET = Rotation2d.PI;
+-        MIN_ANGLE = Rotation2d.fromDegrees(9);
+-        MAX_ANGLE = Rotation2d.fromDegrees(190);
++        MIN_ANGLE = Degrees.of(9);
++        MAX_ANGLE = Degrees.of(190);
+         // points A and D on the intake.
+ 
+         PIN_LENGTH = Units.Inches.of(6.125).in(Units.Meters);
+@@ -158,7 +159,7 @@
+                 .withConstraints(CONSTRAINTS)
+                 .withGains(GAINS)
+                 .withGearRatio(GEAR_RATIO)
+-                .withStartAngle(Rotation2d.fromDegrees(9.0))
++                .withStartAngle(Degrees.of(9.0))
+                 .withIntakeAngleOffset(INTAKE_ANGLE_OFFSET)
+                 .withLinkageOffset(LINKAGE_OFFSET)
+                 .withLinkBounds(LINK_BOUNDS)
+@@ -187,20 +188,20 @@
+                     new Setpoint<>(
+                         Rotation2d.fromDegrees(9.0).getMeasure(),
+                         LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                        MIN_ANGLE.getMeasure(),
+-                        MAX_ANGLE.getMeasure()),
++                        MIN_ANGLE,
++                        MAX_ANGLE),
+                 IntakeState.INTAKE,
+                     new Setpoint<>(
+                         Rotation2d.fromDegrees(168.134766 + 18.0).getMeasure(),
+                         LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                        MIN_ANGLE.getMeasure(),
+-                        MAX_ANGLE.getMeasure()),
++                        MIN_ANGLE,
++                        MAX_ANGLE),
+                 IntakeState.AGITATE,
+                     new Setpoint<>(
+                         Rotation2d.fromDegrees(168.134766 + 18.0).getMeasure(),
+                         LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                        MIN_ANGLE.getMeasure(),
+-                        MAX_ANGLE.getMeasure()));
++                        MIN_ANGLE,
++                        MAX_ANGLE));
+         break;
+ 
+       case V1_DOOMSPIRAL_SIM:
+@@ -242,8 +243,8 @@
+         INTAKE_ANGLE_OFFSET = Rotation2d.fromDegrees(-30.9603232217);
+ 
+         ZERO_OFFSET = Rotation2d.PI;
+-        MIN_ANGLE = Rotation2d.fromDegrees(9);
+-        MAX_ANGLE = Rotation2d.fromDegrees(190);
++        MIN_ANGLE = Degrees.of(9);
++        MAX_ANGLE = Degrees.of(190);
+         // points A and D on the intake.
+ 
+         PIN_LENGTH = Units.Inches.of(6.125).in(Units.Meters);
+@@ -296,7 +297,7 @@
+                 .withConstraints(CONSTRAINTS)
+                 .withGains(GAINS)
+                 .withGearRatio(GEAR_RATIO)
+-                .withStartAngle(Rotation2d.fromDegrees(9.0))
++                .withStartAngle(Degrees.of(9.0))
+                 .withIntakeAngleOffset(INTAKE_ANGLE_OFFSET)
+                 .withLinkageOffset(LINKAGE_OFFSET)
+                 .withLinkBounds(LINK_BOUNDS)
+@@ -324,20 +325,20 @@
+                 new Setpoint<>(
+                     Rotation2d.fromDegrees(9.0).getMeasure(),
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.INTAKE,
+                 new Setpoint<>(
+                     Rotation2d.fromDegrees(168.134766 + 8.0).getMeasure(),
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.AGITATE,
+                 new Setpoint<>(
+                     Rotation2d.fromDegrees(168.134766 + 8.0).getMeasure(),
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()));
++                    MIN_ANGLE,
++                    MAX_ANGLE));
+         break;
+ 
+       case V2_TURNOVER:
+@@ -380,8 +381,8 @@
+         INTAKE_ANGLE_OFFSET = Rotation2d.fromDegrees(-30.838927);
+ 
+         ZERO_OFFSET = Rotation2d.PI;
+-        MIN_ANGLE = Rotation2d.fromDegrees(30.838927);
+-        MAX_ANGLE = Rotation2d.fromDegrees(168.912511);
++        MIN_ANGLE = Degrees.of(30.838927);
++        MAX_ANGLE = Degrees.of(168.912511);
+         // points A and D on the intake.
+ 
+         PIN_LENGTH = Units.Inches.of(6.125).in(Units.Meters);
+@@ -459,22 +460,22 @@
+             Map.of(
+                 IntakeState.STOW,
+                 new Setpoint<>(
+-                    MIN_ANGLE.getMeasure(),
++                    MIN_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.INTAKE,
+                 new Setpoint<>(
+-                    MAX_ANGLE.getMeasure(),
++                    MAX_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.AGITATE,
+                 new Setpoint<>(
+-                    MAX_ANGLE.getMeasure(),
++                    MAX_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()));
++                    MIN_ANGLE,
++                    MAX_ANGLE));
+         break;
+       case V2_TURNOVER_SIM:
+       default:
+@@ -515,8 +516,8 @@
+         INTAKE_ANGLE_OFFSET = Rotation2d.fromDegrees(-30.838927);
+ 
+         ZERO_OFFSET = Rotation2d.PI;
+-        MIN_ANGLE = Rotation2d.fromDegrees(30.838927);
+-        MAX_ANGLE = Rotation2d.fromDegrees(168.912511);
++        MIN_ANGLE = Degrees.of(30.838927);
++        MAX_ANGLE = Degrees.of(168.912511);
+         // points A and D on the intake.
+ 
+         PIN_LENGTH = Units.Inches.of(6.125).in(Units.Meters);
+@@ -593,22 +594,22 @@
+             Map.of(
+                 IntakeState.STOW,
+                 new Setpoint<>(
+-                    MIN_ANGLE.getMeasure(),
++                    MIN_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.INTAKE,
+                 new Setpoint<>(
+-                    MAX_ANGLE.getMeasure(),
++                    MAX_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()),
++                    MIN_ANGLE,
++                    MAX_ANGLE),
+                 IntakeState.AGITATE,
+                 new Setpoint<>(
+-                    MAX_ANGLE.getMeasure(),
++                    MAX_ANGLE,
+                     LINKAGE_ANGLE_INCREMENT.getMeasure(),
+-                    MIN_ANGLE.getMeasure(),
+-                    MAX_ANGLE.getMeasure()));
++                    MIN_ANGLE,
++                    MAX_ANGLE));
+         break;
+     }
+   }
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/intake/Intake.java pb2/src/main/java/first/robot/subsystems/shared/intake/Intake.java
+--- a/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-03 06:15:00.071782989 -0500
++++ b/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-03 06:15:00.076183112 -0500
+@@ -90,6 +90,7 @@
+     // setDefaultCommand(defaultCommand());
+   }
+ 
++  // #region periodic
+   @Trace
+   @Override
+   public void periodic() {
+@@ -98,6 +99,7 @@
+ 
+     if (overrideRoller) roller.setVoltageGoal(normalVoltageSetpoint);
+     else {
++      // #student shared-intake-roller-states Pick the roller voltage for each intake state: STOW (spit while moving, then stop), INTAKE (fast or slow), AGITATE.
+       switch (intakeState) {
+         case STOW:
+           roller.setVoltageGoal(normalVoltageSetpoint);
+@@ -121,6 +123,8 @@
+         default:
+           break;
+       }
++      // #else
++      // #endstudent
+     }
+ 
+     Logger.recordOutput("Intake/Intake State", intakeState);
+@@ -147,7 +151,7 @@
+ 
+     intakeAtStow =
+         intakeState.equals(IntakeState.STOW)
+-            || linkage.getPosition().getRadians()
++            || linkage.getPosition().in(Radians)
+                 <= IntakeConstants.INTAKE_STATES
+                     .get(IntakeState.STOW)
+                     .getSetpoint()
+@@ -167,6 +171,7 @@
+         Math.abs(roller.getVoltageGoal().getSetpoint().in(Volts)));
+     Logger.recordOutput("Intake/At Stow", intakeAtStow);
+   }
++  // #endregion
+ 
+   /**
+    * Sets the voltage of the top and bottom rollers of the intake subsystem. The voltage is offset
+@@ -201,29 +206,38 @@
+   }
+ 
+   public Command deploy() {
++    // #student shared-intake-deploy-stow Set the state to INTAKE and send the linkage to the INTAKE position.
+     return Commands.sequence(
+         Commands.runOnce(
+             () -> {
+               intakeState = IntakeState.INTAKE;
+               linkage.setPositionGoal(IntakeConstants.INTAKE_STATES.get(IntakeState.INTAKE));
+             }));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command stow() {
++    // #student shared-intake-deploy-stow Set the state to STOW and send the linkage to the STOW position.
+     return Commands.runOnce(
+         () -> {
+           intakeState = IntakeState.STOW;
+           linkage.setPositionGoal(IntakeConstants.INTAKE_STATES.get(IntakeState.STOW));
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command agitate() {
++    // #student shared-intake-agitate Shake fuel loose: repeatedly swing the intake out until it pushes against something (current ~35 A), then back in until it pushes the other way (~-45 A).
+     return Commands.sequence(
+             Commands.runOnce(
+                 () -> {
+                   intakeState = IntakeState.AGITATE;
+                   linkage.setPositionGoal(IntakeConstants.INTAKE_STATES.get(IntakeState.AGITATE));
+-                  linkage.setPositionGoal(Rotation2d.fromDegrees(168.134766 + 18.0));
++                  linkage.setPositionGoal(Degrees.of(168.134766 + 18.0));
+                 }),
+             linkage
+                 .waitUntilLinkageAtGoal()
+@@ -233,18 +247,23 @@
+                   linkage.setPositionGoal(
+                       linkage
+                           .getPosition()
+-                          .minus(
+-                              Rotation2d.fromDegrees(168.134766 + 18.0)
+-                                  .minus(Rotation2d.fromDegrees(90 + 5.0))));
++                          .minus(Degrees.of(168.134766 + 18.0).minus(Degrees.of(90 + 5.0))));
+                 }),
+             linkage
+                 .waitUntilLinkageAtGoal()
+                 .until(() -> linkage.getTorqueCurrent().isNear(Amps.of(-45), Milliamps.of(500))))
+         .repeatedly();
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command collect() {
++    // #student shared-intake-collect Collecting = deploy, and clear any roller override, at the same time.
+     return Commands.parallel(deploy(), stopRollerOverride());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command stopCollect() {
+@@ -261,8 +280,8 @@
+ 
+   public Transform3d getHopperWallTransform() {
+     // 1. Calculate Current Pose
+-    final double currentY = linkage.getPosition().getSin() * IntakeConstants.PIN_LENGTH;
+-    final double currentX0 = linkage.getPosition().getCos() * IntakeConstants.PIN_LENGTH;
++    final double currentY = Math.sin(linkage.getPosition().in(Radians)) * IntakeConstants.PIN_LENGTH;
++    final double currentX0 = Math.cos(linkage.getPosition().in(Radians)) * IntakeConstants.PIN_LENGTH;
+     final double currentXOff = calculateXOffset(currentY);
+     Pose3d currentPose = new Pose3d(-(currentX0 + currentXOff), 0, 0, new Rotation3d(0, 0, 0));
+ 
+@@ -299,7 +318,11 @@
+   }
+ 
+   public boolean atGoal() {
++    // #student shared-intake-at-goal At goal when both the linkage and the roller are.
+     return linkage.atPositionGoal() && roller.atVoltageGoal();
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+   public Command waitUntilIntakeAtGoal() {
+@@ -355,7 +378,7 @@
+         .alongWith(
+             Commands.run(
+                 () -> {
+-                  Logger.recordOutput("SysID/Position", linkage.getPosition().getRotations());
++                  Logger.recordOutput("SysID/Position", linkage.getPosition().in(Rotations));
+                   Logger.recordOutput(
+                       "SysID/Velocity", linkage.getVelocity().in(RotationsPerSecond));
+                 }));
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java pb2/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-03 06:15:00.071885265 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-03 06:15:00.076227125 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.shared.turret;
+ 
++import org.wpilib.units.measure.Angle;
+ import static org.wpilib.units.Units.Milliseconds;
+ 
+ import com.ctre.phoenix6.CANBus;
+@@ -25,8 +26,9 @@
+   @NonNull public final Integer encoder2ID;
+   @NonNull public final InvertedValue motorInversion;
+   @NonNull public final SensorDirectionValue encoderInversion;
+-  @NonNull public final Rotation2d maxAngle;
+-  @NonNull public final Rotation2d minAngle;
++  // Angles, not Rotation2d: Turnover's turret travels 0° to 615° (Rotation2d wraps in WPILib 2027).
++  @NonNull public final Angle maxAngle;
++  @NonNull public final Angle minAngle;
+   @NonNull public final Double gearRatio;
+   @NonNull public final Gains gains;
+   @NonNull public final AngularPositionConstraints constraints;
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java pb2/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-03 06:15:00.071902311 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-03 06:15:00.076244889 -0500
+@@ -14,15 +14,17 @@
+   /** Inputs for Funky's turret subsystem */
+   @AutoLog
+   class TurretIOInputs {
+-    public Rotation2d angle = new Rotation2d();
++    // Angle, not Rotation2d: the turret turns more than a full rotation, and WPILib 2027's
++    // Rotation2d wraps to (-180°, 180°].
++    public Angle angle = Radians.of(0);
+     public AngularVelocity velocity = RadiansPerSecond.zero();
+     public Voltage appliedVoltage = Volts.zero();
+     public Current supplyCurrent = Amps.zero();
+     public Current torqueCurrent = Amps.zero();
+     public Temperature temperature = Celsius.zero();
+-    public Rotation2d positionGoal = new Rotation2d();
+-    public Rotation2d positionSetpoint = new Rotation2d();
+-    public Rotation2d positionError = new Rotation2d();
++    public Angle positionGoal = Radians.of(0);
++    public Angle positionSetpoint = Radians.of(0);
++    public Angle positionError = Radians.of(0);
+ 
+     public Rotation2d encoder1Position = new Rotation2d();
+     public Rotation2d encoder2Position = new Rotation2d();
+@@ -47,12 +49,12 @@
+    *
+    * @param goal The turret goal as a Pose3d type.
+    */
+-  default void setPositionGoal(Rotation2d goal, AngularVelocity velocity, double feedforward) {}
++  default void setPositionGoal(Angle goal, AngularVelocity velocity, double feedforward) {}
+ 
+-  default void setPositionGoal(Rotation2d goal, double feedforward) {}
++  default void setPositionGoal(Angle goal, double feedforward) {}
+ 
+   /** Checks whether the turret is within the tolerance of its goal and returns a boolean. */
+-  default boolean atPositionGoal(Rotation2d positionReference) {
++  default boolean atPositionGoal(Angle positionReference) {
+     return false;
+   }
+ 
+@@ -69,7 +71,7 @@
+    *
+    * @param position the position is a rotation2d object of the turret's angle on the 2d plane.
+    */
+-  default void setPosition(Rotation2d position) {}
++  default void setPosition(Angle position) {}
+ 
+   /**
+    * Gets the position of encoder 1.
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java pb2/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-03 06:15:00.071920215 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-03 06:15:00.076259569 -0500
+@@ -29,7 +29,7 @@
+ 
+   private final DCMotorSim sim;
+ 
+-  private Rotation2d positionGoal = new Rotation2d();
++  private Angle positionGoal = Radians.of(0);
+   private double appliedVolts = 0.0;
+ 
+   private Angle encoderValue1;
+@@ -89,13 +89,13 @@
+                 // Add some noise
+                 Degree.of(random.nextDouble() * 0.04 - 0.5));
+ 
+-    inputs.angle = Rotation2d.fromRadians(realAngle.in(Radian));
+-    inputs.velocity = sim.getAngularVelocity();
++    inputs.angle = realAngle;
++    inputs.velocity = RadiansPerSecond.of(sim.getAngularVelocity());
+     inputs.appliedVoltage = Volts.of(appliedVolts);
+     inputs.supplyCurrent = Amp.of(sim.getCurrentDraw());
+     inputs.positionGoal = positionGoal;
+-    inputs.positionSetpoint = Rotation2d.fromRadians(feedback.getSetpoint().position);
+-    inputs.positionError = Rotation2d.fromRadians(feedback.getPositionError());
++    inputs.positionSetpoint = Radians.of(feedback.getSetpoint().position);
++    inputs.positionError = Radians.of(feedback.getPositionError());
+ 
+     inputs.encoder1Position = new Rotation2d(encoderValue1);
+     inputs.encoder2Position = new Rotation2d(encoderValue2);
+@@ -108,29 +108,29 @@
+ 
+   @Override
+   public void setPositionGoal(
+-      Rotation2d goal, AngularVelocity velocity, double feedforwardVoltage) {
++      Angle goal, AngularVelocity velocity, double feedforwardVoltage) {
+     appliedVolts =
+-        feedback.calculate(sim.getAngularPosition(), goal.getRadians())
++        feedback.calculate(sim.getAngularPosition(), goal.in(Radians))
+             + feedforward.calculate(feedback.getSetpoint().velocity + velocity.baseUnitMagnitude());
+ 
+     appliedVolts += Math.copySign(feedforwardVoltage, appliedVolts);
+     positionGoal = goal;
+   }
+ 
+-  public void setPositionGoal(Rotation2d goal, double feedforwardVoltage) {
++  public void setPositionGoal(Angle goal, double feedforwardVoltage) {
+     setPositionGoal(goal, RadiansPerSecond.zero(), feedforwardVoltage);
+   }
+ 
+   @Override
+-  public boolean atPositionGoal(Rotation2d positionReference) {
+-    return sim.getAngularPosition() - positionReference.getRadians()
++  public boolean atPositionGoal(Angle positionReference) {
++    return sim.getAngularPosition() - positionReference.in(Radians)
+         <= constants.constraints.goalTolerance().get().in(Radians);
+   }
+ 
+   @Override
+-  public void setPosition(Rotation2d angle) {
+-    sim.setState(angle.getRadians(), 0.0);
+-    feedback.reset(angle.getRadians(), 0.0);
++  public void setPosition(Angle angle) {
++    sim.setState(angle.in(Radians), 0.0);
++    feedback.reset(angle.in(Radians), 0.0);
+   }
+ 
+   @Override
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java pb2/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-03 06:15:00.071939526 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-03 06:15:00.076276686 -0500
+@@ -70,8 +70,8 @@
+     config.CurrentLimits.StatorCurrentLimit = constants.statorCurrentLimit;
+     config.CurrentLimits.StatorCurrentLimitEnable = true;
+     config.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+-    config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = constants.maxAngle.getRotations();
+-    config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = constants.minAngle.getRotations();
++    config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = constants.maxAngle.in(Rotations);
++    config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = constants.minAngle.in(Rotations);
+     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
+     config.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
+     config.SoftwareLimitSwitch.ReverseSoftLimitEnable = true;
+@@ -148,8 +148,8 @@
+   }
+ 
+   @Override
+-  public void setPosition(Rotation2d position) {
+-    talonFX.setPosition(position.getRotations());
++  public void setPosition(Angle position) {
++    talonFX.setPosition(position.in(Rotations));
+   }
+ 
+   @Override
+@@ -158,40 +158,40 @@
+   }
+ 
+   @Override
+-  public void setPositionGoal(Rotation2d goal, AngularVelocity velocity, double feedforward) {
++  public void setPositionGoal(Angle goal, AngularVelocity velocity, double feedforward) {
+     talonFX.setControl(
+         positionControlRequest
+-            .withPosition(goal.getRotations())
++            .withPosition(goal.in(Rotations))
+             .withVelocity(velocity)
+             .withFeedForward(feedforward));
+   }
+ 
+   @Override
+-  public void setPositionGoal(Rotation2d goal, double feedforward) {
++  public void setPositionGoal(Angle goal, double feedforward) {
+     talonFX.setControl(
+-        motionMagicControlRequest.withPosition(goal.getRotations()).withFeedForward(feedforward));
++        motionMagicControlRequest.withPosition(goal.in(Rotations)).withFeedForward(feedforward));
+   }
+ 
+   @Override
+   public void updateInputs(TurretIOInputs inputs) {
+ 
+-    inputs.angle = new Rotation2d(position.getValue());
++    inputs.angle = position.getValue();
+     inputs.velocity = velocity.getValue();
+     inputs.appliedVoltage = appliedVolts.getValue();
+     inputs.supplyCurrent = supplyCurrent.getValue();
+     inputs.torqueCurrent = torqueCurrent.getValue();
+     inputs.temperature = temperature.getValue();
+-    inputs.positionSetpoint = Rotation2d.fromRotations(positionSetpoint.getValueAsDouble());
+-    inputs.positionError = Rotation2d.fromRotations(positionError.getValueAsDouble());
+-    inputs.positionGoal = Rotation2d.fromRotations(positionControlRequest.Position);
++    inputs.positionSetpoint = Rotations.of(positionSetpoint.getValueAsDouble());
++    inputs.positionError = Rotations.of(positionError.getValueAsDouble());
++    inputs.positionGoal = Rotations.of(positionControlRequest.Position);
+ 
+     // inputs.encoder1Position = new Rotation2d(e1.getValue());
+     // inputs.encoder2Position = new Rotation2d(e2.getValue());
+   }
+ 
+   @Override
+-  public boolean atPositionGoal(Rotation2d positionReference) {
+-    return Math.abs(positionReference.getRotations() - position.getValueAsDouble())
++  public boolean atPositionGoal(Angle positionReference) {
++    return Math.abs(positionReference.in(Rotations) - position.getValueAsDouble())
+         <= constants.constraints.goalTolerance().get().in(Rotations);
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/turret/Turret.java pb2/src/main/java/first/robot/subsystems/shared/turret/Turret.java
+--- a/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-03 06:15:00.071855202 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-03 06:15:00.076295956 -0500
+@@ -91,14 +91,14 @@
+                     Turret.this.constants.turretAngleCalculation)
+                 .getMeasure(),
+             constants.angleStep.getMeasure(),
+-            constants.minAngle.getMeasure(),
+-            constants.maxAngle.getMeasure());
++            constants.minAngle,
++            constants.maxAngle);
+     angularVelocityGoal = new Setpoint<>(RadiansPerSecond.zero(), RadiansPerSecond.of(0.25));
+ 
+     Rotation2d startingAngle =
+         calculateTurretAngle(
+             io.getEncoder1Position(), io.getEncoder2Position(), constants.turretAngleCalculation);
+-    if (startingAngle.getRadians() > constants.maxAngle.getRadians()) {
++    if (startingAngle.getRadians() > constants.maxAngle.in(Radians)) {
+       startingAngle =
+           startingAngle.minus(
+               Rotation2d.fromRotations(
+@@ -108,7 +108,7 @@
+     }
+ 
+     // io.setPosition(startingAngle);
+-    io.setPosition(new Rotation2d());
++    io.setPosition(Radians.of(0));
+ 
+     feedforwardController =
+         new SimpleMotorFeedforward(
+@@ -131,6 +131,7 @@
+     Logger.recordOutput(aKitTopic + "/State", state.name());
+     Logger.recordOutput(aKitTopic + "/Out Of Range", outOfRange());
+ 
++    // #student shared-turret-wrap-detect If the turret is out of range while it is trying to aim, remember the current state and switch to UNWRAPPING.
+     if (outOfRange()
+         && state != TurretState.UNWRAPPING
+         && state != TurretState.IDLE
+@@ -139,16 +140,21 @@
+       previousState = state;
+       state = TurretState.UNWRAPPING;
+     }
++    // #else
++    // #endstudent
+ 
+     isWrapping = state == TurretState.UNWRAPPING;
+     switch (state) {
+-      case ZERO -> io.setPositionGoal(Rotation2d.ZERO, 0.0);
++      case ZERO -> io.setPositionGoal(Radians.of(0), 0.0);
+       case UNWRAPPING -> {
++        // #student shared-turret-unwrap Unwrapping: drive to the same direction one full turn closer to the middle of the range; once within 5°, go back to the previous state.
+         double midPointAbsoluteRad =
+-            (constants.maxAngle.getRadians() + constants.minAngle.getRadians()) / 2.0;
++            (constants.maxAngle.in(Radians) + constants.minAngle.in(Radians)) / 2.0;
+ 
+-        Rotation2d safeRelativeTarget =
+-            Rotation2d.fromRadians(
++        // An Angle, not a Rotation2d: this target is deliberately outside -180°..180° (WPILib 2027's
++        // Rotation2d would wrap it back).
++        Angle safeRelativeTarget =
++            Radians.of(
+                 midPointAbsoluteRad
+                     + Math.IEEEremainder(
+                         positionGoal.getNewSetpoint().in(Radians) - midPointAbsoluteRad,
+@@ -156,30 +162,38 @@
+ 
+         io.setPositionGoal(safeRelativeTarget, 0.0);
+ 
+-        if (Math.abs(inputs.angle.getDegrees() - safeRelativeTarget.getDegrees()) < 5) {
++        if (Math.abs(inputs.angle.in(Degrees) - safeRelativeTarget.in(Degrees)) < 5) {
+           state = (previousState == TurretState.UNWRAPPING) ? TurretState.IDLE : previousState;
+           previousState = TurretState.UNWRAPPING;
+         }
++        // #else
++        // state = TurretState.IDLE;
++        // #endstudent
+       }
+       case CLOSED_LOOP_POSITION_CONTROL ->
+           io.setPositionGoal(
+-              new Rotation2d((Angle) positionGoal.getNewSetpoint()),
++              (Angle) positionGoal.getNewSetpoint(),
+               (AngularVelocity) angularVelocityGoal.getNewSetpoint(),
+               0.0);
+       case OPEN_LOOP_VOLTAGE_CONTROL -> io.setVoltageGoal((Voltage) voltageGoal.getNewSetpoint());
+       case CLOSED_LOOP_AUTO_AIM_CONTROL -> {
++        // #student shared-turret-auto-aim Auto-aim: the goal is the angle to the target; command the closest equivalent angle, plus the feedforward.
+         positionGoal.setSetpoint(
+             angleToGoal(translationGoal, robotPoseSupplier.get()).getMeasure());
+         io.setPositionGoal(
+-            findClosest(new Rotation2d((Angle) positionGoal.getNewSetpoint()), inputs.angle),
++            findClosest((Angle) positionGoal.getNewSetpoint(), inputs.angle),
+             (AngularVelocity) angularVelocityGoal.getNewSetpoint(),
+             calculateFeedforwardVoltage(translationGoal));
++        // #else
++        // #endstudent
+       }
+       default -> {}
+     }
+   }
+ 
++  // #region angle-to-goal
+   public Rotation2d angleToGoal(Translation2d translationGoal, Pose2d robotPose) {
++    // #student shared-turret-angle-to-goal Where is the turret on the field (robot pose + robot-to-turret transform)? Point from there to the target, then make it relative to the turret's heading.
+ 
+     Transform2d robotToTurretTransform =
+         new Transform2d(
+@@ -188,10 +202,15 @@
+             constants.robotToTurretTransform.getRotation().toRotation2d());
+     Pose2d turretPose = robotPose.transformBy(robotToTurretTransform);
+     Translation2d turretToTarget = translationGoal.minus(turretPose.getTranslation());
+-    return turretToTarget.getAngle().minus(turretPose.getRotation());
++    return turretToTarget.getAngle().orElse(Rotation2d.ZERO).minus(turretPose.getRotation());
++    // #else
++    // return Rotation2d.ZERO;
++    // #endstudent
+   }
++  // #endregion
+ 
+   private double calculateFeedforwardVoltage(Translation2d translationGoal) {
++    // #student shared-turret-feedforward As the robot drives and spins, how fast must the turret turn to keep pointing at the target? Turn that into volts.
+ 
+     ChassisVelocities fieldVelocity =
+         (robotVelocitySuppiler.get()).toFieldRelative(robotPoseSupplier.get().getRotation());
+@@ -211,25 +230,28 @@
+     }
+ 
+     return feedforwardController.calculate(targetOmega - fieldVelocity.omega);
++    // #else
++    // return 0.0;
++    // #endstudent
+   }
+ 
+   public boolean outOfRange() {
++    // #student shared-turret-out-of-range True if the turret is at (or, at its current speed, about to pass) its min or max angle.
+     return inputs
+             .angle
+-            .getMeasure()
+             .lte(
+                 constants
+                     .minAngle
+-                    .getMeasure()
+                     .plus(inputs.velocity.times(TurretConstants.TURRET_RANGE_LOOKAHEAD)))
+         || inputs
+             .angle
+-            .getMeasure()
+             .gte(
+                 constants
+                     .maxAngle
+-                    .getMeasure()
+                     .minus(inputs.velocity.times(TurretConstants.TURRET_RANGE_LOOKAHEAD)));
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+   public void setVoltageGoal(Voltage volts) {
+@@ -246,6 +268,14 @@
+     }
+   }
+ 
++  /** An unwrapped goal, e.g. the range limits (a Rotation2d can't hold 615°). */
++  public void setPositionGoal(Angle goal) {
++    if (state != TurretState.UNWRAPPING) {
++      state = TurretState.CLOSED_LOOP_POSITION_CONTROL;
++      positionGoal.setSetpoint(goal);
++    }
++  }
++
+   public void setPositionGoal(Rotation2d goal, AngularVelocity velocity) {
+     if (state != TurretState.UNWRAPPING) {
+       state = TurretState.CLOSED_LOOP_POSITION_CONTROL;
+@@ -259,7 +289,7 @@
+   }
+ 
+   public void setPosition(Rotation2d position) {
+-    io.setPosition(position);
++    io.setPosition(position.getMeasure());
+   }
+ 
+   public Command stopTurret() {
+@@ -271,7 +301,7 @@
+   }
+ 
+   public boolean atPositionGoal(Rotation2d positionReference) {
+-    return io.atPositionGoal(positionReference);
++    return io.atPositionGoal(positionReference.getMeasure());
+   }
+ 
+   public boolean atVoltageGoal() {
+@@ -290,7 +320,7 @@
+   public Command reset() {
+     return Commands.runOnce(() -> setPositionGoal(new Rotation2d()))
+         .andThen(stopTurret())
+-        .finallyDo(() -> io.setPosition(new Rotation2d()));
++        .finallyDo(() -> io.setPosition(Radians.of(0)));
+   }
+ 
+   public void setFieldRelativeGoal(Translation2d goal) {
+@@ -315,14 +345,22 @@
+         characterizationRoutine.dynamic(Direction.REVERSE));
+   }
+ 
+-  private static Rotation2d findClosest(Rotation2d target, Rotation2d current) {
+-    double currentRad = current.getRadians();
+-    double diff = target.getRadians() - currentRad;
++  // #region find-closest
++  private static Angle findClosest(Angle target, Angle current) {
++    // #student shared-turret-closest Of all the angles that point the same way as target (target + n full turns), return the one nearest current.
++    double currentRad = current.in(Radians);
++    double diff = target.in(Radians) - currentRad;
+ 
+     double closest = currentRad + Math.IEEEremainder(diff, 2 * Math.PI);
+ 
+-    return Rotation2d.fromRadians(closest);
++    // Angle, not Rotation2d: the answer is usually outside -180°..180° on purpose, and WPILib
++    // 2027's Rotation2d would wrap it back. (2k26 returned a Rotation2d, which didn't wrap in 2026.)
++    return Radians.of(closest);
++    // #else
++    // return target;
++    // #endstudent
+   }
++  // #endregion
+ 
+   /**
+    * Method that calculates turret angle based on encoder values. Uses the Chinese Remainder
+@@ -330,6 +368,7 @@
+    */
+   public static Rotation2d calculateTurretAngle(
+       Angle e1, Angle e2, TurretConstants.TurretAngleCalculation gearRatios) {
++    // #student shared-turret-crt Two encoders with different gear ratios: the difference between their positions (each 0..1 rotation) tells you the turret angle.
+ 
+     // Get encoder positions in rotations (0 to 1), using full floating point
+     // precision
+@@ -360,6 +399,9 @@
+             / (double) gearRatios.gear0ToothCount();
+ 
+     return Rotation2d.fromRotations(turretRotations);
++    // #else
++    // return Rotation2d.ZERO;
++    // #endstudent
+   }
+ 
+   public void updateGains(Gains gains) {
+@@ -376,7 +418,13 @@
+     feedforwardController.setKa(gains.getKA());
+   }
+ 
++  /** Which way the turret points (wrapped to -180°..180°). For the unwrapped angle, use getAngle(). */
+   public Rotation2d getPosition() {
++    return new Rotation2d(inputs.angle);
++  }
++
++  /** The turret's unwrapped angle, which can pass 360°. */
++  public Angle getAngle() {
+     return inputs.angle;
+   }
+ 
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-03 06:15:00.072146032 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-03 06:15:00.076428153 -0500
+@@ -132,6 +132,7 @@
+     overrideBallsToWall = false;
+ 
+     shouldReverse = false;
++    // #student clopper-jam-detect Jam detection: a Trigger that is true when the side roller current is high while the tunnel runs (debounced). When it becomes true, reverse for 1 second.
+     ballToWallCurrentTrigger =
+         new Trigger(
+                 () ->
+@@ -146,6 +147,9 @@
+         Commands.run(() -> shouldReverse = true)
+             .withTimeout(1)
+             .andThen(Commands.runOnce(() -> shouldReverse = false)));
++    // #else
++    // ballToWallCurrentTrigger = new Trigger(() -> false);
++    // #endstudent
+     rollerFloorCurrentTrigger =
+         new Trigger(
+                 () ->
+@@ -157,15 +161,25 @@
+ 
+   @Override
+   public void periodic() {
++    // #student clopper-periodic Unless this roller is overridden, give it its normal setpoint.
+     if (!overrideTopBallTunnel) {
+       ballTunnelTop.setVoltageGoal(ballTunnelTopSetpoint);
+     }
++    // #else
++    // #endstudent
++    // #student clopper-periodic Unless this roller is overridden, give it its normal setpoint.
+     if (!overrideBottomBallTunnel) {
+       ballTunnelBottom.setVoltageGoal(ballTunnelBottomSetpoint);
+     }
++    // #else
++    // #endstudent
++    // #student clopper-periodic Unless this roller is overridden, give it its normal setpoint.
+     if (!overrideRollerFloor) {
+       rollerFloor.setVoltageGoal(rollerFloorSetpoint);
+     }
++    // #else
++    // #endstudent
++    // #student clopper-side-rollers The side ("balls to the wall") rollers: reverse if a jam was detected; otherwise run forward only while both tunnel rollers are running; else stop.
+     if (!overrideBallsToWall) {
+       ballsToWall.setVoltageGoal(ballsToWallSetpoint);
+       if (shouldReverse) {
+@@ -175,6 +189,8 @@
+         ballsToWall.setVoltageGoal(V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_FORWARD_VOLTAGE);
+       } else ballsToWall.setVoltageGoal(Volts.of(0));
+     }
++    // #else
++    // #endstudent
+     rollerFloor.periodic();
+     ballTunnelTop.periodic();
+     ballTunnelBottom.periodic();
+@@ -203,14 +219,23 @@
+   }
+ 
+   public Command setRollerFloorVoltage(Voltage voltage) {
++    // #student clopper-set-voltage Change the roller floor setpoint (once).
+     return Commands.runOnce(() -> rollerFloorSetpoint.setSetpoint(voltage));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command feedShooterRollerFloor() {
++    // #student clopper-feed Run the roller floor at the feed voltage.
+     return setRollerFloorVoltage(V2_TurnoverClopperConstants.ROLLER_FLOOR_FEED_VOLTAGE);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command setOverrideRollerFloorVoltage(Voltage voltage) {
++    // #student clopper-override While this command runs, override the roller floor at the given voltage; when it ends, stop overriding. (setOverrideBallTunnelVoltage is a model.)
+     return Commands.startEnd(
+         () -> {
+           overrideRollerFloor = true;
+@@ -221,6 +246,9 @@
+           overrideRollerFloor = false;
+         },
+         this);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command incrementRollerFloorVelocity() {
+@@ -232,15 +260,23 @@
+   }
+ 
+   public Command stopRollerFloor() {
++    // #student clopper-feed Roller floor to 0 V.
+     return setRollerFloorVoltage(Volts.of(0.0));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command setBallTunnelVoltage(Voltage voltage) {
++    // #student clopper-set-voltage Change both tunnel setpoints (top and bottom) to the same voltage (once).
+     return Commands.runOnce(
+         () -> {
+           ballTunnelTopSetpoint.setSetpoint(voltage);
+           ballTunnelBottomSetpoint.setSetpoint(voltage);
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command setBallTunnelVoltage(Voltage voltage, Voltage voltage2) {
+@@ -305,11 +341,19 @@
+   }
+ 
+   public Command feedShooterBallTunnel() {
++    // #student clopper-feed Run the tunnel at its feed voltage.
+     return setBallTunnelVoltage(V2_TurnoverClopperConstants.BALL_TUNNEL_FEED_VOLTAGE);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command stopBallTunnel() {
++    // #student clopper-feed Tunnel to 0 V.
+     return setBallTunnelVoltage(Volts.of(0.0));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command marcusCommand() {
+@@ -319,6 +363,10 @@
+   }
+ 
+   public Command intake() {
++    // #student clopper-feed Feed with the roller floor and the tunnel at the same time.
+     return Commands.parallel(feedShooterRollerFloor(), feedShooterBallTunnel());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-03 06:15:00.072301066 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-03 06:15:00.076538126 -0500
+@@ -173,8 +173,8 @@
+           .withCanBus(new CANBus(CANPort.CAN_S0) /* was CANBus.roboRIO(); SystemCore has CAN_S0-S4 */)
+           .withEncoder1ID(26)
+           .withEncoder2ID(27)
+-          .withMaxAngle(Rotation2d.fromDegrees(615))
+-          .withMinAngle(Rotation2d.fromDegrees(0))
++          .withMaxAngle(Degrees.of(615))
++          .withMinAngle(Degrees.of(0))
+           .withGearRatio((54.0 / 8.0) * (86.0 / 10.0))
+           .withSupplyCurrentLimit(30.0)
+           .withStatorCurrentLimit(30.0)
+@@ -210,7 +210,7 @@
+           .withVoltageStep(Volts.of(0.5))
+           .withAngleStep(Rotation2d.fromDegrees(1.0))
+           .withAimingFeedforwardGains(
+-              Gains.fromDoubles()
++              Gains.builder()
+                   .withPrefix("Turret/Aiming")
+                   .withKS(0.5)
+                   .withKV(0.1)
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-03 06:15:00.072276082 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-03 06:15:00.076579768 -0500
+@@ -10,6 +10,7 @@
+ import org.wpilib.math.kinematics.ChassisVelocities;
+ import org.wpilib.math.util.Units;
+ import org.wpilib.units.AngleUnit;
++import org.wpilib.units.measure.Angle;
+ import org.wpilib.units.measure.AngularVelocity;
+ import org.wpilib.units.measure.Voltage;
+ import org.wpilib.driverstation.DriverStation;
+@@ -167,14 +168,21 @@
+   public void periodic() {
+ 
+     if (V2_TurnoverRobotState.isIntakeAtStow()) {
++      // #student shooter-safety Intake stowed means fuel could hit it: tuck the hood, stop the turret and flywheel.
+       hood.setPositionGoal(hoodStowSetpoint);
+       turret.setVoltageGoal(Volts.zero());
+       flywheel.stop();
++      // #else
++      // #endstudent
+     } else if (hoodTuckTrigger.getAsBoolean()) {
++      // #student shooter-safety Tuck the hood (e.g. under the trench).
+       hood.setPositionGoal(hoodStowSetpoint);
++      // #else
++      // #endstudent
+     } else {
+       switch (shooterGoal) {
+         case STOW:
++          // #student shooter-stow STOW: hood down, flywheel stopped; in auto keep the turret aimed at the hub so it is ready.
+           hood.setPositionGoal(hoodStowSetpoint);
+           hood.setPositionGoal(Rotation2d.ZERO);
+           flywheel.stop();
+@@ -183,8 +191,11 @@
+                 AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()),
+                 V2_TurnoverRobotState.getTurretVelocity());
+           }
++          // #else
++          // #endstudent
+           break;
+         case SCORE:
++          // #student shooter-score SCORE: aim the turret at the hub (unless the turret is locked), and set the hood and flywheel from RobotState.
+           hood.setPositionGoal(hoodSetpoint);
+           if (!staticShooterSupplier.getAsBoolean())
+             turret.setFieldRelativeGoal(
+@@ -193,8 +204,11 @@
+           else turret.setVoltageGoal(Volts.zero());
+           hood.setPositionGoal(V2_TurnoverRobotState.getHoodAngle());
+           flywheel.setVelocityGoal(V2_TurnoverRobotState.getFlywheelVelocity());
++          // #else
++          // #endstudent
+           break;
+         case FEED:
++          // #student shooter-feed FEED: like SCORE, but aim at the feed target from RobotState.
+           hood.setPositionGoal(hoodSetpoint);
+           if (!staticShooterSupplier.getAsBoolean())
+             turret.setFieldRelativeGoal(
+@@ -203,17 +217,29 @@
+           else turret.setVoltageGoal(Volts.zero());
+           hood.setPositionGoal(V2_TurnoverRobotState.getHoodAngle());
+           flywheel.setVelocityGoal(V2_TurnoverRobotState.getFlywheelVelocity());
++          // #else
++          // #endstudent
+           break;
+         case OVERRIDE_TURRET:
++          // #student shooter-overrides OVERRIDE_TURRET: drive that mechanism at its override voltage.
+           turret.setVoltageGoal(overrideTurretVoltage);
++          // #else
++          // #endstudent
+           break;
+         case OVERRIDE_HOOD:
++          // #student shooter-overrides OVERRIDE_HOOD: drive that mechanism at its override voltage.
+           hood.setVoltageGoal(overrideHoodVoltage);
++          // #else
++          // #endstudent
+           break;
+         case OVERRIDE_FLYWHEEL:
++          // #student shooter-overrides OVERRIDE_FLYWHEEL: drive that mechanism at its override voltage.
+           flywheel.setVoltageGoal(overrideFlywheelVoltage);
++          // #else
++          // #endstudent
+           break;
+         case FIXED_SHOTS:
++          // #student shooter-fixed-shot FIXED_SHOTS: aim the turret as if the robot were at the fixed shot's position, and use its hood angle and flywheel speed.
+           hood.setPositionGoal(hoodSetpoint);
+           turret.setPositionGoal(
+               turret.angleToGoal(
+@@ -223,11 +249,16 @@
+                       V2_TurnoverRobotState.getHubZonePose().getRotation())));
+           hood.setPositionGoal(fixedShotParameters.hoodAngle());
+           flywheel.setVelocityGoal(fixedShotParameters.flywheelSpeed());
++          // #else
++          // #endstudent
+           break;
+         case ZERO:
++          // #student shooter-stow ZERO: zero the turret, hood to 0, flywheel stopped.
+           turret.zero();
+           hood.setPositionGoal(Rotation2d.ZERO);
+           flywheel.stop();
++          // #else
++          // #endstudent
+           break;
+         case SYSID:
+         default:
+@@ -303,7 +334,11 @@
+   }
+ 
+   public Command setGoal(ShooterGoal shooterGoal) {
++    // #student shooter-goals Set the shooter goal once (this command requires the shooter).
+     return this.runOnce(() -> this.shooterGoal = shooterGoal);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   /** NEVER use this anywhere but auto. It will clash with other autos! */
+@@ -312,15 +347,24 @@
+   }
+ 
+   public Command setGoal(Supplier<ShooterGoal> goalSupplier) {
++    // #student shooter-goals Keep setting the goal from the supplier every loop.
+     return this.run(() -> this.shooterGoal = goalSupplier.get());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command runFixedShot(V2_TurnoverRobotState.FixedShots shot) {
++    // #student shooter-goals Set the goal to FIXED_SHOTS and remember the shot parameters.
+     return setGoal(ShooterGoal.FIXED_SHOTS)
+         .alongWith(Commands.runOnce(() -> fixedShotParameters = shot.getParameters()));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public boolean atGoal() {
++    // #student shooter-at-goal Ready to shoot? Scoring (in the alliance zone): flywheel shooting-ready, hood at goal, turret at goal or locked. Feeding: use the feeding triggers.
+     return (V2_TurnoverRobotState.isInAllianceZone()
+         ? (flywheelShootingTrigger.getAsBoolean()
+             && hood.atPositionGoal()
+@@ -328,6 +372,9 @@
+         : (flywheelFeedingTrigger.getAsBoolean()
+             && hoodFeedingTrigger.getAsBoolean()
+             && (turret.atPositionGoal() || staticShooterSupplier.getAsBoolean())));
++    // #else
++    // return true;
++    // #endstudent
+   }
+ 
+   public Command waitUntilAtGoal() {
+@@ -384,7 +431,7 @@
+                 () -> {
+                   Logger.recordOutput(
+                       "Shooter/Flywheel/Sysid/position",
+-                      flywheel.getFlywheelPosition().getRotations());
++                      flywheel.getFlywheelPosition().in(Rotations));
+ 
+                   Logger.recordOutput(
+                       "Shooter/Flywheel/Sysid/velocity",
+@@ -511,6 +558,11 @@
+     turret.updateConstraints(constraints);
+   }
+ 
++  /** Unwrapped turret goal (e.g. the 615° range limit); see Turret.setPositionGoal(Angle). */
++  public Command setTurretGoal(Angle goal) {
++    return setGoal(ShooterGoal.IDLE).andThen(Commands.runOnce(() -> turret.setPositionGoal(goal)));
++  }
++
+   public Command setTurretGoal(Rotation2d goal) {
+     return setGoal(ShooterGoal.IDLE)
+         .andThen(Commands.runOnce(() -> turret.setPositionGoal(goal, RadiansPerSecond.zero())));
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-03 06:15:00.072318494 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-03 06:15:00.076561136 -0500
+@@ -54,12 +54,17 @@
+     ChassisVelocities fieldVelocity =
+         (robotRelativeVelocity).toFieldRelative(robotPose.getRotation());
+ 
++    // #student shotcalc-moving Is the robot moving (a little speed or spin counts)? If so, predict where it will be after the phase delay (the time before the shot leaves).
+     boolean moving =
+         Math.hypot(fieldVelocity.vx, fieldVelocity.vy) > 0.02
+             || Math.abs(fieldVelocity.omega) > 0.05;
+ 
+     Pose2d basePose =
+-        moving ? robotPose.plus((robotRelativeVelocity.toTwist2d(phaseDelay.in(Seconds))).exp()) : robotPose;
++        moving ? robotPose.plus(robotRelativeVelocity.toTwist2d(phaseDelay.in(Seconds)).exp()) : robotPose;
++    // #else
++    // boolean moving = false;
++    // Pose2d basePose = robotPose;
++    // #endstudent
+ 
+     Translation2d shooterPosition = basePose.transformBy(robotToShooterTransform).getTranslation();
+ 
+@@ -67,6 +72,8 @@
+ 
+     Pose2d lookaheadPose = basePose;
+ 
++    // #region lookahead
++    // #student shotcalc-lookahead Shooting while moving: the fuel keeps the robot's velocity. Repeat: time of flight for this distance -> where the robot will be by then -> new distance, until the distance stops changing.
+     for (int i = 0; i < MAX_ITERATIONS; i++) {
+       double clampedDistance = Math.max(lookaheadDistance, MIN_ALIGN_DISTANCE_METERS);
+ 
+@@ -96,6 +103,9 @@
+       shooterPosition = nextShooterPosition;
+       lookaheadDistance = newDistance;
+     }
++    // #else
++    // #endstudent
++    // #endregion
+ 
+     boolean isDistanceValid = lookaheadDistance >= MIN_ALIGN_DISTANCE_METERS;
+     double clampedDistance = Math.max(lookaheadDistance, MIN_ALIGN_DISTANCE_METERS);
+@@ -105,9 +115,11 @@
+     if (!isDistanceValid) {
+       rawTurretAngle = lookaheadPose.getRotation(); // fallback
+     } else {
+-      rawTurretAngle = targetPose.minus(shooterPosition).getAngle();
++      rawTurretAngle =
++          targetPose.minus(shooterPosition).getAngle().orElse(lookaheadPose.getRotation());
+     }
+ 
++    // #student shotcalc-smoothing Smooth the turret angle so it does not jitter: move a fraction (alpha) of the way from the smoothed angle to the raw one each loop. Careful with angle wrap.
+     if (smoothedTurretAngle == null) {
+       smoothedTurretAngle = rawTurretAngle;
+     } else {
+@@ -116,6 +128,9 @@
+       double error = MathUtil.angleModulus(rawTurretAngle.minus(smoothedTurretAngle).getRadians());
+       smoothedTurretAngle = smoothedTurretAngle.plus(Rotation2d.fromRadians(error * alpha));
+     }
++    // #else
++    // smoothedTurretAngle = rawTurretAngle;
++    // #endstudent
+ 
+     Rotation2d rawHoodAngle = distanceToHoodFunction.apply(Meters.of(clampedDistance));
+ 
+@@ -129,6 +144,7 @@
+ 
+     AngularVelocity turretVelocity;
+ 
++    // #student shotcalc-turret-velocity While moving, the direction to the target changes. How fast (rad/s)? Cross product of velocity and the vector to the target, over distance squared.
+     if (moving) {
+       double angularComp =
+           (fieldVelocity.vy * toTarget.getX()
+@@ -139,6 +155,9 @@
+     } else {
+       turretVelocity = RadiansPerSecond.zero();
+     }
++    // #else
++    // turretVelocity = RadiansPerSecond.zero();
++    // #endstudent
+ 
+     AngularVelocity hoodVelocity =
+         RadiansPerSecond.of(
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-03 06:15:00.072002085 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-03 06:15:00.076620294 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.v2_Turnover;
+ 
++import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+ import static org.wpilib.units.Units.Degrees;
+ import static org.wpilib.units.Units.Inches;
+ import static org.wpilib.units.Units.Meters;
+@@ -49,8 +50,13 @@
+           .withBackRight(V2_TurnoverTunerConstants.BackRight)
+           .withDriveClosedLoopOutputType(V2_TurnoverTunerConstants.kDriveClosedLoopOutput)
+           .withSteerClosedLoopOutputType(V2_TurnoverTunerConstants.kSteerClosedLoopOutput)
++          // #student bumpers Turnover's bumper-to-bumper width and length: 37.5 in by 28.5 in, in meters.
+           .withBumperWidth(Units.inchesToMeters(37.5))
+           .withBumperLength(Units.inchesToMeters(28.5))
++          // #else
++          // .withBumperWidth(0.0)
++          // .withBumperLength(0.0)
++          // #endstudent
+           .withTrackWidth(Units.inchesToMeters(0))
+           .withRobotMOI(7.897)
+           .withModuleCurrentLimit(60.0)
+@@ -58,6 +64,7 @@
+           .withWheelCOF(2.0)
+           .build();
+ 
++  // #student drive-gains Build Gains for the drive motors from V2_TurnoverTunerConstants.driveGains.
+   public static final Gains DRIVE_GAINS =
+       Gains.builder()
+           .withPrefix("Drive/Teleoperated/Drive")
+@@ -70,7 +77,11 @@
+           .withKV(
+               V2_TurnoverTunerConstants.driveGains.kV)
+           .build();
++  // #else
++  // public static final Gains DRIVE_GAINS = Gains.builder().withPrefix("Drive/Teleoperated/Drive").build();
++  // #endstudent
+ 
++  // #student drive-gains Same for the steering motors, from steerGains.
+   public static final Gains TURN_GAINS =
+       Gains.builder()
+           .withPrefix("Drive/Teleoperated/Turn")
+@@ -83,6 +94,9 @@
+           .withKV(
+               V2_TurnoverTunerConstants.steerGains.kV)
+           .build();
++  // #else
++  // public static final Gains TURN_GAINS = Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
++  // #endstudent
+ 
+   public static final Gains TRANSLATION_AUTO_GAINS =
+       Gains.builder()
+@@ -165,9 +179,9 @@
+           .withRotationGains(AUTO_ALIGN_THETA_GAINS)
+           .withRotationConstraints(AUTO_ALIGN_THETA_CONSTRAINTS)
+           .withLinearThreshold(
+-              Inches.of(0.25))
++              GompeiTunables.value("Drive/Auto Align/Position Threshold", Inches.of(0.25)))
+           .withAngularThreshold(
+-              Radians.of(0.25))
++              GompeiTunables.value("Drive/Auto Align/Angular Threshold", Radians.of(0.25)))
+           .build();
+ 
+   public static final double ODOMETRY_FREQUENCY = 250.0;
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-03 06:15:00.072046146 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-03 06:15:00.076366956 -0500
+@@ -114,6 +114,7 @@
+     if (Constants.getMode() != RobotMode.REPLAY) {
+       switch (RobotConfig.ROBOT) {
+         case V2_TURNOVER:
++          // #student real-drive Build the Pigeon 2 gyro IO and the SwerveDrive with a SwerveModuleIOTalonFX for each corner.
+           gyroIO =
+               new GyroIOPigeon2(
+                   V2_TurnoverConstants.DRIVE_CONSTANTS,
+@@ -136,6 +137,9 @@
+                       V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V2_TurnoverRobotState::getGlobalPose,
+                   V2_TurnoverRobotState::resetPose);
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -146,6 +150,9 @@
+                       V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                       s -> {},
+                       V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
++          // #else
++          // #endstudent
++          // #student clopper-wiring Build the clopper for the real robot (TalonFX IOs): roller floor, tunnel top, tunnel bottom, side rollers.
+           clopper =
+               new V2_TurnoverClopper(
+                   new GenericRollerIOTalonFX(V2_TurnoverClopperConstants.ROLLER_FLOOR_CONSTANTS),
+@@ -154,6 +161,9 @@
+                       V2_TurnoverClopperConstants.BALL_TUNNEL_BOTTOM_CONSTANTS),
+                   new GenericRollerIOTalonFX(
+                       V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_CONSTANTS));
++          // #else
++          // #endstudent
++          // #student shooter-wiring Build the shooter for the real robot (TalonFX IOs): turret, hood, flywheel IOs, the robot speed, and whether the turret is locked.
+           shooter =
+               new V2_TurnoverShooter(
+                   new TurretIOTalonFX(V2_TurnoverShooterConstants.TURRET_CONSTANTS),
+@@ -161,6 +171,9 @@
+                   new GenericFlywheelIOTalonFX(V2_TurnoverShooterConstants.SHOOT_CONSTANTS),
+                   drive::getMeasuredChassisVelocities,
+                   () -> staticShooter);
++          // #else
++          // #endstudent
++          // #student vision-wiring Build Vision with the three Limelights (intake, left, right); each sends pose measurements to RobotState.
+           vision =
+               new Vision(
+                   () -> FieldConstants.tagLayoutType.getLayout(),
+@@ -188,9 +201,12 @@
+                       V2_TurnoverRobotState::getHeadingUpdateTimestamp,
+                       List.of(V2_TurnoverRobotState::addLocalizerVisionMeasurement),
+                       List.of()));
++          // #else
++          // #endstudent
+           new V2_TurnoverCANdle();
+           break;
+         case V2_TURNOVER_SIM:
++          // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+           drive =
+               new SwerveDrive(
+                   V2_TurnoverConstants.DRIVE_CONSTANTS,
+@@ -209,6 +225,9 @@
+                       V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V2_TurnoverRobotState::getGlobalPose,
+                   V2_TurnoverRobotState::resetPose);
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -219,6 +238,9 @@
+                       V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                       s -> {},
+                       V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
++          // #else
++          // #endstudent
++          // #student clopper-wiring Build the clopper for simulation (Sim IOs): roller floor, tunnel top, tunnel bottom, side rollers.
+           clopper =
+               new V2_TurnoverClopper(
+                   new GenericRollerIOTalonFXSim(V2_TurnoverClopperConstants.ROLLER_FLOOR_CONSTANTS),
+@@ -228,7 +250,10 @@
+                       V2_TurnoverClopperConstants.BALL_TUNNEL_BOTTOM_CONSTANTS),
+                   new GenericRollerIOTalonFXSim(
+                       V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_CONSTANTS));
++          // #else
++          // #endstudent
+ 
++          // #student shooter-wiring Build the shooter for simulation (Sim IOs): turret, hood, flywheel IOs, the robot speed, and whether the turret is locked.
+           shooter =
+               new V2_TurnoverShooter(
+                   new TurretIOSim(V2_TurnoverShooterConstants.TURRET_CONSTANTS),
+@@ -236,6 +261,8 @@
+                   new GenericFlywheelIOTalonFXSim(V2_TurnoverShooterConstants.SHOOT_CONSTANTS),
+                   drive::getMeasuredChassisVelocities,
+                   () -> staticShooter);
++          // #else
++          // #endstudent
+           vision = new Vision(() -> FieldConstants.tagLayoutType.getLayout());
+           break;
+         default:
+@@ -387,6 +414,7 @@
+ 
+   private void configureAutos() {
+     // Named commands that are used during the paths
++    // #student autos-named-score Named commands for paths: SCORE_OR_FEED, SCORE_NO_ROLLER (score with intake rollers at 0 V), STOP_OVERRIDE_ROLLER.
+     NamedCommands.registerCommand(
+         "SCORE_OR_FEED",
+         V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, () -> false));
+@@ -397,7 +425,10 @@
+             .alongWith(intake.setOverrideRollerVoltage(0)));
+ 
+     NamedCommands.registerCommand("STOP_OVERRIDE_ROLLER", intake.stopRollerOverride());
++    // #else
++    // #endstudent
+ 
++    // #student autos-named-agitate Named commands that score while slowly squeezing the intake in to push fuel, then deploy again.
+     NamedCommands.registerCommand(
+         "SCORE_AGITATE_OP_1",
+         shooter
+@@ -424,7 +455,10 @@
+                         .alongWith(intake.stopRollerOverride()),
+                     Commands.waitSeconds(1.5),
+                     intake.deploy())));
++    // #else
++    // #endstudent
+ 
++    // #student autos-named-intake Named commands: HOLD, HOLD_WHILE_INTAKE, DEPLOY (with rollers running), STOP_ROLLER.
+     NamedCommands.registerCommand("HOLD", V2_TurnoverCompositeCommands.hold(clopper, shooter));
+ 
+     NamedCommands.registerCommand(
+@@ -438,6 +472,8 @@
+         intake.deploy().alongWith(intake.setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)));
+ 
+     NamedCommands.registerCommand("STOP_ROLLER", intake.setOverrideRollerVoltage(0));
++    // #else
++    // #endstudent
+ 
+     CommandScheduler.getInstance()
+         .schedule(
+@@ -497,6 +533,7 @@
+               .repeatedly());
+     }
+ 
++    // #student autos-chooser Add every match auto to the chooser (name -> routine). Most also take the path-adjustment supplier.
+     autoChooser.add(
+         "Left OP",
+         V2_TurnoverAutoLeftOP.getAutoRoutine(
+@@ -547,6 +584,8 @@
+         "Follow Depot BC",
+         V2_TurnoverAutoFollowDepotBC.getAutoRoutine(
+             drive, intake, clopper, shooter, getAdjustmentModeSupplier()));
++    // #else
++    // #endstudent
+ 
+     PathPlannerLogging.setLogActivePathCallback(
+         l -> Logger.recordOutput("Auto/PathPlanner/Path", l.toArray(Pose2d[]::new)));
+@@ -554,8 +593,47 @@
+         p -> Logger.recordOutput("Auto/PathPlanner/Target", p));
+   }
+ 
++  /**
++   * How far (radians) the robot must turn so the turret, at its current angle, points at the target
++   * (the hub in the alliance zone, else the feed point). (Training copy: in the 2026 code this is a
++   * lambda inside the default drive command.)
++   */
++  private double hubAimErrorRadians() {
++    // #student drive-aim-error From the lookahead pose: the field angle from the turret to the target, minus where the turret points (turret angle + its mounting rotation).
++    Pose2d robotPose = V2_TurnoverRobotState.getShootLookaheadPose();
++    return (V2_TurnoverRobotState.isInAllianceZone()
++            ? AllianceFlipUtil.apply(
++                FieldConstants.Hub.topCenterPoint.toTranslation2d())
++            : V2_TurnoverRobotState.getFeedTranslation())
++        .minus(
++            robotPose
++                .transformBy(
++                    new Transform2d(
++                        V2_TurnoverShooterConstants.TURRET_CONSTANTS
++                            .robotToTurretTransform.getX(),
++                        V2_TurnoverShooterConstants.TURRET_CONSTANTS
++                            .robotToTurretTransform.getY(),
++                        Rotation2d.ZERO))
++                .getTranslation())
++        .getAngle()
++        .orElse(Rotation2d.ZERO)
++        .minus(
++            shooter
++                .getTurretRotation()
++                .plus(
++                    V2_TurnoverShooterConstants.TURRET_CONSTANTS
++                        .robotToTurretTransform
++                        .getRotation()
++                        .toRotation2d()))
++        .getRadians();
++    // #else
++    // return 0.0;
++    // #endstudent
++  }
++
+   private void configureButtonBindings() {
+     Trigger invertScoreLocation = driver.dpadRight();
++    // #student bindings-driver-basics D-pad down resets the heading; D-pad up locks the wheels in an X.
+     driver
+         .dpadDown()
+         .onTrue(
+@@ -565,9 +643,12 @@
+                 () -> V2_TurnoverRobotState.getGlobalPose().getTranslation()));
+ 
+     driver.dpadUp().onTrue(drive.runOnce(() -> drive.stopWithX()).withName("driver-povUp"));
++    // #else
++    // #endstudent
+ 
+     xkeys.g8().whileTrue(drive.run(() -> drive.stopWithX()).withName("xkeys-g8"));
+ 
++    // #student default-command Default drive: rotation-locked joystick drive that keeps the shooter pointed at the target, switching to cardinal-direction driving while the turret is static.
+     drive.setDefaultCommand(
+         new ContinuousConditionalCommand(
+                 DriveCommands.joystickDriveRotationLock(
+@@ -578,33 +659,7 @@
+                     () -> -driver.getRightX(),
+                     V2_TurnoverRobotState::getHeading,
+                     driver.rightBumper().negate(),
+-                    () -> {
+-                      Pose2d robotPose = V2_TurnoverRobotState.getShootLookaheadPose();
+-                      return (V2_TurnoverRobotState.isInAllianceZone()
+-                              ? AllianceFlipUtil.apply(
+-                                  FieldConstants.Hub.topCenterPoint.toTranslation2d())
+-                              : V2_TurnoverRobotState.getFeedTranslation())
+-                          .minus(
+-                              robotPose
+-                                  .transformBy(
+-                                      new Transform2d(
+-                                          V2_TurnoverShooterConstants.TURRET_CONSTANTS
+-                                              .robotToTurretTransform.getX(),
+-                                          V2_TurnoverShooterConstants.TURRET_CONSTANTS
+-                                              .robotToTurretTransform.getY(),
+-                                          Rotation2d.ZERO))
+-                                  .getTranslation())
+-                          .getAngle()
+-                          .minus(
+-                              shooter
+-                                  .getTurretRotation()
+-                                  .plus(
+-                                      V2_TurnoverShooterConstants.TURRET_CONSTANTS
+-                                          .robotToTurretTransform
+-                                          .getRotation()
+-                                          .toRotation2d()))
+-                          .getRadians();
+-                    },
++                    this::hubAimErrorRadians,
+                     () -> V2_TurnoverRobotState.getTurretVelocity().in(RadiansPerSecond),
+                     driver.leftTrigger(),
+                     driver.rightTrigger(),
+@@ -620,7 +675,10 @@
+                     driver.rightTrigger()),
+                 () -> staticShooter)
+             .withName("joystick-drive"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-cardinal Driver left trigger: snap the "last cardinal direction" to the nearest multiple of 90° of the current heading.
+     driver
+         .leftTrigger()
+         .onTrue(
+@@ -632,9 +690,15 @@
+                                         / (Math.PI / 2.0))
+                                 * (Math.PI / 2.0)))
+                 .withName("cardinal-direction-set"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-shooter-tuning Operator nudges: slow factor, flywheel threshold, flywheel speed, hood angle.
+     xkeys.b9().onTrue(DriveCommands.decrementSlowFactor().withName("xkeys-b10-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-basics D-pad down resets the heading; left bumper collects.
+     driver
+         .dpadDown()
+         .onTrue(
+@@ -645,7 +709,10 @@
+                 .withName("driver-povDown-true"));
+ 
+     driver.leftBumper().onTrue(intake.collect().withName("driver-leftBumper-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-shoot Hold the right bumper to score or feed; let go to hold.
+     driver
+         .rightBumper()
+         .whileTrue(
+@@ -654,19 +721,28 @@
+         .onFalse(
+             V2_TurnoverCompositeCommands.hold(clopper, shooter)
+                 .withName("driver-rightBumper-false"));
++    // #else
++    // #endstudent
++    // #student bindings-operator-shoot Operator shooting: B8 like the driver bumper; H1-H3 force SCORE and feed.
+     xkeys
+         .b8()
+         .whileTrue(
+             V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, invertScoreLocation)
+                 .withName("xkeys-b8-while"))
+         .onFalse(V2_TurnoverCompositeCommands.hold(clopper, shooter).withName("xkeys-b8-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-manual Operator manual intake controls: rollers, roller speed, slow linkage, agitate, re-zero, hold-and-intake.
+     xkeys
+         .b10()
+         .onTrue(
+             V2_TurnoverCompositeCommands.holdAndIntake(clopper, shooter, intake)
+                 .withName("xkeys-b10-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-fixed-shots Paddles and B: hold for a fixed shot (left/right trench, left/right corner, tower); release to hold.
+     driver
+         .topLeftPaddle()
+         .whileTrue(
+@@ -706,7 +782,10 @@
+         .onFalse(
+             V2_TurnoverCompositeCommands.hold(clopper, shooter)
+                 .withName("driver-topRightPaddle-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-intake A spits (rollers reversed while held); X and Y move the linkage in slowly while held.
+     driver
+         .faceDown()
+         .whileTrue(
+@@ -714,7 +793,10 @@
+                 .setOverrideRollerVoltage(-IntakeConstants.INTAKE_VOLTAGE)
+                 .withName("driver-a-while"))
+         .onFalse(intake.stopRollerOverride().withName("driver-a-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-fixed-shots Paddles and B: hold for a fixed shot (left/right trench, left/right corner, tower); release to hold.
+     driver
+         .faceRight()
+         .whileTrue(
+@@ -724,7 +806,10 @@
+         .onFalse(
+             V2_TurnoverCompositeCommands.hold(clopper, shooter)
+                 .withName("driver-bottomRightPaddle-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-intake A spits (rollers reversed while held); X and Y move the linkage in slowly while held.
+     driver
+         .faceLeft()
+         .whileTrue(
+@@ -732,13 +817,19 @@
+                 .setLinkageVoltage(-IntakeConstants.LINKAGE_SLOW_VOLTAGE)
+                 .withName("xkeys-f1-while"))
+         .onFalse(intake.setLinkageVoltage(0).withName("xkeys-f1-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-position Operator stow/deploy buttons, and nudging the stow/collect positions.
+     xkeys
+         .b1()
+         .onTrue(intake.stopRollerOverride().alongWith(intake.stow()).withName("xkeys-b1-true"));
+     xkeys.b2().onTrue(intake.decrementStowOffset().withName("xkeys-b2-true"));
+     xkeys.b3().onTrue(intake.incrementStowOffset().withName("xkeys-b3-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-clopper-override Operator overrides for the roller floor, tunnel, and side rollers (while held).
+     xkeys
+         .b4()
+         .whileTrue(
+@@ -786,6 +877,8 @@
+                 .setOverrideBallsToWallVoltage(
+                     V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_FORWARD_VOLTAGE.unaryMinus())
+                 .withName("xkeys-d5-true"));
++    // #else
++    // #endstudent
+ 
+     // xkeys
+     // .b10()
+@@ -796,12 +889,16 @@
+     // V2_TurnoverRobotState.getGlobalPose()::getTranslation)
+     // .withName("xkeys-b10-true"));
+ 
++    // #student bindings-operator-intake-position Operator stow/deploy buttons, and nudging the stow/collect positions.
+     xkeys
+         .c1()
+         .onTrue(intake.deploy().alongWith(intake.stopRollerOverride()).withName("xkeys-c1-true"));
+     xkeys.c2().onTrue(intake.decrementCollectOffset().withName("xkeys-c2-true"));
+     xkeys.c3().onTrue(intake.incrementCollectOffset().withName("xkeys-c3-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-clopper-tuning Operator speed nudges for each clopper roller, and a manual feed (F3).
+     xkeys.b6().onTrue(clopper.incrementRollerFloorVelocity().withName("xkeys-b6-true"));
+     xkeys.b7().onTrue(clopper.decrementRollerFloorVelocity().withName("xkeys-b7-true"));
+ 
+@@ -810,7 +907,10 @@
+ 
+     xkeys.d6().onTrue(clopper.incrementBallsToWallVelocity().withName("xkeys-d6-true"));
+     xkeys.d7().onTrue(clopper.decrementBallsToWallVelocity().withName("xkeys-d7-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-manual Operator manual intake controls: rollers, roller speed, slow linkage, agitate, re-zero, hold-and-intake.
+     xkeys
+         .d1()
+         .whileTrue(
+@@ -818,7 +918,10 @@
+                 .setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)
+                 .withName("xkeys-d1-while"))
+         .onFalse(intake.stopRollerOverride().withName("xkeys-d1-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-unjam X-keys D2 (or driver Y): reverse the intake rollers and roller floor together while held.
+     xkeys
+         .d2()
+         .or(driver.faceUp())
+@@ -833,6 +936,9 @@
+                 .stopRollerOverride()
+                 .alongWith(clopper.stopRollerFloor())
+                 .withName("xkeys-d2-false"));
++    // #else
++    // #endstudent
++    // #student bindings-driver-intake A spits (rollers reversed while held); X and Y move the linkage in slowly while held.
+     driver
+         .faceUp()
+         .whileTrue(
+@@ -840,9 +946,15 @@
+                 .setLinkageVoltage(-IntakeConstants.LINKAGE_SLOW_VOLTAGE)
+                 .withName("driver-y-while"))
+         .onFalse(intake.setLinkageVoltage(0).withName("driver-y-false"));
++    // #else
++    // #endstudent
++    // #student bindings-operator-shooter-tuning Operator nudges: slow factor, flywheel threshold, flywheel speed, hood angle.
+     xkeys.h5().onTrue(shooter.decrementFlywheelVelocityThreshold().withName("xkeys-h5-true"));
+     xkeys.h4().onTrue(shooter.incrementFlywheelVelocityThreshold().withName("xkeys-h4-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-manual Operator manual intake controls: rollers, roller speed, slow linkage, agitate, re-zero, hold-and-intake.
+     xkeys.e1().onTrue(intake.increaseSpeedOffset().withName("xkeys-e1-true"));
+     xkeys.e2().onTrue(intake.decreaseSpeedOffset().withName("xkeys-e2-true"));
+ 
+@@ -861,17 +973,26 @@
+                 .setLinkageVoltage(IntakeConstants.LINKAGE_SLOW_VOLTAGE)
+                 .withName("xkeys-f2-while"))
+         .onFalse(intake.setLinkageVoltage(0).withName("xkeys-f2-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-shooter-tuning Operator nudges: slow factor, flywheel threshold, flywheel speed, hood angle.
+     xkeys.f4().onTrue(shooter.incrementFlywheelVelocity().withName("xkeys-f4-true"));
+     xkeys.f5().onTrue(shooter.decrementFlywheelVelocity().withName("xkeys-f5-true"));
+     xkeys.f6().onTrue(shooter.incrementHoodAngle().withName("xkeys-f6-true"));
+     xkeys.f7().onTrue(shooter.decrementHoodAngle().withName("xkeys-f7-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-manual Operator manual intake controls: rollers, roller speed, slow linkage, agitate, re-zero, hold-and-intake.
+     xkeys
+         .g1()
+         .or(xkeys.g2().or(xkeys.g3()))
+         .whileTrue(intake.agitate().withName("xkeys-g1-g2-g3-while"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-turret Operator turret/hood fixes: stow, lock the turret, nudge/reset the turret zero, slow manual turn, re-zero the hood.
+     xkeys
+         .g4()
+         .onTrue(
+@@ -886,6 +1007,9 @@
+     xkeys.g7().onTrue(shooter.decrementTurretZero().withName("xkeys-g7-true"));
+ 
+     xkeys.g9().onTrue(shooter.zero().withName("xkeys-g9"));
++    // #else
++    // #endstudent
++    // #student bindings-operator-clopper-tuning Operator speed nudges for each clopper roller, and a manual feed (F3).
+     xkeys
+         .f3()
+         .whileTrue(
+@@ -898,9 +1022,15 @@
+                 .stopBallTunnel()
+                 .alongWith(clopper.stopRollerFloor())
+                 .withName("xkeys-f3-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-turret Operator turret/hood fixes: stow, lock the turret, nudge/reset the turret zero, slow manual turn, re-zero the hood.
+     xkeys.g10().onTrue(shooter.resetTurretZero().withName("xkeys-g10-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-shoot Operator shooting: B8 like the driver bumper; H1-H3 force SCORE and feed.
+     xkeys
+         .h1()
+         .or(xkeys.h2().or(xkeys.h3()))
+@@ -911,10 +1041,13 @@
+                 .withName("xkeys-h1-h2-h3-while"))
+         .onFalse(
+             V2_TurnoverCompositeCommands.hold(clopper, shooter).withName("xkeys-h1-h2-h3-false"));
++    // #else
++    // #endstudent
+ 
+     // xkeys.h4().onTrue(); SLOW WRAP MODE
+     // xkeys.h5().onTrue(); FAST WRAP MODE
+ 
++    // #student bindings-operator-turret Operator turret/hood fixes: stow, lock the turret, nudge/reset the turret zero, slow manual turn, re-zero the hood.
+     xkeys
+         .h6()
+         .whileTrue(shooter.clockwiseSlow().withName("xkeys-h6-while"))
+@@ -923,9 +1056,15 @@
+         .h7()
+         .whileTrue(shooter.counterClockwiseSlow().withName("xkeys-h7-while"))
+         .onFalse(shooter.stopTurret().withName("xkeys-h7-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake-manual Operator manual intake controls: rollers, roller speed, slow linkage, agitate, re-zero, hold-and-intake.
+     xkeys.h9().onTrue(intake.resetIntakeZero().withName("xkeys-h9-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-turret Operator turret/hood fixes: stow, lock the turret, nudge/reset the turret zero, slow manual turn, re-zero the hood.
+     xkeys
+         .h10()
+         .whileTrue(shooter.resetHoodZero().withName("xkeys-h10-while"))
+@@ -933,10 +1072,13 @@
+             shooter
+                 .setGoal(() -> V2_TurnoverShooterConstants.ShooterGoal.IDLE)
+                 .withName("xkeys-h10-false"));
++    // #else
++    // #endstudent
+   }
+ 
+   @Override
+   public void robotPeriodic() {
++    // #student robotstate-update Every loop, hand RobotState what it needs from the subsystems: gyro, yaw rate, module positions, turret, robot speed, intake stowed, shoot button held.
+     V2_TurnoverRobotState.periodic(
+         drive.getRawGyroRotation(),
+         drive.getYawVelocity(),
+@@ -946,6 +1088,8 @@
+         drive.getMeasuredChassisVelocities(),
+         intake.isIntakeAtStow(),
+         driver.rightBumper().getAsBoolean());
++    // #else
++    // #endstudent
+     fuelSimulator.updateSim();
+     Logger.recordOutput(
+         "Mechanism 3d", V2_TurnoverMechanism3d.getPoses(Rotation2d.ZERO, intake, shooter));
+diff -ruN pa/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java pb2/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-03 06:15:00.072077417 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-03 06:15:00.076640183 -0500
+@@ -5,7 +5,7 @@
+ import static org.wpilib.units.Units.*;
+ 
+ import choreo.auto.AutoTrajectory;
+-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
++import org.wpilib.fields.Field;
+ import org.wpilib.math.geometry.*;
+ import org.wpilib.math.interpolation.InterpolatingTreeMap;
+ import org.wpilib.math.interpolation.Interpolator;
+@@ -21,7 +21,7 @@
+ import org.wpilib.driverstation.Alliance;
+ import org.wpilib.system.Timer;
+ import org.wpilib.smartdashboard.Field2d;
+-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
++import org.wpilib.telemetry.Telemetry;
+ import edu.wpi.team190.gompeilib.core.utility.GeometryUtil;
+ import edu.wpi.team190.gompeilib.core.logging.Trace;
+ import edu.wpi.team190.gompeilib.core.state.localization.FieldZone;
+@@ -44,7 +44,7 @@
+ 
+ @ExtensionMethod(GeometryUtil.class)
+ public class V2_TurnoverRobotState {
+-  private static final AprilTagFieldLayout fieldLayout;
++  private static final Field fieldLayout;
+ 
+   private static final Field2d field;
+ 
+@@ -104,6 +104,7 @@
+             V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.kinematics(),
+             2);
+ 
++    // #student robotstate-distance Distance from the shooter (not the robot center!) to the top of the hub (flipped for red).
+     distanceToHub =
+         Distance.ofBaseUnits(
+             getHubZonePose()
+@@ -112,6 +113,9 @@
+                 .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
+                 .getNorm(),
+             Meters);
++    // #else
++    // distanceToHub = Meters.of(0);
++    // #endstudent
+ 
+     distanceToFeedTranslation =
+         Distance.ofBaseUnits(
+@@ -125,6 +129,7 @@
+                 InverseInterpolator.forDouble()
+                     .inverseInterpolate(start.in(Meters), end.in(Meters), q.in(Meters)),
+             Rotation2d::interpolate);
++    // #student robotstate-shot-tables An InterpolatingTreeMap needs two things: how to turn a key (Distance) into a 0..1 fraction between two keys, and how to blend two values (AngularVelocity). shootAngleTree is a model.
+     shootSpeedTree =
+         new InterpolatingTreeMap<>(
+             (start, end, q) ->
+@@ -135,6 +140,9 @@
+                     Interpolator.forDouble()
+                         .interpolate(start.in(RadiansPerSecond), end.in(RadiansPerSecond), t),
+                     RadiansPerSecond));
++    // #else
++    // shootSpeedTree = new InterpolatingTreeMap<>((start, end, q) -> 0.0, (start, end, t) -> start);
++    // #endstudent
+     feedAngleTree =
+         new InterpolatingTreeMap<>(
+             (start, end, q) ->
+@@ -241,7 +249,8 @@
+     flywheelVelocity = RadiansPerSecond.of(0.0);
+ 
+     field.setRobotPose(getGlobalPose());
+-    SmartDashboard.putData("Field", field);
++    // WPILib 2027: telemetry replaces SmartDashboard.putData.
++    Telemetry.log("Field", field);
+ 
+     shouldHoodTuck = false;
+     prohibitShot = false;
+@@ -265,7 +274,10 @@
+       boolean holding) {
+     V2_TurnoverRobotState.robotYawVelocity = robotYawVelocity;
+ 
++    // #student odometry Tell the localization where the wheels are now (time, heading, module positions) so it can update the pose.
+     localization.addOdometryObservation(Timer.getTimestamp(), robotHeading, modulePositions);
++    // #else
++    // #endstudent
+ 
+     Pose2d hubPose = getHubZonePose();
+ 
+@@ -301,7 +313,11 @@
+                     FieldConstants.fieldWidth + Units.inchesToMeters(15))),
+             AllianceFlipUtil.apply(new Translation2d(0, -Units.inchesToMeters(-15))));
+ 
++    // #student robotstate-alliance-zone Is the robot inside the allianceZone rectangle?
+     inAllianceZone = allianceZone.contains(getGlobalPose().getTranslation());
++    // #else
++    // inAllianceZone = true;
++    // #endstudent
+ 
+     Translation2d targetPose = inAllianceZone ? hubTranslation : feedTranslation;
+ 
+@@ -319,9 +335,15 @@
+             d -> inAllianceZone ? shootAngleTree.get(d) : feedAngleTree.get(d),
+             d -> inAllianceZone ? shootSpeedTree.get(d) : feedSpeedTree.get(d));
+ 
++    // #student robotstate-shot-results Save the shot calculator results: hood angle, flywheel velocity (plus the UMAMI fudge), and turret velocity.
+     hoodAngle = shotParameters.hoodAngle();
+     flywheelVelocity = shotParameters.flywheelSpeed().plus(UMAMI);
+     turretVelocity = shotParameters.turretVelocity();
++    // #else
++    // hoodAngle = Rotation2d.ZERO;
++    // flywheelVelocity = RadiansPerSecond.zero();
++    // turretVelocity = RadiansPerSecond.zero();
++    // #endstudent
+ 
+     shootLookaheadPose = shotParameters.adjustedRobotPose();
+     hoodTuckLookaheadPose =
+@@ -335,19 +357,27 @@
+                     new Rotation2d()));
+     field.setRobotPose(getGlobalPose());
+ 
++    // #student robotstate-hood-tuck Will the robot (its bumper rectangle), between now and the lookahead pose, pass through a hood-tuck zone (e.g. the trench)?
+     shouldHoodTuck =
+-        GeometryUtil.intersects(
++        intersectsSwept(
+             FieldConstants.Zones.HOOD_TUCK_ZONES,
+             getGlobalPose(),
+             getHoodTuckLookaheadPose(),
+             V2_TurnoverConstants.DRIVE_CONFIG.bumperWidth(),
+             V2_TurnoverConstants.DRIVE_CONFIG.bumperLength());
++    // #else
++    // shouldHoodTuck = false;
++    // #endstudent
+ 
++    // #student robotstate-prohibit-shot Do not shoot if the turret is unwrapping, the hood must tuck, the robot is in a no-shoot zone, or the shot is not valid.
+     prohibitShot =
+         isTurretWrapping
+             || shouldHoodTuck
+             || GeometryUtil.contains(FieldConstants.Zones.PROHIBIT_LAUNCH_ZONES, getGlobalPose())
+             || !shotParameters.isValid();
++    // #else
++    // prohibitShot = false;
++    // #endstudent
+ 
+     intakeAtStow = intakeStowed;
+ 
+@@ -410,11 +440,15 @@
+   }
+ 
+   public static void addLocalizerVisionMeasurement(List<VisionPoseObservation> observations) {
++    // #student robotstate-vision Only trust vision while the robot turns slower than 10 deg/s.
+     if (Math.abs(robotYawVelocity) <= Units.degreesToRadians(10.0))
+       localization.addPoseObservations(observations);
++    // #else
++    // #endstudent
+   }
+ 
+   public static Translation2d getFeedTranslation() {
++    // #student robotstate-feed-target Feed to your side of the field: pick the depot or outpost feed point depending on which half (y) the robot is in and the alliance.
+     Translation2d feedTranslation;
+     if (getGlobalPose().getY() >= FieldConstants.fieldWidth / 2) {
+       if (AllianceFlipUtil.shouldFlip()) {
+@@ -430,6 +464,9 @@
+       }
+     }
+     return feedTranslation;
++    // #else
++    // return FieldConstants.Depot.BLUE_FEED_TRANSLATION;
++    // #endstudent
+   }
+ 
+   public static void resetPose(Pose2d pose) {
+@@ -445,6 +482,7 @@
+   }
+ 
+   public static Pose2d getHubZonePose() {
++    // #student robotstate-hub-zone-pose Use the localization estimate tuned for your alliance's hub zone; if the alliance is unknown, use the global pose.
+     Pose2d hubZonePose;
+ 
+     // use alliance pose if alliance is known, else fallback to global pose
+@@ -462,6 +500,9 @@
+       hubZonePose = getGlobalPose();
+     }
+     return hubZonePose;
++    // #else
++    // return getGlobalPose();
++    // #endstudent
+   }
+ 
+   public static Pose2d getTowerZonePose() {
+@@ -550,4 +591,49 @@
+         IntakeSlowRolling,
+         AutoClimbing;
+   }
++
++  /**
++   * Whether the robot's footprint at either pose, or along the straight path between them, touches
++   * any rectangle. (2k26's GompeiLib had this as a GeometryUtil.intersects overload; the current
++   * GompeiLib doesn't, so Turnover keeps its own copy.)
++   */
++  private static boolean intersectsSwept(
++      Rectangle2d[] rectangle2ds,
++      Pose2d robotPose,
++      Pose2d lookaheadPose,
++      double bumperWidth,
++      double bumperLength) {
++    if (GeometryUtil.intersects(rectangle2ds, robotPose, bumperWidth, bumperLength)
++        || GeometryUtil.intersects(rectangle2ds, lookaheadPose, bumperWidth, bumperLength)) {
++      return true;
++    }
++    Translation2d pathStart = robotPose.getTranslation();
++    Translation2d pathVector = lookaheadPose.getTranslation().minus(pathStart);
++    for (Rectangle2d zone : rectangle2ds) {
++      Pose2d[] zonePoses = GeometryUtil.rectanglePose2ds(zone);
++      for (int cornerIndex = 0; cornerIndex < 4; cornerIndex++) {
++        Translation2d wallStart = zonePoses[cornerIndex].getTranslation();
++        Translation2d wallEnd = zonePoses[(cornerIndex + 1) % 4].getTranslation();
++        Translation2d wallVector = wallEnd.minus(wallStart);
++        double crossOfDirections =
++            pathVector.getX() * wallVector.getY() - pathVector.getY() * wallVector.getX();
++        if (crossOfDirections == 0) {
++          continue;
++        }
++        Translation2d pathStartToWallStart = wallStart.minus(pathStart);
++        double fractionAlongPath =
++            (pathStartToWallStart.getX() * wallVector.getY()
++                    - pathStartToWallStart.getY() * wallVector.getX())
++                / crossOfDirections;
++        double fractionAlongWall =
++            (pathStartToWallStart.getX() * pathVector.getY()
++                    - pathStartToWallStart.getY() * pathVector.getX())
++                / crossOfDirections;
++        if (fractionAlongPath >= 0 && fractionAlongPath <= 1 && fractionAlongWall >= 0 && fractionAlongWall <= 1) {
++          return true;
++        }
++      }
++    }
++    return false;
++  }
+ }
+diff -ruN pa/src/main/java/first/robot/util/Alert.java pb2/src/main/java/first/robot/util/Alert.java
+--- a/src/main/java/first/robot/util/Alert.java	2026-12-03 06:15:00.072368258 -0500
++++ b/src/main/java/first/robot/util/Alert.java	1969-12-31 19:00:00.000000000 -0500
+@@ -1,149 +0,0 @@
+-// Copyright (c) 2023 FRC 6328
+-// http://github.com/Mechanical-Advantage
+-//
+-// Use of this source code is governed by an MIT-style
+-// license that can be found in the LICENSE file at
+-// the root directory of this project.
+-
+-package first.robot.util;
+-
+-import org.wpilib.driverstation.DriverStationErrors;
+-import edu.wpi.first.util.sendable.Sendable;
+-import edu.wpi.first.util.sendable.SendableBuilder;
+-import org.wpilib.driverstation.DriverStation;
+-import org.wpilib.system.Timer;
+-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+-import java.util.ArrayList;
+-import java.util.Comparator;
+-import java.util.HashMap;
+-import java.util.List;
+-import java.util.Map;
+-import java.util.function.Predicate;
+-import lombok.Getter;
+-
+-/** Class for managing persistent alerts to be sent over NetworkTables. */
+-public class Alert {
+-  private static final Map<String, SendableAlerts> groups = new HashMap<>();
+-
+-  private final AlertType type;
+-  @Getter private boolean active = false;
+-  private double activeStartTime = 0.0;
+-  private String text;
+-
+-  /**
+-   * Creates a new Alert in the default group - "Alerts". If this is the first to be instantiated,
+-   * the appropriate entries will be added to NetworkTables.
+-   *
+-   * @param text Text to be displayed when the alert is active.
+-   * @param type Alert level specifying urgency.
+-   */
+-  public Alert(String text, AlertType type) {
+-    this("Alerts", text, type);
+-  }
+-
+-  /**
+-   * Creates a new Alert. If this is the first to be instantiated in its group, the appropriate
+-   * entries will be added to NetworkTables.
+-   *
+-   * @param group Group identifier, also used as NetworkTables title
+-   * @param text Text to be displayed when the alert is active.
+-   * @param type Alert level specifying urgency.
+-   */
+-  public Alert(String group, String text, AlertType type) {
+-    if (!groups.containsKey(group)) {
+-      groups.put(group, new SendableAlerts());
+-      SmartDashboard.putData(group, groups.get(group));
+-    }
+-
+-    this.text = text;
+-    this.type = type;
+-    groups.get(group).alerts.add(this);
+-  }
+-
+-  /**
+-   * Sets whether the alert should currently be displayed. When activated, the alert text will also
+-   * be sent to the console.
+-   */
+-  public void set(boolean active) {
+-    if (active && !this.active) {
+-      activeStartTime = Timer.getTimestamp();
+-      switch (type) {
+-        case ERROR:
+-          DriverStationErrors.reportError(text, false);
+-          break;
+-        case WARNING:
+-          DriverStationErrors.reportWarning(text, false);
+-          break;
+-        case INFO:
+-          System.out.println(text);
+-          break;
+-      }
+-    }
+-    this.active = active;
+-  }
+-
+-  /** Updates current alert text. */
+-  public void setText(String text) {
+-    if (active && !text.equals(this.text)) {
+-      switch (type) {
+-        case ERROR:
+-          DriverStationErrors.reportError(text, false);
+-          break;
+-        case WARNING:
+-          DriverStationErrors.reportWarning(text, false);
+-          break;
+-        case INFO:
+-          System.out.println(text);
+-          break;
+-      }
+-    }
+-    this.text = text;
+-  }
+-
+-  /** Represents an alert's level of urgency. */
+-  public enum AlertType {
+-    /**
+-     * High priority alert - displayed first on the dashboard with a red "X" symbol. Use this type
+-     * for problems which will seriously affect the robot's functionality and thus require immediate
+-     * attention.
+-     */
+-    ERROR,
+-
+-    /**
+-     * Medium priority alert - displayed second on the dashboard with a yellow "!" symbol. Use this
+-     * type for problems which could affect the robot's functionality but do not necessarily require
+-     * immediate attention.
+-     */
+-    WARNING,
+-
+-    /**
+-     * Low priority alert - displayed last on the dashboard with a green "i" symbol. Use this type
+-     * for problems which are unlikely to affect the robot's functionality, or any other alerts
+-     * which do not fall under "ERROR" or "WARNING".
+-     */
+-    INFO
+-  }
+-
+-  private static class SendableAlerts implements Sendable {
+-    public final List<Alert> alerts = new ArrayList<>();
+-
+-    public String[] getStrings(AlertType type) {
+-      Predicate<Alert> activeFilter = (Alert x) -> x.type == type && x.active;
+-      Comparator<Alert> timeSorter =
+-          (Alert a1, Alert a2) -> (int) (a2.activeStartTime - a1.activeStartTime);
+-      return alerts.stream()
+-          .filter(activeFilter)
+-          .sorted(timeSorter)
+-          .map((Alert a) -> a.text)
+-          .toArray(String[]::new);
+-    }
+-
+-    @Override
+-    public void initSendable(SendableBuilder builder) {
+-      builder.setSmartDashboardType("Alerts");
+-      builder.addStringArrayProperty("errors", () -> getStrings(AlertType.ERROR), null);
+-      builder.addStringArrayProperty("warnings", () -> getStrings(AlertType.WARNING), null);
+-      builder.addStringArrayProperty("infos", () -> getStrings(AlertType.INFO), null);
+-    }
+-  }
+-}
+diff -ruN pa/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java pb2/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java
+--- a/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-03 06:15:00.072540213 -0500
++++ b/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-03 06:15:00.076824485 -0500
+@@ -9,7 +9,6 @@
+ 
+ import static org.wpilib.util.ErrorMessages.requireNonNullParam;
+ 
+-import edu.wpi.first.util.sendable.SendableBuilder;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.CommandScheduler;
+ import java.util.function.BooleanSupplier;
+@@ -103,20 +102,5 @@
+     }
+   }
+ 
+-  @Override
+-  public void initSendable(SendableBuilder builder) {
+-    super.initSendable(builder);
+-    builder.addStringProperty("onTrue", onTrue::getName, null);
+-    builder.addStringProperty("onFalse", onFalse::getName, null);
+-    builder.addStringProperty(
+-        "selected",
+-        () -> {
+-          if (selectedCommand == null) {
+-            return "null";
+-          } else {
+-            return selectedCommand.getName();
+-          }
+-        },
+-        null);
+-  }
++  // WPILib 2027 removed Sendable; the 2026 initSendable() published onTrue/onFalse/selected.
+ }

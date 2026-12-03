@@ -1,0 +1,12 @@
+{
+  "title": "FRC 2024 · Crescendo",
+  "templateRepo": "Team-190/frc-2024-template",
+  "studentRepoPrefix": "frc2024-",
+  "gradleTemplate": "frc.build.gradle",
+  "mainClass": "first.Main",
+  "vendordeps": ["CommandsV2", "AdvantageKit"],
+  "baseLayers": ["shared/frc-base"],
+  "lessons": [
+    { "id": "01-arm", "doc": "training/frc_2024/ARM" }
+  ]
+}

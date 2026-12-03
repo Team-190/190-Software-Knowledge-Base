@@ -1,0 +1,829 @@
+# Lesson pages for the DoomSpiral track. Shared 2026 lessons (ids starting "shared-") are in
+# training/rebuilt_2026/shared-lessons.yml. `npm run training -- pages doomspiral` generates the docs.
+# Rules: teach the idea; never paste the solution. Hints escalate, and the last still leaves typing.
+lessons:
+  drive-gains:
+    title: Drive gains
+    time: 15 min
+    objectives:
+      - Explain what PID and feedforward gains do
+      - Build a Gains object
+    idea: |
+      Each swerve module has a **drive** motor (wheel speed) and a **turn** motor (steering). Each needs gains:
+      kP and kD (feedback) and kS and kV (feedforward). CTRE's Tuner X already generated the numbers in
+      `V1_DoomSpiralTunerConstants` (`driveGains`, `steerGains`); GompeiLib wants them as `Gains` objects.
+    steps:
+      - In `V1_DoomSpiralConstants`, build `DRIVE_GAINS` and `TURN_GAINS`.
+    hints:
+      - '`Gains.builder()` with `withPrefix`, `withKP`, `withKD`, `withKS`, `withKV`, `build()`.'
+      - Prefixes `"Drive/Teleoperated/Drive"` and `"Drive/Teleoperated/Turn"`.
+    check: |
+      Build. Nothing new to see yet.
+    quiz:
+      - question: Which gain is the voltage needed just to overcome friction?
+        options:
+          - kP
+          - kS
+          - kV
+        answer: 1
+  bumpers:
+    title: Bumper size
+    time: 5 min
+    objectives:
+      - Use units conversions
+    idea: |
+      DoomSpiral's bumpers are **37.5 in** wide and **28.5 in** long; the drive config wants meters.
+    steps:
+      - Fill in the two bumper values in `DRIVE_CONFIG`.
+    hints:
+      - '`Units.inchesToMeters(...)`.'
+    check: |
+      After the sim-drive lesson, the robot box in AdvantageScope is the right size.
+  robotstate-update:
+    title: Feeding RobotState
+    time: 10 min
+    objectives:
+      - Pass data between subsystems through one place
+    idea: |
+      **RobotState** knows the robot's pose and aiming numbers. Every loop the container hands it the gyro heading, yaw rate, module positions, and the drive.
+    steps:
+      - In `robotPeriodic()`, call `V1_DoomSpiralRobotState.periodic(...)`.
+    hints:
+      - The drive has a getter for each of the first three.
+    check: |
+      Build.
+  odometry:
+    title: Odometry
+    time: 15 min
+    objectives:
+      - Explain wheel odometry
+    idea: |
+      **Odometry** estimates where the robot is from how far each wheel rolled and the gyro heading. Each loop, tell the localization the time, heading, and module positions.
+    steps:
+      - Fill in the TODO in `V1_DoomSpiralRobotState.periodic(...)`.
+    hints:
+      - '`localization.addOdometryObservation(...)`; time from `Timer.getTimestamp()`.'
+    check: |
+      After the next lesson, the robot moves on the field when you drive.
+  sim-drive:
+    title: A drivetrain in simulation
+    time: 20 min
+    objectives:
+      - Swap IO layers for simulation
+    idea: |
+      In SIM the drive gets simulated modules and an empty gyro (the sim computes heading from the wheels).
+    steps:
+      - In the `V1_DOOMSPIRAL_SIM` case, build `drive`.
+    hints:
+      - '`new SwerveDrive(constants, gyroIO, fl, fr, bl, br, poseSupplier, poseResetter)`.'
+      - '`new GyroIO() {}`; `new SwerveModuleIOSim(DRIVE_CONSTANTS, DRIVE_CONSTANTS.driveConfig.frontLeft())`, and so on.'
+    check: |
+      Simulate: `Drive/...` fields appear in AdvantageScope.
+  real-drive:
+    title: A drivetrain on the real robot
+    time: 15 min
+    objectives:
+      - Build real-hardware IO
+    idea: |
+      Same as sim, with a Pigeon 2 gyro and TalonFX modules.
+    steps:
+      - In the `V1_DOOMSPIRAL` case, build `gyroIO` and `drive`.
+    hints:
+      - '`new GyroIOPigeon2(DRIVE_CONSTANTS, V1_DoomSpiralRobotState::setHeadingUpdateTimestamp)`; `SwerveModuleIOTalonFX`.'
+    check: |
+      Build.
+  default-command:
+    title: The default drive command
+    time: 20 min
+    objectives:
+      - Set a default command
+      - Read a parameter list carefully
+    idea: |
+      DoomSpiral has no turret: **the whole robot turns to aim**. Its default command is rotation-locked
+      joystick driving:
+
+      - **Right trigger**: point at the hub (the angle comes from RobotState; no extra feedforward).
+      - **Left trigger or X**: snap to the nearest side (cardinal direction).
+      - **X**: also slow mode.
+    steps:
+      - Set the drive default command. Name it `"joystickDriveRotationLock"`.
+    hints:
+      - '`DriveCommands.joystickDriveRotationLock(...)` has two versions: find the one with 11 parameters.'
+      - 'Sticks: `-driver.getLeftY()`, `-driver.getLeftX()`, `-driver.getRightX()`. Triggers can be combined with `.or(...)`.'
+    check: |
+      Simulate, enable Teleop: the robot drives. Hold the right trigger: it turns to face the hub.
+  bindings-cardinal:
+    title: Snap to a side
+    time: 15 min
+    objectives:
+      - Round to the nearest multiple
+    idea: |
+      When the driver presses X or the left trigger, remember the side (0°, 90°, 180°, 270°) nearest the current heading.
+    steps:
+      - 'Bind X or the left trigger (`onTrue`) to set `DriveCommands.setLastCardinalDirection(...)`. Name: `"cardinal-direction-set"`.'
+    hints:
+      - 'Nearest multiple of π/2: divide, `Math.round`, multiply back.'
+    check: |
+      Turn to about 80° and press X: the robot snaps to 90°.
+  bindings-driver-basics:
+    title: Driver basics
+    time: 15 min
+    objectives:
+      - Bind buttons
+    idea: |
+      | Driver input | Does |
+      | --- | --- |
+      | D-pad down | reset the heading |
+      | D-pad up | lock the wheels in an X |
+      | Left bumper | collect |
+      | A | stop collecting |
+      | Right bumper (hold) | agitate the intake |
+    steps:
+      - 'Fill in the TODOs. Names: `"driver-povDown-true"`, `"driver-povUp"`, `"driver-leftBumper-true"`, `"driver-a-true"`, `"driver-rightBumper-while"`.'
+    hints:
+      - '`SharedCompositeCommands.resetHeading(...)`, `drive.stopWithX()`, `intake.collect()`, `intake.stopCollect()`, `intake.agitate()`.'
+    check: |
+      Try each button in sim.
+  intake-wiring:
+    title: Wiring the intake
+    time: 20 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The `Intake` needs a roller IO, a four-bar linkage IO, the fast-intake button (driver left bumper), and the LED setters (in, collecting, spitting; DoomSpiral has no slow-rolling LED).
+    steps:
+      - Build `intake` in both cases.
+    hints:
+      - 'Sim: `GenericRollerIOSim`, `FourBarLinkageIOSim`. Real: the TalonFX versions. Use `s -> {}` for the missing LED.'
+    check: |
+      Press the left bumper in sim: the intake swings out.
+  spindexer-periodic:
+    title: 'Spindexer: the motor'
+    time: 10 min
+    objectives:
+      - Use a switch expression
+    idea: |
+      The **spindexer** is a spinning floor that carries fuel round to the **kicker** and **feeder** rollers, which push it up into the shooter.
+
+      Each loop: STOP means 0 V; the two voltage states use the voltage goal. A Java **switch expression** (`switch (x) { case A -> 1.0; ... }`) returns a value, so it can go straight into `io.setVoltage(...)`.
+    steps:
+      - Replace the placeholder in `periodic()`.
+    hints:
+      - '`voltageGoal.getNewSetpoint().in(Volts)`. A case can list two states: `case A, B ->`.'
+    check: |
+      Build. Nothing new to see yet.
+  spindexer-commands:
+    title: 'Spindexer: commands'
+    time: 15 min
+    objectives:
+      - Write runOnce commands
+    idea: |
+      - `setVoltage(spindexer, feeder, kicker)`: open-loop, set all three.
+      - `setSpindexerOnlyVoltage(v)`: only the spindexer turns; kicker and feeder 0.
+      - `stopSpindexer()`: STOP, kicker and feeder 0.
+    steps:
+      - Write the three methods.
+    hints:
+      - '`state = ...`, `voltageGoal.setSetpoint(Volts.of(...))`, `kicker.setVoltageGoal(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  spindexer-agitate:
+    title: 'Spindexer: agitate'
+    time: 10 min
+    objectives:
+      - Repeat a timed sequence
+    idea: |
+      Shake stuck fuel loose: spindexer only, forward at the agitation voltage for 0.25 s, then backward for 0.25 s, forever.
+    steps:
+      - Write `agitateSpindexer()`.
+    hints:
+      - '`Commands.sequence(...).repeatedly()`; `SPINDEXER_AGITATION_VOLTAGE`.'
+    check: |
+      Build. Nothing new to see yet.
+  spindexer-sim:
+    title: 'Spindexer: simulating a TalonFX'
+    time: 20 min
+    objectives:
+      - Connect a physics sim to a motor-controller sim
+    idea: |
+      Same idea as the hood's sim: battery voltage into the simulated TalonFX, its motor voltage into the
+      physics model, step one loop, then tell the TalonFX its rotor position and velocity (the sim's values
+      times the gearing).
+    steps:
+      - Write `updateInputs(...)` in `V1_DoomSpiralSpindexerIOTalonFXSim`. Keep `super.updateInputs(inputs)` last.
+    hints:
+      - '`spindexerSim.getAngularPosition()`, `getAngularVelocity()`, `getGearing()`.'
+    check: |
+      After wiring, the spindexer spins in the 3D view when you shoot.
+  spindexer-wiring:
+    title: Wiring the spindexer
+    time: 10 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The **spindexer** is a spinning floor that carries fuel round to the **kicker** and **feeder** rollers, which push it up into the shooter.
+
+      Build it with the spindexer IO, kicker roller IO, feeder roller IO, and the names "Kicker" and "Feeder".
+    steps:
+      - Build `spindexer` in both cases.
+    hints:
+      - 'Sim: `V1_DoomSpiralSpindexerIOTalonFXSim`, `GenericRollerIOTalonFXSim`. Real: the TalonFX versions.'
+    check: |
+      Simulate: `Spindexer/...` appears in AdvantageScope.
+  shooter-hood-goal:
+    title: 'Shooter: hood goals'
+    time: 15 min
+    objectives:
+      - Use a switch expression
+    idea: |
+      The hood goal is SCORE, FEED, or something else (stowed). SCORE and FEED angles come from RobotState; anything else is 0. `setHoodGoal` remembers the goal and sends the hood there.
+    steps:
+      - Write `getHoodGoal(...)` and `setHoodGoal(...)`.
+    hints:
+      - '`switch (goal) { case SCORE -> ...; default -> ...; }`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-goals:
+    title: 'Shooter: hood and flywheel together'
+    time: 15 min
+    objectives:
+      - run vs runOnce
+    idea: |
+      - `setGoal(goal, speed)`: set both once.
+      - `setGoal(goal, speedSupplier)`: keep setting both every loop, because the angle and speed change as the
+        robot moves.
+    steps:
+      - Write the two `setGoal` methods.
+    hints:
+      - '`Commands.parallel(...)`; the second uses `Commands.run(...)` twice.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-at-goal:
+    title: 'Shooter: ready?'
+    time: 5 min
+    objectives:
+      - Combine conditions
+    idea: |
+      Ready when the hood and flywheel are both at their goals.
+    steps:
+      - Write `atGoal()`.
+    hints:
+      - '`hood.atPositionGoal()`, `flywheel.atVelocityGoal()`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-leds:
+    title: 'Shooter: LEDs'
+    time: 10 min
+    objectives:
+      - Show robot state to the drivers
+    idea: |
+      While the goal is SCORE or FEED, the LEDs show "prepping", and "shooting" once the shooter is at its goal. Otherwise both are off.
+    steps:
+      - Fill in the TODO in `periodic()`.
+    hints:
+      - '`V1_DoomSpiralRobotState.getLedStates().setShooterPrepping(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-wiring:
+    title: Wiring the shooter
+    time: 10 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The shooter takes a flywheel IO and a hood IO.
+    steps:
+      - Build `shooter` in both cases.
+    hints:
+      - 'Sim: `GenericFlywheelIOTalonFXSim`, `HoodIOTalonFXSim`. Real: `GenericFlywheelIOTalonFX`, `HoodIOTalonFX`. Constants: `V1_DoomSpiralShooterConstants`.'
+    check: |
+      Simulate: `Shooter/...` appears.
+  robotstate-distance:
+    title: Distances
+    time: 15 min
+    objectives:
+      - Measure distances between field points
+    idea: |
+      The shot depends on distance: to the hub when scoring, to the feed point when feeding. Hub: the top center point (flipped for red). Feed: the blue outpost feed point (flipped for red).
+    steps:
+      - Fill in the two TODOs in `periodic()`.
+    hints:
+      - '`getTranslation()`, `minus(...)`, `getNorm()` or `getDistance(...)`; `AllianceFlipUtil.apply(...)`.'
+    check: |
+      Graph `Distance To Hub` in AdvantageScope while driving toward the hub.
+  robotstate-hub-zone-pose:
+    title: The best pose for shooting
+    time: 15 min
+    objectives:
+      - Choose between estimates
+    idea: |
+      Near your hub, the estimate tuned for your alliance's hub zone is most accurate. If the alliance isn't known, use the global pose.
+    steps:
+      - Write `getHubZonePose()`.
+    hints:
+      - '`MatchState.getAlliance()` is an `Optional`; `localization.getEstimatedPose(redHubZone)`.'
+    check: |
+      Build. Nothing new to see yet.
+  robotstate-hub-angle:
+    title: Which way to face
+    time: 20 min
+    objectives:
+      - Aim a robot whose shooter is off-center
+    idea: |
+      The shooter sits at `SHOOTER_POSE` on the robot and faces its own direction. Find the field angle from
+      the **shooter** to the hub, then subtract the shooter's mounting rotation: that's the way the robot must
+      face.
+    steps:
+      - Set `robotToHubAngle`.
+    hints:
+      - '`shooterPosition` is computed just above. `Translation2d.getAngle()` is an `Optional`.'
+    check: |
+      Hold the right trigger in sim: the robot turns so its shooter faces the hub.
+  robotstate-shot-tables:
+    title: Shot tables
+    time: 20 min
+    objectives:
+      - Interpolate between measured data
+    idea: |
+      The team measured good hood angles and flywheel speeds at a few distances; between them, interpolate.
+      An `InterpolatingTreeMap` needs to know how to turn a key into a 0..1 fraction (inverse interpolate)
+      and how to blend two values. `shootAngleTree` is a model.
+    steps:
+      - Build `shootSpeedTree`.
+    hints:
+      - '`InverseInterpolator.forDouble()`, `Interpolator.forDouble()`; convert with `.in(Meters)` / `.in(RadiansPerSecond)` and back with `RadiansPerSecond.of(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  robotstate-table-lookups:
+    title: Looking up the shot
+    time: 10 min
+    objectives:
+      - Use an interpolating map
+    idea: |
+      Look up the score angle and speed (by distance to the hub) and the feed angle and speed (by distance to the feed point). The speeds are stored as plain rad/s doubles.
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`tree.get(distance)`; `.in(RadiansPerSecond)`.'
+    check: |
+      Drive toward the hub: `scoreAngle` changes smoothly.
+  drive-aim-at-hub:
+    title: Turn to the hub
+    time: 15 min
+    objectives:
+      - Drive with only rotation
+    idea: |
+      `aimAtHub` turns the robot in place toward the hub angle from RobotState. Speeds: no x or y, rotation from the PID helper (with the measured spin rate), and convert to robot-relative.
+    steps:
+      - Fill in the TODO in `DriveCommands.aimAtHub(...)`.
+    hints:
+      - '`AutoAlignCommand.calculate(controller, setpoint, measurement, speed)`; `ChassisVelocities.toRobotRelative(heading)`.'
+    check: |
+      Used in autos: the robot turns to face the hub before shooting.
+  composite-feed:
+    title: Feed
+    time: 15 min
+    objectives:
+      - Wait for a condition, then act
+    idea: |
+      Spin up for FEED (speed from RobotState) **until** the shooter is ready, **then** run the spindexer at its voltage.
+    steps:
+      - Write `feedCommand(...)`.
+    hints:
+      - '`shooter.setGoal(HoodGoal.FEED, V1_DoomSpiralRobotState::getFeedVelocity).until(...).andThen(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  composite-score:
+    title: Score
+    time: 25 min
+    objectives:
+      - Use a continuous conditional
+    idea: |
+      Together: stop the intake roller override; set SCORE (speed from RobotState, kept updating); and run the
+      spindexer **only when** the shooter is ready and the robot faces the hub, agitating it otherwise. The
+      condition changes while shooting, so use `ContinuousConditionalCommand`.
+    steps:
+      - Write `scoreCommand(...)`.
+    hints:
+      - '`DriveCommands.atAngle(heading, target)` checks the aim.'
+    check: |
+      After the shoot binding: hold the right trigger and the robot aims and shoots.
+  composite-stop:
+    title: Stop shooting
+    time: 5 min
+    objectives:
+      - Run several commands at once
+    idea: |
+      Hood to STOW, spindexer 0 V, flywheel stopped, together.
+    steps:
+      - Write `stopShooterCommand(...)`.
+    hints:
+      - '`Commands.parallel(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  composite-fixed-shot:
+    title: Fixed shot
+    time: 20 min
+    objectives:
+      - Run setup in parallel until ready
+    idea: |
+      A fixed shot from a known spot: stop the roller override; then, together, turn the robot to the shot's
+      angle (flipped for red), set the flywheel speed, set the hood angle (override), and agitate the
+      spindexer, **until** the shooter is ready; then feed.
+    steps:
+      - Write `fixedShotCommand(...)`.
+    hints:
+      - '`DriveCommands.rotateToAngle(...)`, `shooter.setOverrideHoodGoal(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  climber-wiring:
+    title: Wiring the climber
+    time: 10 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The climber takes an arm IO and the robot's **roll** (tilt): from the gyro on the real robot, always 0 in sim.
+    steps:
+      - Build `climber` in both cases.
+    hints:
+      - 'Real: `ArmIOTalonFX` and `gyroIO.getRoll().asSupplier()`. Sim: `ArmIOTalonFXSim` and `Radians::zero`.'
+    check: |
+      Simulate: `Climber/...` appears.
+  composite-climber:
+    title: Climber commands
+    time: 15 min
+    objectives:
+      - 'Order matters: stow first'
+    idea: |
+      Deploy: stow the intake first (it would be in the way), then finish stowing and raise the climber to L1 (gain slot ZERO) together. After auto: stow the intake and move the climber to UNCLIMB together.
+    steps:
+      - Write `deployClimber(...)` and `unClimbPostAuto(...)`.
+    hints:
+      - '`Commands.sequence(...)` and `Commands.parallel(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  swank-periodic:
+    title: 'Swank: states'
+    time: 10 min
+    objectives:
+      - Fill in a state machine
+    idea: |
+      **Swank** was a mechanism to help DoomSpiral over the field's **bumps**. It isn't built on the robot
+      in the 2026 code (look at the container: no case creates it), but its logic still runs, and you can
+      watch its decisions in AdvantageScope under `Swank/...`.
+
+      In OPEN_LOOP_VOLTAGE_CONTROL, use the manual voltage. In OPEN_LOOP_AUTO_ENABLE, push with `getSwankVoltage()` only when the robot is on a bump at the right angle. IDLE: nothing.
+    steps:
+      - Fill in the switch in `periodic()`.
+    hints:
+      - '`io.setVoltage(...)`; the checks are `checkBumpPosition()` and `checkBumpAngle()`.'
+    check: |
+      Build. Nothing new to see yet.
+  swank-commands:
+    title: 'Swank: commands'
+    time: 5 min
+    objectives:
+      - run commands
+    idea: |
+      While running, `setVoltage` holds manual control at a voltage; `stop` goes IDLE at 0.
+    steps:
+      - Write both.
+    hints:
+      - '`run(() -> { ... })`.'
+    check: |
+      Build. Nothing new to see yet.
+  swank-bump-angle:
+    title: 'Swank: facing sideways?'
+    time: 15 min
+    objectives:
+      - Compare angles
+      - Find a bug
+    idea: |
+      **Swank** was a mechanism to help DoomSpiral over the field's **bumps**. It isn't built on the robot
+      in the 2026 code (look at the container: no case creates it), but its logic still runs, and you can
+      watch its decisions in AdvantageScope under `Swank/...`.
+
+      The robot crosses a bump sideways. Check that the heading is within 30° (π/6) of +90° **or** of −90°.
+
+      **Challenge:** once yours works, compare with the team's version (ask a mentor). It has a one-character bug that makes it never true. Can you spot it?
+    steps:
+      - Write `checkBumpAngle()`.
+    hints:
+      - '`heading.relativeTo(new Rotation2d(Math.PI / 2)).getRadians()`; `Math.abs`.'
+    check: |
+      Drive onto a bump area sideways in sim: `Swank/BumpAngle` turns true.
+  swank-bump-position:
+    title: 'Swank: on a bump?'
+    time: 20 min
+    objectives:
+      - Combine position checks
+    idea: |
+      **Swank** was a mechanism to help DoomSpiral over the field's **bumps**. It isn't built on the robot
+      in the 2026 code (look at the container: no case creates it), but its logic still runs, and you can
+      watch its decisions in AdvantageScope under `Swank/...`.
+
+      The robot is on a bump when its y is between the start and end lines of the left bump, or of the right bump, and its x is within 1 m of a hub line (`hubCenter` or `oppHubCenter`).
+    steps:
+      - Write `checkBumpPosition()`.
+    hints:
+      - The lines are in `FieldConstants.LinesHorizontal` and `FieldConstants.LinesVertical`.
+    check: |
+      `Swank/BumpPosition` turns true as you drive over a bump.
+  swank-voltage:
+    title: 'Swank: which way?'
+    time: 20 min
+    objectives:
+      - Reason about symmetry
+    idea: |
+      **Swank** was a mechanism to help DoomSpiral over the field's **bumps**. It isn't built on the robot
+      in the 2026 code (look at the container: no case creates it), but its logic still runs, and you can
+      watch its decisions in AdvantageScope under `Swank/...`.
+
+      Which way to push depends on whether the robot is turned left (heading > 90°) and whether it is on the left of the hub. On the opponent's half of the field both flip (the hub there is `oppHubCenter`). Push one way when exactly one of them is true (XOR), the other way otherwise.
+    steps:
+      - Write `getSwankVoltage()`.
+    hints:
+      - 'Java XOR on booleans: `a ^ b`. Return `SWANK_VOLTAGE` or its negative.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-driver-shoot:
+    title: 'Driver: shoot and feed'
+    time: 10 min
+    objectives:
+      - Use whileTrue and onFalse together
+    idea: |
+      Hold the **right trigger** to score, **B** to feed. Release stops the shooter. Names: `"driver-rightTrigger-while"`, `"driver-rightTrigger-false"`, `"driver-b-while"`, `"driver-b-false"`.
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`V1_DoomSpiralCompositeCommands.scoreCommand(...)` / `feedCommand(...)` / `stopShooterCommand(...)`.'
+    check: |
+      Hold the right trigger near the hub in sim: the robot aims and shoots.
+  bindings-fixed-shots:
+    title: 'Driver: fixed shots'
+    time: 10 min
+    objectives:
+      - Bind similar buttons
+    idea: |
+      | Hold | Fixed shot |
+      | --- | --- |
+      | top-left paddle | LEFT_TRENCH |
+      | top-right paddle | RIGHT_TRENCH |
+      | bottom-left paddle | HUB |
+      | bottom-right paddle | TOWER |
+
+      Release stops the shooter.
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`V1_DoomSpiralRobotState.FixedShots.HUB.getParameters()`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-driver-climb:
+    title: 'Driver: climb'
+    time: 10 min
+    objectives:
+      - Bind climber commands
+    idea: |
+      X deploys the climber. Hold Y to run the L3 climb sequence; release stops the climber.
+    steps:
+      - 'Fill in the TODOs. Names: `"driver-x-true"`, `"driver-y-while"`, `"driver-y-false"`.'
+    hints:
+      - '`climber.climbSequenceL3()`, `climber.stop()`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-intake:
+    title: 'Operator: intake'
+    time: 20 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator has an **X-keys** panel (`xkeys.<row><column>()`) and a gamepad (`operator`).
+
+      | Input | Does |
+      | --- | --- |
+      | B1 / gamepad left trigger | stop override and stow |
+      | B2 / B3 | stow position up / down |
+      | C1 / gamepad right trigger | deploy and stop override |
+      | C2 / C3 | collect position up / down |
+      | D1 / left bumper (hold) | rollers in; release stops the override |
+      | D2 / right bumper (hold) | rollers out; release stops the override |
+      | E1 / E2 | roller speed up / down |
+      | F1 / left stick (hold) | linkage slowly in; release 0 V |
+      | F2 / right stick (hold) | linkage slowly out; release 0 V |
+      | G1, G2, or G3 (hold) | agitate |
+      | H9 / menu | reset the intake zero |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - Look at the intake's public methods; each row is one or two of them.
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-spindexer:
+    title: 'Operator: spindexer'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator has an **X-keys** panel (`xkeys.<row><column>()`) and a gamepad (`operator`).
+
+      | Input | Does |
+      | --- | --- |
+      | B4 / B5 (hold) | spindexer slow forward / backward; release 0 V |
+      | B6 / B7 | spindexer voltage up / down |
+      | C6 / C7 | feeder voltage up / down |
+      | view (hold) | spindexer slow backward; release 0 V |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`SPINDEXER_SLOW_VOLTAGE`; `spindexer.setVoltage(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-shooter-tuning:
+    title: 'Operator: shooter tuning'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator has an **X-keys** panel (`xkeys.<row><column>()`) and a gamepad (`operator`).
+
+      | Input | Does |
+      | --- | --- |
+      | F4 / Y | flywheel faster |
+      | F5 / X | flywheel slower |
+      | F6 / B | hood up |
+      | F7 / A | hood down |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`shooter.incrementFlywheelVelocity()` and friends.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-climber:
+    title: 'Operator: climber'
+    time: 15 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator has an **X-keys** panel (`xkeys.<row><column>()`) and a gamepad (`operator`).
+
+      | Input | Does |
+      | --- | --- |
+      | D8 / D-pad up | climber DEFAULT |
+      | D9 | climber L1 |
+      | D10 | climb sequence |
+      | E8 / D-pad left (hold) | counter-clockwise slowly; release 0 V |
+      | E9 / D-pad right (hold) | clockwise slowly; release 0 V |
+      | E10 | unclimb after auto |
+      | H8 / D-pad down | reset the climber zero |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - The climber's public methods; `V1_DoomSpiralCompositeCommands.unClimbPostAuto(...)`.
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-misc:
+    title: 'Operator: fixes'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator has an **X-keys** panel (`xkeys.<row><column>()`) and a gamepad (`operator`).
+
+      | Input | Does |
+      | --- | --- |
+      | H10 (hold) | re-zero the hood |
+      | G8 (hold) | X-lock the wheels |
+      | B10 (hold) | reset the heading |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`shooter.zeroHood()`, `drive.run(() -> drive.stopWithX())`.'
+    check: |
+      Build. Nothing new to see yet.
+  vision-wiring:
+    title: 'Vision: two cameras'
+    time: 20 min
+    objectives:
+      - Wire cameras into localization
+    idea: |
+      Odometry drifts; DoomSpiral's two Limelights (shooter and climber) see AprilTags and correct it. Each `CameraStaticLimelight` needs its IO, config, the heading, robot speed, heading timestamp, pose consumers (RobotState's vision method), and other consumers (none).
+    steps:
+      - In the real-robot case, build `vision`.
+    hints:
+      - '`new Vision(() -> FieldConstants.tagLayoutType.getLayout(), camera1, camera2)`; configs `LIMELIGHT_SHOOTER_CONFIG`, `LIMELIGHT_CLIMBER_CONFIG`.'
+    check: |
+      Build.
+  robotstate-vision:
+    title: 'Vision: when to trust it'
+    time: 10 min
+    objectives:
+      - Reject bad sensor data
+    idea: |
+      Blurry images come from spinning. Only accept vision while turning slower than **20°/s**.
+    steps:
+      - Write `addLocalizerVisionMeasurement(...)`.
+    hints:
+      - '`Units.degreesToRadians(20.0)`; `localization.addPoseObservations(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  autos-chooser:
+    title: The auto chooser
+    time: 15 min
+    objectives:
+      - Publish choices for the drive team
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      Add each auto's routine configuration to the chooser: Left/Right Trench Simple, Left/Right Trench Anti Bucks, Depot And Back Hub, Climb, and the four Crosses variants. Most take the return-to-mid chooser and the path-adjustment supplier.
+    steps:
+      - Fill in the TODO in `configureAutos()`.
+    hints:
+      - '`autoChooser.addRoutineConfig(name, X.getAutoRoutine(...))`.'
+    check: |
+      Simulate: `Autonomous Modes` lists your autos.
+  autos-depot:
+    title: 'Auto: depot and back'
+    time: 30 min
+    objectives:
+      - Build a Choreo routine
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      Depot And Back Hub: reset odometry to path 1's start, deploy with rollers on, drive path 1, correct the
+      end position while farther than `AUTO_CORRECTION_THRESHOLD_METERS`, stop, then score while aiming at the
+      hub and agitating the intake (9 s max), then deploy again (shooter stopped, rollers on) and drive path 2.
+    steps:
+      - Fill in the TODO in `V1_DoomSpiralAutoDepotAndBackHub`.
+    hints:
+      - '`PATH.resetOdometry()`, `PATH.cmd()`; `followCommand.onlyWhile(...)`; `.withTimeout(9.0)`.'
+    check: |
+      Pick "Depot And Back Hub" and enable Autonomous in sim.
+  autos-trench-simple:
+    title: 'Auto: trench simple'
+    time: 30 min
+    objectives:
+      - Read a routine from its trajectories
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      Open the trajectory in Choreo (and the PathPlanner paths loaded above) to see the route. Write Left first, then Right.
+    steps:
+      - Fill in the TODO in both Trench Simple classes.
+    hints:
+      - Reuse the building blocks from the depot auto. The return-to-mid choice decides whether to drive back.
+    check: |
+      Run "Left Trench Simple" in sim.
+  autos-trench-anti-bucks:
+    title: 'Auto: anti bucks'
+    time: 25 min
+    objectives:
+      - Reuse a pattern
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      Same building blocks as Trench Simple, a different route.
+    steps:
+      - Fill in the TODO in both Anti Bucks classes.
+    hints:
+      - Compare the trajectories with the simple ones first.
+    check: |
+      Run one in sim.
+  autos-crosses:
+    title: 'Auto: crosses'
+    time: 30 min
+    objectives:
+      - Reuse a pattern across files
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      The Crosses variants cross the field for more fuel: longer routines from the same pieces.
+    steps:
+      - Fill in the TODO in the four Crosses classes.
+    hints:
+      - Write one, test it, then do the mirror.
+    check: |
+      Run one in sim.
+  autos-climb:
+    title: 'Auto: climb'
+    time: 35 min
+    objectives:
+      - End an auto with a climb
+      - Use timeouts so one step can't stall the auto
+    idea: |
+      DoomSpiral's autos use **Choreo** trajectories (and a few PathPlanner paths). A Choreo **routine** runs its commands when it becomes active: `routine.active().onTrue(...)`.
+
+      The Climb auto, in order:
+
+      1. For at most 3.5 s, together: reset odometry, stop the roller override, set SCORE, and agitate the
+         spindexer until the shooter is ready, then feed.
+      2. Drive the CLIMB trajectory while stopping the shooter; then correct the end position (3.5 s max).
+      3. Raise the climber to `L1_AUTO_POSITION_GOAL`.
+      4. Auto-align to the tower: (1.055 m, 3.589 m) facing 90°, flipped for red (3.5 s max).
+      5. Deploy the intake, wait 0.45 s, then pull the climber in at −3.5 V until the arm reaches
+         `L1_AUTO_POSITION_GOAL_CLIMBED`, and stop.
+    steps:
+      - Fill in the TODO in `V1_DoomSpiralAutoClimb`.
+    hints:
+      - '`DriveCommands.autoAlignPoseCommand(drive, poseSupplier, target, AUTO_ALIGN_CONSTANTS)`; `Commands.waitUntil(...)` with the arm position in radians.'
+    check: |
+      Run "Climb" in sim and watch the climber in the 3D view. That's the whole robot!

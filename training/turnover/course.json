@@ -1,0 +1,507 @@
+{
+  "title": "Turnover",
+  "templateRepo": "Team-190/turnover-training-template",
+  "studentRepoPrefix": "turnover-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "ChoreoLib",
+    "GompeiLib"
+  ],
+  "lessons": [
+    {
+      "id": "shared-robot-mode",
+      "doc": "training/turnover/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-logging",
+      "doc": "training/turnover/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-robot-periodic",
+      "doc": "training/turnover/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-auto-teleop",
+      "doc": "training/turnover/auto-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "drive-gains",
+      "doc": "training/turnover/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "bumpers",
+      "doc": "training/turnover/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "robotstate-update",
+      "doc": "training/turnover/robotstate-update",
+      "unit": "Drive"
+    },
+    {
+      "id": "odometry",
+      "doc": "training/turnover/odometry",
+      "unit": "Drive"
+    },
+    {
+      "id": "sim-drive",
+      "doc": "training/turnover/sim-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "real-drive",
+      "doc": "training/turnover/real-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-deadband",
+      "doc": "training/turnover/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-field-velocities",
+      "doc": "training/turnover/field-velocities",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-robot-relative",
+      "doc": "training/turnover/robot-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-drive-overrides",
+      "doc": "training/turnover/drive-overrides",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-align-calculate",
+      "doc": "training/turnover/align-calculate",
+      "unit": "Drive"
+    },
+    {
+      "id": "default-command",
+      "doc": "training/turnover/default-command",
+      "unit": "Drive"
+    },
+    {
+      "id": "bindings-cardinal",
+      "doc": "training/turnover/bindings-cardinal",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-reset-heading",
+      "doc": "training/turnover/reset-heading",
+      "unit": "Drive"
+    },
+    {
+      "id": "bindings-driver-basics",
+      "doc": "training/turnover/bindings-driver-basics",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-fourbar-periodic",
+      "doc": "training/turnover/fourbar-periodic",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-coupler-angle",
+      "doc": "training/turnover/fourbar-coupler-angle",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-joints",
+      "doc": "training/turnover/fourbar-joints",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-mechanism",
+      "doc": "training/turnover/fourbar-mechanism",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-roller-states",
+      "doc": "training/turnover/intake-roller-states",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-deploy-stow",
+      "doc": "training/turnover/intake-deploy-stow",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-collect",
+      "doc": "training/turnover/intake-collect",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-at-goal",
+      "doc": "training/turnover/intake-at-goal",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-agitate",
+      "doc": "training/turnover/intake-agitate",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "intake-wiring",
+      "doc": "training/turnover/intake-wiring",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "clopper-periodic",
+      "doc": "training/turnover/clopper-periodic",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-side-rollers",
+      "doc": "training/turnover/clopper-side-rollers",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-jam-detect",
+      "doc": "training/turnover/clopper-jam-detect",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-set-voltage",
+      "doc": "training/turnover/clopper-set-voltage",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-feed",
+      "doc": "training/turnover/clopper-feed",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-override",
+      "doc": "training/turnover/clopper-override",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "clopper-wiring",
+      "doc": "training/turnover/clopper-wiring",
+      "unit": "Clopper (hopper)"
+    },
+    {
+      "id": "shared-turret-angle-to-goal",
+      "doc": "training/turnover/turret-angle-to-goal",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-closest",
+      "doc": "training/turnover/turret-closest",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-auto-aim",
+      "doc": "training/turnover/turret-auto-aim",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-out-of-range",
+      "doc": "training/turnover/turret-out-of-range",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-wrap-detect",
+      "doc": "training/turnover/turret-wrap-detect",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-unwrap",
+      "doc": "training/turnover/turret-unwrap",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-feedforward",
+      "doc": "training/turnover/turret-feedforward",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-turret-crt",
+      "doc": "training/turnover/turret-crt",
+      "unit": "Turret"
+    },
+    {
+      "id": "shared-hood-goals",
+      "doc": "training/turnover/hood-goals",
+      "unit": "Hood"
+    },
+    {
+      "id": "shared-hood-periodic",
+      "doc": "training/turnover/hood-periodic",
+      "unit": "Hood"
+    },
+    {
+      "id": "shared-hood-sim",
+      "doc": "training/turnover/hood-sim",
+      "unit": "Hood"
+    },
+    {
+      "id": "shared-hood-zero",
+      "doc": "training/turnover/hood-zero",
+      "unit": "Hood"
+    },
+    {
+      "id": "robotstate-distance",
+      "doc": "training/turnover/robotstate-distance",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-alliance-zone",
+      "doc": "training/turnover/robotstate-alliance-zone",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-hub-zone-pose",
+      "doc": "training/turnover/robotstate-hub-zone-pose",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-feed-target",
+      "doc": "training/turnover/robotstate-feed-target",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "drive-aim-error",
+      "doc": "training/turnover/drive-aim-error",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-shot-tables",
+      "doc": "training/turnover/robotstate-shot-tables",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "shotcalc-moving",
+      "doc": "training/turnover/shotcalc-moving",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "shotcalc-lookahead",
+      "doc": "training/turnover/shotcalc-lookahead",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "shotcalc-smoothing",
+      "doc": "training/turnover/shotcalc-smoothing",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "shotcalc-turret-velocity",
+      "doc": "training/turnover/shotcalc-turret-velocity",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-shot-results",
+      "doc": "training/turnover/robotstate-shot-results",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-hood-tuck",
+      "doc": "training/turnover/robotstate-hood-tuck",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "robotstate-prohibit-shot",
+      "doc": "training/turnover/robotstate-prohibit-shot",
+      "unit": "Aiming math"
+    },
+    {
+      "id": "shooter-safety",
+      "doc": "training/turnover/shooter-safety",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-stow",
+      "doc": "training/turnover/shooter-stow",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-score",
+      "doc": "training/turnover/shooter-score",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-feed",
+      "doc": "training/turnover/shooter-feed",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-fixed-shot",
+      "doc": "training/turnover/shooter-fixed-shot",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-overrides",
+      "doc": "training/turnover/shooter-overrides",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-goals",
+      "doc": "training/turnover/shooter-goals",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-at-goal",
+      "doc": "training/turnover/shooter-at-goal",
+      "unit": "Shooter"
+    },
+    {
+      "id": "shooter-wiring",
+      "doc": "training/turnover/shooter-wiring",
+      "unit": "Shooter"
+    },
+    {
+      "id": "composite-hold",
+      "doc": "training/turnover/composite-hold",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-run-hopper",
+      "doc": "training/turnover/composite-run-hopper",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-score-or-feed",
+      "doc": "training/turnover/composite-score-or-feed",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-fixed-shot",
+      "doc": "training/turnover/composite-fixed-shot",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-hold-and-intake",
+      "doc": "training/turnover/composite-hold-and-intake",
+      "unit": "Commands"
+    },
+    {
+      "id": "bindings-driver-shoot",
+      "doc": "training/turnover/bindings-driver-shoot",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-fixed-shots",
+      "doc": "training/turnover/bindings-fixed-shots",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-driver-intake",
+      "doc": "training/turnover/bindings-driver-intake",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-unjam",
+      "doc": "training/turnover/bindings-unjam",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-intake-position",
+      "doc": "training/turnover/bindings-operator-intake-position",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-intake-manual",
+      "doc": "training/turnover/bindings-operator-intake-manual",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-clopper-override",
+      "doc": "training/turnover/bindings-operator-clopper-override",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-clopper-tuning",
+      "doc": "training/turnover/bindings-operator-clopper-tuning",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-shoot",
+      "doc": "training/turnover/bindings-operator-shoot",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-shooter-tuning",
+      "doc": "training/turnover/bindings-operator-shooter-tuning",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-turret",
+      "doc": "training/turnover/bindings-operator-turret",
+      "unit": "Controls"
+    },
+    {
+      "id": "vision-wiring",
+      "doc": "training/turnover/vision-wiring",
+      "unit": "Vision"
+    },
+    {
+      "id": "robotstate-vision",
+      "doc": "training/turnover/robotstate-vision",
+      "unit": "Vision"
+    },
+    {
+      "id": "autos-named-score",
+      "doc": "training/turnover/autos-named-score",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-named-agitate",
+      "doc": "training/turnover/autos-named-agitate",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-named-intake",
+      "doc": "training/turnover/autos-named-intake",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-chooser",
+      "doc": "training/turnover/autos-chooser",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-half",
+      "doc": "training/turnover/autos-half",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-depot",
+      "doc": "training/turnover/autos-depot",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-op",
+      "doc": "training/turnover/autos-op",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-feed",
+      "doc": "training/turnover/autos-feed",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-path-correction",
+      "doc": "training/turnover/autos-path-correction",
+      "unit": "Autos"
+    }
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/turnover-training-solutions",
+  "sharedLessons": [
+    "rebuilt_2026/shared-lessons.yml"
+  ]
+}

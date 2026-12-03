@@ -1,4 +1,18 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
+import horseCourse from './training/horse/course.json';
+import turnoverCourse from './training/turnover/course.json';
+import doomspiralCourse from './training/doomspiral/course.json';
+
+/** A robot track's sidebar: its overview page, then one category per `unit` in course.json. */
+function robotTrack(label: string, dir: string, course: {lessons: {doc: string; unit?: string}[]}) {
+    const units: {type: 'category'; label: string; items: string[]}[] = [];
+    for (const lesson of course.lessons) {
+        const unit = lesson.unit ?? 'Lessons';
+        if (units.at(-1)?.label !== unit) units.push({type: 'category', label: unit, items: []});
+        units.at(-1)!.items.push(lesson.doc);
+    }
+    return {type: 'category' as const, label, link: {type: 'doc' as const, id: `training/${dir}/OVERVIEW`}, items: units};
+}
 
 const sidebars: SidebarsConfig = {
     tutorialSidebar: [
@@ -507,19 +521,48 @@ const sidebars: SidebarsConfig = {
             collapsible: false,
             collapsed: false,
             items: [
-                'training/xrp_java_course/XRP_SETUP',
-                'training/xrp_java_course/WPILIB_INSTALLATION',
-                'training/xrp_java_course/GITTING_STARTED',
-                'training/xrp_java_course/MAKING_IT_MOVE',
-                'training/xrp_java_course/DATA_DATA_EVERYWHERE',
-                'training/xrp_java_course/WHAT_ABOUT_DISTANCE',
-                'training/xrp_java_course/METHOD_TO_THE_MADNESS',
-                'training/xrp_java_course/TERMS_AND_CONDITIONALS_APPLY',
-                'training/xrp_java_course/ITS_CLASS_TIME',
-                'training/xrp_java_course/ON_THE_STRAIGHT_AND_NARROW',
-                'training/xrp_java_course/ROBOTS_HAVE_ECHOLOCATION',
-                'training/xrp_java_course/TURNING_POINT',
-                'training/xrp_java_course/KEEPING_A_SCHEDULE'
+                'training/TRAINING_OVERVIEW',
+                {
+                    type: 'category',
+                    label: 'XRP Java Course',
+                    collapsed: true,
+                    items: [
+                        'training/xrp_java_course/XRP_SETUP',
+                        'training/xrp_java_course/WPILIB_INSTALLATION',
+                        'training/xrp_java_course/GITTING_STARTED',
+                        'training/xrp_java_course/MAKING_IT_MOVE',
+                        'training/xrp_java_course/DATA_DATA_EVERYWHERE',
+                        'training/xrp_java_course/WHAT_ABOUT_DISTANCE',
+                        'training/xrp_java_course/METHOD_TO_THE_MADNESS',
+                        'training/xrp_java_course/TERMS_AND_CONDITIONALS_APPLY',
+                        'training/xrp_java_course/ITS_CLASS_TIME',
+                        'training/xrp_java_course/ON_THE_STRAIGHT_AND_NARROW',
+                        'training/xrp_java_course/ROBOTS_HAVE_ECHOLOCATION',
+                        'training/xrp_java_course/TURNING_POINT',
+                        'training/xrp_java_course/KEEPING_A_SCHEDULE',
+                    ],
+                },
+                {
+                    type: 'category',
+                    label: 'FRC Foundations',
+                    collapsed: true,
+                    items: [
+                        'training/frc_foundations/FROM_XRP_TO_FRC',
+                        'training/frc_foundations/PROJECT_ANATOMY',
+                        'training/frc_foundations/IO_LAYERS',
+                        'training/frc_foundations/COMMANDS_AND_TRIGGERS',
+                        'training/frc_foundations/TUNING',
+                    ],
+                },
+                {
+                    type: 'category',
+                    label: '2026 · Rebuilt',
+                    items: [
+                        robotTrack('Horse', 'horse', horseCourse),
+                        robotTrack('Turnover', 'turnover', turnoverCourse),
+                        robotTrack('DoomSpiral', 'doomspiral', doomspiralCourse),
+                    ],
+                },
             ],
         },
     ],

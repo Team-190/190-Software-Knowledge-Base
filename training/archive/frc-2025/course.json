@@ -1,0 +1,12 @@
+{
+  "title": "FRC 2025 · Reefscape",
+  "templateRepo": "Team-190/frc-2025-template",
+  "studentRepoPrefix": "frc2025-",
+  "gradleTemplate": "frc.build.gradle",
+  "mainClass": "first.Main",
+  "vendordeps": ["CommandsV2", "AdvantageKit"],
+  "baseLayers": ["shared/frc-base"],
+  "lessons": [
+    { "id": "01-elevator", "doc": "training/frc_2025/ELEVATOR" }
+  ]
+}

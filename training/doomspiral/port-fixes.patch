@@ -1,0 +1,1776 @@
+diff -ruN pa/src/main/java/first/robot/commands/shared/DriveCommands.java pb2/src/main/java/first/robot/commands/shared/DriveCommands.java
+--- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:23:47.838067202 -0500
++++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:23:47.843476650 -0500
+@@ -19,7 +19,8 @@
+ import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
+ import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.AutoAlignConstants;
+ import first.robot.FieldConstants;
+-// DoomSpiral-only: import first.robot.subsystems.v1_DoomSpiral.shooter.ShotCalculator;
++import first.robot.subsystems.v1_DoomSpiral.V1_DoomSpiralRobotState;
++import first.robot.subsystems.v1_DoomSpiral.shooter.ShotCalculator;
+ import first.robot.util.AllianceFlipUtil;
+ import java.text.DecimalFormat;
+ import java.text.NumberFormat;
+@@ -217,7 +218,7 @@
+                 driveConstants.autoAlignConstants.rotationGains().kD().get()));
+ 
+     return Commands.sequence(
+-        // (2k26 also cleared DoomSpiral's ShotCalculator here; Turnover doesn't use it.)
++        Commands.runOnce(ShotCalculator::clear),
+         joystickDrive(
+             drive,
+             driveConstants,
+@@ -374,8 +375,8 @@
+                             omegaController,
+                             targetRotation.get().getRadians(),
+                             currentRotation.get().getRadians(),
+-                            drive.getMeasuredChassisVelocities().omega)).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))));
+-    // (2k26 also cleared DoomSpiral's ShotCalculator before starting; Turnover doesn't use it.)
++                            drive.getMeasuredChassisVelocities().omega)).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
++        .beforeStarting(ShotCalculator::clear);
+   }
+ 
+   public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {
+@@ -415,7 +416,37 @@
+         constants);
+   }
+ 
+-  // aimAtHub() (DoomSpiral only: it reads V1_DoomSpiralRobotState) is left out of this track.
++  public static Command aimAtHub(SwerveDrive drive, SwerveDriveConstants driveConstants) {
++    ProfiledPIDController omegaController =
++        new ProfiledPIDController(
++            driveConstants.autoAlignConstants.rotationGains().kP().get(),
++            0.0,
++            driveConstants.autoAlignConstants.rotationGains().kD().get(),
++            new TrapezoidProfile.Constraints(
++                driveConstants
++                    .autoAlignConstants
++                    .rotationConstraints()
++                    .maxVelocity()
++                    .get()
++                    .in(RadiansPerSecond),
++                UNLIMITED_ACCELERATION));
++    omegaController.enableContinuousInput(-Math.PI, Math.PI);
++    omegaController.setTolerance(
++        driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
++        0);
++    return Commands.run(
++        () -> {
++          // #student drive-aim-at-hub Turn in place toward the hub angle from RobotState: no x/y speed, rotation from the PID helper, converted to robot-relative.
++          drive.runVelocity(
++              new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
++                      omegaController,
++                      V1_DoomSpiralRobotState.getRobotToHubAngle().getRadians(),
++                      V1_DoomSpiralRobotState.getHeading().getRadians(),
++                      drive.getMeasuredChassisVelocities().omega)).toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
++          // #else
++          // #endstudent
++        });
++  }
+ 
+ 
+   public static Command wheelRadiusCharacterization(
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 06:23:47.838218884 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 06:23:47.843550848 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import org.wpilib.math.geometry.Pose2d;
+@@ -32,12 +33,13 @@
+       Climber climber) {
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("CLIMB");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("CLIMB");
+ 
+     AutoTrajectory CLIMB = routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.CLIMB);
+ 
+     AdjustPathCommand followCommand = new AdjustPathCommand(() -> CLIMB.getFinalPose().get());
+ 
++    // #student autos-climb Drive to the tower, deploy the climber, and climb, scoring on the way.
+     routine
+         .active()
+         .onTrue(
+@@ -91,6 +93,8 @@
+                                 .getPosition()
+                                 .getRadians()),
+                 climber.stop()));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 06:23:47.838247428 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 06:23:47.843570672 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import org.wpilib.math.geometry.Pose2d;
+@@ -26,7 +27,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("DEPOT_AND_BACK_HUB");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("DEPOT_AND_BACK_HUB");
+ 
+     AutoTrajectory DEPOT_AND_BACK_HUB_PATH_1 =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.DEPOT_AND_XXX_PATH_1);
+@@ -36,6 +37,7 @@
+     AdjustPathCommand followCommand =
+         new AdjustPathCommand(() -> DEPOT_AND_BACK_HUB_PATH_2.getFinalPose().get());
+ 
++    // #student autos-depot When the routine becomes active: reset odometry, deploy, follow path 1 and correct the end, stop, score while aiming and agitating (9 s max), then deploy and drive path 2.
+     routine
+         .active()
+         .onTrue(
+@@ -83,6 +85,8 @@
+                         V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer),
+                         intake.setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)),
+                 DEPOT_AND_BACK_HUB_PATH_2.cmd()));
++    // #else
++    // #endstudent
+ 
+     RobotModeTriggers.autonomous()
+         .negate()
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.838291902 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.843586140 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("LEFT_TRENCH_ANTI_BUCKS_CROSSES");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("LEFT_TRENCH_ANTI_BUCKS_CROSSES");
+ 
+     AutoTrajectory LEFT_TRENCH_ANTI_BUCKS_CROSSES =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.LEFT_TRENCH_ANTI_BUCKS_CROSSES);
+@@ -61,6 +62,7 @@
+             0,
+             pathAdjustmentModeSupplier);
+ 
++    // #student autos-crosses The "crosses" variants cross the field: same building blocks, longer routines.
+     routine
+         .active()
+         .onTrue(
+@@ -113,6 +115,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 06:23:47.838270279 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 06:23:47.843616095 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("LEFT_TRENCH_ANTI_BUCKS");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("LEFT_TRENCH_ANTI_BUCKS");
+ 
+     AutoTrajectory LEFT_TRENCH_ANTI_BUCKS =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.LEFT_TRENCH_ANTI_BUCKS);
+@@ -59,6 +60,7 @@
+         new AdjustPathCommand(
+             () -> LEFT_TRENCH_ANTI_BUCKS.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-trench-anti-bucks The anti-bucks variants: same building blocks, a different route.
+     routine
+         .active()
+         .onTrue(
+@@ -111,6 +113,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 06:23:47.838335861 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 06:23:47.843601009 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("RIGHT_TRENCH_SIMPLE_CROSSES");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("RIGHT_TRENCH_SIMPLE_CROSSES");
+ 
+     AutoTrajectory LEFT_TRENCH_SIMPLE_CROSSES =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.LEFT_TRENCH_SIMPLE_CROSSES);
+@@ -59,6 +60,7 @@
+         new AdjustPathCommand(
+             () -> LEFT_TRENCH_SIMPLE_CROSSES.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-crosses The "crosses" variants cross the field: same building blocks, longer routines.
+     routine
+         .active()
+         .onTrue(
+@@ -111,6 +113,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 06:23:47.838313174 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 06:23:47.843649360 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("LEFT_TRENCH_SIMPLE");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("LEFT_TRENCH_SIMPLE");
+ 
+     AutoTrajectory LEFT_TRENCH_SIMPLE =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.LEFT_TRENCH_SIMPLE);
+@@ -73,6 +74,7 @@
+         new AdjustPathCommand(
+             () -> LEFT_TRENCH_SIMPLE.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-trench-simple When the routine becomes active: reset odometry, deploy, run the trench path(s), then score while aiming (read the trajectories and paths loaded above).
+     routine
+         .active()
+         .onTrue(
+@@ -131,6 +133,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.838378166 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.843631326 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("RIGHT_TRENCH_ANTI_BUCKS_CROSSES");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("RIGHT_TRENCH_ANTI_BUCKS_CROSSES");
+ 
+     AutoTrajectory RIGHT_TRENCH_ANTI_BUCKS_CROSSES =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.RIGHT_TRENCH_ANTI_BUCKS_CROSSES);
+@@ -61,6 +62,7 @@
+             0,
+             pathAdjustmentModeSupplier);
+ 
++    // #student autos-crosses The "crosses" variants cross the field: same building blocks, longer routines.
+     routine
+         .active()
+         .onTrue(
+@@ -113,6 +115,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+         () -> RIGHT_TRENCH_ANTI_BUCKS_CROSSES.getInitialPose().orElse(new Pose2d()),
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 06:23:47.838357376 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 06:23:47.843679239 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("RIGHT_TRENCH_ANTI_BUCKS");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("RIGHT_TRENCH_ANTI_BUCKS");
+ 
+     AutoTrajectory RIGHT_TRENCH_ANTI_BUCKS =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.RIGHT_TRENCH_ANTI_BUCKS);
+@@ -59,6 +60,7 @@
+         new AdjustPathCommand(
+             () -> RIGHT_TRENCH_ANTI_BUCKS.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-trench-anti-bucks The anti-bucks variants: same building blocks, a different route.
+     routine
+         .active()
+         .onTrue(
+@@ -111,6 +113,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 06:23:47.838421738 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 06:23:47.843663754 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("RIGHT_TRENCH_SIMPLE_CROSSES");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("RIGHT_TRENCH_SIMPLE_CROSSES");
+ 
+     AutoTrajectory RIGHT_TRENCH_SIMPLE_CROSSES =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.RIGHT_TRENCH_SIMPLE_CROSSES);
+@@ -59,6 +60,7 @@
+         new AdjustPathCommand(
+             () -> RIGHT_TRENCH_SIMPLE_CROSSES.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-crosses The "crosses" variants cross the field: same building blocks, longer routines.
+     routine
+         .active()
+         .onTrue(
+@@ -111,6 +113,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 06:23:47.838400069 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 06:23:47.843693672 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.commands.v1_DoomSpiral.autonomous;
+ 
++import first.robot.util.ChoreoAutos;
+ import choreo.auto.AutoRoutine;
+ import choreo.auto.AutoTrajectory;
+ import com.pathplanner.lib.auto.AutoBuilder;
+@@ -35,7 +36,7 @@
+ 
+     // Create the routine and the trajectory
+ 
+-    AutoRoutine routine = drive.getAutoFactory().newRoutine("RIGHT_TRENCH_SIMPLE");
++    AutoRoutine routine = ChoreoAutos.factory().newRoutine("RIGHT_TRENCH_SIMPLE");
+ 
+     AutoTrajectory RIGHT_TRENCH_SIMPLE =
+         routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.RIGHT_TRENCH_SIMPLE);
+@@ -73,6 +74,7 @@
+         new AdjustPathCommand(
+             () -> RIGHT_TRENCH_SIMPLE.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+ 
++    // #student autos-trench-simple When the routine becomes active: reset odometry, deploy, run the trench path(s), then score while aiming (read the trajectories and paths loaded above).
+     routine
+         .active()
+         .onTrue(
+@@ -131,6 +133,8 @@
+                             intake.collect())
+                     : Commands.print("V1_RETURN path unavailable, skipping"),
+                 DriveCommands.stop(drive)));
++    // #else
++    // #endstudent
+ 
+     return new BetterAutoChooser.AutoRoutineConfiguration(
+         () -> routine,
+diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 06:23:47.838165769 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 06:23:47.843511591 -0500
+@@ -22,14 +22,19 @@
+ 
+   public static Command feedCommand(
+       V1_DoomSpiralShooter shooter, V1_DoomSpiralSpindexer spindexer) {
++    // #student composite-feed Spin up for FEED (speed from RobotState) until ready, then run the spindexer.
+     return shooter
+         .setGoal(HoodGoal.FEED, V1_DoomSpiralRobotState::getFeedVelocity)
+         .until(shooter::atGoal)
+         .andThen(spindexer.setVoltage(V1_DoomSpiralSpindexerConstants.SPINDEXER_VOLTAGE));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command scoreCommand(
+       V1_DoomSpiralShooter shooter, Intake intake, V1_DoomSpiralSpindexer spindexer) {
++    // #student composite-score Stop the roller override, set SCORE (keep updating), and run the spindexer only when ready and aimed; agitate it otherwise.
+     return Commands.parallel(
+         intake.stopRollerOverride(),
+         shooter.setGoal(HoodGoal.SCORE, () -> V1_DoomSpiralRobotState.getScoreVelocity()),
+@@ -41,12 +46,19 @@
+                     && DriveCommands.atAngle(
+                         V1_DoomSpiralRobotState.getHeading(),
+                         V1_DoomSpiralRobotState.getRobotToHubAngle())));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command stopShooterCommand(
+       V1_DoomSpiralShooter shooter, V1_DoomSpiralSpindexer spindexer) {
++    // #student composite-stop Hood to STOW, spindexer to 0 V, flywheel stopped, together.
+     return Commands.parallel(
+         shooter.setHoodGoal(HoodGoal.STOW), spindexer.setVoltage(0), shooter.stopFlywheel());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command fixedShotCommand(
+@@ -55,6 +67,7 @@
+       V1_DoomSpiralSpindexer spindexer,
+       Intake intake,
+       FixedShotParameters shotParameters) {
++    // #student composite-fixed-shot Stop the roller override; turn to the shot angle, set the flywheel and hood, agitate, until ready; then feed.
+     return Commands.sequence(
+         intake.stopRollerOverride(),
+         Commands.parallel(
+@@ -68,18 +81,29 @@
+                 spindexer.agitateSpindexer())
+             .until(shooter::atGoal),
+         spindexer.setVoltage(V1_DoomSpiralSpindexerConstants.SPINDEXER_VOLTAGE));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command deployClimber(Intake intake, Climber climber) {
++    // #student composite-climber Stow the intake first, then (together) finish stowing and raise the climber to L1 with gain slot ZERO.
+     return Commands.sequence(
+         intake.stow(),
+         Commands.parallel(
+             Commands.sequence(intake.stopCollect()),
+             climber.setPositionGoal(ClimberGoal.L1_POSITION_GOAL.getPosition(), GainSlot.ZERO)));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static Command unClimbPostAuto(Intake intake, Climber climber) {
++    // #student composite-climber After auto: stow the intake and move the climber to UNCLIMB, together.
+     return Commands.parallel(
+         intake.stow(), climber.setPositionGoal(ClimberGoal.UNCLIMB.getPosition(), GainSlot.ZERO));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/Robot.java pb2/src/main/java/first/robot/Robot.java
+--- a/src/main/java/first/robot/Robot.java	2026-12-03 06:23:47.837927213 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-03 06:23:47.843722631 -0500
+@@ -7,10 +7,14 @@
+ import com.pathplanner.lib.pathfinding.Pathfinding;
+ import org.wpilib.math.util.MathShared;
+ import org.wpilib.math.util.MathSharedStore;
+-import edu.wpi.first.math.MathUsageId;
+ import org.wpilib.net.WebServer;
+-import org.wpilib.framework.*;
+-import edu.wpi.first.wpilibj.livewindow.LiveWindow;
++import org.wpilib.driverstation.DriverStationErrors;
++import org.wpilib.framework.IterativeRobotBase;
++import org.wpilib.system.Filesystem;
++import org.wpilib.system.RobotController;
++import org.wpilib.system.Timer;
++import org.wpilib.system.Watchdog;
++import org.wpilib.util.Alert;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.CommandScheduler;
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
+@@ -19,8 +23,6 @@
+ import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
+ import first.robot.subsystems.v1_DoomSpiral.V1_DoomSpiralRobotContainer;
+ import first.robot.util.*;
+-import first.robot.util.Alert;
+-import first.robot.util.Alert.AlertType;
+ import java.io.File;
+ import java.lang.reflect.Field;
+ import java.lang.reflect.InvocationTargetException;
+@@ -48,7 +50,8 @@
+   private static double startupTimestamp = Double.NEGATIVE_INFINITY;
+   private final Timer disabledTimer = new Timer();
+   private final Alert logReceiverQueueAlert =
+-      new Alert("Logging queue exceeded capacity, data will NOT be logged.", AlertType.WARNING);
++      new Alert(
++          "Alerts", "Logging queue exceeded capacity, data will NOT be logged.", Alert.Level.MEDIUM);
+   private final Elastic.Notification lowBatteryAlert =
+       new Elastic.Notification(
+           Elastic.NotificationLevel.WARNING,
+@@ -60,6 +63,7 @@
+   public Robot() {
+     super(Constants.LOOP_PERIOD_SECONDS);
+     GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
++    robotInit();
+   }
+ 
+   public static boolean isJitting() {
+@@ -70,11 +74,10 @@
+    * This function is run when the robot is first started up and should be used for any
+    * initialization code.
+    */
+-  @Override
+-  public void robotInit() {
++  // WPILib 2027 removed robotInit(); the constructor calls this instead.
++  private void robotInit() {
+     Pathfinding.setPathfinder(new LocalADStarAK());
+     SignalLogger.enableAutoLogging(false);
+-    LiveWindow.disableAllTelemetry();
+     // Record metadata
+     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+     Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+@@ -95,6 +98,7 @@
+     }
+ 
+     // Set up data receivers & replay source
++    // #student shared-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
+     switch (Constants.getMode()) {
+       case REAL:
+         // Running on a real robot, log to a USB stick ("/U/logs")
+@@ -117,13 +121,15 @@
+         Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+         break;
+     }
++    // #else
++    // Logger.addDataReceiver(new NT4Publisher());
++    // #endstudent
+ 
+     // Start AdvantageKit logger
+     Logger.start();
+ 
+     // Start timers
+     disabledTimer.restart();
+-    DriverStation.silenceJoystickConnectionWarning(true);
+ 
+     try {
+       Field watchdogField = IterativeRobotBase.class.getDeclaredField("m_watchdog");
+@@ -148,11 +154,6 @@
+           }
+ 
+           @Override
+-          public void reportUsage(MathUsageId id, int count) {
+-            mathShared.reportUsage(id, count);
+-          }
+-
+-          @Override
+           public double getTimestamp() {
+             return mathShared.getTimestamp();
+           }
+@@ -189,7 +190,8 @@
+ 
+     WebServer.start(5800, DEPLOY_DIR);
+ 
+-    RobotController.setBrownoutVoltage(6);
++    // WPILib 2027: SystemCore's brownout thresholds are set with setBrownoutVoltages(...); the
++    // 2026 code lowered the roboRIO's to 6 V here. Not needed in simulation.
+     // Instantiate our RobotContainer. This will perform all our button bindings,
+     // and put our autonomous chooser on the dashboard.
+     robotContainer =
+@@ -211,10 +213,14 @@
+     // finished or interrupted commands, and running subsystem periodic() methods.
+     // This must be called from the robot's periodic block in order for anything in
+     // the Command-based framework to work.
++    // #student shared-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the container, and the command scheduler (order matters).
+     PhoenixUtil.refreshAll();
+     VirtualSubsystem.periodicAll();
+     robotContainer.robotPeriodic();
+     CommandScheduler.getInstance().run();
++    // #else
++    // CommandScheduler.getInstance().run();
++    // #endstudent
+ 
+     // Check logging fault
+     logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
+@@ -242,12 +248,15 @@
+   public void autonomousInit() {
+     Elastic.selectTab("Autonomous");
+ 
++    // #student shared-auto-teleop Get the selected auto from the container; if there is one, clear any running commands and schedule it.
+     autonomousCommand = robotContainer.getAutonomousCommand();
+ 
+     if (autonomousCommand != null) {
+       CommandScheduler.getInstance().cancelAll();
+       CommandScheduler.getInstance().schedule(autonomousCommand);
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   /** This function is called periodically during autonomous. */
+@@ -262,9 +271,12 @@
+     // continue until interrupted by another command, remove
+     // this line or comment it out.
+     HubActivePeriod.initialize();
++    // #student shared-auto-teleop When teleop starts, cancel the auto if it is still running.
+     if (autonomousCommand != null) {
+       CommandScheduler.getInstance().cancel(autonomousCommand);
+     }
++    // #else
++    // #endstudent
+     Elastic.selectTab("Teleoperated");
+   }
+ 
+@@ -274,14 +286,14 @@
+ 
+   /** This function is called once when test mode is enabled. */
+   @Override
+-  public void testInit() {
++  public void utilityInit() {
+     // Cancels all running commands at the start of test mode.
+     CommandScheduler.getInstance().cancelAll();
+   }
+ 
+   /** This function is called periodically during test mode. */
+   @Override
+-  public void testPeriodic() {}
++  public void utilityPeriodic() {}
+ 
+   /** This function is called once when the robot is first started up. */
+   @Override
+diff -ruN pa/src/main/java/first/robot/subsystems/shared/climber/Climber.java pb2/src/main/java/first/robot/subsystems/shared/climber/Climber.java
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:23:47.838531163 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:23:47.843794345 -0500
+@@ -92,6 +92,7 @@
+    *     goal.
+    */
+   public Command setPositionGoal(Rotation2d positionGoal, GainSlot gainSlot) {
++    // #student shared-climber-goal Remember the goal and pick the gain slot, then send the arm to the goal, wait until it gets there, and stop.
+     //    return Commands.runOnce(() -> goal = positionGoal)
+     //        .andThen(
+     //            Commands.either(
+@@ -108,6 +109,9 @@
+             })
+         .andThen(Commands.runOnce(() -> arm.setPositionGoal(positionGoal)), arm.waitUntilAtGoal())
+         .andThen(stop());
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   /**
+@@ -130,8 +134,12 @@
+   }
+ 
+   public boolean atGoal() {
++    // #student shared-climber-at-goal Is the arm within the goal tolerance (from the constraints) of the goal?
+     return Math.abs(arm.getArmPosition().getRadians() - goal.getRadians())
+         < ClimberConstants.CONSTRAINTS.goalTolerance().get().in(Radians);
++    // #else
++    // return true;
++    // #endstudent
+   }
+ 
+   public Command stop() {
+@@ -208,12 +216,20 @@
+   }
+ 
+   public Command setPositionDefault() {
++    // #student shared-climber-presets Go to the DEFAULT climber goal using gain slot ZERO.
+     return setPositionGoal(ClimberConstants.ClimberGoal.DEFAULT.getPosition(), GainSlot.ZERO);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command setPositionL1() {
++    // #student shared-climber-presets Go to the L1 climber goal using gain slot ZERO.
+     return setPositionGoal(
+         ClimberConstants.ClimberGoal.L1_POSITION_GOAL.getPosition(), GainSlot.ZERO);
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command runSysId() {
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 06:23:47.839230289 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 06:23:47.844263084 -0500
+@@ -91,7 +91,8 @@
+     if (!isDistanceValid) {
+       rawChassisAngle = lastChassisAngle != null ? lastChassisAngle : robotPose.getRotation();
+     } else {
+-      Rotation2d fieldToTargetAngle = targetPose.minus(lookaheadRobotPosition).getAngle();
++      Rotation2d fieldToTargetAngle =
++          targetPose.minus(lookaheadRobotPosition).getAngle().orElse(Rotation2d.ZERO);
+       double shooterOffsetY = robotToShooterTransform.getTranslation().getY();
+ 
+       Rotation2d lateralOffsetAngle =
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 06:23:47.839258449 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 06:23:47.844282172 -0500
+@@ -58,6 +58,7 @@
+         "Shooter/Flywheel/Velocity Magnitude",
+         (int) Math.abs(flywheel.getVelocityGoal().getSetpoint().in(RadiansPerSecond)));
+ 
++    // #student shooter-leds LEDs: "prepping" while the goal is SCORE or FEED, and "shooting" once at goal; both off otherwise.
+     if (hoodGoal.equals(HoodGoal.SCORE) || hoodGoal.equals(HoodGoal.FEED)) {
+       V1_DoomSpiralRobotState.getLedStates().setShooterPrepping(true);
+       V1_DoomSpiralRobotState.getLedStates().setShooterShooting(atGoal());
+@@ -65,17 +66,24 @@
+       V1_DoomSpiralRobotState.getLedStates().setShooterPrepping(false);
+       V1_DoomSpiralRobotState.getLedStates().setShooterShooting(false);
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   public Command setHoodGoal(HoodGoal goal) {
++    // #student shooter-hood-goal Once: remember the goal and send the hood to its angle.
+     return Commands.runOnce(
+         () -> {
+           hoodGoal = goal;
+           hood.setPositionGoal(getHoodGoal(goal));
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   private Rotation2d getHoodGoal(HoodGoal goal) {
++    // #student shooter-hood-goal SCORE and FEED angles come from RobotState; anything else is 0.
+     Rotation2d rotation =
+         switch (goal) {
+           case SCORE -> V1_DoomSpiralRobotState.getScoreAngle();
+@@ -85,6 +93,9 @@
+     Logger.recordOutput("Shooter/Hood/DebugGoal", rotation);
+     Logger.recordOutput("Shooter/Hood/debugGoal1", goal);
+     return rotation;
++    // #else
++    // return Rotation2d.ZERO;
++    // #endstudent
+   }
+ 
+   public Command setOverrideHoodGoal(Rotation2d position) {
+@@ -121,11 +132,16 @@
+   }
+ 
+   public Command setGoal(HoodGoal hoodGoal, double velocityRadiansPerSecond) {
++    // #student shooter-goals Set the hood goal and the flywheel speed together.
+     return Commands.parallel(
+         setHoodGoal(hoodGoal), setFlywheelGoal(RadiansPerSecond.of(velocityRadiansPerSecond)));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command setGoal(HoodGoal hoodGoal, DoubleSupplier velocityRadiansPerSecond) {
++    // #student shooter-goals Like above, but keep updating both every loop (the angle and speed change as the robot moves).
+     return Commands.parallel(
+         Commands.run(
+             () -> {
+@@ -136,10 +152,17 @@
+             () ->
+                 flywheel.setVelocityGoal(
+                     RadiansPerSecond.of(velocityRadiansPerSecond.getAsDouble()))));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public boolean atGoal() {
++    // #student shooter-at-goal Hood and flywheel both at their goals.
+     return hood.atPositionGoal() && flywheel.atVelocityGoal();
++    // #else
++    // return true;
++    // #endstudent
+   }
+ 
+   public Command waitUntilAtGoal() {
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 06:23:47.839422680 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 06:23:47.844384592 -0500
+@@ -34,6 +34,7 @@
+   @Override
+   @Trace
+   public void updateInputs(V1_DoomSpiralSpindexerIOInputs inputs) {
++    // #student spindexer-sim Physics sim <-> simulated TalonFX: battery voltage in, motor voltage to the sim, step it, then the rotor position/velocity (times the gearing) back.
+     spindexerController.setSupplyVoltage(RobotController.getBatteryVoltage());
+     double spindexerVoltage = spindexerController.getMotorVoltage();
+ 
+@@ -52,5 +53,8 @@
+     spindexerController.setRotorVelocity(rotorVelocity);
+ 
+     super.updateInputs(inputs);
++    // #else
++    // super.updateInputs(inputs);
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 06:23:47.839325330 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 06:23:47.844328221 -0500
+@@ -61,7 +61,7 @@
+     io.updateInputs(inputs);
+     Logger.processInputs(getName(), inputs);
+ 
+-    Logger.recordOutput(getName() + "/Voltage Goal", voltageGoal.getSetpoint());
++    Logger.recordOutputMeasure(getName() + "/Voltage Goal", voltageGoal.getSetpoint());
+     Logger.recordOutput(
+         "Spindexer/RollerFeeder/Voltage Magnitude",
+         Math.abs(feeder.getVoltageGoal().getSetpoint().baseUnitMagnitude()));
+@@ -75,11 +75,15 @@
+         getName() + "/Voltage Offset",
+         String.format("%.1f", voltageGoal.getOffset().baseUnitMagnitude()));
+ 
++    // #student spindexer-periodic Send the spindexer motor its voltage for the state: 0 when STOPped, the voltage goal otherwise. (A switch expression fits nicely.)
+     io.setVoltage(
+         switch (state) {
+           case STOP -> 0.00;
+           case OPEN_LOOP_VOLTAGE, SPINDEXER_ONLY_VOLTAGE -> voltageGoal.getNewSetpoint().in(Volts);
+         });
++    // #else
++    // io.setVoltage(0.0);
++    // #endstudent
+ 
+     kicker.periodic();
+     feeder.periodic();
+@@ -103,6 +107,7 @@
+    * @return A command that sets the specified voltage.
+    */
+   public Command setVoltage(double spindexerVolts, double feederVolts, double kickerVolts) {
++    // #student spindexer-commands Once: open-loop state, and set the spindexer, kicker, and feeder voltages.
+     return Commands.runOnce(
+         () -> {
+           state = OPEN_LOOP_VOLTAGE;
+@@ -110,6 +115,9 @@
+           kicker.setVoltageGoal(Volts.of(kickerVolts));
+           feeder.setVoltageGoal(Volts.of(feederVolts));
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   /**
+@@ -129,6 +137,7 @@
+    * @return A command that sets the specified voltage.
+    */
+   public Command setSpindexerOnlyVoltage(double volts) {
++    // #student spindexer-commands Once: spin only the spindexer; kicker and feeder at 0.
+     return Commands.runOnce(
+         () -> {
+           state = SPINDEXER_ONLY_VOLTAGE;
+@@ -136,15 +145,22 @@
+           kicker.setVoltageGoal(Volts.zero());
+           feeder.setVoltageGoal(Volts.zero());
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command stopSpindexer() {
++    // #student spindexer-commands Once: STOP, kicker and feeder at 0.
+     return Commands.runOnce(
+         () -> {
+           state = STOP;
+           kicker.setVoltageGoal(Volts.zero());
+           feeder.setVoltageGoal(Volts.zero());
+         });
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public Command increaseSpindexerVoltage() {
+@@ -164,11 +180,15 @@
+   }
+ 
+   public Command agitateSpindexer() {
++    // #student spindexer-agitate Shake fuel loose: spindexer only, forward then backward at the agitation voltage, 0.25 s each, forever.
+     return Commands.sequence(
+             setSpindexerOnlyVoltage(V1_DoomSpiralSpindexerConstants.SPINDEXER_AGITATION_VOLTAGE),
+             Commands.waitSeconds(0.25),
+             setSpindexerOnlyVoltage(-V1_DoomSpiralSpindexerConstants.SPINDEXER_AGITATION_VOLTAGE),
+             Commands.waitSeconds(0.25))
+         .repeatedly();
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 06:23:47.839487769 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 06:23:47.844500864 -0500
+@@ -34,6 +34,7 @@
+     io.updateInputs(inputs);
+     Logger.processInputs("Swank", inputs);
+ 
++    // #student swank-periodic Manual voltage in OPEN_LOOP_VOLTAGE_CONTROL; in OPEN_LOOP_AUTO_ENABLE only when on the bump at the right angle; nothing when IDLE.
+     switch (currentState) {
+       case OPEN_LOOP_VOLTAGE_CONTROL:
+         io.setVoltage(voltageGoal);
+@@ -46,26 +47,37 @@
+       case IDLE:
+         break;
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   public Command setVoltage(double voltage) {
++    // #student swank-commands While running: manual voltage control at this voltage.
+     return run(
+         () -> {
+           currentState = OPEN_LOOP_VOLTAGE_CONTROL;
+           voltageGoal = voltage;
+         });
++    // #else
++    // return runOnce(() -> {});
++    // #endstudent
+   }
+ 
+   public Command stop() {
++    // #student swank-commands While running: IDLE, voltage 0.
+     return run(
+         () -> {
+           currentState = IDLE;
+           voltageGoal = 0;
+         });
++    // #else
++    // return runOnce(() -> {});
++    // #endstudent
+   }
+ 
+   @AutoLogOutput(key = "Swank/BumpAngle")
+   public boolean checkBumpAngle() {
++    // #student swank-bump-angle Is the robot facing roughly sideways (within 30° of +90° or -90°)?
+ 
+     boolean frontCheck =
+         Math.abs(
+@@ -81,10 +93,14 @@
+             < Math.PI / 6;
+ 
+     return (frontCheck && backCheck);
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+   @AutoLogOutput(key = "Swank/BumpPosition")
+   public boolean checkBumpPosition() {
++    // #student swank-bump-position Is the robot in a bump zone (between the start/end lines of the left or right bump) and near a hub line?
+     boolean withinLeftBumpStart =
+         V1_DoomSpiralRobotState.getGlobalPose().getY()
+             < FieldConstants.LinesHorizontal.leftBumpStart;
+@@ -108,9 +124,13 @@
+ 
+     return ((withinLeftBumpStart && withinLeftBumpEnd)
+         || (withinRightBumpStart && withinRightBumpEnd) && withinRange);
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+   public double getSwankVoltage() {
++    // #student swank-voltage Which way to push: depends on which way the robot is turned and which side of the hub it is on (both flip on the opponent half).
+     boolean isTurnedLeft = V1_DoomSpiralRobotState.getHeading().getRadians() > Math.PI / 2;
+     boolean onOpponentSide =
+         V1_DoomSpiralRobotState.getGlobalPose().getX() > FieldConstants.LinesVertical.center;
+@@ -127,5 +147,8 @@
+     } else {
+       return SWANK_VOLTAGE;
+     }
++    // #else
++    // return 0.0;
++    // #endstudent
+   }
+ }
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 06:23:47.838995853 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 06:23:47.844410902 -0500
+@@ -1,5 +1,6 @@
+ package first.robot.subsystems.v1_DoomSpiral;
+ 
++import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+ import static org.wpilib.units.Units.Degrees;
+ import static org.wpilib.units.Units.Inches;
+ import static org.wpilib.units.Units.Meters;
+@@ -36,14 +37,20 @@
+           V1_DoomSpiralTunerConstants.BackRight,
+           V1_DoomSpiralTunerConstants.kDriveClosedLoopOutput,
+           V1_DoomSpiralTunerConstants.kSteerClosedLoopOutput,
++          // #student bumpers DoomSpiral's bumper-to-bumper width and length: 37.5 in by 28.5 in, in meters.
+           Units.inchesToMeters(37.5),
+           Units.inchesToMeters(28.5),
++          // #else
++          // 0.0,
++          // 0.0,
++          // #endstudent
+           0.0,
+           0.0,
+           0.0,
+           0.0,
+           2.0);
+ 
++  // #student drive-gains Build Gains for the drive motors from V1_DoomSpiralTunerConstants.driveGains.
+   public static final Gains DRIVE_GAINS =
+       Gains.builder()
+           .withPrefix("Drive/Teleoperated/Drive")
+@@ -56,7 +63,11 @@
+           .withKV(
+               V1_DoomSpiralTunerConstants.driveGains.kV)
+           .build();
++  // #else
++  // public static final Gains DRIVE_GAINS = Gains.builder().withPrefix("Drive/Teleoperated/Drive").build();
++  // #endstudent
+ 
++  // #student drive-gains Same for the steering motors, from steerGains.
+   public static final Gains TURN_GAINS =
+       Gains.builder()
+           .withPrefix("Drive/Teleoperated/Turn")
+@@ -69,6 +80,9 @@
+           .withKV(
+               V1_DoomSpiralTunerConstants.steerGains.kV)
+           .build();
++  // #else
++  // public static final Gains TURN_GAINS = Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
++  // #endstudent
+ 
+   public static final Gains TRANSLATION_AUTO_GAINS =
+       Gains.builder()
+@@ -152,9 +166,9 @@
+           .withRotationGains(AUTO_ALIGN_THETA_GAINS)
+           .withRotationConstraints(AUTO_ALIGN_THETA_CONSTRAINTS)
+           .withLinearThreshold(
+-              Inches.of(0.25))
++              GompeiTunables.value("Drive/Auto Align/Position Threshold", Inches.of(0.25)))
+           .withAngularThreshold(
+-              Radians.of(0.25))
++              GompeiTunables.value("Drive/Auto Align/Angular Threshold", Radians.of(0.25)))
+           .build();
+ 
+   public static final double ODOMETRY_FREQUENCY = 250.0;
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 06:23:47.839045477 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 06:23:47.844118291 -0500
+@@ -1,13 +1,13 @@
+ package first.robot.subsystems.v1_DoomSpiral;
+ 
++import first.robot.util.ChoreoAutos;
+ import static org.wpilib.units.Units.Radians;
+ 
+-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
+-import org.wpilib.vision.apriltag.AprilTagFields;
++import org.wpilib.fields.Field;
++import org.wpilib.fields.Fields;
+ import org.wpilib.networktables.BooleanEntry;
+ import org.wpilib.networktables.NetworkTable;
+ import org.wpilib.networktables.NetworkTableInstance;
+-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.Commands;
+ import org.wpilib.command2.button.CommandXboxController;
+@@ -102,6 +102,7 @@
+     if (Constants.getMode() != RobotMode.REPLAY) {
+       switch (RobotConfig.ROBOT) {
+         case V1_DOOMSPIRAL:
++          // #student real-drive Build the Pigeon 2 gyro IO and the SwerveDrive with a SwerveModuleIOTalonFX for each corner.
+           gyroIO =
+               new GyroIOPigeon2(
+                   V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+@@ -124,10 +125,16 @@
+                       V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V1_DoomSpiralRobotState::getGlobalPose,
+                   V1_DoomSpiralRobotState::resetPose);
++          // #else
++          // #endstudent
++          // #student climber-wiring Build the Climber: a TalonFX arm IO, and the robot roll from the gyro.
+           climber =
+               new Climber(
+                   new ArmIOTalonFX(ClimberConstants.CLIMBER_CONSTANTS),
+                   gyroIO.getRoll().asSupplier());
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -138,6 +145,9 @@
+                       V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
+                       V1_DoomSpiralRobotState.getLedStates()::setSpitting,
+                       s -> {}));
++          // #else
++          // #endstudent
++          // #student spindexer-wiring Build the spindexer for the real robot (TalonFX IOs): spindexer IO, kicker roller IO, feeder roller IO, and their names.
+           spindexer =
+               new V1_DoomSpiralSpindexer(
+                   new V1_DoomSpiralSpindexerIOTalonFX(),
+@@ -147,11 +157,17 @@
+                       V1_DoomSpiralSpindexerConstants.FEEDER_ROLLER_CONSTANTS),
+                   "Kicker",
+                   "Feeder");
++          // #else
++          // #endstudent
+ 
++          // #student shooter-wiring Build the shooter: flywheel IO and hood IO (TalonFX).
+           shooter =
+               new V1_DoomSpiralShooter(
+                   new GenericFlywheelIOTalonFX(V1_DoomSpiralShooterConstants.SHOOT_CONSTANTS),
+                   new HoodIOTalonFX(V1_DoomSpiralShooterConstants.HOOD_CONSTANTS));
++          // #else
++          // #endstudent
++          // #student vision-wiring Build Vision with the shooter and climber Limelights; each sends pose measurements to RobotState.
+           vision =
+               new Vision(
+                   () -> FieldConstants.tagLayoutType.getLayout(),
+@@ -171,6 +187,8 @@
+                       V1_DoomSpiralRobotState::getHeadingUpdateTimestamp,
+                       List.of(V1_DoomSpiralRobotState::addLocalizerVisionMeasurement),
+                       List.of()));
++          // #else
++          // #endstudent
+           // new CameraLimelight(
+           // new CameraIOLimelight(V1_DoomSpiralConstants.LIMELIGHT_RIGHT_CONFIG),
+           // V1_DoomSpiralConstants.LIMELIGHT_RIGHT_CONFIG,
+@@ -181,6 +199,7 @@
+           break;
+ 
+         case V1_DOOMSPIRAL_SIM:
++          // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+           drive =
+               new SwerveDrive(
+                   V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+@@ -199,9 +218,15 @@
+                       V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V1_DoomSpiralRobotState::getGlobalPose,
+                   V1_DoomSpiralRobotState::resetPose);
++          // #else
++          // #endstudent
+           // swank = new V1_DoomSpiralSwank(new V1_DoomSpiralSwankIOTalonFXSim());
++          // #student climber-wiring Build the Climber for sim: a simulated arm IO, and roll always 0.
+           climber =
+               new Climber(new ArmIOTalonFXSim(ClimberConstants.CLIMBER_CONSTANTS), Radians::zero);
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -212,6 +237,9 @@
+                       V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
+                       V1_DoomSpiralRobotState.getLedStates()::setSpitting,
+                       s -> {}));
++          // #else
++          // #endstudent
++          // #student spindexer-wiring Build the spindexer for simulation (Sim IOs): spindexer IO, kicker roller IO, feeder roller IO, and their names.
+           spindexer =
+               new V1_DoomSpiralSpindexer(
+                   new V1_DoomSpiralSpindexerIOTalonFXSim(),
+@@ -221,12 +249,17 @@
+                       V1_DoomSpiralSpindexerConstants.FEEDER_ROLLER_CONSTANTS),
+                   "Kicker",
+                   "Feeder");
++          // #else
++          // #endstudent
++          // #student shooter-wiring Build the shooter for sim: simulated flywheel and hood IOs.
+           shooter =
+               new V1_DoomSpiralShooter(
+                   new GenericFlywheelIOTalonFXSim(V1_DoomSpiralShooterConstants.SHOOT_CONSTANTS),
+                   new HoodIOTalonFXSim(V1_DoomSpiralShooterConstants.HOOD_CONSTANTS));
++          // #else
++          // #endstudent
+           vision =
+-              new Vision(() -> AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark));
++              new Vision(() -> Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK));
+           leds = new V1_DoomSpiralCANdle();
+ 
+           break;
+@@ -283,13 +316,19 @@
+ 
+     if (vision == null) {
+       vision =
+-          new Vision(() -> AprilTagFieldLayout.loadField(AprilTagFields.k2025ReefscapeAndyMark));
++          new Vision(() -> Field.loadField(Fields.FRC_2025_REEFSCAPE_ANDY_MARK) /* sic: 2025 field, as in 2k26 */);
+     }
+ 
+     if (leds == null) {
+       leds = new V1_DoomSpiralCANdle();
+     }
+ 
++    // 2k26's GompeiLib SwerveDrive owned the Choreo AutoFactory; now ChoreoAutos does.
++    ChoreoAutos.configure(
++        drive,
++        V1_DoomSpiralConstants.DRIVE_CONSTANTS,
++        V1_DoomSpiralRobotState::getGlobalPose,
++        V1_DoomSpiralRobotState::resetPose);
+     autoChooser = new BetterAutoChooser(V1_DoomSpiralRobotState::resetPose);
+     returnToMidChooser = new LoggedNetworkBoolean("ReturnToNeutralZone", true);
+ 
+@@ -316,6 +355,7 @@
+ 
+   private void configureButtonBindings() {
+ 
++    // #student default-command Default drive: rotation-locked joystick drive; the right trigger points at the hub, the left trigger or X snaps to a side, X is also slow mode.
+     drive.setDefaultCommand(
+         DriveCommands.joystickDriveRotationLock(
+                 drive,
+@@ -330,7 +370,10 @@
+                 driver.leftTrigger().or(driver.faceLeft()),
+                 driver.faceLeft())
+             .withName("joystickDriveRotationLock"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-cardinal Left trigger or X: snap the "last cardinal direction" to the nearest multiple of 90°.
+     driver
+         .faceLeft()
+         .or(driver.leftTrigger())
+@@ -343,7 +386,10 @@
+                                         / (Math.PI / 2.0))
+                                 * (Math.PI / 2.0)))
+                 .withName("cardinal-direction-set"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-basics Reset heading, X-lock, collect, stop collecting, agitate.
+     driver
+         .dpadDown()
+         .onTrue(
+@@ -360,7 +406,10 @@
+     driver.faceDown().onTrue(intake.stopCollect().withName("driver-a-true"));
+ 
+     driver.rightBumper().whileTrue(intake.agitate().withName("driver-rightBumper-while"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-shoot Hold right trigger to score, B to feed; release stops the shooter.
+     driver
+         .faceRight()
+         .whileTrue(
+@@ -369,7 +418,10 @@
+         .onFalse(
+             V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer)
+                 .withName("driver-b-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-climb X deploys the climber; hold Y to climb (release stops).
+     driver
+         .faceLeft()
+         .onTrue(
+@@ -380,7 +432,10 @@
+         .faceUp()
+         .whileTrue(climber.climbSequenceL3().withName("driver-y-while"))
+         .onFalse(climber.stop().withName("driver-y-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-driver-shoot Hold right trigger to score, B to feed; release stops the shooter.
+     driver
+         .rightTrigger()
+         .whileTrue(
+@@ -389,7 +444,10 @@
+         .onFalse(
+             V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer)
+                 .withName("driver-rightTrigger-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-fixed-shots Paddles: hold for a fixed shot; release stops the shooter.
+     driver
+         .topLeftPaddle()
+         .whileTrue(
+@@ -445,12 +503,18 @@
+         .onFalse(
+             V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer)
+                 .withName("driver-bottomRightPaddle-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-shooter-tuning Flywheel speed and hood angle nudges (X-keys and gamepad).
+     xkeys.f4().onTrue(shooter.incrementFlywheelVelocity().withName("xkeys-f4-true"));
+     xkeys.f5().onTrue(shooter.decrementFlywheelVelocity().withName("xkeys-f5-true"));
+     xkeys.f6().onTrue(shooter.incrementHoodAngle().withName("xkeys-f6-true"));
+     xkeys.f7().onTrue(shooter.decrementHoodAngle().withName("xkeys-f7-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-climber Operator climber controls.
+     xkeys.d8().onTrue(climber.setPositionDefault().withName("xkeys-d8-true"));
+     xkeys.d9().onTrue(climber.setPositionL1().withName("xkeys-d9-true"));
+     xkeys.d10().onTrue(climber.climbSequenceL3().withName("xkeys-d10-true"));
+@@ -470,7 +534,10 @@
+         .onTrue(
+             V1_DoomSpiralCompositeCommands.unClimbPostAuto(intake, climber)
+                 .withName("xkeys-e10-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-spindexer Operator spindexer controls.
+     xkeys
+         .b4()
+         .whileTrue(
+@@ -491,9 +558,18 @@
+     xkeys.b7().onTrue(spindexer.decreaseSpindexerVoltage().withName("xkeys-b7-true"));
+     xkeys.c6().onTrue(spindexer.increaseFeederVoltage().withName("xkeys-c6-true"));
+     xkeys.c7().onTrue(spindexer.decreaseFeederVoltage().withName("xkeys-c7-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-climber Operator climber controls.
+     xkeys.h8().onTrue(climber.resetClimberZero().withName("xkeys-h8-true"));
++    // #else
++    // #endstudent
++    // #student bindings-operator-intake Operator intake controls.
+     xkeys.h9().onTrue(intake.resetIntakeZero().withName("xkeys-h9-true"));
++    // #else
++    // #endstudent
++    // #student bindings-operator-misc Re-zero the hood, X-lock, reset heading.
+     xkeys.h10().whileTrue(shooter.zeroHood().withName("xkeys-h10-while"));
+ 
+     xkeys.g8().whileTrue(drive.run(() -> drive.stopWithX()).withName("xkeys-g8"));
+@@ -506,7 +582,10 @@
+                     V1_DoomSpiralRobotState::resetPose,
+                     V1_DoomSpiralRobotState.getGlobalPose()::getTranslation)
+                 .withName("xkeys-b10-while"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake Operator intake controls.
+     xkeys
+         .b1()
+         .onTrue(intake.stopRollerOverride().alongWith(intake.stow()).withName("xkeys-b1-true"));
+@@ -575,7 +654,10 @@
+         .whileTrue(
+             intake.setOverrideRollerVoltage(IntakeConstants.EXTAKE_VOLTAGE).withName("op-rb-while"))
+         .onFalse(intake.stopRollerOverride().withName("op-rb-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-climber Operator climber controls.
+     operator.dpadUp().onTrue(climber.setPositionDefault().withName("op-povUp"));
+     operator.dpadDown().onTrue(climber.resetClimberZero().withName("op-povDown"));
+ 
+@@ -588,12 +670,18 @@
+         .dpadLeft()
+         .whileTrue(climber.counterClockwiseSlow().withName("op-povLeft-while"))
+         .onFalse(climber.setVoltage(0).withName("op-povLeft-false"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-shooter-tuning Flywheel speed and hood angle nudges (X-keys and gamepad).
+     operator.y().onTrue(shooter.incrementFlywheelVelocity().withName("op-y-true"));
+     operator.x().onTrue(shooter.decrementFlywheelVelocity().withName("op-x-true"));
+     operator.b().onTrue(shooter.incrementHoodAngle().withName("op-b-true"));
+     operator.a().onTrue(shooter.decrementHoodAngle().withName("op-a-true"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-intake Operator intake controls.
+     operator
+         .leftStick()
+         .whileTrue(
+@@ -607,7 +695,10 @@
+         .onFalse(intake.setLinkageVoltage(0).withName("op-rs-false"));
+ 
+     operator.menu().onTrue(intake.resetIntakeZero().withName("op-start"));
++    // #else
++    // #endstudent
+ 
++    // #student bindings-operator-spindexer Operator spindexer controls.
+     operator
+         .view()
+         .whileTrue(
+@@ -615,11 +706,14 @@
+                 .setVoltage(-V1_DoomSpiralSpindexerConstants.SPINDEXER_SLOW_VOLTAGE)
+                 .withName("op-back-while"))
+         .onFalse(spindexer.setVoltage(0).withName("op-back-false"));
++    // #else
++    // #endstudent
+   }
+ 
+   private void configureAutos() {
+     new V1_DoomSpiralAutoTrajectoryCache();
+ 
++    // #student autos-chooser Add each auto routine configuration to the chooser.
+     autoChooser.addRoutineConfig(
+         "Left Trench Simple",
+         V1_DoomSpiralAutoLeftTrenchSimple.getAutoRoutine(
+@@ -657,8 +751,11 @@
+         "Right Trench Anti Bucks Crosses",
+         V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.getAutoRoutine(
+             drive, intake, shooter, spindexer, returnToMidChooser, getAdjustmentModeSupplier()));
++    // #else
++    // #endstudent
+ 
+-    SmartDashboard.putData("Autonomous Modes", autoChooser);
++    // WPILib 2027: no SmartDashboard.putData; the chooser publishes itself (see BetterAutoChooser).
++    autoChooser.publish("Autonomous Modes");
+ 
+     RobotModeTriggers.autonomous()
+         .negate()
+@@ -673,9 +770,13 @@
+ 
+   @Override
+   public void robotPeriodic() {
++    autoChooser.update();
+ 
++    // #student robotstate-update Every loop, hand RobotState the gyro heading, yaw rate, module positions, and the drive.
+     V1_DoomSpiralRobotState.periodic(
+         drive.getRawGyroRotation(), drive.getYawVelocity(), drive.getModulePositions(), drive);
++    // #else
++    // #endstudent
+ 
+     Logger.recordOutput(
+         "Mechanism 3d",
+diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 06:23:47.839080315 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 06:23:47.844157600 -0500
+@@ -4,7 +4,7 @@
+ import static org.wpilib.units.Units.*;
+ 
+ import choreo.auto.AutoTrajectory;
+-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
++import org.wpilib.fields.Field;
+ import org.wpilib.math.geometry.*;
+ import org.wpilib.math.interpolation.InterpolatingTreeMap;
+ import org.wpilib.math.interpolation.Interpolator;
+@@ -18,7 +18,7 @@
+ import org.wpilib.driverstation.Alliance;
+ import org.wpilib.system.Timer;
+ import org.wpilib.smartdashboard.Field2d;
+-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
++import org.wpilib.telemetry.Telemetry;
+ import edu.wpi.team190.gompeilib.core.logging.Trace;
+ import edu.wpi.team190.gompeilib.core.state.localization.FieldZone;
+ import edu.wpi.team190.gompeilib.core.state.localization.Localization;
+@@ -38,7 +38,7 @@
+ import org.littletonrobotics.junction.Logger;
+ 
+ public class V1_DoomSpiralRobotState {
+-  private static final AprilTagFieldLayout fieldLayout;
++  private static final Field fieldLayout;
+ 
+   private static final Field2d field;
+ 
+@@ -87,6 +87,7 @@
+             V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.kinematics(),
+             2);
+ 
++    // #student robotstate-distance Distance from the robot (hub-zone pose) to the top of the hub (flipped for red).
+     distanceToHub =
+         Distance.ofBaseUnits(
+             getHubZonePose()
+@@ -94,7 +95,11 @@
+                 .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
+                 .getNorm(),
+             Meters);
++    // #else
++    // distanceToHub = Meters.of(0);
++    // #endstudent
+ 
++    // #student robotstate-distance Distance from the robot to the feed point (the blue outpost feed point, flipped for red).
+     distanceToFeedTranslation =
+         Distance.ofBaseUnits(
+             getGlobalPose()
+@@ -102,6 +107,9 @@
+                 .minus(AllianceFlipUtil.apply(FieldConstants.Outpost.BLUE_FEED_TRANSLATION))
+                 .getNorm(),
+             Meters);
++    // #else
++    // distanceToFeedTranslation = Meters.of(0);
++    // #endstudent
+ 
+     robotToHubAngle = Rotation2d.fromDegrees(0);
+ 
+@@ -113,6 +121,7 @@
+                 InverseInterpolator.forDouble()
+                     .inverseInterpolate(start.in(Meters), end.in(Meters), q.in(Meters)),
+             Rotation2d::interpolate);
++    // #student robotstate-shot-tables Build the interpolating map for flywheel speed (shootAngleTree is a model).
+     shootSpeedTree =
+         new InterpolatingTreeMap<>(
+             (start, end, q) ->
+@@ -123,6 +132,9 @@
+                     Interpolator.forDouble()
+                         .interpolate(start.in(RadiansPerSecond), end.in(RadiansPerSecond), t),
+                     RadiansPerSecond));
++    // #else
++    // shootSpeedTree = new InterpolatingTreeMap<>((start, end, q) -> 0.0, (start, end, t) -> start);
++    // #endstudent
+ 
+     feedAngleTree =
+         new InterpolatingTreeMap<>(
+@@ -205,7 +217,8 @@
+     feedVelocity = 0;
+ 
+     field.setRobotPose(getGlobalPose());
+-    SmartDashboard.putData("Field", field);
++    // WPILib 2027: telemetry replaces SmartDashboard.putData.
++    Telemetry.log("Field", field);
+ 
+     headingUpdateTimestamp = NetworkTablesJNI.now();
+   }
+@@ -218,7 +231,10 @@
+       SwerveDrive drive) {
+     V1_DoomSpiralRobotState.robotYawVelocity = robotYawVelocity;
+ 
++    // #student odometry Tell the localization where the wheels are now (time, heading, module positions) so it can update the pose.
+     localization.addOdometryObservation(Timer.getTimestamp(), robotHeading, modulePositions);
++    // #else
++    // #endstudent
+ 
+     Pose2d hubPose = getHubZonePose();
+ 
+@@ -247,17 +263,29 @@
+             Meters);
+ 
+     Pose2d shooterPosition = hubPose.transformBy(V1_DoomSpiralShooterConstants.SHOOTER_POSE);
++    // #student robotstate-hub-angle Which way should the robot face so the shooter (which sits at SHOOTER_POSE on the robot, facing its own way) points at the hub?
+     robotToHubAngle =
+         hubTranslation
+             .minus(shooterPosition.getTranslation())
+             .getAngle()
++            .orElse(Rotation2d.ZERO)
+             .minus(V1_DoomSpiralShooterConstants.SHOOTER_POSE.getRotation());
++    // #else
++    // robotToHubAngle = Rotation2d.ZERO;
++    // #endstudent
+ 
++    // #student robotstate-table-lookups Look up the hood angle and flywheel speed for scoring (by distance to the hub) and for feeding (by distance to the feed point).
+     scoreAngle = shootAngleTree.get(distanceToHub);
+     scoreVelocity = shootSpeedTree.get(distanceToHub).in(RadiansPerSecond);
+ 
+     feedAngle = feedAngleTree.get(distanceToFeedTranslation);
+     feedVelocity = feedSpeedTree.get(distanceToFeedTranslation).in(RadiansPerSecond);
++    // #else
++    // scoreAngle = Rotation2d.ZERO;
++    // scoreVelocity = 0.0;
++    // feedAngle = Rotation2d.ZERO;
++    // feedVelocity = 0.0;
++    // #endstudent
+ 
+     field.setRobotPose(getGlobalPose());
+ 
+@@ -277,8 +305,11 @@
+   }
+ 
+   public static void addLocalizerVisionMeasurement(List<VisionPoseObservation> observations) {
++    // #student robotstate-vision Only trust vision while the robot turns slower than 20 deg/s.
+     if (Math.abs(robotYawVelocity) <= Units.degreesToRadians(20.0))
+       localization.addPoseObservations(observations);
++    // #else
++    // #endstudent
+   }
+ 
+   public static void resetPose(Pose2d pose) {
+@@ -294,6 +325,7 @@
+   }
+ 
+   public static Pose2d getHubZonePose() {
++    // #student robotstate-hub-zone-pose Use the localization estimate tuned for your alliance's hub zone; if the alliance is unknown, use the global pose.
+     Pose2d hubZonePose;
+ 
+     // use alliance pose if alliance is known, else fallback to global pose
+@@ -311,6 +343,9 @@
+       hubZonePose = getGlobalPose();
+     }
+     return hubZonePose;
++    // #else
++    // return getGlobalPose();
++    // #endstudent
+   }
+ 
+   public static Pose2d getTowerZonePose() {
+diff -ruN pa/src/main/java/first/robot/util/BetterAutoChooser.java pb2/src/main/java/first/robot/util/BetterAutoChooser.java
+--- a/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 06:23:47.839671973 -0500
++++ b/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 06:23:47.844529177 -0500
+@@ -2,13 +2,15 @@
+ 
+ import org.wpilib.driverstation.RobotState;
+ import org.wpilib.driverstation.MatchState;
+-import static org.wpilib.util.Alert.AlertType.kError;
+ 
+ import choreo.auto.AutoRoutine;
+ import choreo.util.ChoreoAlert;
+ import org.wpilib.math.geometry.Pose2d;
+-import edu.wpi.first.util.sendable.Sendable;
+-import edu.wpi.first.util.sendable.SendableBuilder;
++import org.wpilib.networktables.NetworkTable;
++import org.wpilib.networktables.NetworkTableInstance;
++import org.wpilib.networktables.StringArrayPublisher;
++import org.wpilib.networktables.StringPublisher;
++import org.wpilib.networktables.StringSubscriber;
+ import org.wpilib.util.Alert;
+ import org.wpilib.driverstation.DriverStation;
+ import org.wpilib.driverstation.Alliance;
+@@ -41,10 +43,10 @@
+  * <p>You can set the Robot's autonomous command to the chooser's chosen auto routine via <code>
+  * RobotModeTriggers.autonomous.whileTrue(chooser.autoSchedulingCmd());</code>
+  */
+-public class BetterAutoChooser implements Sendable {
++public class BetterAutoChooser {
+   private final String DO_NOTHING_NAME;
+   private static final Alert selectedNonexistentAuto =
+-      ChoreoAlert.alert("Selected an auto that isn't an option", kError);
++      ChoreoAlert.alert("Selected an auto that isn't an option", Alert.Level.HIGH);
+ 
+   private final HashMap<String, Supplier<Command>> autoRoutines = new HashMap<>();
+   private final HashMap<String, Supplier<Pose2d>> startingPoses = new HashMap<>();
+@@ -263,14 +265,34 @@
+     return generatedCommand;
+   }
+ 
+-  @Override
+-  public void initSendable(SendableBuilder builder) {
+-    builder.setSmartDashboardType("String Chooser");
+-    builder.publishConstBoolean(".controllable", true);
+-    builder.publishConstString("default", DO_NOTHING_NAME);
+-    builder.addStringArrayProperty("options", () -> options, null);
+-    builder.addStringProperty("selected", null, this::select);
+-    builder.addStringProperty("active", () -> select(selected), null);
++  // WPILib 2027 removed Sendable and SmartDashboard.putData. publish() and update() write the same
++  // "String Chooser" topics under /SmartDashboard/<name> directly, so dashboards still see it.
++  private StringArrayPublisher optionsPublisher;
++  private StringPublisher activePublisher;
++  private StringSubscriber selectedSubscriber;
++  private String lastRequested;
++
++  /** Publishes this chooser to NetworkTables at /SmartDashboard/{@code name}. */
++  public void publish(String name) {
++    NetworkTable table = NetworkTableInstance.getDefault().getTable("SmartDashboard").getSubTable(name);
++    table.getStringTopic(".type").publish().set("String Chooser");
++    table.getBooleanTopic(".controllable").publish().set(true);
++    table.getStringTopic("default").publish().set(DO_NOTHING_NAME);
++    optionsPublisher = table.getStringArrayTopic("options").publish();
++    activePublisher = table.getStringTopic("active").publish();
++    selectedSubscriber = table.getStringTopic("selected").subscribe(DO_NOTHING_NAME);
++  }
++
++  /** Call every loop: picks up a new selection from the dashboard and publishes the state. */
++  public void update() {
++    if (optionsPublisher == null) return;
++    optionsPublisher.set(options);
++    String requested = selectedSubscriber.get();
++    if (!requested.equals(lastRequested)) {
++      lastRequested = requested;
++      select(requested);
++    }
++    activePublisher.set(select(selected));
+   }
+ 
+   public record AutoRoutineConfiguration(
+diff -ruN pa/src/main/java/first/robot/util/ChoreoAutos.java pb2/src/main/java/first/robot/util/ChoreoAutos.java
+--- a/src/main/java/first/robot/util/ChoreoAutos.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/java/first/robot/util/ChoreoAutos.java	2026-12-03 06:23:47.844554626 -0500
+@@ -0,0 +1,67 @@
++package first.robot.util;
++
++import choreo.auto.AutoFactory;
++import choreo.trajectory.SwerveSample;
++import edu.wpi.team190.gompeilib.core.GompeiLib;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
++import java.util.function.Consumer;
++import java.util.function.Supplier;
++import org.littletonrobotics.junction.Logger;
++import org.wpilib.math.controller.PIDController;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.math.util.Units;
++
++/**
++ * Choreo trajectory following for a GompeiLib SwerveDrive.
++ *
++ * <p>2k26's GompeiLib SwerveDrive had this built in ({@code getAutoFactory()} and {@code
++ * choreoDrive(SwerveSample)}). The current GompeiLib doesn't, so DoomSpiral keeps the same logic
++ * here: follow each sample's velocity (feedforward) and correct position and heading with PID.
++ */
++public final class ChoreoAutos {
++  private static AutoFactory factory;
++
++  private ChoreoAutos() {}
++
++  /** Call once from the RobotContainer, after the drive is built. */
++  public static void configure(
++      SwerveDrive drive,
++      SwerveDriveConstants driveConstants,
++      Supplier<Pose2d> robotPose,
++      Consumer<Pose2d> resetPose) {
++    double period = GompeiLib.getLoopPeriod();
++    PIDController x =
++        new PIDController(
++            driveConstants.autoTranslationGains.kP().get(), 0.0, driveConstants.autoTranslationGains.kD().get(), period);
++    PIDController y =
++        new PIDController(
++            driveConstants.autoTranslationGains.kP().get(), 0.0, driveConstants.autoTranslationGains.kD().get(), period);
++    PIDController heading =
++        new PIDController(
++            driveConstants.autoRotationGains.kP().get(), 0.0, driveConstants.autoRotationGains.kD().get(), period);
++    heading.enableContinuousInput(-Math.PI, Math.PI);
++    heading.setTolerance(Units.degreesToRadians(1.0));
++
++    Consumer<SwerveSample> follow =
++        sample -> {
++          Pose2d pose = robotPose.get();
++          ChassisVelocities fieldRelative =
++              new ChassisVelocities(
++                  sample.vx + x.calculate(pose.getX(), sample.x),
++                  sample.vy + y.calculate(pose.getY(), sample.y),
++                  sample.omega + heading.calculate(pose.getRotation().getRadians(), sample.heading));
++          drive.runVelocity(fieldRelative.toRobotRelative(Rotation2d.fromRadians(sample.heading)));
++          Logger.recordOutput("Auto/Setpoint", sample.getPose());
++        };
++    factory = new AutoFactory(robotPose, resetPose, follow, true, drive);
++  }
++
++  /** The factory autos build their routines from ({@code drive.getAutoFactory()} in 2k26). */
++  public static AutoFactory factory() {
++    if (factory == null) throw new IllegalStateException("ChoreoAutos.configure(...) wasn't called");
++    return factory;
++  }
++}

@@ -1,0 +1,104 @@
+---
+title: WPILib Installation
+---
+
+import { LessonHeader, Quiz } from '@site/src/components/training';
+
+# 💾 WPILib Installation
+
+<LessonHeader
+  course="XRP Java Course"
+  number={2}
+  total={13}
+  time="30 min (mostly waiting for downloads)"
+  objectives={[
+    'Explain what WPILib is and why we use it',
+    'Install the WPILib tools and WPILib VS Code on your laptop',
+  ]}
+  prerequisites={['A laptop you can install software on (Windows, macOS, or Linux)']}
+/>
+
+## What is WPILib?
+
+**WPILib** is a big library of code and tools, maintained by volunteers, that every FRC team uses
+to program robots. It handles the hard, boring parts (talking to motors, reading sensors, running
+your code 50 times a second) so we can focus on what the robot should *do*.
+
+The installer gives you:
+
+- **WPILib VS Code**: the code editor we use for robot code, already set up for Java.
+- **A Java Development Kit (JDK)**: what turns your `.java` files into a running program.
+- **Tools**: the simulator, AdvantageScope (for graphing robot data), and more.
+
+:::info Do I need this if the website has an IDE?
+For writing code and simulating it, no: the [built-in IDE](/ide) does that in your browser. But
+to drive a **real XRP**, your laptop has to run the code and talk to the robot over Wi-Fi, and that
+needs WPILib installed. Do it now so it's ready when you get to the hardware.
+:::
+
+## Step 1: Download the installer
+
+1. Go to the [WPILib releases page](https://github.com/wpilibsuite/allwpilib/releases).
+2. **Ask a mentor which version to download.** This course uses **WPILib 2027**. While 2027 is in
+   preview it's marked *Pre-release*, so the newest release at the top might not be the one you
+   want.
+3. Under **Assets**, download the installer for your computer: Windows, macOS (Intel or Apple
+   Silicon), or Linux.
+
+## Step 2: Run the installer
+
+- **Windows:** double-click the downloaded `.iso` to mount it, then run `WPILibInstaller.exe`.
+- **macOS:** open the `.dmg`, then double-click **WPILibInstaller**.
+- **Linux:** extract the `.tar.gz` and run `WPILibInstaller`.
+
+Then, in the installer:
+
+1. Click **Start**.
+2. Choose **Install for this User**.
+3. Choose **Download for this computer only**.
+4. Wait. It's a big download, so this is a good time to read ahead.
+5. Click **Finish**.
+
+You should now have a **WPILib VS Code 2027** shortcut on your desktop. Always use this one, not a
+regular VS Code you may already have, because it has the right Java version built in.
+
+:::tip Tips & tricks
+- **Install on good Wi-Fi.** The installer pulls several gigabytes. Don't do it on the XRP's Wi-Fi
+  (which has no internet) or a phone hotspot.
+- **Multiple years can live side by side.** Installing 2027 doesn't break an older WPILib you
+  already have; each year installs into its own folder.
+:::
+
+:::caution Common mistakes
+- **Opening robot code in plain VS Code.** It won't find Java or the WPILib commands. Use the
+  WPILib-branded shortcut.
+- **macOS "unidentified developer" warning.** Right-click the installer and choose **Open**
+  instead of double-clicking.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Why do you need WPILib installed locally if the website has an IDE?',
+      options: [
+        'The website IDE cannot save code',
+        'To run code against a real XRP, your laptop has to run the program and talk to the robot',
+        'You do not; it is optional for everything',
+      ],
+      answer: 1,
+      explanation:
+        'The browser IDE simulates. Real hardware needs your laptop on the XRP Wi-Fi running WPILib.',
+    },
+    {
+      question: 'Which editor should you open robot code in?',
+      options: ['Any text editor', 'Plain VS Code', 'WPILib VS Code'],
+      answer: 2,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [WPILib installation guide](https://docs.wpilib.org/en/latest/docs/zero-to-robot/step-2/wpilib-setup.html)

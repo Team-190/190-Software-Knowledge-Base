@@ -1,0 +1,601 @@
+# Lesson pages for code shared by the 2026 robots (Turnover, DoomSpiral). Each robot's course.json
+# lists this file in "sharedLessons"; `npm run training -- pages <robot>` merges it with the robot's
+# own lessons.yml. Keep these robot-neutral. Rules: teach the idea, never paste the solution; hints
+# escalate from "what to think about" to "which method" to "the shape of the code".
+lessons:
+  shared-robot-mode:
+    title: Which robot is this?
+    time: 15 min
+    objectives:
+      - Explain REAL, SIM, and REPLAY modes
+      - Write a switch over an enum
+    idea: |
+      The same code runs on the real robot, in the simulator, and in **replay** (a recorded match log fed
+      back through the code on a laptop). `Constants.getMode()` tells the rest of the code which one is
+      happening.
+
+      It decides from `RobotConfig.ROBOT` (each robot has a real entry and a `_SIM` entry, like
+      `V2_TURNOVER` and `V2_TURNOVER_SIM`) and from whether WPILib says it is on real hardware.
+    steps:
+      - Open `Constants.java` and find the TODO in `getMode()`.
+      - 'Real robot entries: REAL on hardware; on a laptop the only way that code runs is replay.'
+      - '`_SIM` entries: always SIM.'
+      - Keep a `default` so the method always returns something.
+    hints:
+      - One `case` can list several enum values, separated by commas.
+      - WPILib's `RobotBase` has a static method that tells you whether the code is on real hardware.
+      - One of the cases needs a `? :` (ternary) to choose between two modes.
+    check: |
+      Build, then Simulate. The console shows no errors, and the robot starts in SIM.
+    quiz:
+      - question: Which mode feeds a recorded match log back through the code?
+        options:
+          - REAL
+          - SIM
+          - REPLAY
+        answer: 2
+  shared-logging:
+    title: Where do the logs go?
+    time: 20 min
+    objectives:
+      - Set up AdvantageKit data receivers for each mode
+    idea: |
+      AdvantageKit records every input and output. *Where* depends on the mode:
+
+      - **REAL**: a log file on the robot (WPILOG) and live over NetworkTables.
+      - **SIM**: live over NetworkTables, so AdvantageScope can watch.
+      - **REPLAY**: read an old log as the input, run as fast as possible, and write a *new* log next to it.
+    steps:
+      - In `Robot.java`, find the TODO inside the mode switch and fill in all three cases.
+    hints:
+      - '`Logger.addDataReceiver(...)` takes a `WPILOGWriter` (files) or an `NT4Publisher` (live).'
+      - 'Replay: `setUseTiming(false)`, `LogFileUtil.findReplayLog()`, `Logger.setReplaySource(new WPILOGReader(...))`, and `LogFileUtil.addPathSuffix(...)` for the new file name.'
+    check: |
+      Simulate and open AdvantageScope: `AdvantageKit/...` fields appear live.
+  shared-robot-periodic:
+    title: The 20 ms loop
+    time: 15 min
+    objectives:
+      - List what has to happen every loop, in order
+    idea: |
+      `robotPeriodic()` runs every 20 ms. Order matters: fresh sensor data first, then everything that reads
+      it, then the commands that act on it.
+
+      1. Refresh all CTRE (Phoenix) signals at once.
+      2. Run GompeiLib's virtual subsystems.
+      3. Let the robot container update (robot state, aiming...).
+      4. Run the command scheduler.
+    steps:
+      - Fill in the TODO in `robotPeriodic()` with those four calls, in order.
+    hints:
+      - '`PhoenixUtil`, `VirtualSubsystem`, `robotContainer`, and `CommandScheduler.getInstance()` each have the method you need.'
+    check: |
+      Simulate. Nothing visible changes yet, but there are no errors, and later lessons depend on this loop.
+  shared-auto-teleop:
+    title: Starting and stopping auto
+    time: 15 min
+    objectives:
+      - Schedule a command from code
+      - Cancel it when teleop starts
+    idea: |
+      When autonomous starts, ask the container for the auto the drive team picked. If there is one, cancel
+      whatever is running and schedule it. When teleop starts, cancel the auto if it is still going, so the
+      drivers get control.
+    steps:
+      - Fill in the TODO in `autonomousInit()`.
+      - Fill in the TODO in `teleopInit()`.
+    hints:
+      - '`robotContainer.getAutonomousCommand()` may return `null`.'
+      - '`CommandScheduler.getInstance()` can `cancelAll()`, `schedule(...)`, and `cancel(...)`.'
+    check: |
+      You will see this work in the Autos unit. For now: Build.
+  shared-deadband:
+    title: Joystick deadband
+    time: 20 min
+    objectives:
+      - Explain why sticks need a deadband
+      - Turn x/y into a magnitude and a direction
+    idea: |
+      A stick at rest rarely reads exactly 0. A **deadband** treats small values as 0 so the robot doesn't
+      creep.
+
+      The left stick is treated as a vector: its **length** gets the deadband and is then **squared** (fine
+      control near the middle, full speed at the edge), and its **direction** is kept as an angle. The
+      rotation stick gets a deadband too.
+    steps:
+      - In `DriveCommands.joystickDrive(...)`, replace the three placeholder variables.
+    hints:
+      - '`Math.hypot(x, y)` is a vector length. `MathUtil.applyDeadband(value, deadband)`; the deadband is in `driveConstants`.'
+      - A `Rotation2d` can be built from an (x, y) pair.
+    check: |
+      Testable once the default drive command is set up. For now: Build.
+  shared-field-velocities:
+    title: From stick to speed
+    time: 15 min
+    objectives:
+      - Scale unitless inputs to real units
+    idea: |
+      Stick values go from -1 to 1. The drive wants meters per second and radians per second. Split the
+      magnitude into x and y with the direction's cosine and sine, then scale by the drive's max speeds.
+    steps:
+      - Replace the three placeholders after "Calculate new linear velocities".
+    hints:
+      - The drive knows its max linear speed (m/s) and max angular speed (rad/s).
+    check: |
+      Build.
+  shared-robot-relative:
+    title: Field-relative driving
+    time: 20 min
+    objectives:
+      - Explain field-relative vs robot-relative
+      - Convert between them
+    idea: |
+      Drivers push "away from me" and expect the robot to go away from them, whichever way it faces. That's
+      **field-relative**. The modules need **robot-relative** speeds, so rotate by the robot's heading.
+
+      On the red alliance, "away from the driver" points the other way on the field, so the heading is
+      flipped first.
+    steps:
+      - Replace the placeholder `chassisSpeeds`.
+    hints:
+      - '`ChassisVelocities` has a method that converts field-relative to robot-relative given a `Rotation2d`.'
+      - '`AllianceFlipUtil.apply(...)` flips a rotation for red.'
+    check: |
+      Once driving works: spin the robot, then push forward. It should still go the same way on the field.
+  shared-drive-overrides:
+    title: Letting other code steer
+    time: 25 min
+    objectives:
+      - Use streams over lists of pairs
+      - Apply a slow mode
+    idea: |
+      Sometimes code should take over part of driving, like pointing at a target while the driver still
+      moves. `joystickDrive` takes three lists ("hijacks") for x, y, and rotation. Each entry is a pair: a
+      condition and a value. The first pair whose condition is true wins. If none is, use the joystick value,
+      scaled down when slow mode is on.
+    steps:
+      - 'Fill in the TODO: x, y, and angular each get their hijack check.'
+    hints:
+      - '`list.stream().filter(...).map(...).findFirst()` returns an `Optional`; `.orElse(...)` gives the fallback.'
+      - A `Pair` has `getFirst()` and `getSecond()`. Here they're a `BooleanSupplier` and a `DoubleSupplier`.
+    check: |
+      Build. You will see this when the robot locks rotation toward a target.
+  shared-align-calculate:
+    title: PID that knows when to stop
+    time: 15 min
+    objectives:
+      - Use a ProfiledPIDController
+      - Reset a controller to avoid jumps
+    idea: |
+      Auto-align uses a profiled PID controller for x, y, and rotation. When the robot is already at the
+      setpoint, output 0 **and reset** the controller to where it is now (with its current speed), so the
+      next move starts smoothly instead of from stale state.
+    steps:
+      - Write `AutoAlignCommand.calculate(...)`.
+    hints:
+      - '`controller.atSetpoint()`, `controller.calculate(measurement, setpoint)`, `controller.reset(measurement, speed)`.'
+    check: |
+      Build.
+  shared-reset-heading:
+    title: Reset the heading
+    time: 10 min
+    objectives:
+      - Write a command that works while disabled
+    idea: |
+      If the gyro drifts, the drive team points the robot away from them and presses a button: "this way is
+      forward." Keep the robot's position; only the rotation changes, to forward for your alliance (flipped on
+      red). It should also work while the robot is disabled.
+    steps:
+      - Write `SharedCompositeCommands.resetHeading(...)`.
+    hints:
+      - '`Commands.runOnce(...)` with a lambda that calls the consumer with a new `Pose2d`.'
+      - '`AllianceFlipUtil.apply(new Rotation2d())` and `.ignoringDisable(true)`.'
+    check: |
+      After the bindings lesson: spin the robot, press the button, and the heading snaps to forward.
+  shared-fourbar-periodic:
+    title: 'Four-bar: following the goal'
+    time: 15 min
+    objectives:
+      - Run a mechanism as a small state machine
+    idea: |
+      The four-bar linkage is either in **open-loop voltage control** (just push with some volts) or
+      **closed-loop position control** (go to an angle). Every loop, send the right goal for the current
+      state to the IO layer.
+    steps:
+      - Fill in the TODO switch in `FourBarLinkage.periodic()`.
+    hints:
+      - 'The goals are `Setpoint`s: `getNewSetpoint()` gives the current value.'
+      - 'Position goals are `Angle`s: cast with `(Angle)`, like the voltage goal is cast with `(Voltage)`.'
+    check: |
+      Build. The linkage moves once the intake is wired.
+  shared-fourbar-coupler-angle:
+    title: 'Four-bar: Freudenstein''s equation'
+    time: 40 min
+    objectives:
+      - Read a closed-form kinematics solution
+      - Translate math into code carefully
+    idea: |
+      A four-bar has four links: the **crank** (driven by the motor), the **coupler**, the **follower**, and
+      the **ground** (the frame). If you know the crank angle, the other angles are fixed by the link lengths.
+
+      **Freudenstein's equation** solves for the coupler angle θ3. With link lengths a (crank), b (coupler),
+      c (follower), d (ground):
+
+      - k1 = d / a, k4 = d / b, k5 = (c² − d² − a² − b²) / (2ab)
+      - D = cos θ2 − k1 + k4·cos θ2 + k5
+      - E = −2 sin θ2
+      - F = k1 + (k4 − 1)·cos θ2 + k5
+      - θ3 = 2·atan2(−E − √(E² − 4DF), 2D)
+    steps:
+      - In `getLinkagePoses()`, replace the placeholder `theta3`.
+    hints:
+      - The four lengths are already in local variables. `Math.pow`, `Math.sqrt`, `Math.cos`, `Math.sin`, `Math.atan2`.
+      - Write k1, k4, k5, then D, E, F, then θ3, one line each, checking against the formulas.
+    check: |
+      After the next two lessons, the linkage drawing in AdvantageScope moves like the real one.
+  shared-fourbar-joints:
+    title: 'Four-bar: where are the joints?'
+    time: 25 min
+    objectives:
+      - Use trigonometry to walk along links
+    idea: |
+      With the crank angle (θ2 + θ1) and coupler angle (θ3 + θ1) known, find each joint by walking along the
+      links from the origin (point 1):
+
+      - point 2 = point 1 + crank length in the crank's direction
+      - point 3 = point 2 + coupler length in the coupler's direction
+      - point 4 = the ground link's far end (ground length in direction θ1)
+
+      The follower's angle θ5 is the direction from point 3 to point 4. The mechanism is in the x–z plane.
+    steps:
+      - Replace the placeholders `point2`, `point3`, `point4`, and `theta5`.
+    hints:
+      - x = length · cos(angle), z = length · sin(angle). `new Translation3d(x, 0, z)`.
+      - '`Math.atan2(dz, dx)` gives a direction.'
+    check: |
+      After the next lesson: the drawing in AdvantageScope matches the linkage.
+  shared-fourbar-mechanism:
+    title: 'Four-bar: draw it'
+    time: 15 min
+    objectives:
+      - Visualize a mechanism with Mechanism2d
+    idea: |
+      A `Mechanism2d` is a stick drawing AdvantageScope can show. Each **ligament** is drawn relative to the
+      one it is attached to, so its angle is *its own angle minus the previous link's angle*.
+    steps:
+      - 'Fill in the TODO in `periodic()`: get the four link angles from `getLinkagePoses()` and set the four ligaments.'
+    hints:
+      - Each `LinkageState` has a `rotation()`; a stream can map them into a list.
+      - '`Rotation2d.minus(...)` subtracts angles.'
+    check: |
+      Simulate and add the `LinkageMechanism` field to a Mechanism view in AdvantageScope. Deploy the intake: it swings out.
+  shared-intake-roller-states:
+    title: 'Intake: roller voltages'
+    time: 25 min
+    objectives:
+      - Choose outputs from a state
+    idea: |
+      The intake rollers do different things in each state:
+
+      | State | Rollers |
+      | --- | --- |
+      | STOW | spit (EXTAKE_VOLTAGE) while the linkage is still moving, then 0 V once it's stowed |
+      | INTAKE | INTAKE_VOLTAGE when fast intaking is on, otherwise 5 V |
+      | AGITATE | 3 V |
+
+      Before each, reset the roller to the right `Setpoint` (normal or override) so its offset applies.
+    steps:
+      - Fill in the TODO switch in `Intake.periodic()`.
+    hints:
+      - '`roller.setVoltageGoal(...)` accepts a Setpoint or a Voltage; `Volts.of(...)` makes one.'
+      - '`linkage.atPositionGoal()` tells you if it has arrived; `fastIntakeRollers.getAsBoolean()` is the fast button.'
+    check: |
+      After wiring: deploy and watch the roller voltage in AdvantageScope change with the state.
+  shared-intake-deploy-stow:
+    title: 'Intake: deploy and stow'
+    time: 15 min
+    objectives:
+      - Write runOnce commands that change state
+    idea: |
+      `deploy()` puts the intake in the INTAKE state and sends the linkage to the INTAKE position. `stow()`
+      does the same for STOW. The positions are in `IntakeConstants.INTAKE_STATES`.
+    steps:
+      - Write `deploy()` and `stow()`.
+    hints:
+      - '`Commands.runOnce(() -> { ... })` with two lines inside.'
+    check: |
+      After wiring, the intake swings in and out.
+  shared-intake-collect:
+    title: 'Intake: collect'
+    time: 10 min
+    objectives:
+      - Run two commands together
+    idea: |
+      Collecting = deploy **and** clear any roller override, at the same time.
+    steps:
+      - Write `collect()`.
+    hints:
+      - '`Commands.parallel(...)` or `a.alongWith(b)`.'
+    check: |
+      Build.
+  shared-intake-at-goal:
+    title: 'Intake: at goal?'
+    time: 5 min
+    objectives:
+      - Combine two conditions
+    idea: |
+      The intake is at its goal when both the linkage and the roller are at theirs.
+    steps:
+      - Write `atGoal()`.
+    hints:
+      - Both parts have an "at goal" method.
+    check: |
+      Build.
+  shared-intake-agitate:
+    title: 'Intake: shake it'
+    time: 30 min
+    objectives:
+      - Use current to detect contact
+      - Repeat a sequence
+    idea: |
+      Fuel can get stuck in the hopper. **Agitate** swings the intake out until it pushes against something,
+      then back in until it pushes the other way, over and over.
+
+      How do you know it is pushing against something? The motor **current** rises when it can't move: about
+      35 A going out, about −45 A coming back. Stop each move when the current gets near that (within 0.5 A),
+      or when the linkage reaches its goal.
+    steps:
+      - 'Write `agitate()`: set the state to AGITATE and send the linkage out (the team uses 168.13° + 18°), wait, move back by (that angle − 95°), wait, and repeat.'
+    hints:
+      - '`Commands.sequence(...)` then `.repeatedly()`.'
+      - '`linkage.waitUntilLinkageAtGoal().until(...)`, `linkage.getTorqueCurrent().isNear(Amps.of(35), Milliamps.of(500))`.'
+      - Angles are `Degrees.of(...)`; `Angle` has `minus(...)`.
+    check: |
+      After the bindings lessons, hold the agitate button: the intake shakes in the 3D view.
+  shared-turret-angle-to-goal:
+    title: 'Turret: angle to the target'
+    time: 25 min
+    objectives:
+      - Use transforms to find a point on the robot
+      - Make an angle relative to something else
+    idea: |
+      The turret isn't at the robot's center. To aim it:
+
+      1. Find the turret's pose on the field: the robot pose, moved by the robot-to-turret transform.
+      2. Make a vector from the turret to the target.
+      3. That vector's angle is field-relative. Subtract the turret pose's rotation to get the angle the
+         turret must turn to.
+    steps:
+      - Write `angleToGoal(...)`.
+    hints:
+      - '`constants.robotToTurretTransform` is 3D; build a `Transform2d` from its x, y, and rotation (`toRotation2d()`).'
+      - '`Pose2d.transformBy(...)`, `Translation2d.minus(...)`, `getAngle()` (an `Optional`).'
+    check: |
+      Simulate, set the shooter to SCORE, and drive around: the turret keeps pointing at the hub.
+  shared-turret-closest:
+    title: 'Turret: the closest way round'
+    time: 20 min
+    objectives:
+      - Work with angles that wrap
+    idea: |
+      The turret can turn more than one full circle. 10° and 370° point the same way. To aim, pick whichever
+      equivalent angle is **closest to where the turret is now**, so it never spins the long way round.
+
+      `Math.IEEEremainder(diff, 2π)` turns any difference into the range −π..π.
+    steps:
+      - Write `findClosest(target, current)`.
+    hints:
+      - Take the difference in radians, wrap it with `IEEEremainder`, and add it to the current angle.
+      - 'Return an `Angle` (`Radians.of(...)`). Do **not** use `Rotation2d` here: in WPILib 2027 it wraps to ±180°.'
+    check: |
+      Drive circles around the hub: the turret follows smoothly instead of spinning all the way round.
+  shared-turret-auto-aim:
+    title: 'Turret: auto-aim mode'
+    time: 15 min
+    objectives:
+      - Put the pieces together in a state machine
+    idea: |
+      In `CLOSED_LOOP_AUTO_AIM_CONTROL`, each loop the turret:
+
+      1. sets its goal to the angle to the target (from the robot's current pose),
+      2. commands the **closest** equivalent angle, with the goal velocity and the feedforward voltage.
+    steps:
+      - Fill in the TODO in that case in `periodic()`.
+    hints:
+      - '`positionGoal.setSetpoint(...)` takes a measure: `Rotation2d.getMeasure()`.'
+      - '`io.setPositionGoal(angle, velocity, feedforwardVolts)`.'
+    check: |
+      Set the shooter to SCORE in sim and drive around: the turret tracks the hub.
+  shared-turret-out-of-range:
+    title: 'Turret: running out of room'
+    time: 15 min
+    objectives:
+      - Predict a limit before you hit it
+    idea: |
+      The turret has a minimum and maximum angle (wires!). It is **out of range** when it is at a limit, or
+      will be soon: look ahead by `TURRET_RANGE_LOOKAHEAD` at its current speed.
+    steps:
+      - Write `outOfRange()`.
+    hints:
+      - angle ≤ min + velocity × lookahead, or angle ≥ max − velocity × lookahead.
+      - Measures have `lte`, `gte`, `plus`, `minus`, and `times`.
+    check: |
+      Build.
+  shared-turret-wrap-detect:
+    title: 'Turret: when to unwrap'
+    time: 10 min
+    objectives:
+      - Remember the previous state
+    idea: |
+      If the turret is out of range while it is trying to aim, switch to UNWRAPPING, and remember what it
+      was doing so it can go back. Don't interrupt states that don't aim (IDLE, voltage control, ZERO), or an
+      unwrap that's already happening.
+    steps:
+      - Fill in the TODO near the top of `periodic()`.
+    hints:
+      - One `if` with four conditions joined by `&&`.
+    check: |
+      Build.
+  shared-turret-unwrap:
+    title: 'Turret: unwrapping'
+    time: 25 min
+    objectives:
+      - Reuse the wrapping idea from findClosest
+    idea: |
+      To unwrap, aim at the **same direction**, but at the copy of that angle closest to the **middle** of
+      the range. Once within 5° of it, go back to the previous state (or IDLE if there isn't one).
+    steps:
+      - Fill in the UNWRAPPING case.
+    hints:
+      - The middle of the range is (min + max) / 2.
+      - Same trick as `findClosest`, but relative to the middle instead of the current angle.
+    check: |
+      Drive circles until the turret hits a limit: it swings round and keeps aiming.
+  shared-turret-feedforward:
+    title: 'Turret: leading the target'
+    time: 30 min
+    objectives:
+      - Derive an angular velocity from motion
+      - Use a feedforward
+    idea: |
+      When the robot drives sideways past the target, the direction to the target keeps changing, so the
+      turret must turn even if the robot doesn't spin. That rate is
+
+      ω = (ry·vx − rx·vy) / (rx² + ry²)
+
+      where (rx, ry) is the vector from robot to target and (vx, vy) the robot's field velocity. Also subtract
+      the robot's own spin (ω_robot): if the robot turns left, the turret turns right. Feed the result into
+      the feedforward to get volts.
+    steps:
+      - Write `calculateFeedforwardVoltage(...)`.
+    hints:
+      - Convert the robot velocity to field-relative first.
+      - 'Very close to the target (distance² < 0.01) the formula blows up: use 0.'
+      - '`feedforwardController.calculate(omega)`.'
+    check: |
+      Strafe past the hub in sim: the turret stays locked on with less lag.
+  shared-turret-crt:
+    title: 'Turret: two encoders, one angle'
+    time: 35 min
+    objectives:
+      - Use two gear ratios to measure past one rotation
+    idea: |
+      An absolute encoder only knows where it is within one turn. The turret turns more than one turn, so
+      there are two encoders, geared slightly differently. As the turret turns, they drift apart: their
+      **difference** (in rotations, 0..1) grows steadily with the turret angle. That's the Chinese Remainder
+      Theorem idea.
+
+      turret rotations = difference × g1 × g2 / g0 (the gear tooth counts).
+    steps:
+      - Write `calculateTurretAngle(...)`.
+    hints:
+      - 'Get each encoder into 0..1 rotations: `% 1.0`, and add 1 if negative.'
+      - Do the same to the difference.
+    check: |
+      Simulate: the logged `CRT Angle` follows the turret angle.
+  shared-hood-goals:
+    title: 'Hood: setting goals'
+    time: 10 min
+    objectives:
+      - Change state and goal together
+    idea: |
+      Setting a voltage goal switches the hood to open-loop; setting a position goal switches it to closed-loop. Each stores the new goal.
+    steps:
+      - Write the two `set...Goal` methods marked TODO.
+    hints:
+      - '`currentState = ...` then `this.voltageGoal.setSetpoint(...)` (or the position one; it takes a measure).'
+    check: |
+      Build.
+  shared-hood-periodic:
+    title: 'Hood: following the goal'
+    time: 10 min
+    objectives:
+      - Send goals to the IO each loop
+    idea: |
+      Each loop, send the position goal to the IO in closed-loop, or the voltage in open-loop.
+    steps:
+      - Add the two cases to the switch in `periodic()`.
+    hints:
+      - Look at how the four-bar did it.
+      - The hood IO wants a `Rotation2d` position.
+    check: |
+      After the shooter lessons, the hood moves in the 3D view.
+  shared-hood-sim:
+    title: 'Hood: simulating a TalonFX'
+    time: 25 min
+    objectives:
+      - Connect a physics sim to a motor-controller sim
+    idea: |
+      In sim, the real TalonFX code runs against a simulated TalonFX. Each loop:
+
+      1. tell the simulated TalonFX the battery voltage, and read the voltage it outputs,
+      2. give that to the physics model (`hoodSim`) and step it one loop,
+      3. tell the simulated TalonFX where its **rotor** is now. The rotor spins `gearRatio` times faster than the hood.
+    steps:
+      - Write `HoodIOTalonFXSim.updateInputs(...)`. Keep `super.updateInputs(inputs)` at the end.
+    hints:
+      - '`hoodController.setSupplyVoltage(...)`, `getMotorVoltage()`, `setRawRotorPosition(...)`, `setRotorVelocity(...)`.'
+      - '`hoodSim.setInputVoltage(...)`, `update(dt)`, `getAngle()`, `getVelocity()`.'
+    check: |
+      Set a hood goal: the simulated hood moves there instead of staying at 0.
+  shared-hood-zero:
+    title: 'Hood: finding zero'
+    time: 20 min
+    objectives:
+      - Zero a mechanism against a hard stop
+    idea: |
+      If the hood loses track of its position, drive it gently into its bottom hard stop. When it can't
+      move, the current settles near a known value. That spot is zero.
+    steps:
+      - 'Write `resetHoodZero()`: go IDLE, run the motor at minus `zeroVoltage` until the torque current is near `zeroCurrentThreshold` (within `zeroCurrentEpsilon`), then set the position to zero.'
+    hints:
+      - '`Commands.sequence(runOnce, run(...).until(...), runOnce)`.'
+    check: |
+      Press the re-zero button in sim: the hood goes down, stops, and reads 0.
+  shared-climber-goal:
+    title: 'Climber: going to a position'
+    time: 20 min
+    objectives:
+      - Chain commands with andThen
+      - Pick a gain slot
+    idea: |
+      The climber is a GompeiLib `Arm`. Its TalonFX has several **gain slots** (sets of PID gains): gentle
+      ones for moving freely, stiff ones for lifting the whole robot. To go to a position: remember the goal,
+      choose the slot, send the arm there, wait until it arrives, then stop.
+
+      :::caution WPILib 2027
+      The arm stores angles as `Rotation2d`, which in 2027 wraps to ±180°. The 2026 climber's L2 flip goal is
+      455°, so on 2027 it wraps. That needs a GompeiLib change (an `Angle`-based arm); mentors know.
+      :::
+    steps:
+      - Write `setPositionGoal(Rotation2d, GainSlot)`.
+    hints:
+      - '`this.runOnce(...)` (it requires the climber), then `.andThen(...)` the arm command and `arm.waitUntilAtGoal()`, then `.andThen(stop())`.'
+    check: |
+      After wiring: press the climber deploy button and watch `Climber/...` in AdvantageScope.
+  shared-climber-at-goal:
+    title: 'Climber: at goal?'
+    time: 10 min
+    objectives:
+      - Compare against a tolerance
+    idea: |
+      The climber is at its goal when the arm position is within the goal tolerance (from `ClimberConstants.CONSTRAINTS`) of the goal.
+    steps:
+      - Write `atGoal()`.
+    hints:
+      - '`Math.abs(a - b) < tolerance`, all in radians. The tolerance is a tunable: `.get()` then `.in(Radians)`.'
+    check: |
+      Build.
+  shared-climber-presets:
+    title: 'Climber: presets'
+    time: 10 min
+    objectives:
+      - Reuse a method
+    idea: |
+      Two buttons send the climber to DEFAULT and to L1, using gain slot ZERO.
+    steps:
+      - Write `setPositionDefault()` and `setPositionL1()`.
+    hints:
+      - '`ClimberConstants.ClimberGoal.DEFAULT.getPosition()`.'
+    check: |
+      Build.

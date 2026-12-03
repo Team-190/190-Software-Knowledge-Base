@@ -1,0 +1,151 @@
+---
+title: Auto-Align
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import AutoAlign from '!!raw-loader!@site/training/frc-2026/lessons/04-auto-align/files/src/main/java/first/robot/commands/AutoAlignCommand.java';
+import FieldConstants from '!!raw-loader!@site/training/frc-2026/lessons/04-auto-align/files/src/main/java/first/robot/FieldConstants.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2026/lessons/04-auto-align/files/src/main/java/first/robot/RobotContainer.java';
+
+# 📍 Auto-Align
+
+<LessonHeader
+  course="FRC 2026 · Rebuilt"
+  number={4}
+  total={4}
+  time="60 min"
+  objectives={[
+    'Explain why a profiled PID controller beats a plain PID for driving to a spot',
+    'Control x, y, and heading independently and combine them into one drive command',
+    'Hand off from a moving robot without a jerk',
+    'Chain auto-align and scoring into an autonomous routine',
+  ]}
+  prerequisites={[<a href="./FEEDING_THE_SHOOTER">Feeding The Shooter</a>]}
+/>
+
+## Why not just a P loop?
+
+On the XRP you drove to a distance with `speed = kP × error`. On a 50 kg robot, 4 m from the
+target, that asks for an enormous speed instantly: the wheels slip, the robot lurches, and the
+battery voltage dips.
+
+A **profiled** PID controller plans a smooth **trapezoid**: speed up at a fixed acceleration,
+cruise at a maximum velocity, slow down, and arrive. Each loop it moves a *setpoint* along that plan,
+and the PID only has to keep the robot close to the moving setpoint. See
+[trapezoidal profiles](../../controls/motion_profiling/TRAPEZOIDAL.md).
+
+<Snippet code={AutoAlign} region="constants" title="commands/AutoAlignCommand.java" />
+
+These are Turnover's gains. Notice what's *not* here: an integral term. Profiled motion plus a little
+D gets to within 3 cm without one.
+
+:::caution WPILib 2027 change
+190's 2026 code passes `Double.POSITIVE_INFINITY` as the heading's max acceleration to mean "no
+limit." In WPILib 2027 the profile math multiplies that by zero and gets **NaN**, and the robot's
+pose turns into NaN the instant the command starts. 190's 2027 port hit the same thing; the fix is
+a big finite number.
+:::
+
+## Three controllers, one command
+
+<Snippet code={AutoAlign} region="controllers" title="commands/AutoAlignCommand.java" />
+
+Swerve can move in x, y, and rotate all at once, independently. So each gets its own controller,
+and the three outputs become one `ChassisVelocities`:
+
+<Snippet code={AutoAlign} region="execute" title="commands/AutoAlignCommand.java" />
+
+The controllers work in **field** coordinates, because the goal is a field position. The drive
+wants **robot-relative** speeds, so the last step converts, using the robot's current heading.
+
+## Taking over smoothly
+
+<Snippet code={AutoAlign} region="initialize" title="commands/AutoAlignCommand.java" />
+
+If the driver is already moving at 3 m/s and presses align, a profile starting at speed 0 would
+brake hard first. Resetting each profile with the **current** position *and* velocity makes the
+handoff seamless.
+
+## Where to go
+
+<Snippet code={FieldConstants} region="spots" title="FieldConstants.java" />
+
+<Snippet code={RobotContainer} region="align-bindings" title="RobotContainer.java" />
+
+<Snippet code={RobotContainer} region="auto" title="RobotContainer.java" />
+
+<Exercise title="Park it" course="frc-2026" lesson="04-auto-align" file="src/main/java/first/robot/commands/AutoAlignCommand.java">
+
+1. Write `AutoAlignCommand` and add the two spots to `FieldConstants`.
+2. Simulate and run **Autonomous**. In AdvantageScope's 2D field, show `RealOutputs/Odometry/Robot`,
+   `RealOutputs/AutoAlign/Goal`, and `RealOutputs/AutoAlign/Setpoint`. The setpoint ghost should
+   lead the robot along a straight line and the robot should stop exactly on the goal.
+3. The robot should end at about (3.0, 4.0, 0°), score **8**, then finish at about
+   (3.4, 5.5, −45°).
+4. In **Teleop**, drive away with WASD, then hold the A gamepad button (or bind a key in
+   `RobotContainer` if you only have a keyboard) to watch it come back from anywhere.
+
+</Exercise>
+
+<Exercise title="Tune it" challenge course="frc-2026" lesson="04-auto-align" file="src/main/java/first/robot/commands/AutoAlignCommand.java">
+
+1. Set `LINEAR_KD` to 0 and `LINEAR_KP` to 10. What happens near the goal? Graph
+   `Drive/ModuleFrontLeft/DriveVelocityRadiansPerSecond` to see it.
+2. Set `MAX_LINEAR_ACCELERATION` to 10. What changes about how the robot starts? On a real robot,
+   why might the drivers hate this?
+3. Make the commands finish only after the robot has been at the goal for 0.2 s straight. (Hint:
+   `Debouncer`.)
+
+</Exercise>
+
+<Hint>
+For part 3, `new Debouncer(0.2)` and `debouncer.calculate(atGoal)` return true only once the input
+has been true for 0.2 s straight. Call it from `isFinished()`.
+</Hint>
+
+:::tip Tips
+- **Tolerances decide when you're done.** The real code finishes at 3 cm and 0.5°. Too tight and the
+  command never ends; too loose and the shot misses.
+- **Log the goal.** When an auto goes wrong, the first question is "where did it think it was going?"
+- 190's real robots also run `AdjustPathCommand`: follow a PathPlanner path most of the way, then hand
+  off to auto-align for the last half meter, where vision makes the pose most accurate.
+:::
+
+:::caution Common mistakes
+- **Forgetting `enableContinuousInput` on heading.** Going from 179° to −179° turns the long way
+  around: 358° instead of 2°.
+- **Sending field-relative speeds straight to the drive.** It works when the robot faces 0° and
+  goes sideways at 90°. Always convert with `toRobotRelative(heading)`.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What does a profiled PID controller add over a plain PID controller?',
+      options: ['An integral term', 'A planned, acceleration-limited path for the setpoint', 'Vision'],
+      answer: 1,
+    },
+    {
+      question: 'Why reset each profile with the robot\'s current velocity in initialize()?',
+      options: [
+        'So taking over a moving robot is smooth',
+        'Because ProfiledPIDController requires it to compile',
+        'To clear the integral term',
+      ],
+      answer: 0,
+    },
+    {
+      question: 'The robot faces 90°. The controllers ask for 1 m/s in field +x. What robot-relative speed should the drive get?',
+      options: ['1 m/s forward', '1 m/s to the robot\'s right', '1 m/s to the robot\'s left'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- The real [`AutoAlignCommand`](https://github.com/Team-190/2k26-Robot-Code/blob/main/src/main/java/frc/robot/commands/shared/AutoAlignCommand.java)
+  and `AdjustPathCommand` next to it
+- [Motion profiling](../../controls/motion_profiling/MOTION_PROFILING.md)

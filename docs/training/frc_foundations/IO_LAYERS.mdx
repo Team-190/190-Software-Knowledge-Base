@@ -1,0 +1,151 @@
+---
+title: IO Layers
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import RollerIO from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIO.java';
+import RollerIOSim from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIOSim.java';
+import Roller from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/Roller.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🔌 IO Layers
+
+<LessonHeader
+  course="FRC Foundations"
+  number={3}
+  total={5}
+  time="75 min"
+  objectives={[
+    'Explain why 190 separates subsystem logic from hardware',
+    'Write an IO interface with an @AutoLog inputs class',
+    'Write a physics-sim implementation with DCMotorSim',
+    'Pick the right IO implementation for REAL, SIM, and REPLAY',
+  ]}
+  prerequisites={[<a href="./PROJECT_ANATOMY">Project Anatomy</a>]}
+/>
+
+## The problem
+
+On the XRP, `XRPDrive` created `XRPMotor` objects directly. That's fine for one robot. But 190 needs
+the *same* subsystem code to run:
+
+- on the real robot (TalonFX motors over CAN),
+- in simulation (a physics model, no motors at all),
+- in replay (no hardware *and* no physics: values come from a log).
+
+If the subsystem says `new TalonFX(12)`, none of that is possible.
+
+## The idea: an interface in the middle
+
+```mermaid
+flowchart LR
+  S["Roller (subsystem logic)"] -->|"setVoltage(8)"| IO{{"RollerIO (interface)"}}
+  IO -->|"updateInputs(inputs)"| S
+  IO --- R["RollerIOTalonFX<br/>real motor"]
+  IO --- M["RollerIOSim<br/>physics model"]
+  IO --- P["RollerIO {}<br/>replay: does nothing"]
+```
+
+An **interface** lists methods without saying how they work. The subsystem only ever talks to
+`RollerIO`; `RobotContainer` decides which implementation to plug in. This is the
+**hardware abstraction** pattern 190 uses on every mechanism. See
+[hardware abstraction](../../robot_code/HARDWARE_ABSTRACTION.md) and [interfaces](../../java/oop/INTERFACES.md).
+
+## Step 1: The interface and its inputs
+
+<Snippet code={RollerIO} region="inputs" title="subsystems/roller/RollerIO.java" />
+
+**Inputs** are everything the code reads from hardware. `@AutoLog` tells AdvantageKit to
+generate a `RollerIOInputsAutoLogged` class at compile time that knows how to write every field to
+the log, and in replay, read them back.
+
+<Snippet code={RollerIO} region="methods" title="subsystems/roller/RollerIO.java" />
+
+`default` methods do nothing unless an implementation overrides them. That's what makes
+`new RollerIO() {}` a valid do-nothing implementation for replay.
+
+## Step 2: The simulation
+
+<Snippet code={RollerIOSim} region="sim" title="subsystems/roller/RollerIOSim.java" />
+
+`DCMotorSim` models a real motor's physics: apply volts, and it computes how fast the shaft spins
+given the motor's characteristics (`DCMotor.getKrakenX60(1)`), the gear ratio, and the inertia of
+what it's spinning. Every loop we apply the voltage, step the physics forward 20 ms, and copy the
+results into `inputs`, exactly where a real implementation would copy sensor readings.
+
+:::tip Clamp in the IO, not the subsystem
+A real motor can't exceed battery voltage, so the sim clamps to ±12 V too. Keeping the sim honest
+about physical limits means fewer surprises on the real robot.
+:::
+
+## Step 3: The subsystem
+
+<Snippet code={Roller} region="periodic" title="subsystems/roller/Roller.java" />
+
+`Logger.processInputs` is the heart of AdvantageKit. In REAL and SIM it **records** the inputs; in
+REPLAY it **overwrites** them with logged values. The rest of the subsystem can't tell the
+difference.
+
+<Snippet code={Roller} region="commands" title="subsystems/roller/Roller.java" />
+
+## Step 4: Choose the IO
+
+<Snippet code={RobotContainer} region="io-selection" title="RobotContainer.java" />
+
+This is the **only** place the code cares whether it's real or simulated.
+
+<Exercise title="Build the roller" course="frc-foundations" lesson="03-io-layers" file="src/main/java/first/robot/RobotContainer.java">
+
+Create the three roller files and wire it up in `RobotContainer`. Simulate, enable in
+**Autonomous**, and watch `Roller/VelocityRadiansPerSecond` in the Driver Station panel or
+AdvantageScope climb to about 140 rad/s at 8 V.
+
+<Hint>Free speed of a Kraken X60 is about 6000 RPM ≈ 628 rad/s at 12 V. Through a 3:1 gearbox at 8 V:
+628 ÷ 3 × 8⁄12 ≈ 140 rad/s. If your number is far off, check the gear ratio.</Hint>
+
+</Exercise>
+
+<Exercise title="Heavier rollers" challenge course="frc-foundations" lesson="03-io-layers" file="src/main/java/first/robot/subsystems/roller/RollerIOSim.java">
+
+Multiply `MOI` by 20. Does the final speed change? What about how long it takes to get there?
+Explain why in one sentence.
+
+</Exercise>
+
+:::caution Common mistakes
+- **`cannot find symbol: RollerIOInputsAutoLogged`.** The class is generated at build time; build
+  once after adding `@AutoLog`.
+- **Reading hardware outside `updateInputs`.** Anything the subsystem reads that doesn't go through
+  inputs can't be replayed. All reads go through the IO layer.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Which class decides whether the roller uses the sim or the real motor?',
+      options: ['Roller', 'RollerIO', 'RobotContainer'],
+      answer: 2,
+    },
+    {
+      question: 'What does Logger.processInputs do during REPLAY?',
+      options: ['Writes inputs to a new log', 'Replaces inputs with values from the log', 'Nothing'],
+      answer: 1,
+    },
+    {
+      question: 'Why can `new RollerIO() {}` work as an implementation?',
+      options: [
+        'Every interface method has a default body',
+        'Java fills in missing methods automatically',
+        'It cannot; it will not compile',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Logging](../../robot_code/LOGGING.md)
+- [GompeiLib's GenericRoller](https://github.com/Team-190/GompeiLib), the same pattern with units, followers, and offsets, used on 190's 2026 robots

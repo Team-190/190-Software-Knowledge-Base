@@ -1,0 +1,135 @@
+name: Training platform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  site:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Lesson code must not use pre-2027 WPILib packages
+        run: |
+          if grep -rn "edu\.wpi\.first" docs/training training --include=*.mdx --include=*.md --include=*.java; then
+            echo "::error::Found edu.wpi.first in training material; WPILib 2027 uses org.wpilib"
+            exit 1
+          fi
+
+  lessons:
+    name: Compile every lesson snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read toolchain
+        id: tc
+        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+      # Build the pinned GompeiLib (toolchain.json "gompeilib") so every track compiles against it.
+      # Bumping the pin to a commit with breaking API changes makes this job fail on the tracks that
+      # need updating.
+      - run: npm run training -- gompeilib
+      - name: GompeiLib.json must match the pin
+        run: git diff --exit-code training/shared/vendordeps/GompeiLib.json
+      - run: npm run training -- check
+
+  server:
+    name: Server typecheck + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: platform/server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  publish-templates:
+    name: Publish lesson templates
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [site, lessons, server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # TRAINING_TEMPLATES_TOKEN: fine-grained token (or GitHub App token) with Contents: write on
+      # the Team-190/*-training-template repos.
+      - name: Push snapshots to template repos
+        env:
+          TOKEN: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
+        run: |
+          for course in $(node -e "const fs=require('fs');for(const d of fs.readdirSync('training'))if(fs.existsSync('training/'+d+'/course.json'))console.log(d)"); do
+            repo=$(node -p "require('./training/$course/course.json').templateRepo")
+            npm run training -- publish "$course" --remote "https://x-access-token:${TOKEN}@github.com/${repo}.git"
+          done
+
+  runner-image:
+    name: Build runner image (arm64)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lessons]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: tc
+        run: |
+          echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+          echo "wpilib=$(node -p "require('./training/toolchain.json').wpilib.version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - run: npm run training -- gompeilib
+      - run: npm run training -- build
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: platform/runner-image/Dockerfile
+          platforms: linux/arm64
+          build-args: JDK_VERSION=${{ steps.tc.outputs.java }}
+          push: true
+          tags: |
+            ghcr.io/team-190/frc190-training-runner:latest
+            ghcr.io/team-190/frc190-training-runner:wpilib-${{ steps.tc.outputs.wpilib }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

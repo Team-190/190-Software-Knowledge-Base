@@ -20,3 +20,6 @@ yarn-debug.log*
 yarn-error.log*
 
 .idea
+# Generated training lesson snapshots (npm run training -- build)
+training/.generated/
+static/maven/

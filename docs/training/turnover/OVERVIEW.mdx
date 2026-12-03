@@ -1,0 +1,44 @@
+---
+title: Turnover
+---
+
+# 🔄 Turnover
+
+**Season:** 2026 Rebuilt · **Source:** [Team-190/2k26-Robot-Code](https://github.com/Team-190/2k26-Robot-Code) (`v2_Turnover`), ported to WPILib 2027
+
+Turnover has a **four-bar intake**, a **hopper** ("clopper") that feeds a **turret shooter** with an
+adjustable hood, and it can shoot while driving. In this track you write its code one small piece at a
+time and simulate the whole robot in your browser.
+
+## How these lessons work
+
+- Your project always contains the **whole robot** and always builds. Parts you haven't written yet
+  are marked `// TODO(<lesson>)` with a hint and a harmless placeholder.
+- Each lesson is one small job, about 5–35 minutes.
+- Pages explain the idea, show **where** your TODO is, and give hints that get more specific one at a
+  time. They never show the answer.
+- Each lesson ends with a check you can see in the simulator or AdvantageScope.
+- Lessons whose code is shared with DoomSpiral (the turret, hood, four-bar, drive) teach the same
+  thing on both tracks.
+- Stuck after every hint? Ask a mentor; they have the finished code.
+
+## Lessons
+
+{/* lessons:start */}
+| Unit | Lessons | |
+| --- | --- | --- |
+| Robot skeleton | 4 | [1](./robot-mode.mdx), [2](./logging.mdx), [3](./robot-periodic.mdx), [4](./auto-teleop.mdx) |
+| Drive | 15 | [5](./drive-gains.mdx), [6](./bumpers.mdx), [7](./robotstate-update.mdx), [8](./odometry.mdx), [9](./sim-drive.mdx), [10](./real-drive.mdx), [11](./deadband.mdx), [12](./field-velocities.mdx), [13](./robot-relative.mdx), [14](./drive-overrides.mdx), [15](./align-calculate.mdx), [16](./default-command.mdx), [17](./bindings-cardinal.mdx), [18](./reset-heading.mdx), [19](./bindings-driver-basics.mdx) |
+| Four-bar intake | 10 | [20](./fourbar-periodic.mdx), [21](./fourbar-coupler-angle.mdx), [22](./fourbar-joints.mdx), [23](./fourbar-mechanism.mdx), [24](./intake-roller-states.mdx), [25](./intake-deploy-stow.mdx), [26](./intake-collect.mdx), [27](./intake-at-goal.mdx), [28](./intake-agitate.mdx), [29](./intake-wiring.mdx) |
+| Clopper (hopper) | 7 | [30](./clopper-periodic.mdx), [31](./clopper-side-rollers.mdx), [32](./clopper-jam-detect.mdx), [33](./clopper-set-voltage.mdx), [34](./clopper-feed.mdx), [35](./clopper-override.mdx), [36](./clopper-wiring.mdx) |
+| Turret | 8 | [37](./turret-angle-to-goal.mdx), [38](./turret-closest.mdx), [39](./turret-auto-aim.mdx), [40](./turret-out-of-range.mdx), [41](./turret-wrap-detect.mdx), [42](./turret-unwrap.mdx), [43](./turret-feedforward.mdx), [44](./turret-crt.mdx) |
+| Hood | 4 | [45](./hood-goals.mdx), [46](./hood-periodic.mdx), [47](./hood-sim.mdx), [48](./hood-zero.mdx) |
+| Aiming math | 13 | [49](./robotstate-distance.mdx), [50](./robotstate-alliance-zone.mdx), [51](./robotstate-hub-zone-pose.mdx), [52](./robotstate-feed-target.mdx), [53](./drive-aim-error.mdx), [54](./robotstate-shot-tables.mdx), [55](./shotcalc-moving.mdx), [56](./shotcalc-lookahead.mdx), [57](./shotcalc-smoothing.mdx), [58](./shotcalc-turret-velocity.mdx), [59](./robotstate-shot-results.mdx), [60](./robotstate-hood-tuck.mdx), [61](./robotstate-prohibit-shot.mdx) |
+| Shooter | 9 | [62](./shooter-safety.mdx), [63](./shooter-stow.mdx), [64](./shooter-score.mdx), [65](./shooter-feed.mdx), [66](./shooter-fixed-shot.mdx), [67](./shooter-overrides.mdx), [68](./shooter-goals.mdx), [69](./shooter-at-goal.mdx), [70](./shooter-wiring.mdx) |
+| Commands | 5 | [71](./composite-hold.mdx), [72](./composite-run-hopper.mdx), [73](./composite-score-or-feed.mdx), [74](./composite-fixed-shot.mdx), [75](./composite-hold-and-intake.mdx) |
+| Controls | 11 | [76](./bindings-driver-shoot.mdx), [77](./bindings-fixed-shots.mdx), [78](./bindings-driver-intake.mdx), [79](./bindings-unjam.mdx), [80](./bindings-operator-intake-position.mdx), [81](./bindings-operator-intake-manual.mdx), [82](./bindings-operator-clopper-override.mdx), [83](./bindings-operator-clopper-tuning.mdx), [84](./bindings-operator-shoot.mdx), [85](./bindings-operator-shooter-tuning.mdx), [86](./bindings-operator-turret.mdx) |
+| Vision | 2 | [87](./vision-wiring.mdx), [88](./robotstate-vision.mdx) |
+| Autos | 9 | [89](./autos-named-score.mdx), [90](./autos-named-agitate.mdx), [91](./autos-named-intake.mdx), [92](./autos-chooser.mdx), [93](./autos-half.mdx), [94](./autos-depot.mdx), [95](./autos-op.mdx), [96](./autos-feed.mdx), [97](./autos-path-correction.mdx) |
+{/* lessons:end */}
+
+Do [FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first. [Horse](../horse/OVERVIEW.mdx) is a gentler first robot.

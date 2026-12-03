@@ -1,0 +1,14 @@
+// Adds a local Maven directory (FRC190_LOCAL_MAVEN) to every project's repositories. Used by
+// `npm run training -- check` and the training runner image so the pinned GompeiLib resolves
+// without the network. Student repos don't need this: GompeiLib.json points at frc190code.com/maven.
+def localMaven = System.getenv("FRC190_LOCAL_MAVEN")
+if (localMaven) {
+    allprojects {
+        repositories {
+            maven {
+                name = "frc190Local"
+                url = uri(localMaven)
+            }
+        }
+    }
+}

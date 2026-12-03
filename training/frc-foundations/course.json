@@ -1,0 +1,29 @@
+{
+  "title": "FRC Foundations",
+  "templateRepo": "Team-190/frc-foundations-template",
+  "studentRepoPrefix": "frcfoundations-",
+  "gradleTemplate": "frc.build.gradle",
+  "mainClass": "first.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit"
+  ],
+  "lessons": [
+    {
+      "id": "02-project-anatomy",
+      "doc": "training/frc_foundations/PROJECT_ANATOMY"
+    },
+    {
+      "id": "03-io-layers",
+      "doc": "training/frc_foundations/IO_LAYERS"
+    },
+    {
+      "id": "04-commands-and-triggers",
+      "doc": "training/frc_foundations/COMMANDS_AND_TRIGGERS"
+    },
+    {
+      "id": "05-tuning",
+      "doc": "training/frc_foundations/TUNING"
+    }
+  ]
+}

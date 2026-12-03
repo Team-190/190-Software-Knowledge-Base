@@ -1,0 +1,36 @@
+---
+title: FRC 2025 · Reefscape
+---
+
+# 🪸 FRC 2025 · Reefscape
+
+**Robots:** Funky, StackUp, Redundancy, and Poot · **Source:** [Team-190/2k25-Robot-Code](https://github.com/Team-190/2k25-Robot-Code)
+
+Four robots in one codebase, from the kitbot to Poot. The elevator and the graph-based superstructure state machine are the stars.
+
+:::info Partly built
+Lesson 1 is ready. The rest are being built. Every lesson's code is modeled on the real 2k25
+mechanism (same names, gear ratios, heights, and gains), written for **WPILib 2027**, and runs in
+the browser simulator on top of a simulated swerve drive. Do
+[FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first; it covers the kitbot-style roller
+this track would otherwise start with.
+:::
+
+## Lessons
+
+| # | Lesson | Real code | What you'll learn |
+| --- | --- | --- | --- |
+| 1 | [Elevator](./ELEVATOR.mdx) | `subsystems/shared/elevator` | Gravity feedforward from physics, trapezoidal profiles, Mechanism2d |
+| 2 | Funnel and manipulator | `shared/funnel`, `V3_PootManipulator` | Coordinating rollers and sensors |
+| 3 | Superstructure state machine | `V3_PootSuperstructureStates/Edges/Action/Pose` | Modeling a mechanism as a graph |
+| 4 | Mechanism3d | `V3_PootMechanism3d` | Seeing the robot move in AdvantageScope's 3D field |
+| 5 | Climber and LEDs | `shared/climber`, `V3_PootLEDs` | Robot state as driver feedback |
+| 6 | Reef autos and auto-align | `AutonomousCommands` | Driving to scoring poses |
+
+## How it works
+
+1. Open the track in the [IDE](/ide). You get your own repo, `Team-190/frc2025-<you>`.
+2. Your project starts with a simulated swerve drive. Each lesson adds one of that season's real
+   mechanisms, rebuilt for the simulator with the real code's names, constants, and logic.
+3. You write it, simulate it, and check it against the lesson's expected results in AdvantageScope.
+   Each lesson links to the real code so you can see what the competition version adds.
