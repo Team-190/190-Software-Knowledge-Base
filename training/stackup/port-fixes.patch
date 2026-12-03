@@ -1,0 +1,2830 @@
+diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/main/java/first/robot/commands/AutonomousCommands.java
+--- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-03 12:53:54.925405419 -0500
++++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-03 12:53:55.924502325 -0500
+@@ -158,6 +158,7 @@
+       FunnelCSB funnel,
+       V1_StackUpManipulator manipulator,
+       Camera... cameras) {
++    // #student stack-auto The 4-piece left auto as one command sequence: start pose, then score, fetch, score...
+ 
+     return Commands.sequence(
+         Commands.runOnce(
+@@ -197,6 +198,9 @@
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
+         manipulator.scoreCoral().withTimeout(0.5));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   public static final Command autoARight(
+diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:54.926256017 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:55.924574088 -0500
+@@ -69,6 +69,7 @@
+      */
+     public static final Command intakeCoral(
+         ElevatorCSB elevator, FunnelCSB funnel, V1_StackUpManipulator manipulator) {
++      // #student stack-intake-sequence Intake: elevator to CORAL_INTAKE, then run the manipulator and funnel together until the coral is in.
+       return Commands.sequence(
+               Commands.runOnce(() -> RobotState.setIntakingCoral(true)),
+               elevator.setPosition(() -> ReefState.CORAL_INTAKE),
+@@ -76,6 +77,9 @@
+               Commands.race(
+                   manipulator.intakeCoral(), funnel.intakeCoral(() -> manipulator.hasCoral())))
+           .finallyDo(() -> RobotState.setIntakingCoral(false));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     }
+ 
+     /**
+@@ -116,6 +120,7 @@
+      */
+     public static final Command scoreCoralSequence(
+         ElevatorCSB elevator, V1_StackUpManipulator manipulator, BooleanSupplier autoAligned) {
++      // #student stack-score-sequence Score: raise (L4 via L3), wait for alignment, go to height, then spit the coral out (longer for L4).
+       return Commands.sequence(
+           Commands.either(
+               elevator.setPosition(() -> ReefState.L3),
+@@ -131,6 +136,9 @@
+               manipulator.scoreL4Coral().withTimeout(0.4),
+               manipulator.scoreCoral().withTimeout(0.15),
+               () -> RobotState.getOIData().currentReefHeight().equals(ReefState.L4)));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     }
+ 
+     /**
+diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
+--- a/src/main/java/first/robot/Constants.java	2026-12-03 12:53:54.921662826 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-03 12:53:55.924345870 -0500
+@@ -8,6 +8,7 @@
+   public static final RobotType ROBOT = RobotType.V1_STACKUP_SIM;
+ 
+   public static Mode getMode() {
++    // #student reef-robot-mode Return REAL, REPLAY or SIM for Constants.ROBOT (real robot entry vs _SIM entry).
+     switch (ROBOT) {
+       case V1_STACKUP:
+         return RobotBase.isReal() ? Mode.REAL : Mode.REPLAY;
+@@ -18,6 +19,9 @@
+       default:
+         return Mode.REAL;
+     }
++    // #else
++    // return Mode.SIM;
++    // #endstudent
+   }
+ 
+   public enum Mode {
+diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
+--- a/src/main/java/first/robot/Robot.java	2026-12-03 12:53:54.923183959 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-03 12:53:55.925452751 -0500
+@@ -103,6 +103,7 @@
+     }
+ 
+     // Set up data receivers & replay source
++    // #student reef-logging Add AdvantageKit data receivers for each mode: where do logs go on the robot, in sim, and in replay?
+     switch (Constants.getMode()) {
+       case REAL:
+         // Running on a real robot, log to a USB stick ("/U/logs")
+@@ -124,6 +125,8 @@
+         Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+         break;
+     }
++    // #else
++    // #endstudent
+ 
+     // Start AdvantageKit logger
+     Logger.start();
+@@ -134,6 +137,19 @@
+     canivoreErrorTimer.restart();
+     disabledTimer.reset();
+     disabledTimer.start();
++    // Each robot's Choreo trajectories are in deploy/<robot>/choreo. Point Choreo there before the
++    // robot container is built: some autos load their trajectories while it is constructed.
++    try {
++      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
++      m.setAccessible(true);
++      m.invoke(
++          null,
++          new File(
++              Filesystem.getDeployDirectory(),
++              Constants.ROBOT.name().toLowerCase().replaceFirst("_sim", "") + "/choreo"));
++    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
++      throw new RuntimeException(e);
++    }
+ 
+     RobotController.setBrownoutVoltages(6, 6.5);
+     // Instantiate our RobotContainer. This will perform all our button bindings,
+@@ -165,17 +181,6 @@
+           }
+         });
+ 
+-    try {
+-      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
+-      m.setAccessible(true);
+-      m.invoke(
+-          null,
+-          new File(
+-              Filesystem.getDeployDirectory(),
+-              Constants.ROBOT.name().toLowerCase().replaceFirst("_sim", "") + "/choreo"));
+-    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
+-      throw new RuntimeException(e);
+-    }
+     // Log active commands
+     Map<String, Integer> commandCounts = new HashMap<>();
+     BiConsumer<Command, Boolean> logCommandFunction =
+@@ -206,6 +211,7 @@
+     // This must be called from the robot's periodic block in order for anything in
+     // the Command-based framework to work.
+ 
++    // #student reef-robot-periodic Every 20 ms: refresh CTRE signals, run the container, the virtual subsystems, then the command scheduler.
+     PhoenixUtil.refreshAll();
+ 
+     robotContainer.robotPeriodic();
+@@ -213,6 +219,8 @@
+     VirtualSubsystem.periodicAll();
+ 
+     CommandScheduler.getInstance().run();
++    // #else
++    // #endstudent
+ 
+     // Check logging fault
+     logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
+@@ -244,11 +252,14 @@
+ 
+     RobotState.setReefHeight(ReefState.L4);
+ 
++    // #student reef-auto-teleop Get the chosen auto from the container and schedule it.
+     autonomousCommand = robotContainer.getAutonomousCommand();
+ 
+     if (autonomousCommand != null) {
+       CommandScheduler.getInstance().schedule(autonomousCommand);
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   /** This function is called periodically during autonomous. */
+@@ -262,9 +273,12 @@
+     // teleop starts running. If you want the autonomous to
+     // continue until interrupted by another command, remove
+     // this line or comment it out.
++    // #student reef-auto-teleop When teleop starts, stop the auto if it is still running.
+     if (autonomousCommand != null) {
+       autonomousCommand.cancel();
+     }
++    // #else
++    // #endstudent
+     RobotState.setMode(RobotMode.TELEOP);
+   }
+ 
+diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
+--- a/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:54.924271205 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:55.924428826 -0500
+@@ -7,7 +7,14 @@
+ import first.robot.FieldConstants.Reef.ReefState;
+ import first.robot.subsystems.shared.drive.DriveConstants;
+ import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
++import edu.wpi.team190.gompeilib.core.utility.GeometryUtil;
++import edu.wpi.team190.gompeilib.subsystems.vision.data.VisionPoseObservation;
+ import first.robot.util.*;
++import java.util.Comparator;
++import java.util.List;
++import java.util.function.Supplier;
++import org.wpilib.fields.Field;
++import org.wpilib.fields.Fields;
+ import java.util.Optional;
+ import lombok.Getter;
+ import lombok.Setter;
+@@ -31,6 +38,10 @@
+   private static Rotation2d headingOffset;
+   private static SwerveModulePosition[] modulePositions;
+ 
++  /** The 2025 Reefscape field (welded): where every AprilTag is. */
++  public static final Supplier<Field> FIELD =
++      () -> Field.loadField(Fields.FRC_2025_REEFSCAPE_WELDED);
++
+   private static final SwerveDrivePoseEstimator fieldLocalizer;
+   private static final SwerveDrivePoseEstimator reefLocalizer;
+   private static final SwerveDriveOdometry odometry;
+@@ -104,12 +115,15 @@
+     RobotState.robotHeading = robotHeading;
+     RobotState.modulePositions = modulePositions;
+ 
++    // #student reef-localizers Feed the new gyro angle and wheel distances to both pose estimators and the plain odometry, and remember the pose.
+     fieldLocalizer.updateWithTime(Timer.getTimestamp(), robotHeading, modulePositions);
+     reefLocalizer.updateWithTime(Timer.getTimestamp(), robotHeading, modulePositions);
+     odometry.update(robotHeading, modulePositions);
+ 
+     // Add pose to buffer at timestamp
+     poseBuffer.addSample(Timer.getTimestamp(), odometry.getPose());
++    // #else
++    // #endstudent
+ 
+ 
+     NetworkTableInstance.getDefault().flush();
+@@ -135,46 +149,7 @@
+ 
+     Pose2d autoAlignCoralSetpoint = baseCoralSetpoint;
+ 
+-    if (OIData.currentReefHeight().equals(ReefState.L1)
+-        || true) {
+-      scoreSide = ScoreSide.CENTER;
+-    } else {
+-
+-      // --- 2. Automatically determine the closest side of the ROBOT ---
+-      if (Math.abs(
+-              MathUtil.angleModulus(
+-                  baseCoralSetpoint
+-                      .getRotation()
+-                      .rotateBy(Rotation2d.fromDegrees(-90))
+-                      .minus(RobotState.getRobotPoseField().getRotation())
+-                      .getRadians()))
+-          <= Math.abs(
+-              MathUtil.angleModulus(
+-                  baseCoralSetpoint
+-                      .getRotation()
+-                      .rotateBy(Rotation2d.fromDegrees(90))
+-                      .minus(RobotState.getRobotPoseField().getRotation())
+-                      .getRadians()))) {
+-        scoreSide = ScoreSide.RIGHT;
+-      } else {
+-        scoreSide = ScoreSide.LEFT;
+-      }
+-
+-      // --- 3. Now, create the FINAL setpoint using the newly-set scoreSide ---
+-      if (scoreSide == ScoreSide.RIGHT) {
+-        autoAlignCoralSetpoint =
+-            new Pose2d(
+-                baseCoralSetpoint.getX(),
+-                baseCoralSetpoint.getY(),
+-                baseCoralSetpoint.getRotation().rotateBy(new Rotation2d(-Math.PI / 2)));
+-      } else {
+-        autoAlignCoralSetpoint =
+-            new Pose2d(
+-                baseCoralSetpoint.getX(),
+-                baseCoralSetpoint.getY(),
+-                baseCoralSetpoint.getRotation().rotateBy(new Rotation2d(Math.PI / 2)));
+-      }
+-    }
++    scoreSide = ScoreSide.CENTER;
+ 
+     // @Author: Abhiraam Venigalla, Ananth Krishna Gomattam, Atharv Joshi, Chris Xu,
+     // Anshu Adiga,
+@@ -271,18 +246,28 @@
+     Logger.recordOutput(NTPrefixes.REEF_DATA + "Score Side", scoreSide);
+   }
+ 
+-  public static void addFieldLocalizerVisionMeasurement(VisionObservation observation) {
+-    if (!GeometryUtil.isZero(observation.pose())) {
+-      fieldLocalizer.addVisionMeasurement(
+-          observation.pose(), observation.timestamp(), observation.stddevs());
+-    }
+-  }
+-
+-  public static void addReefLocalizerVisionMeasurement(VisionObservation observation) {
+-    if (!GeometryUtil.isZero(observation.pose())) {
+-      reefLocalizer.addVisionMeasurement(
+-          observation.pose(), observation.timestamp(), observation.stddevs());
+-    }
++  /** GompeiLib camera observer: every Limelight's pose estimates feed the field localizer. */
++  public static void addFieldLocalizerVisionMeasurements(List<VisionPoseObservation> observations) {
++    // #student reef-vision-measurements Add each camera pose estimate to the field localizer, oldest first, skipping empty (zero) poses.
++    observations.stream()
++        .sorted(Comparator.comparingDouble(VisionPoseObservation::timestamp))
++        .filter(observation -> !GeometryUtil.isZero(observation.pose()))
++        .forEach(
++            observation ->
++                fieldLocalizer.addVisionMeasurement(
++                    observation.pose(), observation.timestamp(), observation.stddevs()));
++    // #else
++    // #endstudent
++  }
++
++  /** The gyro heading, for the Limelights' MegaTag 2 (they need to know which way the robot faces). */
++  public static Rotation2d getHeading() {
++    return robotHeading == null ? Rotation2d.ZERO : robotHeading;
++  }
++
++  /** When {@link #getHeading()} was measured (NetworkTables time, microseconds). */
++  public static long getHeadingTimestamp() {
++    return headingData == null ? 0 : headingData.latestRobotHeadingTimestamp();
+   }
+ 
+   public static Pose2d getRobotPoseField() {
+@@ -298,6 +283,7 @@
+   }
+ 
+   private static int getMinDistanceReefTag() {
++    // #student reef-closest-tag Which reef AprilTag (face of the reef) is closest to the robot?
+     int minDistanceTag = 1;
+     double minDistance = Double.POSITIVE_INFINITY;
+     for (int i = 0; i < 6; i++) {
+@@ -336,14 +322,20 @@
+           };
+     }
+     return minDistanceTag;
++    // #else
++    // return Reef.reefMap.keySet().iterator().next();
++    // #endstudent
+   }
+ 
+   public static void resetRobotPose(Pose2d pose) {
++    // #student reef-reset-pose Tell every pose estimator "the robot is here now".
+     headingOffset = robotHeading.minus(pose.getRotation());
+     fieldLocalizer.resetPosition(robotHeading, modulePositions, pose);
+     reefLocalizer.resetPosition(robotHeading, modulePositions, pose);
+     odometry.resetPosition(robotHeading, modulePositions, pose);
+     poseBuffer.clear();
++    // #else
++    // #endstudent
+   }
+ 
+   public static void setReefPost(ReefPose post) {
+@@ -352,12 +344,15 @@
+   }
+ 
+   public static void toggleReefPost() {
++    // #student reef-toggle-post Switch the selected reef post between LEFT and RIGHT.
+     ReefState height = OIData.currentReefHeight();
+     if (OIData.currentReefPost().equals(ReefPose.LEFT)) {
+       OIData = new OperatorInputData(ReefPose.RIGHT, height);
+     } else {
+       OIData = new OperatorInputData(ReefPose.LEFT, height);
+     }
++    // #else
++    // #endstudent
+   }
+ 
+   public static void setReefHeight(ReefState height) {
+@@ -385,7 +380,6 @@
+   public record HeadingData(
+       Rotation2d robotHeading, long latestRobotHeadingTimestamp, double robotYawVelocity) {}
+ 
+-  public record VisionObservation(Pose2d pose, double timestamp, Matrix<N3, N1> stddevs) {}
+ 
+   public enum RobotMode {
+     DISABLED,
+diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:54.930486125 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:55.924905320 -0500
+@@ -1,192 +1,135 @@
+ package first.robot.subsystems.shared.drive;
+ 
+-import static org.wpilib.units.Units.Meters;
+-import static org.wpilib.units.Units.MetersPerSecond;
++import static org.wpilib.units.Units.*;
+ 
+-import com.ctre.phoenix6.CANBus;
+-import com.ctre.phoenix6.configs.CANcoderConfiguration;
+-import com.ctre.phoenix6.configs.TalonFXConfiguration;
+-import com.ctre.phoenix6.swerve.SwerveModuleConstants;
+-import first.robot.Constants;
++import edu.wpi.team190.gompeilib.core.utility.control.Gains;
++import edu.wpi.team190.gompeilib.core.utility.control.constraints.AngularPositionConstraints;
++import edu.wpi.team190.gompeilib.core.utility.control.constraints.LinearConstraints;
+ import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+-import org.wpilib.tunable.Tunable;
+-import org.wpilib.math.geometry.Translation2d;
+-import org.wpilib.math.kinematics.SwerveDriveKinematics;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.AutoAlignConstants;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.DriveConfig;
+ import org.wpilib.math.system.DCMotor;
+ import org.wpilib.math.util.Units;
+ 
++/**
++ * StackUp's drivetrain, described for GompeiLib's {@code SwerveDrive}. The module layout, gear ratios
++ * and gains come from the CTRE Tuner X file ({@link TunerConstantsV1_StackUp}); mass, MOI and wheel
++ * friction come from StackUp's Choreo project.
++ */
+ public class DriveConstants {
+-  public static final SwerveModuleConstants<
+-          TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-      FRONT_LEFT;
+-  public static final SwerveModuleConstants<
+-          TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-      FRONT_RIGHT;
+-  public static final SwerveModuleConstants<
+-          TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-      BACK_LEFT;
+-  public static final SwerveModuleConstants<
+-          TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-      BACK_RIGHT;
+-
+-  public static final DriveConfig DRIVE_CONFIG;
+-
+-  public static final Gains GAINS;
+-  public static final AutoAlignGains AUTO_ALIGN_GAINS;
+-
+-  public static final AutoAlignGains AUTO_GAINS;
+-
+-  public static final double ODOMETRY_FREQUENCY;
+-  public static final double DRIVER_DEADBAND;
+-  public static final double OPERATOR_DEADBAND;
+-
+-  public static final AlignRobotToAprilTagConstants ALIGN_ROBOT_TO_APRIL_TAG_CONSTANTS;
+-
+-  static {
+-    switch (Constants.ROBOT) {
+-      case V1_STACKUP:
+-      case V1_STACKUP_SIM:
+-      default:
+-        FRONT_LEFT = TunerConstantsV1_StackUp.FrontLeft;
+-        FRONT_RIGHT = TunerConstantsV1_StackUp.FrontRight;
+-        BACK_LEFT = TunerConstantsV1_StackUp.BackLeft;
+-        BACK_RIGHT = TunerConstantsV1_StackUp.BackRight;
+-
+-        DRIVE_CONFIG =
+-            new DriveConfig(
+-                TunerConstantsV1_StackUp.DrivetrainConstants.Network,
+-                TunerConstantsV1_StackUp.DrivetrainConstants.Pigeon2Id,
+-                TunerConstantsV1_StackUp.kSpeedAt12Volts.in(MetersPerSecond),
+-                TunerConstantsV1_StackUp.kWheelRadius.in(Meters),
+-                DCMotor.getKrakenX60Foc(1),
+-                DCMotor.getKrakenX60Foc(1),
+-                FRONT_LEFT,
+-                FRONT_RIGHT,
+-                BACK_LEFT,
+-                BACK_RIGHT,
+-                Units.inchesToMeters(34.5),
+-                Units.inchesToMeters(34.5));
+-
+-        GAINS =
+-            new Gains(
+-                GompeiTunables.value("Drive/Drive KS", TunerConstantsV1_StackUp.driveGains.kS),
+-                GompeiTunables.value("Drive/Drive KV", TunerConstantsV1_StackUp.driveGains.kV),
+-                GompeiTunables.value("Drive/Drive KP", TunerConstantsV1_StackUp.driveGains.kP),
+-                GompeiTunables.value("Drive/Drive KD", TunerConstantsV1_StackUp.driveGains.kD),
+-                GompeiTunables.value("Drive/Turn KP", TunerConstantsV1_StackUp.steerGains.kP),
+-                GompeiTunables.value("Drive/Turn KD", TunerConstantsV1_StackUp.steerGains.kD));
+-        AUTO_ALIGN_GAINS =
+-            new AutoAlignGains(
+-                GompeiTunables.value("Drive/Translation KP", 4.0),
+-                GompeiTunables.value("Drive/Translation KD", 0.0),
+-                GompeiTunables.value("Drive/Rotation KP", 5.0),
+-                GompeiTunables.value("Drive/Rotation KD", 0.05));
+-
+-        AUTO_GAINS =
+-            new AutoAlignGains(
+-                GompeiTunables.value("Drive/Auto Gains/Translation KP", 10.0),
+-                GompeiTunables.value("Drive/Auto Gains/Translation KD", 0.0),
+-                GompeiTunables.value("Drive/Auto Gains/Rotation KP", 5.0),
+-                GompeiTunables.value("Drive/Auto Gains/Rotation KD", 0.00));
+-
+-        ODOMETRY_FREQUENCY = 250.0;
+-        DRIVER_DEADBAND = 0.025;
+-        OPERATOR_DEADBAND = 0.25;
+-        break;
+-    }
+-    ALIGN_ROBOT_TO_APRIL_TAG_CONSTANTS =
+-        new AlignRobotToAprilTagConstants(
+-            new PIDControllerConstants(
+-                GompeiTunables.value("Drive/Align Robot To April Tag/X Constants/kP", 3.0),
+-                GompeiTunables.value("Drive/Align Robot To April Tag/X Constants/kD", 0.15),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/X Constants/tolerance", 0.03),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/X Constants/maxVelocity", 2.5)),
+-            new PIDControllerConstants(
+-                GompeiTunables.value("Drive/Align Robot To April Tag/Y Constants/kP", 3.0),
+-                GompeiTunables.value("Drive/Align Robot To April Tag/Y Constants/kD", 0.15),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/Y Constants/tolerance", 0.03),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/Y Constants/maxVelocity", 2.5)),
+-            new PIDControllerConstants(
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/Omega Constants/kP", 2 * Math.PI),
+-                GompeiTunables.value("Drive/Align Robot To April Tag/Omega Constants/kD", 0.05),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/Omega Constants/tolerance",
+-                    Units.degreesToRadians(1)),
+-                GompeiTunables.value(
+-                    "Drive/Align Robot To April Tag/Omega Constants/maxVelocity", Math.PI)),
+-            GompeiTunables.value(
+-                "Drive/Align Robot To April Tag/positionThresholdDegrees", 0.02));
+-  }
+-
+-  public record DriveConfig(
+-      CANBus canBus,
+-      int pigeon2Id,
+-      double maxLinearVelocityMetersPerSecond,
+-      double wheelRadiusMeters,
+-      DCMotor driveModel,
+-      DCMotor turnModel,
+-      SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-          frontLeft,
+-      SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-          frontRight,
+-      SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-          backLeft,
+-      SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+-          backRight,
+-      double bumperWidth,
+-      double bumperLength) {
+-    public double driveBaseRadius() {
+-      return Math.hypot(
+-          (Math.abs(frontLeft.LocationX) + Math.abs(frontRight.LocationX)) / 2.0,
+-          (Math.abs(frontLeft.LocationY) + Math.abs(backLeft.LocationY)) / 2.0);
+-    }
+-
+-    public double maxAngularVelocity() {
+-      return maxLinearVelocityMetersPerSecond / driveBaseRadius();
+-    }
+-
+-    public Translation2d[] getModuleTranslations() {
+-      return new Translation2d[] {
+-        new Translation2d(frontLeft.LocationX, frontLeft.LocationY),
+-        new Translation2d(frontRight.LocationX, frontRight.LocationY),
+-        new Translation2d(backLeft.LocationX, backLeft.LocationY),
+-        new Translation2d(backRight.LocationX, backRight.LocationY)
+-      };
+-    }
+-
+-    public SwerveDriveKinematics kinematics() {
+-      return new SwerveDriveKinematics(getModuleTranslations());
+-    }
+-  }
+-
+-  public record Gains(
+-      Tunable<Double> drive_Ks,
+-      Tunable<Double> drive_Kv,
+-      Tunable<Double> drive_Kp,
+-      Tunable<Double> drive_Kd,
+-      Tunable<Double> turn_Kp,
+-      Tunable<Double> turn_Kd) {}
+-
+-  public record AutoAlignGains(
+-      Tunable<Double> translation_Kp,
+-      Tunable<Double> translation_Kd,
+-      Tunable<Double> rotation_Kp,
+-      Tunable<Double> rotation_Kd) {}
+-
+-  public record PIDControllerConstants(
+-      Tunable<Double> kP,
+-      Tunable<Double> kD,
+-      Tunable<Double> tolerance,
+-      Tunable<Double> maxVelocity) {}
+-
+-  public static record AlignRobotToAprilTagConstants(
+-      PIDControllerConstants xPIDConstants,
+-      PIDControllerConstants yPIDConstants,
+-      PIDControllerConstants omegaPIDConstants,
+-      Tunable<Double> positionThresholdMeters) {}
++  public static final DriveConfig DRIVE_CONFIG =
++      DriveConfig.builder()
++          .withCanBus(TunerConstantsV1_StackUp.kCANBus)
++          .withPigeon2Id(TunerConstantsV1_StackUp.kPigeonId)
++          .withMaxLinearVelocityMetersPerSecond(
++              TunerConstantsV1_StackUp.kSpeedAt12Volts.in(MetersPerSecond))
++          .withWheelRadiusMeters(TunerConstantsV1_StackUp.kWheelRadius.in(Meters))
++          .withDriveModel(DCMotor.getKrakenX60Foc(1))
++          .withTurnModel(DCMotor.getKrakenX60Foc(1))
++          .withFrontLeft(TunerConstantsV1_StackUp.FrontLeft)
++          .withFrontRight(TunerConstantsV1_StackUp.FrontRight)
++          .withBackLeft(TunerConstantsV1_StackUp.BackLeft)
++          .withBackRight(TunerConstantsV1_StackUp.BackRight)
++          .withDriveClosedLoopOutputType(TunerConstantsV1_StackUp.kDriveClosedLoopOutput)
++          .withSteerClosedLoopOutputType(TunerConstantsV1_StackUp.kSteerClosedLoopOutput)
++          // #student reef-bumpers Bumper width and length, and the track width (left wheels to right wheels), in meters.
++          .withBumperWidth(Units.inchesToMeters(34.5))
++          .withBumperLength(Units.inchesToMeters(34.5))
++          .withTrackWidth(Units.inchesToMeters(22.75))
++          // #else
++          // .withBumperWidth(0.0)
++          // .withBumperLength(0.0)
++          // .withTrackWidth(0.0)
++          // #endstudent
++          .withRobotMassKilograms(68.04)
++          .withRobotMOI(6.0)
++          .withModuleCurrentLimit(TunerConstantsV1_StackUp.kSlipCurrent.in(Amps))
++          .withWheelCOF(1.0)
++          .build();
++
++  // #student reef-drive-gains Build the drive-motor Gains from the Tuner X driveGains (prefix "Drive/Teleoperated/Drive").
++  public static final Gains DRIVE_GAINS =
++      Gains.builder()
++          .withPrefix("Drive/Teleoperated/Drive")
++          .withKP(TunerConstantsV1_StackUp.driveGains.kP)
++          .withKD(TunerConstantsV1_StackUp.driveGains.kD)
++          .withKS(TunerConstantsV1_StackUp.driveGains.kS)
++          .withKV(TunerConstantsV1_StackUp.driveGains.kV)
++          .build();
++  // #else
++  // public static final Gains DRIVE_GAINS =
++  //     Gains.builder().withPrefix("Drive/Teleoperated/Drive").build();
++  // #endstudent
++
++  // #student reef-drive-gains Same for the steering motors, from steerGains (prefix "Drive/Teleoperated/Turn").
++  public static final Gains TURN_GAINS =
++      Gains.builder()
++          .withPrefix("Drive/Teleoperated/Turn")
++          .withKP(TunerConstantsV1_StackUp.steerGains.kP)
++          .withKD(TunerConstantsV1_StackUp.steerGains.kD)
++          .build();
++  // #else
++  // public static final Gains TURN_GAINS =
++  //     Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
++  // #endstudent
++
++  /** Choreo trajectory following (see {@link Drive#choreoDrive}). */
++  public static final Gains AUTO_TRANSLATION_GAINS =
++      Gains.builder().withPrefix("Drive/Auto/Translation").withKP(10.0).withKD(0.0).build();
++
++  public static final Gains AUTO_ROTATION_GAINS =
++      Gains.builder().withPrefix("Drive/Auto/Rotation").withKP(5.0).withKD(0.0).build();
++
++  /** Driving to a reef post or algae spot (DriveCommands.autoAlignReefCoral/Algae). */
++  public static final AutoAlignConstants AUTO_ALIGN_CONSTANTS =
++      AutoAlignConstants.builder()
++          .withXGains(Gains.builder().withPrefix("Drive/Auto Align/X").withKP(3.0).withKD(0.15).build())
++          .withXConstraints(
++              LinearConstraints.builder()
++                  .withPrefix("Drive/Auto Align/X")
++                  .withMaxVelocity(MetersPerSecond.of(2.5))
++                  .withGoalTolerance(Meters.of(0.03))
++                  .build())
++          .withYGains(Gains.builder().withPrefix("Drive/Auto Align/Y").withKP(3.0).withKD(0.15).build())
++          .withYConstraints(
++              LinearConstraints.builder()
++                  .withPrefix("Drive/Auto Align/Y")
++                  .withMaxVelocity(MetersPerSecond.of(2.5))
++                  .withGoalTolerance(Meters.of(0.03))
++                  .build())
++          .withRotationGains(
++              Gains.builder()
++                  .withPrefix("Drive/Auto Align/Omega")
++                  .withKP(2 * Math.PI)
++                  .withKD(0.05)
++                  .build())
++          .withRotationConstraints(
++              AngularPositionConstraints.builder()
++                  .withPrefix("Drive/Auto Align/Omega")
++                  .withMaxVelocity(RadiansPerSecond.of(Math.PI))
++                  .withGoalTolerance(Degrees.of(1.0))
++                  .build())
++          .withLinearThreshold(
++              GompeiTunables.value("Drive/Auto Align/Position Threshold", Meters.of(0.02)))
++          .withAngularThreshold(
++              GompeiTunables.value("Drive/Auto Align/Angular Threshold", Degrees.of(1.0)))
++          .build();
++
++  public static final double ODOMETRY_FREQUENCY = 250.0;
++  public static final double DRIVER_DEADBAND = 0.025;
++  public static final double OPERATOR_DEADBAND = 0.25;
++
++  public static final SwerveDriveConstants DRIVE_CONSTANTS =
++      SwerveDriveConstants.builder()
++          .withDriveConfig(DRIVE_CONFIG)
++          .withDriveGains(DRIVE_GAINS)
++          .withTurnGains(TURN_GAINS)
++          .withAutoTranslationGains(AUTO_TRANSLATION_GAINS)
++          .withAutoRotationGains(AUTO_ROTATION_GAINS)
++          .withAutoAlignConstants(AUTO_ALIGN_CONSTANTS)
++          .withOdometryFrequency(ODOMETRY_FREQUENCY)
++          .withDriverDeadband(DRIVER_DEADBAND)
++          .withOperatorDeadband(OPERATOR_DEADBAND)
++          .build();
+ }
+diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:54.935279991 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:55.924992362 -0500
+@@ -1,33 +1,95 @@
+ package first.robot.subsystems.shared.elevator;
+ 
++import static org.wpilib.units.Units.*;
++
++import com.ctre.phoenix6.signals.InvertedValue;
++import edu.wpi.team190.gompeilib.core.utility.control.Gains;
++import edu.wpi.team190.gompeilib.core.utility.control.constraints.LinearConstraints;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionConstants;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionConstants.ExtensionParameters;
+ import first.robot.Constants;
++import first.robot.Constants.Mode;
+ import first.robot.FieldConstants.Reef.ReefState;
+-import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+-import org.wpilib.tunable.Tunable;
++import first.robot.util.PhoenixUtil;
+ import java.util.Map;
+ import lombok.RequiredArgsConstructor;
+ import org.wpilib.math.system.DCMotor;
+ import org.wpilib.math.util.Units;
+ 
++/**
++ * StackUp's elevator, described for GompeiLib's {@code Extension}: four Kraken X60s on a 2.256 in
++ * drum through a 4:1 gearbox, 0 to 56.8 in (1.43 m + 0.5 in) of travel. Slot 0 holds the gains for moving between heights,
++ * slot 1 the softer gains for settling into stow (goal 0).
++ */
+ public class ElevatorConstants {
+-  public static final int ELEVATOR_CAN_ID;
+-  public static final double ELEVATOR_GEAR_RATIO;
+-  public static final double DRUM_RADIUS;
+-
+-  public static final double ELEVATOR_SUPPLY_CURRENT_LIMIT;
+-  public static final double ELEVATOR_STATOR_CURRENT_LIMIT;
+-
+-  public static final ElevatorParameters ELEVATOR_PARAMETERS;
+-  public static final Gains GAINS;
+-  public static final Constraints CONSTRAINTS;
+-  public static final Gains STOW_GAINS;
+-  public static final Constraints STOW_CONSTRAINTS;
+-
+-  public static final Map<ReefState, ElevatorPositions> REEF_STATE_ELEVATOR_POSITION_MAP;
+-
+-  static {
+-    REEF_STATE_ELEVATOR_POSITION_MAP =
+-        Map.ofEntries(
++  private static final boolean SIM = Constants.getMode() == Mode.SIM;
++
++  public static final Gains GAINS =
++      SIM
++          ? Gains.builder().withPrefix("Elevator/Gains").withKP(20.0).build()
++          : Gains.builder()
++              .withPrefix("Elevator/Gains")
++              .withKP(67.0)
++              .withKD(0.1)
++              .withKS(0.225)
++              .withKG(0.075)
++              .build();
++
++  public static final Gains STOW_GAINS =
++      SIM
++          ? Gains.builder().withPrefix("Elevator/Stow Gains").withKP(20.0).build()
++          : Gains.builder()
++              .withPrefix("Elevator/Stow Gains")
++              .withKP(67.0)
++              .withKD(0.1)
++              .withKS(0.225)
++              .withKG(0.075)
++              .build();
++
++  public static final LinearConstraints CONSTRAINTS =
++      LinearConstraints.builder()
++          .withPrefix("Elevator")
++          .withMaxAcceleration(MetersPerSecondPerSecond.of(SIM ? 101.078594 : 190.0))
++          .withMaxVelocity(MetersPerSecond.of(SIM ? 11.329982 : 41.0))
++          .withGoalTolerance(Meters.of(0.02))
++          .build();
++
++  public static final ExtensionConstants ELEVATOR_CONSTANTS =
++      ExtensionConstants.builder()
++          .withLeaderCANID(20)
++          .withLeaderInvertedValue(InvertedValue.CounterClockwise_Positive)
++          .withOpposedFollowerCANID(21)
++          .withAlignedFollowerCANID(22)
++          .withOpposedFollowerCANID(23)
++          .withCanBus(PhoenixUtil.DEFAULT_CAN_BUS)
++          // #student reef-elevator-gearing Gear ratio from motor to drum, and the drum radius in meters (see the class comment).
++          .withExtensionGearRatio(4.0)
++          .withDrumRadius(Units.inchesToMeters(2.256 / 2.0))
++          // #else
++          // .withExtensionGearRatio(1.0)
++          // .withDrumRadius(0.0254)
++          // #endstudent
++          .withExtensionSupplyCurrentLimit(40.0)
++          .withExtensionStatorCurrentLimit(80.0)
++          .withExtensionParameters(
++              ExtensionParameters.builder()
++                  .withEXTENSION_MOTOR_CONFIG(DCMotor.getKrakenX60Foc(4))
++                  .withCARRIAGE_MASS_KG(6.803886)
++                  .withMIN_LENGTH(Meters.of(0.0))
++                  .withMAX_LENGTH(Meters.of(1.43 + Units.inchesToMeters(0.5)))
++                  .withNUM_MOTORS(4)
++                  .build())
++          .withSlot0Gains(GAINS)
++          .withSlot1Gains(STOW_GAINS)
++          .withConstraints(CONSTRAINTS)
++          .withVerticalGravity(true)
++          .withVoltageOffsetStep(Volts.of(0.25))
++          .withHeightOffsetStep(Inches.of(0.5))
++          .build();
++
++  /** Which elevator height each reef/operator selection uses. */
++  public static final Map<ReefState, ElevatorPositions> REEF_STATE_ELEVATOR_POSITION_MAP =
++      Map.ofEntries(
+             Map.entry(ReefState.STOW, ElevatorPositions.STOW),
+             Map.entry(ReefState.POST_PROCESSOR, ElevatorPositions.POST_PROCESSOR),
+             Map.entry(ReefState.HIGH_STOW, ElevatorPositions.HIGH_STOW),
+@@ -44,178 +106,6 @@
+             Map.entry(ReefState.L4_PLUS, ElevatorPositions.L4_PLUS),
+             Map.entry(ReefState.ALGAE_SCORE, ElevatorPositions.ALGAE_SCORE));
+ 
+-    switch (Constants.ROBOT) {
+-      case V1_STACKUP:
+-      case V1_STACKUP_SIM:
+-        ELEVATOR_CAN_ID = 20;
+-        ELEVATOR_GEAR_RATIO = 3.0;
+-        DRUM_RADIUS = Units.inchesToMeters(2.256 / 2.0);
+-
+-        ELEVATOR_SUPPLY_CURRENT_LIMIT = 40;
+-        ELEVATOR_STATOR_CURRENT_LIMIT = 40;
+-
+-        ELEVATOR_PARAMETERS =
+-            new ElevatorParameters(
+-                DCMotor.getKrakenX60Foc(4), 6.803886, 0.0, 1.43 + Units.inchesToMeters(0.5), 4);
+-
+-        switch (Constants.getMode()) {
+-          case REAL:
+-          case REPLAY:
+-          default:
+-            GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 67.000000),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.1),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.225),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.075),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 190.0),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 41.0),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            STOW_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 67.000000),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.1),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.225),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.075),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            STOW_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 16.0),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 16.0),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            break;
+-          case SIM:
+-            GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 20.0),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 101.078594),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 11.329982),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            STOW_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 20.0),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            STOW_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 101.078594),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 11.329982),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            break;
+-        }
+-        break;
+-
+-      default:
+-        ELEVATOR_CAN_ID = 20;
+-        ELEVATOR_GEAR_RATIO = 4.0;
+-        DRUM_RADIUS = Units.inchesToMeters(2.256 / 2.0);
+-
+-        ELEVATOR_SUPPLY_CURRENT_LIMIT = 40;
+-        ELEVATOR_STATOR_CURRENT_LIMIT = 80;
+-
+-        ELEVATOR_PARAMETERS =
+-            new ElevatorParameters(
+-                DCMotor.getKrakenX60Foc(2), 6.803886, 0.0, 1.43 + Units.inchesToMeters(0.5), 2);
+-
+-        switch (Constants.getMode()) {
+-          case REAL:
+-          case REPLAY:
+-          default:
+-            GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 1.0),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.225),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.075),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 1.0),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 1.0),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            STOW_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Stow Gains/kP", 2.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kD", 0.1),
+-                    GompeiTunables.value("Elevator/Stow Gains/kS", 0.225),
+-                    GompeiTunables.value("Elevator/Stow Gains/kG", 0.075),
+-                    GompeiTunables.value("Elevator/Stow Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kA", 0.0));
+-            STOW_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Stow Max Acceleration", 16.0),
+-                    GompeiTunables.value("Elevator/Stow Cruising Velocity", 16.0),
+-                    GompeiTunables.value("Elevator/Stow Goal Tolerance", 0.02));
+-            break;
+-          case SIM:
+-            GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Gains/kP", 20.0),
+-                    GompeiTunables.value("Elevator/Gains/kD", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kS", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kG", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Gains/kA", 0.0));
+-            CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Max Acceleration", 101.078594),
+-                    GompeiTunables.value("Elevator/Cruising Velocity", 11.329982),
+-                    GompeiTunables.value("Elevator/Goal Tolerance", 0.02));
+-            STOW_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Elevator/Stow Gains/kP", 20.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kD", 0.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kS", 0.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kG", 0.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kV", 0.0),
+-                    GompeiTunables.value("Elevator/Stow Gains/kA", 0.0));
+-            STOW_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Elevator/Stow Max Acceleration", 101.078594),
+-                    GompeiTunables.value("Elevator/Stow Cruising Velocity", 11.329982),
+-                    GompeiTunables.value("Elevator/Stow Goal Tolerance", 0.02));
+-            break;
+-        }
+-        break;
+-    }
+-  }
+-
+-  public static record Gains(
+-      Tunable<Double> kP,
+-      Tunable<Double> kD,
+-      Tunable<Double> kS,
+-      Tunable<Double> kG,
+-      Tunable<Double> kV,
+-      Tunable<Double> kA) {}
+-
+-  public static record Constraints(
+-      Tunable<Double> maxAccelerationMetersPerSecondSquared,
+-      Tunable<Double> cruisingVelocityMetersPerSecond,
+-      Tunable<Double> goalToleranceMeters) {}
+-
+-  public static record ElevatorParameters(
+-      DCMotor ELEVATOR_MOTOR_CONFIG,
+-      double CARRIAGE_MASS_KG,
+-      double MIN_HEIGHT_METERS,
+-      double MAX_HEIGHT_METERS,
+-      int NUM_MOTORS) {}
+-
+   public static record PositionConstants(double V1, double V2, double V3) {}
+ 
+   @RequiredArgsConstructor
+@@ -275,12 +165,7 @@
+     private final PositionConstants position;
+ 
+     public double getPosition() {
+-      switch (Constants.ROBOT) {
+-        case V1_STACKUP, V1_STACKUP_SIM:
+-          return position.V1();
+-        default:
+-          return position.V3();
+-      }
++      return position.V1();
+     }
+ 
+     public static ElevatorPositions getPosition(ReefState state) {
+diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:54.934532061 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:55.925017143 -0500
+@@ -1,14 +1,15 @@
+ package first.robot.subsystems.shared.elevator;
+ 
+-import static first.robot.subsystems.shared.elevator.ElevatorConstants.ElevatorPositions.L4;
+ import static org.wpilib.units.Units.*;
+ 
++import edu.wpi.team190.gompeilib.core.utility.phoenix.GainSlot;
++import edu.wpi.team190.gompeilib.subsystems.extension.Extension;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIO;
+ import first.robot.Constants;
+ import first.robot.Constants.Mode;
+ import first.robot.FieldConstants.Reef.ReefState;
+ import first.robot.RobotState;
+ import first.robot.subsystems.shared.elevator.ElevatorConstants.ElevatorPositions;
+-import first.robot.subsystems.shared.elevator.ElevatorIO.ElevatorIOInputs;
+ import java.util.function.BooleanSupplier;
+ import java.util.function.Supplier;
+ import org.littletonrobotics.junction.AutoLogOutput;
+@@ -17,385 +18,195 @@
+ import org.wpilib.command2.Commands;
+ import org.wpilib.command2.Subsystem;
+ import org.wpilib.command2.SubsystemBase;
+-import org.wpilib.command2.sysid.SysIdRoutine;
+-import org.wpilib.command2.sysid.SysIdRoutine.Direction;
+-import org.wpilib.math.util.Units;
+-
+-public class Elevator {
+-  private final ElevatorIO io;
+-  private final ElevatorIOInputsAutoLogged inputs;
+ 
+-  // --- MODIFIED: Store the goal primarily as a double for flexibility ---
++/**
++ * Poot's elevator. The motors, profile and PID live in a GompeiLib {@link Extension}; this class
++ * adds what Poot needs on top: named heights, the reef-height lookup, and the stow gain slot.
++ *
++ * <p>StackUp drives it with commands: {@link ElevatorCSB} is the registered subsystem the scheduler
++ * runs, and its periodic calls this one. (Elevator itself is a {@link Subsystem} only so the
++ * Extension has a name to log under.)
++ */
++public class Elevator implements Subsystem {
++  private final Extension extension;
++
+   private double positionGoalMeters;
+-  private ElevatorPositions lastKnownPositionEnum; // Keep track of the last named position
+-  private boolean isClosedLoop;
++  private ElevatorPositions lastKnownPositionEnum; // the last named height, or null if custom
++  private boolean isClosedLoop = true; // false while something drives the motors by voltage
+ 
+-  public Elevator(ElevatorIO io) {
+-    this.io = io;
+-    this.inputs = new ElevatorIOInputsAutoLogged();
+-
+-    // Initialize to STOW position
+-    this.lastKnownPositionEnum = ElevatorPositions.STOW;
+-    this.positionGoalMeters = lastKnownPositionEnum.getPosition();
+-    isClosedLoop = true;
++  public Elevator(ExtensionIO io) {
++    extension = new Extension(ElevatorConstants.ELEVATOR_CONSTANTS, this, 0, io);
++    setPositionFromEnum(ElevatorPositions.STOW);
+   }
+ 
+-  private void periodic() {
+-    io.updateInputs(inputs);
+-
+-    Logger.processInputs("Elevator", inputs);
++  @Override
++  public void periodic() {
++    // #student reef-elevator-periodic While holding a height: pick the gain slot (stow vs moving) and send the height goal to the Extension.
++    if (isClosedLoop) {
++      // Settle into stow with the soft slot-1 gains, move everywhere else with slot 0.
++      extension.setGainSlot(positionGoalMeters == 0.0 ? GainSlot.ONE : GainSlot.ZERO);
++      extension.setPositionGoal(Meters.of(positionGoalMeters));
++    }
++    // #else
++    // #endstudent
++    extension.periodic();
+ 
+     Logger.recordOutput(
+         "Elevator/Position",
+         lastKnownPositionEnum != null ? lastKnownPositionEnum.name() : "CUSTOM");
+-
+-    if (isClosedLoop) {
+-      // Always use the double goal for the IO layer
+-      io.setPositionGoal(positionGoalMeters);
+-    }
+   }
+ 
+-  /**
+-   * Gets the elevator position enum for a given reef state.
+-   *
+-   * @param newPosition The reef state.
+-   * @return The corresponding elevator position.
+-   */
+-  private ElevatorPositions getPosition(ReefState newPosition) {
+-    return ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP.get(newPosition);
+-  }
+-
+-  /**
+-   * Gets the current position of the elevator.
+-   *
+-   * @return The current elevator position.
+-   */
+-  private double getPositionMeters(ElevatorIOInputs inputs) {
+-    return inputs.positionMeters;
+-  }
+-
+-  /**
+-   * Gets the feedforward characterization velocity.
+-   *
+-   * @return The feedforward characterization velocity.
+-   */
+-  private double getFFCharacterizationVelocity(ElevatorIOInputs inputs) {
+-    return inputs.velocityMetersPerSecond
+-        * ElevatorConstants.ELEVATOR_GEAR_RATIO
+-        / (2 * Math.PI * ElevatorConstants.DRUM_RADIUS);
+-  }
+-
+-  /**
+-   * Sets the control gains for the elevator.
+-   *
+-   * @param kP The proportional gain.
+-   * @param kD The derivative gain.
+-   * @param kS The static gain.
+-   * @param kV The velocity gain.
+-   * @param kA The acceleration gain.
+-   * @param kG The gravity gain.
+-   */
+-  private void setGains(double kP, double kD, double kS, double kV, double kA, double kG) {
+-    io.updateGains(kP, kD, kS, kV, kA, kG);
+-  }
+-
+-  /**
+-   * Sets the motion constraints for the elevator.
+-   *
+-   * @param maxAcceleration The maximum acceleration.
+-   * @param cruisingVelocity The cruising velocity.
+-   */
+-  private void setConstraints(double maxAcceleration, double cruisingVelocity) {
+-    io.updateConstraints(maxAcceleration, cruisingVelocity);
+-  }
+-
+-  /**
+-   * Checks if the elevator is at the goal position within a specified tolerance.
+-   *
+-   * @param position The target position in meters.
+-   * @return true if the current position is within the goal tolerance of the target position, false
+-   *     otherwise.
+-   */
+-  private boolean atGoal(double position) {
+-    return Math.abs(position - inputs.positionMeters)
+-        <= ElevatorConstants.CONSTRAINTS.goalToleranceMeters().get();
+-  }
+-
+-  /**
+-   * Checks if the elevator is at the goal position.
+-   *
+-   * @return True if the elevator is at the goal position, false otherwise.
+-   */
+-  @AutoLogOutput(key = "Elevator/At Goal")
+-  private boolean atGoal() {
+-    return Math.abs(positionGoalMeters - inputs.positionMeters)
+-        <= ElevatorConstants.CONSTRAINTS.goalToleranceMeters().get();
++  private void setPositionFromEnum(ElevatorPositions newPosition) {
++    isClosedLoop = true;
++    lastKnownPositionEnum = newPosition;
++    positionGoalMeters = newPosition.getPosition();
+   }
+ 
+-  /**
+-   * Checks if the elevator is at the goal position.
+-   *
+-   * @return True if the elevator is at the goal position, false otherwise.
+-   */
+-  @AutoLogOutput(key = "Elevator/At Goal")
+-  private boolean atGoal(ElevatorPositions position) {
+-    return Math.abs(position.getPosition() - inputs.positionMeters)
+-        <= ElevatorConstants.CONSTRAINTS.goalToleranceMeters().get();
+-  }
+-
+-  /**
+-   * Waits until the elevator is at the goal position.
+-   *
+-   * @return A command that waits until the elevator is at the goal position.
+-   */
+-  private Command waitUntilAtGoal() {
+-    return Commands.waitSeconds(0.02).andThen(Commands.waitUntil(() -> atGoal()));
+-  }
+-
+-  /**
+-   * Checks if the elevator is within a fast scoring tolerance of the goal position.
+-   *
+-   * @return A BooleanSupplier that returns true if the elevator is within the fast scoring
+-   *     tolerance, false otherwise.
+-   */
+-  private BooleanSupplier inFastScoringTolerance() {
+-    return () -> Math.abs(inputs.positionMeters - positionGoalMeters) <= 0.03;
+-  }
+-
+-  /**
+-   * Runs the SysId routine for the elevator subsystem.
+-   *
+-   * @param subsystem The subsystem to run the SysId routine on.
+-   * @return A command that runs the SysId routine.
+-   */
+-  private Command sysIdRoutine(Subsystem subsystem) {
+-
+-    SysIdRoutine characterizationRoutine =
+-        new SysIdRoutine(
+-            new SysIdRoutine.Config(
+-                Volts.of(1).per(Second),
+-                Volts.of(3),
+-                Seconds.of(3),
+-                (state) -> Logger.recordOutput("Elevator/SysID State", state.toString())),
+-            new SysIdRoutine.Mechanism((volts) -> io.setVoltage(volts.in(Volts)), null, subsystem));
+-
+-    return Commands.sequence(
+-        Commands.runOnce(
+-            () -> {
+-              isClosedLoop = false;
+-            }),
+-        characterizationRoutine
+-            .quasistatic(Direction.FORWARD)
+-            .until(() -> Elevator.this.atGoal(L4.getPosition() - Units.inchesToMeters(12.0))),
+-        characterizationRoutine
+-            .quasistatic(Direction.REVERSE)
+-            .until(
+-                () ->
+-                    Elevator.this.atGoal(
+-                        ElevatorPositions.STOW.getPosition() + Units.inchesToMeters(12.0))),
+-        characterizationRoutine
+-            .dynamic(Direction.FORWARD)
+-            .until(() -> Elevator.this.atGoal(L4.getPosition() - Units.inchesToMeters(12.0))),
+-        characterizationRoutine
+-            .dynamic(Direction.REVERSE)
+-            .until(
+-                () ->
+-                    Elevator.this.atGoal(
+-                        ElevatorPositions.STOW.getPosition() + Units.inchesToMeters(12.0))),
+-        subsystem.runOnce(() -> setPositionFromReef(() -> ReefState.STOW)));
++  public ElevatorPositions getPosition() {
++    return lastKnownPositionEnum;
+   }
+ 
+-  /** Private method to set position based on ReefState. */
+-  private void setPositionFromReef(Supplier<ReefState> newPosition) {
+-    isClosedLoop = true;
+-    this.lastKnownPositionEnum = getPosition(newPosition.get());
+-    this.positionGoalMeters = this.lastKnownPositionEnum.getPosition();
++  public void setPosition(ElevatorPositions newPosition) {
++    setPositionFromEnum(newPosition);
+   }
+ 
+-  /** Private method to set position based on ElevatorPositions enum. */
+-  private void setPositionFromEnum(ElevatorPositions newPosition) {
++  public void setPosition(double newPositionMeters) {
+     isClosedLoop = true;
+-    this.lastKnownPositionEnum = newPosition;
+-    this.positionGoalMeters = this.lastKnownPositionEnum.getPosition();
++    positionGoalMeters = newPositionMeters;
++    lastKnownPositionEnum = null; // a raw height has no name
+   }
+ 
+-  /** Private method to set position based on a double value. */
+-  private void setPositionFromDouble(double newPositionMeters) {
+-    isClosedLoop = true;
+-    this.positionGoalMeters = newPositionMeters;
+-    // When a raw double is commanded, there's no corresponding enum state.
+-    this.lastKnownPositionEnum = null;
++  public void setPosition(Supplier<ReefState> newPosition) {
++    // #student reef-elevator-reef-height Look up the elevator height for a reef selection and go there.
++    setPositionFromEnum(ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP.get(newPosition.get()));
++    // #else
++    // #endstudent
+   }
+ 
+-  public class ElevatorCSB extends SubsystemBase {
+-
+-    @Override
+-    public void periodic() {
+-      Elevator.this.periodic();
+-    }
+-
+-    public ElevatorPositions getPosition() {
+-      return Elevator.this.lastKnownPositionEnum;
+-    }
+-
+-    /**
+-     * Creates a command to set the elevator to a pre-defined position.
+-     *
+-     * @param newPosition The target ElevatorPositions enum.
+-     * @return A command that sets the elevator position.
+-     */
+-    public Command setPosition(ElevatorPositions newPosition) {
+-      return this.runOnce(() -> Elevator.this.setPositionFromEnum(newPosition));
+-    }
+-
+-    /**
+-     * Creates a command to set the elevator to a specific height in meters.
+-     *
+-     * @param newPositionMeters The target height in meters.
+-     * @return A command that sets the elevator position.
+-     */
+-    public Command setPosition(double newPositionMeters) {
+-      return this.runOnce(() -> Elevator.this.setPositionFromDouble(newPositionMeters));
+-    }
+-
+-    public Command setPosition(Supplier<ReefState> newPosition) {
+-      return this.runOnce(() -> Elevator.this.setPositionFromReef(newPosition));
+-    }
+-
+-    public Command setPosition() {
+-      return Commands.runOnce(
+-          () ->
+-              Elevator.this.setPositionFromReef(() -> RobotState.getOIData().currentReefHeight()));
+-    }
++  /** Goes to the height the operator has selected. */
++  public void setPosition() {
++    setPosition(() -> RobotState.getOIData().currentReefHeight());
++  }
+ 
+-    public Command setVoltage(double volts) {
+-      return this.runEnd(
+-          () -> {
+-            isClosedLoop = false;
+-            io.setVoltage(volts);
+-          },
+-          () -> io.setVoltage(0.0));
+-    }
++  /** Drives the motors at a voltage instead of to a height, until a height is set again. */
++  public void setVoltage(double volts) {
++    isClosedLoop = false;
++    extension.setVoltageGoal(Volts.of(volts));
++  }
+ 
+-    public Command resetPosition() {
+-      return runOnce(() -> Elevator.this.lastKnownPositionEnum = ElevatorPositions.STOW)
+-          .andThen(
+-              runOnce(
+-                  () -> io.setPosition(ElevatorConstants.ELEVATOR_PARAMETERS.MIN_HEIGHT_METERS())));
+-    }
++  public double getPositionMeters() {
++    return extension.getExtensionPosition().in(Meters);
++  }
+ 
+-    public Command sysIdRoutine() {
+-      return Elevator.this.sysIdRoutine(this);
+-    }
++  public double getVelocityMetersPerSecond() {
++    return extension.getVelocity().in(MetersPerSecond);
++  }
+ 
+-    public double getPositionMeters() {
+-      return Elevator.this.getPositionMeters(inputs);
+-    }
++  public boolean inTolerance(double toleranceMeters) {
++    // #student reef-elevator-at-goal Is the elevator within this many meters of its goal?
++    return Math.abs(positionGoalMeters - getPositionMeters()) <= toleranceMeters;
++    // #else
++    // return true;
++    // #endstudent
++  }
+ 
+-    public double getFFCharacterizationVelocity() {
+-      return Elevator.this.getFFCharacterizationVelocity(inputs);
+-    }
++  @AutoLogOutput(key = "Elevator/At Goal")
++  public boolean atGoal() {
++    return inTolerance(ElevatorConstants.CONSTRAINTS.goalTolerance().get().in(Meters));
++  }
+ 
+-    public void setGains(double kP, double kD, double kS, double kV, double kA, double kG) {
+-      Elevator.this.setGains(kP, kD, kS, kV, kA, kG);
+-    }
++  public boolean atGoal(ReefState position) {
++    return Math.abs(
++            ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP.get(position).getPosition()
++                - getPositionMeters())
++        <= ElevatorConstants.CONSTRAINTS.goalTolerance().get().in(Meters);
++  }
+ 
+-    public void setConstraints(double maxAcceleration, double cruisingVelocity) {
+-      Elevator.this.setConstraints(maxAcceleration, cruisingVelocity);
+-    }
++  public Command waitUntilAtGoal() {
++    return Commands.waitSeconds(0.02).andThen(Commands.waitUntil(this::atGoal));
++  }
+ 
+-    public boolean atGoal() {
+-      return Elevator.this.atGoal();
+-    }
++  public BooleanSupplier inFastScoringTolerance() {
++    return () -> inTolerance(0.03);
++  }
+ 
+-    public Command waitUntilAtGoal() {
+-      return Elevator.this.waitUntilAtGoal();
+-    }
++  @AutoLogOutput(key = "Elevator/Past Barge Threshold")
++  public boolean pastBargeThreshold() {
++    return Constants.getMode() == Mode.REAL
++        ? getPositionMeters() >= ElevatorPositions.L4.getPosition()
++        : getPositionMeters() > .95;
++  }
+ 
+-    public BooleanSupplier inFastScoringTolerance() {
+-      return Elevator.this.inFastScoringTolerance();
+-    }
++  /** GompeiLib's characterization routine for the elevator motors (for tuning feedforward). */
++  public Command sysIdRoutine() {
++    return extension.runSysIdRoutine();
+   }
+ 
+-  // FSM for the Elevator
+-  public class ElevatorFSM {
+-    @AutoLogOutput(key = "Elevator/Past Barge Threshold")
+-    public boolean pastBargeThresholdgetPositionMeters() {
+-      if (Constants.getMode() == Mode.REAL) return inputs.positionMeters >= L4.getPosition();
+-      else {
+-        return inputs.positionMeters > .95;
+-      }
+-    }
++  /** Re-zeroes the encoder at the bottom of travel. */
++  public Command resetPosition() {
++    return Commands.runOnce(
++        () -> {
++          lastKnownPositionEnum = ElevatorPositions.STOW;
++          extension.setPosition(ElevatorConstants.ELEVATOR_CONSTANTS.extensionParameters.MIN_LENGTH());
++        });
++  }
+ 
++  /** The elevator as a command-based subsystem. */
++  public class ElevatorCSB extends SubsystemBase {
++    @Override
+     public void periodic() {
+       Elevator.this.periodic();
+     }
+ 
+     public ElevatorPositions getPosition() {
+-      return Elevator.this.lastKnownPositionEnum;
+-    }
+-
+-    /**
+-     * Sets the elevator to a pre-defined position.
+-     *
+-     * @param newPosition The target ElevatorPositions enum.
+-     */
+-    public void setPosition(ElevatorPositions newPosition) {
+-      Elevator.this.setPositionFromEnum(newPosition);
++      return Elevator.this.getPosition();
+     }
+ 
+-    /**
+-     * Sets the elevator to a specific height in meters.
+-     *
+-     * @param newPositionMeters The target height in meters.
+-     */
+-    public void setPosition(double newPositionMeters) {
+-      Elevator.this.setPositionFromDouble(newPositionMeters);
++    public Command setPosition(ElevatorPositions newPosition) {
++      // #student stack-elevator-command A command (that requires the elevator) which sets the height goal once.
++      return this.runOnce(() -> Elevator.this.setPosition(newPosition));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     }
+ 
+-    public void setPosition(Supplier<ReefState> newPosition) {
+-      Elevator.this.setPositionFromReef(newPosition);
++    public Command setPosition(double newPositionMeters) {
++      return this.runOnce(() -> Elevator.this.setPosition(newPositionMeters));
+     }
+ 
+-    public void setPosition() {
+-      Elevator.this.setPositionFromReef(() -> RobotState.getOIData().currentReefHeight());
++    public Command setPosition(Supplier<ReefState> newPosition) {
++      return this.runOnce(() -> Elevator.this.setPosition(newPosition));
+     }
+ 
+-    public Command resetPosition() {
+-      return Commands.runOnce(() -> Elevator.this.lastKnownPositionEnum = ElevatorPositions.STOW)
+-          .andThen(
+-              Commands.runOnce(
+-                  () -> io.setPosition(ElevatorConstants.ELEVATOR_PARAMETERS.MIN_HEIGHT_METERS())));
++    /** Goes to the height the operator has selected. */
++    public Command setPosition() {
++      return Commands.runOnce(() -> Elevator.this.setPosition());
+     }
+ 
+-    public double getPositionMeters() {
+-      return Elevator.this.getPositionMeters(inputs);
++    public Command setVoltage(double volts) {
++      // #student stack-elevator-voltage Drive by voltage while the command runs, and stop (0 V) when it ends.
++      return this.runEnd(() -> Elevator.this.setVoltage(volts), () -> Elevator.this.setVoltage(0.0));
++      // #else
++      // return Commands.none();
++      // #endstudent
+     }
+ 
+-    public double getFFCharacterizationVelocity() {
+-      return Elevator.this.getFFCharacterizationVelocity(inputs);
++    public Command resetPosition() {
++      return Elevator.this.resetPosition();
+     }
+ 
+-    public void setGains(double kP, double kD, double kS, double kV, double kA, double kG) {
+-      Elevator.this.setGains(kP, kD, kS, kV, kA, kG);
++    public Command sysIdRoutine() {
++      return Extension.runSysIdRoutine(this, extension);
+     }
+ 
+-    public void setConstraints(double maxAcceleration, double cruisingVelocity) {
+-      Elevator.this.setConstraints(maxAcceleration, cruisingVelocity);
++    public double getPositionMeters() {
++      return Elevator.this.getPositionMeters();
+     }
+ 
+     public boolean atGoal() {
+       return Elevator.this.atGoal();
+     }
+ 
+-    public boolean atGoal(ReefState position) {
+-      return Elevator.this.atGoal(Elevator.this.getPosition(position));
+-    }
+-
+-    public boolean inTolerance(double toleranceMeters) {
+-      return Math.abs(positionGoalMeters - inputs.positionMeters) <= toleranceMeters;
+-    }
+-
+     public Command waitUntilAtGoal() {
+       return Elevator.this.waitUntilAtGoal();
+     }
+@@ -403,14 +214,6 @@
+     public BooleanSupplier inFastScoringTolerance() {
+       return Elevator.this.inFastScoringTolerance();
+     }
+-
+-    public double getVelocityMetersPerSecond() {
+-      return inputs.velocityMetersPerSecond;
+-    }
+-  }
+-
+-  public ElevatorFSM getFSM() {
+-    return new ElevatorFSM();
+   }
+ 
+   public ElevatorCSB getCSB() {
+diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-03 12:53:54.937225606 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-03 12:53:55.925095389 -0500
+@@ -1,161 +1,90 @@
+ package first.robot.subsystems.shared.funnel;
+ 
++import static org.wpilib.units.Units.*;
++
+ import com.ctre.phoenix6.signals.InvertedValue;
++import com.ctre.phoenix6.signals.NeutralModeValue;
++import edu.wpi.team190.gompeilib.core.utility.control.CurrentLimits;
++import edu.wpi.team190.gompeilib.core.utility.control.Gains;
++import edu.wpi.team190.gompeilib.core.utility.control.constraints.AngularPositionConstraints;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmConstants;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmConstants.ArmParameters;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerConstants;
+ import first.robot.Constants;
+-import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+-import org.wpilib.tunable.Tunable;
++import first.robot.Constants.Mode;
++import first.robot.subsystems.shared.drive.DriveConstants;
++import first.robot.util.PhoenixUtil;
+ import lombok.RequiredArgsConstructor;
+ import org.wpilib.math.geometry.Rotation2d;
+ import org.wpilib.math.system.DCMotor;
+-import org.wpilib.math.util.Units;
+ 
++/**
++ * The funnel coral drops through into the manipulator: the "clap daddy" (two walls on a GompeiLib
++ * {@code Arm}, 0 to 90 degrees) that closes to center the coral, a {@code GenericRoller}, a beam
++ * break that sees coral, and a CANcoder that tells the clap daddy where it is at power-on.
++ */
+ public class FunnelConstants {
+-  public static final int CLAP_DADDY_MOTOR_ID;
+-  public static final int ROLLER_MOTOR_ID;
+-  public static final int CORAL_SENSOR_ID;
+-  public static final int CLAP_DADDY_CANCODER_ID;
+-  public static final double CLAP_DADDY_MOTOR_GEAR_RATIO;
+-  public static final double ROLLER_MOTOR_GEAR_RATIO;
+-  public static final double CLAP_DADDY_CANCODER_GEAR_RATIO;
+-  public static final Rotation2d CANCODER_ABSOLUTE_OFFSET_RADIANS;
+-  public static final InvertedValue CLAP_DADDY_INVERTED;
+-  public static final InvertedValue ROLLER_INVERTED;
+-
+-  public static final CurrentLimits CURRENT_LIMITS;
+-  public static final Thresholds ANGLE_THRESHOLDS;
+-  public static final MotorParameters CLAP_DADDY_PARAMS;
+-  public static final MotorParameters ROLLER_PARAMS;
+-
+-  public static final Gains CLAP_DADDY_MOTOR_GAINS;
+-  public static final Constraints CLAP_DADDY_MOTOR_CONSTRAINTS;
+-
+-  static {
+-    switch (Constants.ROBOT) {
+-      case V1_STACKUP:
+-      case V1_STACKUP_SIM:
+-        CLAP_DADDY_MOTOR_ID = 41;
+-        ROLLER_MOTOR_ID = 40;
+-        CORAL_SENSOR_ID = 0;
+-        CLAP_DADDY_CANCODER_ID = 40;
+-        CLAP_DADDY_MOTOR_GEAR_RATIO = 17.0;
+-        ROLLER_MOTOR_GEAR_RATIO = 2.5;
+-        CLAP_DADDY_CANCODER_GEAR_RATIO = 3;
+-        CANCODER_ABSOLUTE_OFFSET_RADIANS = Rotation2d.fromRadians(4.95);
+-        CLAP_DADDY_INVERTED = InvertedValue.Clockwise_Positive;
+-        ROLLER_INVERTED = InvertedValue.CounterClockwise_Positive;
+-
+-        CURRENT_LIMITS = new CurrentLimits(40.0, 40.0, 40.0, 40.0);
+-        ANGLE_THRESHOLDS = new Thresholds(Units.degreesToRadians(90.0), 0.0);
+-        CLAP_DADDY_PARAMS = new MotorParameters(DCMotor.getKrakenX60(1), 0.0042);
+-        ROLLER_PARAMS = new MotorParameters(DCMotor.getKrakenX60(1), 0.0042);
+-
+-        switch (Constants.getMode()) {
+-          case REAL:
+-          case REPLAY:
+-          default:
+-            CLAP_DADDY_MOTOR_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kP", 125.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kD", 5.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kS", 0.224),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kV", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kA", 0.0));
+-            CLAP_DADDY_MOTOR_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Acceleration", 100.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Velocity", 100.0),
+-                    GompeiTunables.value("Funnel/Goal Tolerance", 0.0));
+-            break;
+-          case SIM:
+-            CLAP_DADDY_MOTOR_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kP", 40.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kD", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kS", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kV", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kA", 0.0));
+-            CLAP_DADDY_MOTOR_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Acceleration", 100.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Velocity", 100.0),
+-                    GompeiTunables.value("Funnel/Goal Tolerance", 0.0));
+-            break;
+-        }
+-        break;
+-      default:
+-        CLAP_DADDY_MOTOR_ID = 41;
+-        ROLLER_MOTOR_ID = 40;
+-        CORAL_SENSOR_ID = 0;
+-        CLAP_DADDY_CANCODER_ID = 40;
+-        CLAP_DADDY_MOTOR_GEAR_RATIO = 34.0;
+-        ROLLER_MOTOR_GEAR_RATIO = 5.33333333;
+-        CLAP_DADDY_CANCODER_GEAR_RATIO = 1.5;
+-        CANCODER_ABSOLUTE_OFFSET_RADIANS = Rotation2d.fromDegrees(90);
+-        CLAP_DADDY_INVERTED = InvertedValue.CounterClockwise_Positive;
+-        ROLLER_INVERTED = InvertedValue.Clockwise_Positive;
+-
+-        CURRENT_LIMITS = new CurrentLimits(20.0, 20.0, 40.0, 40.0);
+-        ANGLE_THRESHOLDS = new Thresholds(Units.degreesToRadians(95.0), 0.0);
+-        CLAP_DADDY_PARAMS = new MotorParameters(DCMotor.getKrakenX60(1), 0.0042);
+-        ROLLER_PARAMS = new MotorParameters(DCMotor.getKrakenX60(1), 0.0042);
+-
+-        switch (Constants.getMode()) {
+-          case REAL:
+-          case REPLAY:
+-          default:
+-            CLAP_DADDY_MOTOR_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kP", 125.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kD", 5.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kS", 0.224),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kV", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kA", 0.0));
+-            CLAP_DADDY_MOTOR_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Acceleration", 200.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Velocity", 200.0),
+-                    GompeiTunables.value("Funnel/Goal Tolerance", 0.0));
+-            break;
+-          case SIM:
+-            CLAP_DADDY_MOTOR_GAINS =
+-                new Gains(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kP", 40.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kD", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kS", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kV", 0.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor Gains/kA", 0.0));
+-            CLAP_DADDY_MOTOR_CONSTRAINTS =
+-                new Constraints(
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Acceleration", 100.0),
+-                    GompeiTunables.value("Funnel/Clap Daddy Motor/Max Velocity", 100.0),
+-                    GompeiTunables.value("Funnel/Goal Tolerance", 0.0));
+-            break;
+-        }
+-        break;
+-    }
+-  }
+-
+-  public static final record CurrentLimits(
+-      double CLAP_DADDY_SUPPLY_CURRENT_LIMIT,
+-      double ROLLER_SUPPLY_CURRENT_LIMIT,
+-      double CLAP_DADDY_STATOR_CURRENT_LIMIT,
+-      double ROLLER_STATOR_CURRENT_LIMIT) {}
+-
+-  public static final record Gains(
+-      Tunable<Double> kP,
+-      Tunable<Double> kD,
+-      Tunable<Double> kS,
+-      Tunable<Double> kV,
+-      Tunable<Double> kA) {}
+-
+-  public static final record Thresholds(double MAX_ANGLE_RADIANS, double MIN_ANGLE_RADIANS) {}
+-
+-  public static final record Constraints(
+-      Tunable<Double> MAX_ACCELERATION,
+-      Tunable<Double> MAX_VELOCITY,
+-      Tunable<Double> GOAL_TOLERANCE) {}
++  private static final boolean SIM = Constants.getMode() == Mode.SIM;
+ 
+-  public static final record MotorParameters(DCMotor MOTOR, double MOMENT_OF_INERTIA) {}
++  public static final int CORAL_SENSOR_ID = 0;
++  public static final int CLAP_DADDY_CANCODER_ID = 40;
++  public static final double CLAP_DADDY_CANCODER_GEAR_RATIO = 3;
++  public static final Rotation2d CANCODER_ABSOLUTE_OFFSET = Rotation2d.fromRadians(4.95);
++
++  public static final Gains CLAP_DADDY_GAINS =
++      SIM
++          ? Gains.builder().withPrefix("Funnel/Clap Daddy").withKP(40.0).build()
++          : Gains.builder().withPrefix("Funnel/Clap Daddy").withKP(125.0).withKD(5.0).withKS(0.224).build();
++
++  public static final AngularPositionConstraints CLAP_DADDY_CONSTRAINTS =
++      AngularPositionConstraints.builder()
++          .withPrefix("Funnel/Clap Daddy")
++          // The real clap daddy runs CTRE Motion Magic in rotations; the team's sim used radians.
++          .withMaxAcceleration(
++              SIM ? RadiansPerSecondPerSecond.of(100.0) : RotationsPerSecondPerSecond.of(100.0))
++          .withMaxVelocity(SIM ? RadiansPerSecond.of(100.0) : RotationsPerSecond.of(100.0))
++          .withGoalTolerance(Radians.of(0.05))
++          .build();
++
++  public static final ArmConstants CLAP_DADDY_CONSTANTS =
++      ArmConstants.builder()
++          .withArmCANID(41)
++          .withCanBus(DriveConstants.DRIVE_CONFIG.canBus())
++          .withArmParameters(
++              ArmParameters.builder()
++                  .withMotorConfig(DCMotor.getKrakenX60(1))
++                  .withMinAngle(Rotation2d.fromDegrees(0.0))
++                  .withMaxAngle(Rotation2d.fromDegrees(90.0))
++                  .withContinuousOutput(false)
++                  .withNumMotors(1)
++                  .withGearRatio(17.0)
++                  .withLengthMeters(1.0)
++                  .withMomentOfInertia(0.0042)
++                  .build())
++          .withSlot0Gains(CLAP_DADDY_GAINS)
++          .withConstraints(CLAP_DADDY_CONSTRAINTS)
++          .withCurrentLimits(
++              CurrentLimits.fromDoubles().withSupplyCurrentLimit(40.0).withStatorCurrentLimit(40.0).build())
++          .withEnableFOC(true)
++          .withInvertedValue(InvertedValue.Clockwise_Positive)
++          .withVoltageOffsetStep(Volts.of(0.25))
++          .withPositionOffsetStep(Rotation2d.fromDegrees(1.0))
++          .build();
++
++  public static final GenericRollerConstants ROLLER_CONSTANTS =
++      GenericRollerConstants.builder()
++          .withLeaderCANID(40)
++          .withLeaderInvertedValue(InvertedValue.CounterClockwise_Positive)
++          .withCurrentLimits(
++              CurrentLimits.fromDoubles().withSupplyCurrentLimit(40.0).withStatorCurrentLimit(40.0).build())
++          .withRollerGearbox(DCMotor.getKrakenX60(1))
++          .withRollerMotorGearRatio(2.5)
++          .withMomentOfInertia(KilogramSquareMeters.of(0.0042))
++          .withNeutralMode(NeutralModeValue.Brake)
++          .withCanBus(PhoenixUtil.DEFAULT_CAN_BUS)
++          .withEnableFOC(true)
++          .withVoltageOffsetStep(Volts.of(0.5))
++          .build();
+ 
+   @RequiredArgsConstructor
+   public enum FunnelState {
+diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java
+--- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-03 12:53:54.936786274 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-03 12:53:55.925114718 -0500
+@@ -2,210 +2,119 @@
+ 
+ import static org.wpilib.units.Units.*;
+ 
+-import first.robot.RobotState;
+-import first.robot.RobotState.RobotMode;
+-import first.robot.subsystems.shared.funnel.FunnelConstants.FunnelRollerState;
++import edu.wpi.team190.gompeilib.subsystems.arm.Arm;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmIO;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRoller;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIO;
+ import first.robot.subsystems.shared.funnel.FunnelConstants.FunnelState;
+-import java.util.function.BooleanSupplier;
+ import lombok.Getter;
+-import lombok.Setter;
+ import org.littletonrobotics.junction.AutoLogOutput;
+ import org.littletonrobotics.junction.Logger;
++import java.util.function.BooleanSupplier;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.Commands;
+ import org.wpilib.command2.Subsystem;
+ import org.wpilib.command2.SubsystemBase;
+-import org.wpilib.command2.sysid.SysIdRoutine;
+-import org.wpilib.command2.sysid.SysIdRoutine.Direction;
+ import org.wpilib.math.geometry.Rotation2d;
+ import org.wpilib.system.Timer;
+ 
+-public class Funnel {
+-  private final FunnelIO io;
+-  private final FunnelIOInputsAutoLogged inputs;
++/**
++ * The funnel coral falls through on its way to the manipulator. The "clap daddy" ({@link Arm})
++ * opens to catch coral and closes to center it; the {@link GenericRoller} pulls it down.
++ *
++ * <p>StackUp drives it with commands: {@link FunnelCSB} is the registered subsystem the scheduler
++ * runs, and its periodic calls this one.
++ */
++public class Funnel implements Subsystem {
++  private final Arm clapDaddy;
++  private final GenericRoller roller;
++  private final FunnelSensorIO sensorIO;
++  private final FunnelSensorIOInputsAutoLogged sensorInputs;
+ 
+   private double debounceTimestamp;
++  private boolean seeded;
+ 
++  @Getter
+   @AutoLogOutput(key = "Funnel/ClapDaddy Goal")
+   private FunnelState clapDaddyGoal;
+ 
+-  private boolean isClosedLoop;
++  private double rollerVolts;
+ 
+-  public Funnel(FunnelIO io) {
+-    this.io = io;
+-    inputs = new FunnelIOInputsAutoLogged();
++  public Funnel(ArmIO clapDaddyIO, GenericRollerIO rollerIO, FunnelSensorIO sensorIO) {
++    clapDaddy = new Arm(clapDaddyIO, this, 0, FunnelConstants.CLAP_DADDY_CONSTANTS);
++    roller = new GenericRoller(rollerIO, this, FunnelConstants.ROLLER_CONSTANTS, "");
++    this.sensorIO = sensorIO;
++    sensorInputs = new FunnelSensorIOInputsAutoLogged();
+ 
+     debounceTimestamp = Timer.getTimestamp();
+     clapDaddyGoal = FunnelState.OPENED;
+-    isClosedLoop = true;
++    rollerVolts = 0.0;
+   }
+ 
+-  private void periodic() {
+-    io.updateInputs(inputs);
++  @Override
++  public String getName() {
++    return "Funnel";
++  }
+ 
+-    Logger.processInputs("Funnel", inputs);
++  @Override
++  public void periodic() {
++    sensorIO.updateInputs(sensorInputs);
++    Logger.processInputs("Funnel/Sensors", sensorInputs);
+ 
+-    if (isClosedLoop) {
+-      io.setClapDaddyGoal(clapDaddyGoal.getAngle());
++    // The motor's encoder starts at 0 wherever the funnel is at power-on; the CANcoder knows the
++    // real angle, so copy it over once.
++    // #student reef-funnel-seed Once, at startup: copy the CANcoder's absolute angle into the clap daddy motor's encoder.
++    if (!seeded) {
++      clapDaddy.setPosition(sensorInputs.clapDaddyAbsolutePosition);
++      seeded = true;
+     }
++    // #else
++    // seeded = true;
++    // #endstudent
+ 
+-    if (!inputs.hasCoral) {
++    // Coral has to stay in view for 50 ms before it counts (see hasCoral()).
++    if (!sensorInputs.hasCoral) {
+       debounceTimestamp = Timer.getTimestamp();
+     }
+-  }
+ 
+-  /**
+-   * Sets the goal state of the clapDaddy.
+-   *
+-   * @param goal The desired FunnelState.
+-   * @return A command to set the clapDaddy goal.
+-   */
+-  private void setClapDaddyGoal(FunnelState goal) {
+-    isClosedLoop = true;
+-    clapDaddyGoal = goal;
++    clapDaddy.setPositionGoal(clapDaddyGoal.getAngle());
++    roller.setVoltageGoal(Volts.of(rollerVolts));
++    clapDaddy.periodic();
++    roller.periodic();
+   }
+ 
+-  /**
+-   * Runs the SysId routine for the clapDaddy.
+-   *
+-   * @return A command to run the SysId routine.
+-   */
+-  private Command sysIdRoutine(Subsystem subsystem) {
+-    SysIdRoutine characterizationRoutine =
+-        new SysIdRoutine(
+-            new SysIdRoutine.Config(
+-                Volts.of(0.2).per(Second),
+-                Volts.of(3.5),
+-                Seconds.of(1),
+-                (state) -> Logger.recordOutput("Funnel/SysID State", state.toString())),
+-            new SysIdRoutine.Mechanism(
+-                (volts) -> io.setClapDaddyVoltage(volts.in(Volts)), null, subsystem));
+-    return Commands.sequence(
+-        Commands.runOnce(() -> isClosedLoop = false),
+-        characterizationRoutine.quasistatic(Direction.FORWARD),
+-        Commands.waitSeconds(0.25),
+-        characterizationRoutine.quasistatic(Direction.REVERSE),
+-        Commands.waitSeconds(0.25),
+-        characterizationRoutine.dynamic(Direction.FORWARD),
+-        Commands.waitSeconds(0.25),
+-        characterizationRoutine.dynamic(Direction.REVERSE));
++  /** GompeiLib's characterization routine for the clap daddy motor (for tuning feedforward). */
++  public Command sysIdRoutine() {
++    return clapDaddy.sysIdRoutine();
+   }
+ 
+-  /**
+-   * Checks if the funnel has coral.
+-   *
+-   * @return True if the funnel has coral, false otherwise.
+-   */
+-  private boolean hasCoral() {
+-    return inputs.hasCoral && Timer.getTimestamp() > debounceTimestamp + 0.05;
++  public void setClapDaddyGoal(FunnelState goal) {
++    clapDaddyGoal = goal;
+   }
+ 
+-  /**
+-   * Checks if the clapDaddy motor is at the goal position.
+-   *
+-   * @return True if the clapDaddy motor is at the goal, false otherwise.
+-   */
+-  @AutoLogOutput(key = "Funnel/At Goal")
+-  private boolean atGoal() {
+-    return io.atClapDaddyPositionGoal();
++  public void setRollerVoltage(double volts) {
++    rollerVolts = volts;
+   }
+ 
+-  /**
+-   * Gets the current angle of the clapDaddy.
+-   *
+-   * @return The current angle as a Rotation2d.
+-   */
+-  private Rotation2d getAngle() {
+-    return inputs.clapDaddyAbsolutePosition;
++  public boolean hasCoral() {
++    // #student reef-funnel-debounce Coral counts only after the beam break has seen it for 50 ms straight.
++    return sensorInputs.hasCoral && Timer.getTimestamp() > debounceTimestamp + 0.05;
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+-  /**
+-   * Updates the PID gains for the clapDaddy.
+-   *
+-   * @param kP The proportional gain.
+-   * @param kD The derivative gain.
+-   * @param kS The static gain.
+-   * @param kV The velocity gain.
+-   * @param kA The acceleration gain.
+-   */
+-  private void updateGains(double kP, double kD, double kS, double kV, double kA) {
+-    io.updateGains(kP, kD, kS, kV, kA);
++  @AutoLogOutput(key = "Funnel/At Goal")
++  public boolean atGoal() {
++    return clapDaddy.atPositionGoal();
+   }
+ 
+-  /**
+-   * Updates the motion constraints for the clapDaddy.
+-   *
+-   * @param maxAcceleration The maximum acceleration.
+-   * @param maxVelocity The maximum velocity.
+-   */
+-  private void updateConstraints(double maxAcceleration, double maxVelocity) {
+-    io.updateConstraints(maxAcceleration, maxVelocity);
+-  }
+-
+-  public class FunnelFSM {
+-    @Setter private boolean manipulatorHasCoral;
+-
+-    @Getter
+-    @AutoLogOutput(key = "Funnel/Roller Goal")
+-    private FunnelRollerState rollerGoal;
+-
+-    public FunnelFSM() {
+-      manipulatorHasCoral = false;
+-      rollerGoal = FunnelRollerState.STOP;
+-    }
+-
+-    public FunnelState getClapDaddyGoal() {
+-      return clapDaddyGoal;
+-    }
+-
+-    public void periodic() {
+-      Funnel.this.periodic();
+-      io.setRollerVoltage(rollerGoal.getVoltage());
+-      if (RobotState.isIntakingCoral()) {
+-        if (hasCoral()) {
+-          setClapDaddyGoal(FunnelState.CLOSED);
+-        }
+-        if (manipulatorHasCoral) {
+-          setClapDaddyGoal(FunnelState.OPENED);
+-        }
+-      }
+-
+-      if (RobotMode.auto() && RobotState.isAutoClapOverride()) {
+-        setClapDaddyGoal(FunnelState.CLOSED);
+-      }
+-    }
+-
+-    public void setClapDaddyGoal(FunnelState goal) {
+-      Funnel.this.setClapDaddyGoal(goal);
+-    }
+-
+-    public void setRollerGoal(FunnelRollerState state) {
+-      rollerGoal = state;
+-    }
+-
+-    public boolean hasCoral() {
+-      return Funnel.this.hasCoral();
+-    }
+-
+-    public boolean atGoal() {
+-      return Funnel.this.atGoal();
+-    }
+-
+-    public Rotation2d getAngle() {
+-      return Funnel.this.getAngle();
+-    }
+-
+-    public void updateGains(double kP, double kD, double kS, double kV, double kA) {
+-      Funnel.this.updateGains(kP, kD, kS, kV, kA);
+-    }
+-
+-    public void updateConstraints(double maxAcceleration, double maxVelocity) {
+-      Funnel.this.updateConstraints(maxAcceleration, maxVelocity);
+-    }
++  public Rotation2d getAngle() {
++    return clapDaddy.getArmPosition();
+   }
+ 
++  /** The funnel as a command-based subsystem. */
+   public class FunnelCSB extends SubsystemBase {
+-
+     @Override
+     public void periodic() {
+       Funnel.this.periodic();
+@@ -220,10 +129,12 @@
+     }
+ 
+     private Command setRollerVoltage(double volts) {
+-      return Commands.run(() -> io.setRollerVoltage(volts));
++      return Commands.run(() -> Funnel.this.setRollerVoltage(volts));
+     }
+ 
++    /** Open, wait for coral, close on it, and keep pulling until the manipulator has it. */
+     public Command intakeCoral(BooleanSupplier coralLocked) {
++      // #student stack-funnel-intake Open, wait for coral, close on it, keep the roller running until the manipulator has it; always open and stop at the end.
+       return Commands.race(
+               Commands.sequence(
+                   setClapDaddyGoal(FunnelState.OPENED),
+@@ -234,24 +145,27 @@
+           .finallyDo(
+               () -> {
+                 clapDaddyGoal = FunnelState.OPENED;
+-                io.setRollerVoltage(0.0);
++                Funnel.this.setRollerVoltage(0.0);
+               });
++      // #else
++      // return Commands.none();
++      // #endstudent
+     }
+ 
+     public Command funnelClosedOverride() {
+       return this.runEnd(
+           () -> {
+             clapDaddyGoal = FunnelState.CLOSED;
+-            io.setRollerVoltage(12);
++            Funnel.this.setRollerVoltage(12);
+           },
+           () -> {
+             clapDaddyGoal = FunnelState.OPENED;
+-            io.setRollerVoltage(0);
++            Funnel.this.setRollerVoltage(0);
+           });
+     }
+ 
+     public Command sysIdRoutine() {
+-      return Funnel.this.sysIdRoutine(this);
++      return Funnel.this.sysIdRoutine();
+     }
+ 
+     public boolean hasCoral() {
+@@ -265,18 +179,6 @@
+     public Rotation2d getAngle() {
+       return Funnel.this.getAngle();
+     }
+-
+-    public void updateGains(double kP, double kD, double kS, double kV, double kA) {
+-      Funnel.this.updateGains(kP, kD, kS, kV, kA);
+-    }
+-
+-    public void updateConstraints(double maxAcceleration, double maxVelocity) {
+-      Funnel.this.updateConstraints(maxAcceleration, maxVelocity);
+-    }
+-  }
+-
+-  public FunnelFSM getFSM() {
+-    return new FunnelFSM();
+   }
+ 
+   public FunnelCSB getCSB() {
+diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:55.881818866 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:55.925195903 -0500
+@@ -3,19 +3,12 @@
+ import org.wpilib.math.util.Units;
+ 
+ public class CameraConstants {
++  public static final double BLINK_TIME = 0.067;
+ 
+   public static class Limelight3GConstants {
+     public static final double HORIZONTAL_FOV = Units.degreesToRadians(82.0);
+     public static final double VERTICAL_FOV = Units.degreesToRadians(46.2);
+     public static final double MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT = 0.05;
+-    public static final double MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT = 0.1;
+-    public static final double MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT = 0.00015;
+-  }
+-
+-  public static class Limelight4Constants {
+-    public static final double HORIZONTAL_FOV = Units.degreesToRadians(82.0);
+-    public static final double VERTICAL_FOV = Units.degreesToRadians(46.2);
+-    public static final double MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT = 0.05;
+     public static final double MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT = 0.1;
+     public static final double MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT = 0.00015;
+   }
+diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:54.944311550 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:55.925218077 -0500
+@@ -1,303 +1,69 @@
+ package first.robot.subsystems.shared.vision;
+ 
++import edu.wpi.team190.gompeilib.subsystems.vision.VisionConstants.StaticLimelightConfig;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.CameraType;
+ import first.robot.subsystems.shared.vision.CameraConstants.Limelight3GConstants;
+-import first.robot.subsystems.shared.vision.CameraConstants.ThriftyCamConstants;
+ import java.util.List;
+-import lombok.Builder;
+-import org.wpilib.fields.Field;
+-import org.wpilib.fields.Fields;
+-import org.wpilib.math.geometry.Pose3d;
+ import org.wpilib.math.geometry.Rotation3d;
+ import org.wpilib.math.geometry.Transform3d;
+-import org.wpilib.math.linalg.MatBuilder;
+-import org.wpilib.math.linalg.Matrix;
+-import org.wpilib.math.numbers.N1;
+-import org.wpilib.math.numbers.N3;
+-import org.wpilib.math.numbers.N5;
+ import org.wpilib.math.util.Units;
+ 
++/**
++ * StackUp's three Limelights, for GompeiLib's {@code CameraStaticLimelight}: what kind each
++ * is, how much to trust its pose estimates, and where it sits on the robot.
++ */
+ public class VisionConstants {
+-  public static final double AMBIGUITY_THRESHOLD = 0.4;
+-  public static final double FIELD_BORDER_MARGIN = 0.5;
+-  public static final double TARGET_LOG_TIME_SECS = 0.1;
++  public static final StaticLimelightConfig LIMELIGHT_CENTER =
++      StaticLimelightConfig.builder()
++          .key("center")
++          .cameraType(CameraType.LIMELIGHT_3G)
++          .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
++          .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
++          .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
++          .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .robotToCameraTransform(
++              new Transform3d(
++                  -0.211842, 0.0, 0.226176, new Rotation3d(0, 0, Units.degreesToRadians(-180))))
++          .enableRewind(false)
++          .build();
++
++  public static final StaticLimelightConfig LIMELIGHT_LEFT =
++      StaticLimelightConfig.builder()
++          .key("left")
++          .cameraType(CameraType.LIMELIGHT_3G)
++          .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
++          .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
++          .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
++          .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .robotToCameraTransform(
++              new Transform3d(
++                  -0.203974,
++                  -0.281026,
++                  0.237475,
++                  new Rotation3d(0.0, 0, Units.degreesToRadians(225))))
++          .enableRewind(false)
++          .build();
++
++  public static final StaticLimelightConfig LIMELIGHT_RIGHT =
++      StaticLimelightConfig.builder()
++          .key("right")
++          .cameraType(CameraType.LIMELIGHT_3G)
++          .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
++          .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
++          .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
++          .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
++          .robotToCameraTransform(
++              new Transform3d(
++                  -0.203974,
++                  0.281026,
++                  0.237475,
++                  new Rotation3d(0, 0, Units.degreesToRadians(-225))))
++          .enableRewind(false)
++          .build();
+ 
+-  public static class RobotCameras {
+-
+-    private static final LimelightConfig V1_STACKUP_CENTER =
+-        LimelightConfig.builder()
+-            .key("center")
+-            .cameraType(CameraType.LIMELIGHT_3G)
+-            .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
+-            .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
+-            .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotToCameraTransform(
+-                new Transform3d(
+-                    -0.211842, 0.0, 0.226176, new Rotation3d(0, 0, Units.degreesToRadians(-180))))
+-            .build();
+-
+-    private static final LimelightConfig V1_STACKUP_LEFT =
+-        LimelightConfig.builder()
+-            .key("left")
+-            .cameraType(CameraType.LIMELIGHT_3G)
+-            .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
+-            .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
+-            .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotToCameraTransform(
+-                new Transform3d(
+-                    -0.203974,
+-                    -0.281026,
+-                    0.237475,
+-                    new Rotation3d(0.0, 0, Units.degreesToRadians(225))))
+-            .build();
+-
+-    private static final LimelightConfig V1_STACKUP_RIGHT =
+-        LimelightConfig.builder()
+-            .key("right")
+-            .cameraType(CameraType.LIMELIGHT_3G)
+-            .horizontalFOV(Limelight3GConstants.HORIZONTAL_FOV)
+-            .verticalFOV(Limelight3GConstants.VERTICAL_FOV)
+-            .megatagXYStdev(Limelight3GConstants.MEGATAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .metatagThetaStdev(Limelight3GConstants.MEGATAG_THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .megatag2XYStdev(Limelight3GConstants.MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotToCameraTransform(
+-                new Transform3d(
+-                    -0.203974,
+-                    0.281026,
+-                    0.237475,
+-                    new Rotation3d(0, 0, Units.degreesToRadians(-225))))
+-            .build();
+-
+-    private static final GompeiVisionConfig BACK_BOTTOM_LEFT = // Back Right robot relative
+-        GompeiVisionConfig.builder()
+-            .key("camera_backbottomleft")
+-            .hardwareID("camera_backbottomleft")
+-            .cameraType(CameraType.THRIFTYCAM)
+-            .exposure(50.0)
+-            .gain(0.0)
+-            .horizontalFOV(ThriftyCamConstants.HORIZONTAL_FOV)
+-            .width(ThriftyCamConstants.WIDTH)
+-            .height(ThriftyCamConstants.HEIGHT)
+-            .cameraMatrix(
+-                new Matrix<N3, N3>(
+-                    MatBuilder.fill(
+-                        N3.instance,
+-                        N3.instance,
+-                        1381.859898393546,
+-                        0,
+-                        741.0665606797552,
+-                        0,
+-                        1388.430990713648,
+-                        626.5683262179745,
+-                        0,
+-                        0,
+-                        1)))
+-            .distortionCoefficients(
+-                new Matrix<N5, N1>(
+-                    MatBuilder.fill(
+-                        N5.instance,
+-                        N1.instance,
+-                        -0.026870821933410,
+-                        0.034738098307543,
+-                        -0.0005183171,
+-                        0.0005800466,
+-                        -0.050574364954119)))
+-            .verticalFOV(ThriftyCamConstants.VERTICAL_FOV)
+-            .singletagXYStdev(ThriftyCamConstants.SINGLETAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .thetaStdev(ThriftyCamConstants.THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .multitagXYStdev(ThriftyCamConstants.MULTITAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotRelativePose(
+-                new Pose3d(
+-                    Units.inchesToMeters(-11.0),
+-                    Units.inchesToMeters(-11.75),
+-                    Units.inchesToMeters(9.182678),
+-                    new Rotation3d(0, Units.degreesToRadians(-20), Units.degreesToRadians(-65))))
+-            .build();
+-
+-    private static final GompeiVisionConfig BACK_RIGHT = // Front Left robot relative
+-        GompeiVisionConfig.builder()
+-            .key("camera_backright")
+-            .hardwareID("camera_backright")
+-            .cameraType(CameraType.THRIFTYCAM)
+-            .exposure(50.0)
+-            .gain(0.0)
+-            .horizontalFOV(ThriftyCamConstants.HORIZONTAL_FOV)
+-            .width(ThriftyCamConstants.WIDTH)
+-            .height(ThriftyCamConstants.HEIGHT)
+-            .cameraMatrix(
+-                new Matrix<N3, N3>(
+-                    MatBuilder.fill(
+-                        N3.instance,
+-                        N3.instance,
+-                        1364.233774114576,
+-                        0,
+-                        833.9370492297464,
+-                        0,
+-                        1359.524805084978,
+-                        697.4271592073976,
+-                        0,
+-                        0,
+-                        1)))
+-            .distortionCoefficients(
+-                new Matrix<N5, N1>(
+-                    MatBuilder.fill(
+-                        N5.instance,
+-                        N1.instance,
+-                        -0.032643825214208,
+-                        0.006677356066269,
+-                        0.0009003298,
+-                        0.0000022707354437,
+-                        0.004509255043043)))
+-            .verticalFOV(ThriftyCamConstants.VERTICAL_FOV)
+-            .singletagXYStdev(ThriftyCamConstants.SINGLETAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .thetaStdev(ThriftyCamConstants.THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .multitagXYStdev(ThriftyCamConstants.MULTITAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotRelativePose(
+-                new Pose3d(
+-                    Units.inchesToMeters(11.0),
+-                    Units.inchesToMeters(11.75),
+-                    Units.inchesToMeters(9.182678),
+-                    new Rotation3d(
+-                        0, Units.degreesToRadians(-20.0), Units.degreesToRadians(115.0))))
+-            .build();
+-
+-    private static final GompeiVisionConfig FRONT_RIGHT = // Back Left robot relative
+-        GompeiVisionConfig.builder()
+-            .key("camera_frontright")
+-            .hardwareID("camera_frontright")
+-            .cameraType(CameraType.THRIFTYCAM)
+-            .exposure(50.0)
+-            .gain(0.0)
+-            .horizontalFOV(ThriftyCamConstants.HORIZONTAL_FOV)
+-            .width(ThriftyCamConstants.WIDTH)
+-            .height(ThriftyCamConstants.HEIGHT)
+-            .cameraMatrix(
+-                new Matrix<N3, N3>(
+-                    MatBuilder.fill(
+-                        N3.instance,
+-                        N3.instance,
+-                        1369.692474966544,
+-                        0,
+-                        787.7364691969475,
+-                        0,
+-                        1369.438576249971,
+-                        623.5492216309891,
+-                        0,
+-                        0,
+-                        1)))
+-            .distortionCoefficients(
+-                new Matrix<N5, N1>(
+-                    MatBuilder.fill(
+-                        N5.instance,
+-                        N1.instance,
+-                        -0.012505958090617,
+-                        -0.055114601985320,
+-                        0.000799901335506,
+-                        0.003926554248417,
+-                        0.079675565790226)))
+-            .verticalFOV(ThriftyCamConstants.VERTICAL_FOV)
+-            .singletagXYStdev(ThriftyCamConstants.SINGLETAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .thetaStdev(ThriftyCamConstants.THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .multitagXYStdev(ThriftyCamConstants.MULTITAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotRelativePose(
+-                new Pose3d(
+-                    Units.inchesToMeters(-11.0),
+-                    Units.inchesToMeters(11.75),
+-                    Units.inchesToMeters(9.182678),
+-                    new Rotation3d(0, Units.degreesToRadians(-20.0), Units.degreesToRadians(65.0))))
+-            .build();
+-
+-    private static final GompeiVisionConfig FRONT_LEFT = // Front Right robot relative
+-        GompeiVisionConfig.builder()
+-            .key("camera_frontleft")
+-            .hardwareID("camera_frontleft")
+-            .cameraType(CameraType.THRIFTYCAM)
+-            .exposure(50.0)
+-            .gain(0.0)
+-            .horizontalFOV(ThriftyCamConstants.HORIZONTAL_FOV)
+-            .width(ThriftyCamConstants.WIDTH)
+-            .height(ThriftyCamConstants.HEIGHT)
+-            .cameraMatrix(
+-                new Matrix<N3, N3>(
+-                    MatBuilder.fill(
+-                        N3.instance,
+-                        N3.instance,
+-                        1110.6402873755883,
+-                        0,
+-                        613.8829964701134,
+-                        0,
+-                        1105.8384147122115,
+-                        492.2432667528521,
+-                        0,
+-                        0,
+-                        1)))
+-            .distortionCoefficients(
+-                new Matrix<N5, N1>(
+-                    MatBuilder.fill(
+-                        N5.instance,
+-                        N1.instance,
+-                        -0.028655371446734232,
+-                        -0.011652596818001043,
+-                        -0.0013733428778411353,
+-                        0.003188600213446814,
+-                        0.03699152783241122)))
+-            .verticalFOV(ThriftyCamConstants.VERTICAL_FOV)
+-            .singletagXYStdev(ThriftyCamConstants.SINGLETAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .thetaStdev(ThriftyCamConstants.THETA_STANDARD_DEVIATION_COEFFICIENT)
+-            .multitagXYStdev(ThriftyCamConstants.MULTITAG_XY_STANDARD_DEVIATION_COEFFICIENT)
+-            .cameraDuties(List.of(CameraDuty.FIELD_LOCALIZATION, CameraDuty.REEF_LOCALIZATION))
+-            .robotRelativePose(
+-                new Pose3d(
+-                    Units.inchesToMeters(11.0),
+-                    Units.inchesToMeters(-11.75),
+-                    Units.inchesToMeters(9.182678),
+-                    new Rotation3d(
+-                        0, Units.degreesToRadians(-20.0), Units.degreesToRadians(-115.0))))
+-            .build();
+-    public static final Camera[] V1_STACKUP_CAMS = {
+-      new Camera(new CameraIOLimelight(V1_STACKUP_CENTER)),
+-      new Camera(new CameraIOLimelight(V1_STACKUP_LEFT)),
+-      new Camera(new CameraIOLimelight(V1_STACKUP_RIGHT))
+-    };
+-  }
+-
+-  @Builder
+-  public record LimelightConfig(
+-      String key,
+-      CameraType cameraType,
+-      double horizontalFOV,
+-      double verticalFOV,
+-      double megatagXYStdev,
+-      double metatagThetaStdev,
+-      double megatag2XYStdev,
+-      List<CameraDuty> cameraDuties,
+-      Transform3d robotToCameraTransform) {}
+-
+-  @Builder
+-  public record GompeiVisionConfig(
+-      String key,
+-      String hardwareID,
+-      CameraType cameraType,
+-      double exposure,
+-      double gain,
+-      int width,
+-      int height,
+-      Matrix<N3, N3> cameraMatrix,
+-      Matrix<N5, N1> distortionCoefficients,
+-      double horizontalFOV,
+-      double verticalFOV,
+-      double singletagXYStdev,
+-      double thetaStdev,
+-      double multitagXYStdev,
+-      List<CameraDuty> cameraDuties,
+-      Pose3d robotRelativePose) {}
++  public static final List<StaticLimelightConfig> LIMELIGHTS =
++      List.of(LIMELIGHT_CENTER, LIMELIGHT_LEFT, LIMELIGHT_RIGHT);
+ }
+diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-03 12:53:54.946005806 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-03 12:53:55.925361960 -0500
+@@ -47,8 +47,12 @@
+    */
+   @AutoLogOutput(key = "Manipulator/Has Coral")
+   public boolean hasCoral() {
++    // #student stack-manipulator-has-coral No sensor: coral in the roller makes the motor draw extra current.
+     return Math.abs(inputs.torqueCurrentAmps)
+         > V1_StackUpManipulatorConstants.MANIPULATOR_CURRENT_THRESHOLD;
++    // #else
++    // return false;
++    // #endstudent
+   }
+ 
+   /**
+@@ -67,10 +71,14 @@
+    * @return A command to intake a coral.
+    */
+   public Command intakeCoral() {
++    // #student stack-manipulator-intake Run the intake voltage until coral is in (ignore the first 0.25 s, when the motor current spikes anyway).
+     return Commands.sequence(
+         Commands.runOnce(() -> currentTimer.restart()),
+         runManipulator(V1_StackUpManipulatorConstants.VOLTAGES.INTAKE_VOLTS().get())
+             .until(() -> hasCoral() && currentTimer.hasElapsed(0.25)));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ 
+   /**
+@@ -144,7 +152,11 @@
+    * @return True if the manipulator has rotated in by the specified amount, false otherwise.
+    */
+   public boolean getManipulatorRotationsIn(double radians) {
++    // #student stack-manipulator-rotations Has the roller turned backward this far since the toggle started?
+     return inputs.positionRadians <= this.previousPositionRadians - radians;
++    // #else
++    // return true;
++    // #endstudent
+   }
+ 
+   /**
+@@ -153,6 +165,7 @@
+    * @return A command to toggle the algae arm.
+    */
+   public Command toggleAlgaeArm() {
++    // #student stack-manipulator-algae-arm The algae arm rides on the roller: run it backward a fixed number of radians to flip the arm.
+     return Commands.sequence(
+         Commands.waitSeconds(0.05),
+         Commands.runOnce(
+@@ -168,5 +181,8 @@
+                     getManipulatorRotationsIn(
+                         V1_StackUpManipulatorConstants.MANIPULATOR_TOGGLE_ARM_ROTATION_RADIANS)),
+         Commands.runOnce(() -> assAtSetpoint = true));
++    // #else
++    // return Commands.none();
++    // #endstudent
+   }
+ }
+diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-03 12:53:54.945430014 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-03 12:53:55.925255458 -0500
+@@ -11,30 +11,41 @@
+ import first.robot.commands.CompositeCommands.SharedCommands;
+ import first.robot.commands.CompositeCommands.V1_StackUpCompositeCommands;
+ import first.robot.commands.DriveCommands;
++import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIO;
++import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIOPigeon2;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmIO;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmIOSim;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmIOTalonFX;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveModuleIO;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveModuleIOSim;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveModuleIOTalonFX;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIO;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIOSim;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIOTalonFX;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIO;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOSim;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOTalonFX;
++import edu.wpi.team190.gompeilib.subsystems.vision.Vision;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.CameraStaticLimelight;
++import edu.wpi.team190.gompeilib.subsystems.vision.io.CameraIOLimelight;
++import first.robot.subsystems.shared.elevator.ElevatorConstants;
++import first.robot.subsystems.shared.funnel.FunnelConstants;
++import first.robot.subsystems.shared.funnel.FunnelSensorIO;
++import first.robot.subsystems.shared.funnel.FunnelSensorIOReal;
++import first.robot.subsystems.shared.vision.VisionConstants;
++import java.util.List;
+ import first.robot.subsystems.shared.climber.Climber;
+ import first.robot.subsystems.shared.climber.ClimberIO;
+ import first.robot.subsystems.shared.climber.ClimberIOSim;
+ import first.robot.subsystems.shared.climber.ClimberIOTalonFX;
+ import first.robot.subsystems.shared.drive.Drive;
+ import first.robot.subsystems.shared.drive.DriveConstants;
+-import first.robot.subsystems.shared.drive.GyroIO;
+-import first.robot.subsystems.shared.drive.GyroIOPigeon2;
+-import first.robot.subsystems.shared.drive.ModuleIO;
+-import first.robot.subsystems.shared.drive.ModuleIOSim;
+-import first.robot.subsystems.shared.drive.ModuleIOTalonFX;
+ import first.robot.subsystems.shared.elevator.Elevator;
+ import first.robot.subsystems.shared.elevator.Elevator.ElevatorCSB;
+ import first.robot.subsystems.shared.elevator.ElevatorConstants.ElevatorPositions;
+-import first.robot.subsystems.shared.elevator.ElevatorIO;
+-import first.robot.subsystems.shared.elevator.ElevatorIOSim;
+-import first.robot.subsystems.shared.elevator.ElevatorIOTalonFX;
+ import first.robot.subsystems.shared.funnel.Funnel;
+ import first.robot.subsystems.shared.funnel.Funnel.FunnelCSB;
+-import first.robot.subsystems.shared.funnel.FunnelIO;
+-import first.robot.subsystems.shared.funnel.FunnelIOSim;
+-import first.robot.subsystems.shared.funnel.FunnelIOTalonFX;
+-import first.robot.subsystems.shared.vision.Vision;
+-import first.robot.subsystems.shared.vision.VisionConstants.RobotCameras;
+ import first.robot.subsystems.v1_StackUp.leds.V1_StackUpLEDs;
+ import first.robot.subsystems.v1_StackUp.manipulator.V1_StackUpManipulator;
+ import first.robot.subsystems.v1_StackUp.manipulator.V1_StackUpManipulatorIO;
+@@ -80,33 +91,38 @@
+           climber = new Climber(new ClimberIOTalonFX());
+           drive =
+               new Drive(
+-                  new GyroIOPigeon2(),
+-                  new ModuleIOTalonFX(0, DriveConstants.FRONT_LEFT),
+-                  new ModuleIOTalonFX(1, DriveConstants.FRONT_RIGHT),
+-                  new ModuleIOTalonFX(2, DriveConstants.BACK_LEFT),
+-                  new ModuleIOTalonFX(3, DriveConstants.BACK_RIGHT));
+-          elevator = new Elevator(new ElevatorIOTalonFX()).getCSB();
+-          funnel = new Funnel(new FunnelIOTalonFX()).getCSB();
++                  new GyroIOPigeon2(DriveConstants.DRIVE_CONSTANTS, timestamp -> {}),
++                  new SwerveModuleIOTalonFX(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.frontLeft()),
++                  new SwerveModuleIOTalonFX(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.frontRight()),
++                  new SwerveModuleIOTalonFX(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.backLeft()),
++                  new SwerveModuleIOTalonFX(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.backRight()));
++          elevator = new Elevator(new ExtensionIOTalonFX(ElevatorConstants.ELEVATOR_CONSTANTS)).getCSB();
++          funnel = new Funnel(
++                      new ArmIOTalonFX(FunnelConstants.CLAP_DADDY_CONSTANTS),
++                      new GenericRollerIOTalonFX(FunnelConstants.ROLLER_CONSTANTS),
++                      new FunnelSensorIOReal())
++                  .getCSB();
+           leds = new V1_StackUpLEDs();
+           manipulator = new V1_StackUpManipulator(new V1_StackUpManipulatorIOTalonFX());
+-          vision =
+-              new Vision(
+-                  () -> Field.loadField(Fields.FRC_2025_REEFSCAPE_WELDED),
+-                  RobotCameras.V1_STACKUP_CAMS);
++          vision = new Vision(RobotState.FIELD, limelights());
+           break;
+         case V1_STACKUP_SIM:
+           climber = new Climber(new ClimberIOSim());
+           drive =
+               new Drive(
+                   new GyroIO() {},
+-                  new ModuleIOSim(DriveConstants.FRONT_LEFT),
+-                  new ModuleIOSim(DriveConstants.FRONT_RIGHT),
+-                  new ModuleIOSim(DriveConstants.BACK_LEFT),
+-                  new ModuleIOSim(DriveConstants.BACK_RIGHT));
+-          elevator = new Elevator(new ElevatorIOSim()).getCSB();
+-          funnel = new Funnel(new FunnelIOSim()).getCSB();
++                  new SwerveModuleIOSim(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.frontLeft()),
++                  new SwerveModuleIOSim(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.frontRight()),
++                  new SwerveModuleIOSim(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.backLeft()),
++                  new SwerveModuleIOSim(DriveConstants.DRIVE_CONSTANTS, DriveConstants.DRIVE_CONFIG.backRight()));
++          elevator = new Elevator(new ExtensionIOSim(ElevatorConstants.ELEVATOR_CONSTANTS)).getCSB();
++          funnel = new Funnel(
++                      new ArmIOSim(FunnelConstants.CLAP_DADDY_CONSTANTS),
++                      new GenericRollerIOSim(FunnelConstants.ROLLER_CONSTANTS),
++                      new FunnelSensorIO() {})
++                  .getCSB();
+           manipulator = new V1_StackUpManipulator(new V1_StackUpManipulatorIOSim());
+-          vision = new Vision(() -> Field.loadField(Fields.FRC_2025_REEFSCAPE_WELDED));
++          vision = new Vision(RobotState.FIELD);
+           break;
+         default:
+           break;
+@@ -120,16 +136,16 @@
+       drive =
+           new Drive(
+               new GyroIO() {},
+-              new ModuleIO() {},
+-              new ModuleIO() {},
+-              new ModuleIO() {},
+-              new ModuleIO() {});
++              new SwerveModuleIO() {},
++              new SwerveModuleIO() {},
++              new SwerveModuleIO() {},
++              new SwerveModuleIO() {});
+     }
+     if (elevator == null) {
+-      elevator = new Elevator(new ElevatorIO() {}).getCSB();
++      elevator = new Elevator(new ExtensionIO() {}).getCSB();
+     }
+     if (funnel == null) {
+-      funnel = new Funnel(new FunnelIO() {}).getCSB();
++      funnel = new Funnel(new ArmIO() {}, new GenericRollerIO() {}, new FunnelSensorIO() {}).getCSB();
+     }
+     if (leds == null) {
+       leds = new V1_StackUpLEDs();
+@@ -138,7 +154,7 @@
+       manipulator = new V1_StackUpManipulator(new V1_StackUpManipulatorIO() {});
+     }
+     if (vision == null) {
+-      vision = new Vision(() -> Field.loadField(Fields.FRC_2025_REEFSCAPE_WELDED));
++      vision = new Vision(RobotState.FIELD);
+     }
+ 
+     configureButtonBindings();
+@@ -204,7 +220,7 @@
+         .rightTrigger(0.5)
+         .whileTrue(
+             V1_StackUpCompositeCommands.autoScoreCoralSequence(
+-                drive, elevator, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, manipulator, vision.getCameras()));
+ 
+     // Driver bumpers
+     driver.leftBumper().onTrue(Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)));
+@@ -216,7 +232,7 @@
+      * driver
+      * .start()
+      * .onTrue(AlgaeCommands.twerk(drive, elevator, manipulator,
+-     * RobotCameras.V1_STACKUP_CAMS));
++     * vision.getCameras()));
+      */
+ 
+     // Driver POV
+@@ -278,6 +294,27 @@
+     operator.view().whileTrue(V1_StackUpCompositeCommands.emergencyEject(elevator, manipulator));
+   }
+ 
++  /** StackUp's three Limelights. Each sends its pose estimates to the field localizer. */
++  private Camera[] limelights() {
++    // #student reef-limelights Build a CameraStaticLimelight for each config, sending pose estimates to the field localizer.
++    return VisionConstants.LIMELIGHTS.stream()
++        .map(
++            config ->
++                (Camera)
++                    new CameraStaticLimelight(
++                        new CameraIOLimelight(config),
++                        config,
++                        RobotState::getHeading,
++                        drive::getMeasuredChassisVelocities,
++                        RobotState::getHeadingTimestamp,
++                        List.of(RobotState::addFieldLocalizerVisionMeasurements),
++                        List.of()))
++        .toArray(Camera[]::new);
++    // #else
++    // return new Camera[0];
++    // #endstudent
++  }
++
+   private void configureAutos() {
+     AutonomousCommands.loadAutoTrajectoriesOld(drive);
+ 
+@@ -290,37 +327,37 @@
+         "4 Piece Left",
+         () ->
+             AutonomousCommands.autoALeft(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "4 Piece Right",
+         () ->
+             AutonomousCommands.autoARight(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "3 Piece Left",
+         () ->
+             AutonomousCommands.autoCLeft(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "3 Piece Right",
+         () ->
+             AutonomousCommands.autoCRight(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "2 Piece Left",
+         () ->
+             AutonomousCommands.autoBLeft(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "2 Piece Right",
+         () ->
+             AutonomousCommands.autoBRight(
+-                drive, elevator, funnel, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, funnel, manipulator, vision.getCameras()));
+     autoChooser.addCmd(
+         "1 Piece Center",
+         () ->
+             AutonomousCommands.autoDCenter(
+-                drive, elevator, manipulator, RobotCameras.V1_STACKUP_CAMS));
++                drive, elevator, manipulator, vision.getCameras()));
+     Tunables.publish("Autonomous Modes", autoChooser);
+   }
+ 

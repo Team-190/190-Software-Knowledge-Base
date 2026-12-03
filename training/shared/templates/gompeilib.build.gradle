@@ -82,6 +82,8 @@ dependencies {
     implementation 'org.aspectj:aspectjrt:1.9.25.1'
     // GompeiLib comes in through vendordeps/GompeiLib.json; weave its aspects into robot code too.
     aspect "edu.wpi.team190:gompeilib:${gompeilibJson.version}"
+    // Extra Maven libraries this course lists in course.json "libraries" (versions: toolchain.json).
+{{LIBRARIES}}
 
     systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
     systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)

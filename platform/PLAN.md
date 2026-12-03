@@ -13,7 +13,7 @@ by writing real robot code:
    work is saved to their own repo in the Team-190 GitHub org.
 2. **Lessons that live in this repo.** Lessons are MDX pages, versioned with the code they teach,
    instead of Google Slides decks.
-3. **FRC trainings built on 190's real robots** (2024–2026), simulated in the browser, with
+3. **FRC trainings built on 190's real robots** (2025–2026), simulated in the browser, with
    AdvantageScope and PathPlanner.
 4. **WPILib 2027 that stays cheap to update.** One manifest controls the version, and CI proves
    every lesson still compiles.
@@ -72,6 +72,12 @@ training/<course>/        ──▶ npm run training -- build   → per-lesson s
                           ──▶ npm run training -- publish → template repo (starters), solutions repo (finished code)
 ```
 
+Poot is made from `2k25-Robot-Code` by `training/tools/port-2k25-robot.sh <track>`, which runs
+`port_2k25.py` (prune the other robots, rename packages, GompeiLib tunables, migrate Choreo
+trajectories to schema v3), then applies the track's `port-fixes.patch` (the GompeiLib rebuild).
+`training/tools/sim-smoke.mjs` runs a project headless and fails on exceptions or on mechanisms that
+never move (`--expect-change`); `--auto <name>` picks a routine on the auto chooser.
+
 The robot tracks Turnover and DoomSpiral are made from `2k26-Robot-Code` by
 `training/tools/port-2k26-robot.sh`. That script runs `port_2k26.py` (package and GompeiLib
 renames), then applies the track's `port-fixes.patch`. It rebuilds the same output every time, so
@@ -99,9 +105,21 @@ when the team's code changes, re-running the port picks the change up.
   | Horse | 2026 | `2k26-SystemCore-Alpha` `v3_Horse` | 53 |
   | Turnover | 2026 | `2k26-Robot-Code`, ported | 97 |
   | DoomSpiral | 2026 | `2k26-Robot-Code`, ported | 79 |
+  | StackUp | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 42 |
+  | Redundancy | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 55 |
+  | Poot | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 59 |
+
+  The 2025 robots share 41 lessons (skeleton, drive, robot state, elevator, auto-align, the
+  superstructure graph for Poot and Redundancy, funnel/climber/Limelights for Redundancy and StackUp);
+  their page text is in `training/reefscape_2025/shared-lessons.yml`. Several 2025 lessons are "find the
+  bug" lessons on bugs listed below; the finished code keeps the team's original.
 
   Turnover and DoomSpiral share 34 lessons on code both robots use (drive, four-bar, intake,
   turret, hood, climber); the page text for these is in `training/rebuilt_2026/shared-lessons.yml`.
+- **Verification (2025 tracks).** `npm run training -- check poot redundancy stackup`: 159 snapshots
+  compile. `training/tools/sim-smoke.mjs` runs each finished robot headless through a Choreo auto and
+  teleop and checks the drive, elevator and manipulator actually move; each fully stubbed robot also runs
+  without exceptions. Site build and typecheck pass.
 - **Verification (last run).** `npm run training -- check` passes: 248 snapshots compile. The site
   build and typecheck pass. The fully stubbed and finished Turnover and DoomSpiral both run teleop
   and auto in sim with no exceptions.
@@ -110,15 +128,14 @@ when the team's code changes, re-running the port picks the change up.
 
 | # | Work | Notes |
 | --- | --- | --- |
-| 1 | **Create the GitHub repos** | Templates: `xrp-training-template`, `frc-foundations-template`, `horse-`, `turnover-`, `doomspiral-training-template`. Private solutions repos: `horse-`, `turnover-`, `doomspiral-training-solutions`. Then the GitHub App and OAuth App (README § First-time setup). |
+| 1 | **Create the GitHub repos** | Templates: `xrp-training-template`, `frc-foundations-template`, `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-template`. Private solutions repos: `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-solutions`. Then the GitHub App and OAuth App (README § First-time setup). |
 | 2 | **arm64 validation on the Pi** | Everything so far is tested on x86 Linux. Build the runner image and `./gradlew run` on the RK3588, then load-test about 6 students building and simulating at once. |
-| 3 | **2025 tracks: Poot, Redundancy, StackUp** | Needs a 2025 porter (`2k25-SystemCore-Alpha` is on alpha-2 with `edu.wpi.first` packages) to bring it to the manifest version and current GompeiLib. Then mark it with `#student` blocks and write the lessons. The superstructure state graph, elevator profiling and reef auto-align will need careful small-lesson splitting. |
-| 4 | **2024 tracks: Whiplash, Snapback** | `2k24-Robot-Code` is on the 2025 libraries, so it needs a full port: packages, Commands v2, Java 25, GompeiLib. Shared lessons go in a `training/crescendo_2024/shared-lessons.yml`. |
-| 5 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the arm64 desktop app over noVNC. If that fails, build a read-only path viewer. |
-| 6 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
-| 7 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
+| 3 | ~~2025 tracks~~ | **Done** (see the table above). Ports: `training/tools/port-2k25-robot.sh <track>`; after editing a `final-src`, run `training/tools/regen-patch.sh <track>` (Poot first: Redundancy reuses Poot's rebuild and StackUp reuses Redundancy's). |
+| 4 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the arm64 desktop app over noVNC. If that fails, build a read-only path viewer. |
+| 5 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
+| 6 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
 
-Suggested order: 1 → 2 (makes the existing tracks usable) → 3 → 5 → 4 → 6.
+Suggested order: 1 → 2 (makes the existing tracks usable) → 4 → 5.
 
 ## Adding a robot track (checklist)
 
@@ -163,3 +180,38 @@ noted here, not filed upstream.
   `xkeys-b9` is named `xkeys-b10-true`, and Horse has a duplicated `operator-leftTrigger-false`.
 - **Turnover rotation lock:** it is active while the shoot button is *not* held. Confirm this is
   intended.
+- **GompeiLib `ArmIOSim`** passes gains to `ArmFeedforward` as (kS, kV, kA, kG), but WPILib's order
+  is (kS, kG, kV, kA), so in sim kV acts as kG. It also stops the arm at its min/max angles, so it
+  can't simulate a continuous arm; Poot's manipulator has its own sim IO for that.
+- **GompeiLib `CameraGompeiVision`:** the tx/ty corner loop indexes with the frame counter `i`
+  instead of the corner counter `j`, so corner data is wrong on a real robot.
+- **GompeiLib `GenericRoller`** exposes no position, so Poot's climber winch (which ends a climb at
+  -400 rad) stays team IO.
+- **2025 robots on WPILib 2027 (`2k25-Robot-Code` main):** the Choreo trajectories are schema v1 and
+  the 2027 ChoreoLib only loads v3, so no 2025 auto loads. The porter migrates them.
+- **Poot:**
+  - Intake sim builds `ArmFeedforward(kS, kA, kV, kA)`.
+  - Climber sim drives one `DCMotorSim` with both the winch and roller voltage, so the roller
+    overwrites the winch.
+  - `V3_PootManipulator.setSlot()` is never called, so the arm always runs the empty-arm gains.
+  - The cameras load the AndyMark field, but `Vision` was given the welded field.
+- **Redundancy and StackUp:**
+  - The shared climber and funnel open their motors on `TunerConstantsV1_StackUp.kCANBus` on every
+    robot. The porter uses the robot's own drive CAN bus (the same "Drive" CANivore).
+  - StackUp has no trajectory folder on main: it was lost when `deploy/` was split per robot. Its
+    A-D paths are identical to Redundancy's, so the port uses those (`port.json` `deployFrom`).
+  - StackUp loads its trajectories while its container is built, before `Robot` points Choreo at
+    `deploy/<robot>/choreo`, so none load. The ports set Choreo's folder first.
+  - Redundancy's `algaeArmAtGoal()` has no `Math.abs`, so the arm counts as at its goal whenever
+    it is below it.
+  - Redundancy's manipulator sim builds `ArmFeedforward(kS, kV, ...)`, in the wrong order.
+- **Reef auto-align (all 2025 robots):** the coral align rotates the measured speed by the *algae*
+  setpoint's angle (copy-paste); it's a find-the-bug lesson.
+- **Shared 2025 climber `climberReady()`:** compares `redundantSwitchOne` with itself twice, so the
+  redundancy logic never works; a find-the-bug lesson.
+- **Redundancy `getEdgeCommand`:** `(from != STOW_UP || from != BARGE)` is always true (should be `&&`).
+- **GompeiLib `GenericRoller`** reports no velocity or acceleration either, so Redundancy's
+  manipulator roller (which detects algae from them) and StackUp's manipulator (which counts roller
+  turns) stay team IO.
+- **Browser Driver Station** sent no alliance station, so autos that flip by alliance (Poot's
+  Choreo routines) never started. It now sends blue 1.

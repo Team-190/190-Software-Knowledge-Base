@@ -45,6 +45,14 @@
       "$comment": "choreo.autos' ChoreoLib2027Alpha.json lists ChoreoLib-commands2-java, which isn't published; the team's copy only needs ChoreoLib-java."
     }
   },
+  "libraries": {
+    "$comment": "Plain Maven libraries a course opts into with course.json \"libraries\": [\"<name>\"].",
+    "jgrapht": {
+      "version": "1.5.1",
+      "artifacts": ["org.jgrapht:jgrapht-core", "org.jgrapht:jgrapht-io"],
+      "$comment": "The 2025 robots' superstructure state graph."
+    }
+  },
   "gompeilib": {
     "$comment": "190's shared library, pinned. Built from source by `npm run training -- gompeilib` into training/.generated/maven, which CI publishes at frc190code.com/maven. Bump with `npm run training -- bump-gompeilib <commit>`; CI then compiles every track against it.",
     "repo": "Team-190/2k26-SystemCore-Alpha",

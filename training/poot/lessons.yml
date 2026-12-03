@@ -1,0 +1,591 @@
+# Lesson pages for the Poot track. Shared 2025 lessons (ids starting "reef-") are in
+# training/reefscape_2025/shared-lessons.yml. `npm run training -- pages poot` generates the docs.
+# Rules: teach the idea; never paste the solution. Hints escalate, and the last still leaves typing.
+lessons:
+  poot-reef-txty:
+    title: Reef localization from one tag
+    time: 35 min
+    objectives:
+      - Project a camera sighting into a robot pose
+      - Use a pose buffer
+    idea: |
+      Full AprilTag pose solves are noisy at short range. For lining up, Poot does better with one reef tag:
+      the camera gives the tag's **tx/ty** (angles in the image, four corners) and its **distance**. With the
+      robot's heading *at the moment of the picture* (from the pose buffer), where the camera sits on the robot,
+      and where the tag is on the field, you can work backwards to where the robot must be.
+
+      1. Skip tags that aren't reef tags (`FieldConstants.validTags`) and frames older than the pose buffer.
+      2. Average the four corners' tx and ty.
+      3. Floor distance = distance × cos(camera pitch + ty).
+      4. Direction camera→tag = heading + camera yaw − tx. Step back from the tag by the floor distance: that's
+         the camera. Undo the camera's offset on the robot: that's the robot.
+      5. Add it to the reef localizer, trusting X/Y (scaled with distance) and not trusting rotation at all.
+    steps:
+      - Fill in `addReefLocalizerTxTyObservations`.
+    hints:
+      - '`getBufferedPose(timestamp)` gives the heading then; `FIELD.get().getTagPose(id)` the tag.'
+      - 'Stepping back: a `Pose2d` at the tag, facing camera→tag + π, `transformBy` a forward move of the floor distance.'
+      - Undo the camera offset with `transformBy(new Transform2d(cameraPose.toPose2d(), Pose2d.ZERO))`; standard deviation `multitagXYStdev × distance^1.2`, rotation `POSITIVE_INFINITY`.
+    check: |
+      Sim has no cameras; build. GompeiLib has a bug in how it fills tx/ty (see PLAN.md), so on a real robot this needs the fix too.
+    quiz:
+      - question: Why not trust the rotation from this estimate?
+        options:
+          - It came from the gyro anyway
+          - It is always zero
+          - Cameras can't see rotation
+        answer: 0
+  poot-score-side:
+    title: Which side scores?
+    time: 25 min
+    objectives:
+      - Compare angles with wrap-around
+      - Rotate a target pose
+    idea: |
+      Poot's manipulator arm can reach the reef on **either side** of the robot. For L2-L4, it should use the
+      side that needs the least turning: compare the robot's heading with the post's direction turned 90° each
+      way and pick the closer one. L1 is scored straight on (CENTER).
+
+      The chosen side changes where the robot must face: turn the coral setpoint by −90° for RIGHT or +90°
+      for LEFT. Angles wrap at ±180°, so compare them with `MathUtil.angleModulus`.
+    steps:
+      - Fill in the block in `RobotState.periodic` that sets `scoreSide` and `autoAlignCoralSetpoint`.
+    hints:
+      - '`baseCoralSetpoint.getRotation().rotateBy(Rotation2d.fromDegrees(±90))`, minus the robot''s field rotation.'
+      - Take `Math.abs(MathUtil.angleModulus(...getRadians()))` of each and compare.
+      - 'New setpoint: same X and Y, rotation turned by −π/2 (RIGHT) or +π/2 (LEFT).'
+    check: |
+      In sim, drive up to the reef with each side facing it: `Reef Data/Score Side` in AdvantageScope follows.
+    quiz:
+      - question: Why use angleModulus?
+        options:
+          - To convert units
+          - Angles wrap at ±180°
+          - To round
+        answer: 1
+  poot-cameras:
+    title: GompeiVision cameras
+    time: 20 min
+    objectives:
+      - Build GompeiLib cameras
+      - Pass a lambda as an observer
+    idea: |
+      Poot has four ThriftyCams run by **GompeiVision** coprocessors. GompeiLib's `CameraGompeiVision` reads one
+      (through `CameraIOGompeiVision`), throws away poses off the field, and reports two kinds of results to
+      its observers: full pose estimates and per-tag tx/ty sightings.
+
+      Pose estimates go to the field localizer. Tx/ty sightings go to the reef localizer, which also needs to
+      know *which camera* saw them (to undo its position on the robot), so that observer is a lambda that
+      passes the config along.
+    steps:
+      - 'In the container, fill in `pootCameras()`: one camera per config in `VisionConstants.POOT_CAMERAS`.'
+    hints:
+      - 'Arguments: io, config, field supplier, border margin, pose supplier, pose observers, tx/ty observers.'
+      - '`RobotState.FIELD`, `VisionConstants.FIELD_BORDER_MARGIN`, `RobotState::getRobotPoseField`.'
+      - 'Tx/ty observer: `observations -> RobotState.addReefLocalizerTxTyObservations(observations, config)`.'
+    check: |
+      Build and Simulate; the cameras report nothing in sim but nothing crashes.
+    quiz:
+      - question: Why does the tx/ty observer need the config?
+        options:
+          - To log it
+          - To know where that camera is on the robot
+          - GompeiLib requires it
+        answer: 1
+  poot-intake-pivot:
+    title: Intake pivot
+    time: 15 min
+    objectives:
+      - Describe an arm for GompeiLib
+      - Multiply gear stages
+    idea: |
+      The intake pivot is a GompeiLib `Arm`. It swings from 40° (handoff) to 172.6° (on the floor), and it is
+      **not** continuous: there are hard stops. Its gearbox has four stages: 60:12, 52:28, 64:18 and 20:9. The
+      total ratio is the product of the stages.
+    steps:
+      - In `V3_PootIntakeConstants`, fill in the pivot's angle range, continuity, motor count and gear ratio.
+    hints:
+      - '`Rotation2d.fromDegrees(...)` for the limits (the max is written as 124.6 + 48 in the code).'
+      - 'Each stage is driven teeth divided by driving teeth, as a double: `60.0 / 12.0`.'
+    check: |
+      After the intake lessons: run an intake in sim and watch `Intake/Arms0/Position` swing out and back.
+    quiz:
+      - question: Why is the pivot not continuous?
+        options:
+          - It has hard stops
+          - Continuous is slower
+          - GompeiLib only supports that
+        answer: 0
+  poot-intake-sensors:
+    title: CANrange sensors
+    time: 10 min
+    objectives:
+      - Read CTRE status signals
+    idea: |
+      Two CANrange time-of-flight sensors sit on the left and right of the intake. Each reports `isDetected`:
+      something closer than its threshold. Refresh both signals together, then copy their values into the
+      inputs (which AdvantageKit logs).
+    steps:
+      - Fill in `V3_PootIntakeSensorIOCANrange.updateInputs`.
+    hints:
+      - '`BaseStatusSignal.refreshAll(...)`, then `signal.getValue()`.'
+    check: |
+      This runs only on the real robot; build.
+    quiz:
+      - question: Why refresh the signals together?
+        options:
+          - So both readings are from the same moment
+          - It is required to compile
+          - To log them
+        answer: 0
+  poot-intake-has-coral:
+    title: Has coral?
+    time: 5 min
+    objectives:
+      - Combine booleans
+    idea: |
+      Coral is **locked** in the intake when both sensors see it, and **loose** when either does. The rollers
+      use "locked" to stop; the superstructure uses "loose" to avoid pulling in a second piece.
+    steps:
+      - Fill in `hasCoralLocked()` and `hasCoralLoose()`.
+    hints:
+      - '`&&` and `||` of `sensorInputs.leftCANRange` and `rightCANRange`.'
+    check: |
+      Build. In sim the sensors never see coral, so both stay false.
+    quiz:
+      - question: One sensor sees coral. Locked or loose?
+        options:
+          - locked
+          - loose
+          - both
+        answer: 1
+  poot-intake-rollers:
+    title: Intake rollers
+    time: 15 min
+    objectives:
+      - Choose an output from state
+    idea: |
+      Each roller state has an inner and an outer voltage. Run them, with one exception: once coral is
+      **locked**, stop, so it isn't crushed or spat out, unless the goal is to score or outtake it.
+    steps:
+      - In `V3_PootIntake.periodic`, pick the roller state to apply, then send each roller its voltage.
+    hints:
+      - Start from `rollerGoal`; switch to `IntakeRollerState.STOP` in the locked case.
+      - '`roller.setVoltageGoal(Volts.of(...))`.'
+    check: |
+      In sim, hold the intake trigger: `Intake/RollerInner/Voltage Goal` follows the state (the sensors never see coral in sim).
+    quiz:
+      - question: Coral is locked and the goal is OUTTAKE. The rollers...
+        options:
+          - stop
+          - run OUTTAKE
+          - run INTAKE
+        answer: 1
+  poot-intake-at-goal:
+    title: Pivot at goal
+    time: 5 min
+    objectives:
+      - Compare angles with a tolerance
+    idea: |
+      The superstructure waits for the pivot to arrive. "Arrived" is within the pivot constraints' goal
+      tolerance (1.5°). The pivot never passes ±180°, so plain subtraction of radians is safe here.
+    steps:
+      - Fill in `pivotAtGoal(goal)`.
+    hints:
+      - '`V3_PootIntakeConstants.PIVOT_CONSTRAINTS.goalTolerance().get()` is an `Angle`: `.in(Radians)`.'
+    check: |
+      Superstructure moves that involve the intake now wait for it.
+    quiz:
+      - question: Why is plain subtraction safe here?
+        options:
+          - The pivot never wraps past ±180°
+          - Rotation2d handles it
+          - It isn't
+        answer: 0
+  poot-manipulator-continuous:
+    title: An arm that spins all the way around
+    time: 10 min
+    objectives:
+      - Explain continuous mechanisms
+    idea: |
+      Poot's manipulator arm has no hard stops: it can rotate forever. Some goals are written past 180°
+      (FLIPPED_SCORE is −270°, which is the same angle as 90°). For a continuous arm the controller should
+      take the **shorter way** around. GompeiLib's `Arm` does that when `continuousOutput` is true; the range is
+      then the full circle, −180° to 180°.
+    steps:
+      - In `V3_PootManipulatorConstants`, fill in the arm's range and continuity.
+    hints:
+      - A full circle centered on 0.
+    check: |
+      Build.
+    quiz:
+      - question: From 170° to −170°, a continuous arm turns...
+        options:
+          - 340°
+          - 20°
+          - 0°
+        answer: 1
+  poot-manipulator-sim-ff:
+    title: Sim feedforward, the right way round
+    time: 10 min
+    objectives:
+      - Use ArmFeedforward
+      - Spot an argument-order bug
+    idea: |
+      WPILib's `ArmFeedforward` takes its gains in the order **kS, kG, kV, kA**. GompeiLib's own arm sim passes
+      them as kS, kV, kA, kG, so in its sim kV acts as gravity (that's why Poot has its own sim IO; see
+      PLAN.md). Get the order right here.
+    steps:
+      - Fill in `feedforwardFor(gains)` in `V3_PootManipulatorArmIOSim`.
+    hints:
+      - '`Gains` has `getKS()`, `getKG()`, `getKV()`, `getKA()`.'
+    check: |
+      After the next lesson the arm holds against gravity in sim.
+    quiz:
+      - question: Which is the second argument of ArmFeedforward?
+        options:
+          - kV
+          - kG
+          - kA
+        answer: 1
+  poot-manipulator-sim-control:
+    title: Simulating the arm's controller
+    time: 15 min
+    objectives:
+      - Combine PID and feedforward
+    idea: |
+      The real arm's TalonFX runs its controller on the motor. In sim, this IO does the same job: voltage =
+      PID output (toward the profiled goal) + feedforward (gravity at the current angle, plus the profile's
+      planned velocity).
+    steps:
+      - 'In `updateInputs`, inside `if (isClosedLoop)`: compute `appliedVolts`.'
+    hints:
+      - '`feedback.calculate(sim.getAngle())`.'
+      - '`feedforward.calculate(angle, feedback.getSetpoint().velocity)`.'
+    check: |
+      Enable in sim: `Manipulator/Arms0/Position` moves to its goal and stays.
+    quiz:
+      - question: What does the feedforward's velocity come from?
+        options:
+          - the motor
+          - the motion profile's setpoint
+          - the joystick
+        answer: 1
+  poot-manipulator-side:
+    title: Mirroring for the score side
+    time: 15 min
+    objectives:
+      - Use a set
+      - Mirror an angle
+    idea: |
+      Arm states are written for the RIGHT side. Coral states mirror when scoring on the left
+      (`getAngle(RobotState.getScoreSide())` does that). Algae states never mirror: the algae is always taken
+      and scored the same way, so they use CENTER. `algaeStates` lists them.
+    steps:
+      - 'Fill in `setArmGoal(ManipulatorArmState goal)`: closed loop, then the right angle for the side.'
+    hints:
+      - '`algaeStates.contains(goal)`.'
+    check: |
+      In sim, score on each side of the reef: the arm's goal is mirrored.
+    quiz:
+      - question: Which states never mirror?
+        options:
+          - coral states
+          - algae states
+          - all states
+        answer: 1
+  poot-manipulator-at-goal:
+    title: Arm at goal (with wrap-around)
+    time: 10 min
+    objectives:
+      - Compare wrapped angles
+    idea: |
+      For a continuous arm, 179° and −179° are 2° apart, not 358°. Subtract `Rotation2d`s (`minus` wraps the
+      result into ±180°), then compare the absolute value with the tolerance.
+    steps:
+      - Fill in `armAtGoal(Rotation2d state)`.
+    hints:
+      - '`getArmAngle().minus(state).getRadians()`.'
+      - 'Tolerance: `V3_PootManipulatorConstants.CONSTRAINTS.goalTolerance().get().in(Radians)`.'
+    check: |
+      The superstructure now waits for the arm.
+    quiz:
+      - question: 179° and −179° are how far apart?
+        options:
+          - 358°
+          - 2°
+          - 0°
+        answer: 1
+  poot-manipulator-hold:
+    title: Holding game pieces
+    time: 20 min
+    objectives:
+      - Write prioritised conditions
+    idea: |
+      The roller does different things depending on what it holds:
+
+      1. Scoring algae: run SCORE_ALGAE, whatever else is true.
+      2. Holding algae (and the goal is to intake or stop): remember it in `RobotState` and hold it hard.
+      3. Holding coral: hold it gently.
+      4. Otherwise: run the goal.
+
+      `holdVoltage()` already knows "hard" vs "gentle".
+    steps:
+      - Fill in the roller block in `V3_PootManipulator.periodic`.
+    hints:
+      - An `if / else if` chain in that order.
+      - '`Set.of(...).contains(rollerGoal)` for "intake or stop".'
+    check: |
+      In sim the manipulator's roller voltage follows the superstructure's roller goals.
+    quiz:
+      - question: Holding algae and the goal is SCORE_ALGAE. The roller...
+        options:
+          - holds
+          - scores
+          - stops
+        answer: 1
+  poot-manipulator-slots:
+    title: 'Find the bug: gain slots'
+    time: 15 min
+    objectives:
+      - Choose a gain slot
+      - Find code that never runs
+    idea: |
+      The arm has three gain slots: empty, holding coral, holding algae (heavier). `setSlot()` should pick the
+      slot for what it holds. Write it.
+
+      Then look for where it is called. On the team's robot: nowhere. Poot always ran with the empty-arm gains.
+    steps:
+      - Fill in `setSlot()`.
+      - Search the project for calls to `setSlot()`.
+    hints:
+      - '`RobotState.isHasAlgae()`, `hasCoral()`, `arm.setGainSlot(GainSlot.…)`.'
+    check: |
+      Build. Where should `setSlot()` be called, and why might the team not have noticed it never was?
+    quiz:
+      - question: Where is setSlot() called in the team's code?
+        options:
+          - periodic()
+          - setArmGoal()
+          - nowhere
+        answer: 2
+  poot-climber-climbed:
+    title: Climbed?
+    time: 5 min
+    objectives:
+      - Compare a sensor reading with a threshold
+    idea: |
+      The winch counts radians **down** as it winds. The climb is done once the winch has passed
+      `CLIMBER_CLIMBED_RADIANS`. (This used to be inside the TalonFX IO, so the sim never climbed; it belongs in
+      the subsystem so sim and real agree.)
+    steps:
+      - Set `isClimbed` in `V3_PootClimber.periodic`.
+    hints:
+      - '`inputs.deploymentPositionRadians` compared with the constant.'
+    check: |
+      Build.
+    quiz:
+      - question: Why move this out of the IO?
+        options:
+          - Speed
+          - So sim and the real robot behave the same
+          - Logging
+        answer: 1
+  poot-climber-release:
+    title: Releasing the climber
+    time: 15 min
+    objectives:
+      - Sequence commands
+      - Use finallyDo
+    idea: |
+      To deploy: spin the cage roller out (12 V), then unwind the winch slowly (−1 V) until it reaches the
+      deployed position or a driver overrides it, and stop the winch when done. However that ends, mark the
+      climber ready in `RobotState` (the roller then pulls the cage in on its own).
+    steps:
+      - Fill in `releaseClimber()`.
+    hints:
+      - '`Commands.sequence(runOnce(...), this.runEnd(...).until(...).finallyDo(...))`.'
+      - 'Deployed: `inputs.deploymentPositionRadians <= CLIMBER_CLIMBED_DEPLOYED_RADIANS`.'
+    check: |
+      Bind-check in sim: `Climber/DeploymentPositionRadians` counts down, then stops.
+    quiz:
+      - question: What does finallyDo run?
+        options:
+          - Only on success
+          - Whenever the command ends
+          - At startup
+        answer: 1
+  poot-climber-winch:
+    title: Climbing
+    time: 10 min
+    objectives:
+      - Run things in parallel
+    idea: |
+      To climb: stop the cage roller and wind the winch at full voltage (−12 V) until climbed, then stop it.
+    steps:
+      - Fill in `winchClimber()`.
+    hints:
+      - '`Commands.parallel(runOnce(...), Commands.runEnd(...).until(...))`.'
+    check: |
+      Build.
+    quiz:
+      - question: Which way does the winch turn to climb?
+        options:
+          - positive voltage
+          - negative voltage
+        answer: 1
+  poot-pose-wait:
+    title: Waiting for a pose
+    time: 15 min
+    objectives:
+      - Wait on conditions
+      - Use Optional
+    idea: |
+      An edge usually waits until every mechanism reaches the pose. Some poses are only *passed through*: the
+      arm can start its next move when the elevator is merely close. Those poses carry a **fly-by tolerance**
+      (for the elevator or the arm), and only that one thing is waited for.
+    steps:
+      - Fill in `wait(...)` in `V3_PootSuperstructurePose`.
+    hints:
+      - '`flyByElevatorTolerance.isPresent()` → wait for the elevator within it; same for the arm.'
+      - Otherwise `Commands.parallel` of each mechanism's wait-until-at-goal.
+    check: |
+      Build.
+    quiz:
+      - question: Why fly-by poses?
+        options:
+          - To save power
+          - To start the next move sooner
+          - They are safer
+        answer: 1
+  poot-dot-edges:
+    title: Edges from a .dot file
+    time: 15 min
+    objectives:
+      - Read a graph file
+      - Attach commands to edges
+    idea: |
+      Poot's graph isn't written in Java: it's drawn in `deploy/v3_poot/Superstructure.dot` (open it: you can
+      paste it into any Graphviz viewer). JGraphT's `DOTImporter` reads the states and edges (and each edge's
+      `type`). The edges come in without commands; give each its command, from its source to its target.
+    steps:
+      - Fill in the loop at the end of `loadEdgesFromDot`.
+    hints:
+      - '`graph.getEdgeSource(e)`, `graph.getEdgeTarget(e)`, `e.setCommand(...)`.'
+      - The command comes from `getEdgeCommand(...)`.
+    check: |
+      Simulate: the console prints how many states and edges were loaded, and the superstructure moves between states.
+    quiz:
+      - question: Where is Poot's graph drawn?
+        options:
+          - In Java
+          - In a .dot file
+          - In Choreo
+        answer: 1
+  poot-intake-sequence:
+    title: Intake command
+    time: 10 min
+    objectives:
+      - Sequence superstructure goals
+    idea: |
+      The driver holds the intake trigger. Forget any algae (a fresh intake), go to GROUND_INTAKE, and then to
+      HANDOFF. Each goal stays until interrupted (the trigger is held), so the "until" conditions are never.
+    steps:
+      - Fill in `intakeCoralDriverSequence`.
+    hints:
+      - '`superstructure.runGoalUntil(state, () -> false)`.'
+    check: |
+      Hold the left trigger in sim: the intake drops and the superstructure walks to GROUND_INTAKE.
+    quiz:
+      - question: Why "until false"?
+        options:
+          - The goal is held while the trigger is held
+          - It ends immediately
+          - It is a bug
+        answer: 0
+  poot-score-sequence:
+    title: Score command
+    time: 20 min
+    objectives:
+      - Choose between commands
+      - Sequence alignment and scoring
+    idea: |
+      Scoring at L2-L4: send the superstructure toward the selected height, auto-align to the post (until at
+      the setpoint), then run the score state for that height. L1 is different: no alignment, just L1_SCORE.
+    steps:
+      - Fill in `optimalAutoScoreCoralSequence(drive, superstructure, cameras)`.
+    hints:
+      - '`Commands.either(a, b, condition)`.'
+      - '`superstructure.setPosition()`, `DriveCommands.autoAlignReefCoral(...)`, `superstructure.runReefScoreGoal(...)`.'
+    check: |
+      In sim: select L3, drive near the reef, hold the right trigger. The robot aligns and the arm scores.
+    quiz:
+      - question: What does L1 skip?
+        options:
+          - Auto-align
+          - The superstructure
+          - Nothing
+        answer: 0
+  poot-dynamic-height:
+    title: Changing height on the fly
+    time: 10 min
+    objectives:
+      - Guard a command with a condition
+    idea: |
+      The operator picks a reef level. If the superstructure is already *at* a reef level (L2, L3, L4), move
+      straight to the new one; otherwise just remember the choice for the next score.
+    steps:
+      - Fill in `setDynamicReefHeight`.
+    hints:
+      - '`Commands.either(sequence(runOnce(set height), superstructure.setPosition()), Commands.none(), condition)`.'
+    check: |
+      In sim, at L3, press the L4 button: the elevator moves up.
+    quiz:
+      - question: Not at a reef level, the operator picks L4. The robot...
+        options:
+          - moves to L4
+          - remembers L4 for later
+        answer: 1
+  poot-bindings-intake:
+    title: Binding the intake
+    time: 10 min
+    objectives:
+      - Bind commands to a trigger
+    idea: |
+      `whileTrue` runs a command while the trigger is held and cancels it on release; `onFalse` runs one when
+      it's released. Intake while the left trigger is held, and finish the handoff on release.
+    steps:
+      - In the container, bind the driver's left trigger.
+    hints:
+      - '`driver.leftTrigger(0.5).whileTrue(...).onFalse(...)`.'
+      - The two commands are in `V3_PootCompositeCommands`.
+    check: |
+      Hold and release the left trigger in sim.
+    quiz:
+      - question: What does onFalse do?
+        options:
+          - Runs while held
+          - Runs on release
+          - Never runs
+        answer: 1
+  poot-autos:
+    title: Adding an auto
+    time: 10 min
+    objectives:
+      - Register a routine on a chooser
+    idea: |
+      Autos are picked from a chooser on the dashboard (the IDE's Auto dropdown). Each entry is a name and a
+      function that builds the routine. Add "4 Piece Right Early Madtown", built by `AutonomousCommands.autoERight`.
+    steps:
+      - In `configureAutos()`, add the routine.
+    hints:
+      - '`autoChooser.addRoutine(name, () -> ...)`.'
+    check: |
+      Pick it in the IDE, enable autonomous: Poot drives its paths and scores four times (watch `Auto/Setpoint`).
+    quiz:
+      - question: Why pass a function, not the routine?
+        options:
+          - It is built only when chosen
+          - Style
+          - Java requires it
+        answer: 0

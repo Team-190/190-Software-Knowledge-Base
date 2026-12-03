@@ -1,0 +1,316 @@
+# Lesson pages for the Redundancy track. Shared 2025 lessons (ids starting "reef-") are in
+# training/reefscape_2025/shared-lessons.yml. `npm run training -- pages redundancy` generates the docs.
+# Rules: teach the idea; never paste the solution. Hints escalate, and the last still leaves typing.
+lessons:
+  red-funnel-auto-close:
+    title: Funnel closes on coral
+    time: 15 min
+    objectives:
+      - React to sensors inside periodic
+    idea: |
+      While Redundancy is intaking from the station (`RobotState.isIntakingCoral()`), the funnel runs itself:
+      when the beam break sees coral, close the clap daddy on it to center it; when the manipulator has the
+      coral, open again for the next one. In auto there's also an override that keeps it closed.
+    steps:
+      - Fill in the intaking block in `Funnel.periodic`.
+    hints:
+      - '`hasCoral()` and the `manipulatorHasCoral` field.'
+      - '`FunnelState.CLOSED` / `OPENED`.'
+    check: |
+      Build. In sim the beam break never sees coral, so the funnel stays open while intaking.
+    quiz:
+      - question: When does the funnel open again?
+        options:
+          - After 1 second
+          - When the manipulator has the coral
+          - Never
+        answer: 1
+  red-intake-slide:
+    title: Intake slide
+    time: 10 min
+    objectives:
+      - Turn "meters per turn" into a drum radius
+    idea: |
+      Redundancy's floor intake rides on a slide. The team described it as 3:1 to a pulley that moves the slide
+      0.0266 × 3 = 0.0798 m per pulley turn. GompeiLib's `Extension` thinks in drums: one drum turn moves
+      2π × radius. So the "drum radius" is the distance per turn divided by 2π.
+    steps:
+      - In `V2_RedundancyIntakeConstants`, fill in the gear ratio and drum radius.
+    hints:
+      - Circumference = 2π r, so r = circumference / (2π).
+    check: |
+      After the intake lessons, `Intake/Extension0/Position` reaches 0.35 m when intaking.
+    quiz:
+      - question: A pulley moves 0.0798 m per turn. Its "radius" is about...
+        options:
+          - 0.0798 m
+          - 0.0127 m
+          - 0.5 m
+        answer: 1
+  red-intake-periodic:
+    title: Intake periodic
+    time: 10 min
+    objectives:
+      - Drive GompeiLib components each loop
+    idea: |
+      Every loop: if holding a position, send the slide its goal; always send the roller its voltage; then run
+      both components (they read their sensors, log, and command the motors).
+    steps:
+      - Fill in `V2_RedundancyIntake.periodic`.
+    hints:
+      - '`extension.setPositionGoal(Meters.of(...))`, `roller.setVoltageGoal(Volts.of(...))`, then each `.periodic()`.'
+    check: |
+      In sim, intake from the floor: the slide moves out.
+    quiz:
+      - question: Why call extension.periodic() every loop?
+        options:
+          - It reads inputs and commands the motors
+          - It is optional
+          - Only for logging
+        answer: 0
+  red-intake-has-coral:
+    title: Coral without a sensor
+    time: 10 min
+    objectives:
+      - Infer state from motor current
+    idea: |
+      Redundancy's intake has no game-piece sensor. When a coral jams against the rollers it pushes the slide
+      back, and the slide motor works hard to hold position: its current jumps. Over 30 A means coral.
+    steps:
+      - Fill in `hasCoral()`.
+    hints:
+      - '`extension.getTorqueCurrent()` is a `Current`: `.in(Amps)`.'
+      - Use the absolute value.
+    check: |
+      Build. (In sim nothing pushes back, so it stays false.)
+    quiz:
+      - question: Why the absolute value?
+        options:
+          - Current can be negative depending on direction
+          - To round
+          - Units
+        answer: 0
+  red-intake-homing:
+    title: Homing the slide
+    time: 15 min
+    objectives:
+      - Find zero against a hard stop
+    idea: |
+      The slide's encoder doesn't know where it is at power-on. **Homing** fixes that: drive in slowly (−6 V)
+      until the motor stalls against the hard stop (current over 45 A), stop, and call that position zero.
+    steps:
+      - Fill in `homingSequence()`.
+    hints:
+      - Open loop first (`isClosedLoop = false`).
+      - '`Commands.run(...).until(...)`, then `runOnce` to stop and `extension.setPosition(Meters.zero())`.'
+    check: |
+      Run the homing sequence binding in sim (sim has no hard stop: the slide stops at its minimum).
+    quiz:
+      - question: How does homing know it hit the stop?
+        options:
+          - A limit switch
+          - The motor current jumps
+          - A timer
+        answer: 1
+  red-manipulator-roller-sim:
+    title: Simulating the roller
+    time: 10 min
+    objectives:
+      - Step a motor model
+    idea: |
+      Redundancy's manipulator roller keeps its own IO (GompeiLib's roller can't report speed and acceleration,
+      and the algae detection needs them). In sim: clamp the voltage to ±12, apply it, step the model one loop,
+      and report what it says. Like the team's sim, leave torque current at 0.
+    steps:
+      - Fill in `V2_RedundancyManipulatorRollerIOSim.updateInputs`.
+    hints:
+      - '`sim.setInputVoltage`, `sim.update(GompeiLib.getLoopPeriod())`, `getAngularVelocity`, `getAngularAcceleration`, `getCurrentDraw`.'
+    check: |
+      In sim, intake algae: `Manipulator/Roller/VelocityRadiansPerSecond` rises.
+    quiz:
+      - question: Why clamp to ±12 V?
+        options:
+          - The battery can't give more
+          - To save memory
+          - Style
+        answer: 0
+  red-manipulator-has-algae:
+    title: Algae without a sensor
+    time: 10 min
+    objectives:
+      - Infer state from speed and acceleration
+    idea: |
+      While intaking algae, an empty roller spins fast. With a ball in it, it slows down and stops speeding up.
+      So: intaking algae, acceleration small (under 1000 rad/s²), speed low (at most 70 rad/s) → it has algae.
+    steps:
+      - Fill in `hasAlgae()`.
+    hints:
+      - '`RobotState.isIntakingAlgae()`; `rollerInputs.accelerationRadiansPerSecondSquared`, `velocityRadiansPerSecond`; absolute values.'
+    check: |
+      Build. In sim nothing slows the roller, so it stays false.
+    quiz:
+      - question: An empty roller spins...
+        options:
+          - slowly
+          - fast
+        answer: 1
+  red-manipulator-hold:
+    title: How hard to hold algae
+    time: 20 min
+    objectives:
+      - Use a fitted curve
+      - Clamp an output
+    idea: |
+      Squeeze algae too gently and it falls out; too hard and the motor overheats. The team measured what
+      voltage held well at different roller currents and fitted a curve (x = |roller current|):
+
+      - x ≤ 20: y = −0.0003x³ + 0.0124286x² − 0.241071x + 4.00643
+      - x > 20: y = 0.0005x² − 0.1015x + 3.7425
+
+      Use 1.25 × y, kept between 0.10 V and the algae intake voltage ÷ 1.5.
+    steps:
+      - Fill in `holdVoltage()`.
+    hints:
+      - '`Math.pow(x, 3)`; `Math.clamp(value, min, max)`.'
+    check: |
+      Build.
+    quiz:
+      - question: Why clamp the hold voltage?
+        options:
+          - So it never drops the ball or overheats the motor
+          - To convert units
+          - It is required
+        answer: 0
+  red-manipulator-at-goal:
+    title: 'Find the bug: arm at goal'
+    time: 10 min
+    objectives:
+      - Compare with a tolerance
+      - Read code critically
+    idea: |
+      "At goal" means the arm is within the tolerance of its goal, in **either** direction. The team's version
+      forgot something, so the arm counted as at its goal whenever it was below it. Write it correctly.
+    steps:
+      - Fill in `algaeArmAtGoal()`.
+    hints:
+      - Goal minus position, in radians; compare with `CONSTRAINTS.goalTolerance().get().in(Radians)`.
+      - What makes "below" and "above" count the same?
+    check: |
+      Build. The finished code your mentors have is the team's original, bug included: compare yours with it and explain the difference. Which superstructure moves could the bug have cut short?
+    quiz:
+      - question: Without Math.abs, an arm far below its goal is...
+        options:
+          - at goal
+          - not at goal
+        answer: 0
+  red-manipulator-homing:
+    title: Homing the arm
+    time: 15 min
+    objectives:
+      - Find zero against a hard stop
+    idea: |
+      Same idea as the intake, one twist: the arm's TalonFX has soft limits, so it won't drive below what it
+      thinks is the bottom. First **claim** it's at the top (set the position to the max angle), then drive
+      down (−6 V) until it stalls (over 40 A), and call that the minimum angle.
+    steps:
+      - Fill in the manipulator's `homingSequence()`.
+    hints:
+      - '`arm.setPosition(...maxAngle())`, then run `arm.setVoltageGoal(Volts.of(-6))` until stalled, then `setPosition(...minAngle())`.'
+      - 'Stall: `Math.abs(arm.inputs.torqueCurrentAmps[0]) > 40`.'
+    check: |
+      Build.
+    quiz:
+      - question: Why claim the top first?
+        options:
+          - So the soft limit doesn't stop the arm going down
+          - To log it
+          - For speed
+        answer: 0
+  red-intake-sequence:
+    title: Station intake command
+    time: 10 min
+    objectives:
+      - Sequence superstructure goals
+    idea: |
+      Redundancy intakes from the coral station through the funnel. Forget any algae, hold INTAKE_STATION until
+      the intake reports coral, then stow.
+    steps:
+      - Fill in `intakeCoralDriverSequence`.
+    hints:
+      - '`superstructure.runGoalUntil(state, () -> intake.hasCoral())`, then `runGoal(...STOW_DOWN)`.'
+    check: |
+      Hold the intake button in sim: the superstructure goes to INTAKE_STATION.
+    quiz:
+      - question: When does it stow?
+        options:
+          - After 2 s
+          - When the intake has coral
+          - Never
+        answer: 1
+  red-score-sequence:
+    title: Score command
+    time: 20 min
+    objectives:
+      - Choose between commands
+      - Wait for a condition
+    idea: |
+      To score: go toward the selected height (L4 must pass through L3 first), wait until auto-align says the
+      robot is on the post, run the score state, and after L2/L3 stow again.
+    steps:
+      - Fill in `scoreCoralSequence`.
+    hints:
+      - '`Commands.either(...)` for the L4-via-L3 case; `Commands.waitUntil(autoAligned)`.'
+      - '`superstructure.runReefScoreGoal(...)`; `.onlyIf(...)` for the stow.'
+    check: |
+      In sim, select L3 and score: the elevator rises, scores, and stows.
+    quiz:
+      - question: Why go through L3 for L4?
+        options:
+          - A safe path for the arm
+          - Speed
+          - Battery
+        answer: 0
+  red-algae-sequence:
+    title: Algae from the reef
+    time: 25 min
+    objectives:
+      - Pick a goal from a supplier
+      - Run commands in parallel
+    idea: |
+      Algae sits on the reef at two heights (the level depends on the reef face). Align to the algae spot,
+      intake at the right level until the robot has algae, then back off: after a short wait, go to STOW_UP
+      with algae or to the level's acquisition state without, while driving backward briefly.
+    steps:
+      - Fill in `intakeAlgaeFromReefSequence` (the drive-back part is below the TODO; read it).
+    hints:
+      - '`superstructure.runGoalUntil(() -> switch (level.get()) {...}, () -> RobotState.isHasAlgae())`.'
+    check: |
+      Build.
+    quiz:
+      - question: Which decides the algae level?
+        options:
+          - The reef face
+          - The driver's stick
+          - The alliance
+        answer: 0
+  red-autos:
+    title: Adding an auto
+    time: 10 min
+    objectives:
+      - Register a routine on a chooser
+    idea: |
+      Add "4 Piece Left" to the auto chooser, built by `AutonomousCommands.autoALeft` (which needs the drive,
+      intake, superstructure and the cameras).
+    steps:
+      - In `configureAutos()`, add the routine.
+    hints:
+      - '`autoChooser.addRoutine(name, () -> ...)`; the cameras are `vision.getCameras()`.'
+    check: |
+      Pick it in the IDE and enable autonomous: Redundancy follows its paths (`Auto/Setpoint`).
+    quiz:
+      - question: Why pass a function, not the routine?
+        options:
+          - It is built only when chosen
+          - Style
+          - Java requires it
+        answer: 0

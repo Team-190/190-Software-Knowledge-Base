@@ -2,6 +2,9 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 import horseCourse from './training/horse/course.json';
 import turnoverCourse from './training/turnover/course.json';
 import doomspiralCourse from './training/doomspiral/course.json';
+import stackupCourse from './training/stackup/course.json';
+import redundancyCourse from './training/redundancy/course.json';
+import pootCourse from './training/poot/course.json';
 
 /** A robot track's sidebar: its overview page, then one category per `unit` in course.json. */
 function robotTrack(label: string, dir: string, course: {lessons: {doc: string; unit?: string}[]}) {
@@ -561,6 +564,9 @@ const sidebars: SidebarsConfig = {
                         robotTrack('Horse', 'horse', horseCourse),
                         robotTrack('Turnover', 'turnover', turnoverCourse),
                         robotTrack('DoomSpiral', 'doomspiral', doomspiralCourse),
+                        robotTrack('StackUp', 'stackup', stackupCourse),
+                        robotTrack('Redundancy', 'redundancy', redundancyCourse),
+                        robotTrack('Poot', 'poot', pootCourse),
                     ],
                 },
             ],

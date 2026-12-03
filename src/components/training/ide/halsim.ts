@@ -80,7 +80,15 @@ export class HalSimClient {
     this.send({
       type: 'DriverStation',
       device: '',
-      data: { '>enabled': enabled, '>robotMode': ROBOT_MODE[mode], '>ds': true, '>new_data': true },
+      // A real Driver Station always reports a station. Autos that flip paths by alliance (the 2025
+      // robots' Choreo routines) wait until the alliance is known, so always send one.
+      data: {
+        '>enabled': enabled,
+        '>robotMode': ROBOT_MODE[mode],
+        '>station': 'blue1',
+        '>ds': true,
+        '>new_data': true,
+      },
     });
   }
 

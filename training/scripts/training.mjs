@@ -135,7 +135,15 @@ export function stripRegionMarkers(text) {
 }
 
 function stamp(text, toolchain, course) {
+  const libraries = (course.libraries ?? [])
+    .flatMap((name) => {
+      const lib = toolchain.libraries?.[name];
+      if (!lib) throw new Error(`${course.id}: library ${name} isn't in toolchain.json "libraries"`);
+      return lib.artifacts.map((a) => `    implementation '${a}:${lib.version}'`);
+    })
+    .join('\n');
   return text
+    .replaceAll('{{LIBRARIES}}', libraries)
     .replaceAll('{{WPILIB_VERSION}}', toolchain.wpilib.version)
     .replaceAll('{{WPILIB_YEAR}}', toolchain.wpilib.year)
     .replaceAll('{{JAVA_VERSION}}', String(toolchain.wpilib.java))
