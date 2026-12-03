@@ -564,6 +564,12 @@ const sidebars: SidebarsConfig = {
                         robotTrack('Horse', 'horse', horseCourse),
                         robotTrack('Turnover', 'turnover', turnoverCourse),
                         robotTrack('DoomSpiral', 'doomspiral', doomspiralCourse),
+                    ],
+                },
+                {
+                    type: 'category',
+                    label: '2025 · Reefscape',
+                    items: [
                         robotTrack('StackUp', 'stackup', stackupCourse),
                         robotTrack('Redundancy', 'redundancy', redundancyCourse),
                         robotTrack('Poot', 'poot', pootCourse),
