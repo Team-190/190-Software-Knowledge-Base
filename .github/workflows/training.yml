@@ -80,15 +80,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # TRAINING_TEMPLATES_TOKEN: fine-grained token (or GitHub App token) with Contents: write on
-      # the Team-190/*-training-template repos.
-      - name: Push snapshots to template repos
+      # TRAINING_TEMPLATES_TOKEN: a fine-grained token with Contents: read and write on the
+      # Team-190 *-training-template, frc-foundations-template and *-training-solutions repos.
+      # Skipped (with a warning) until it exists.
+      - name: Push snapshots to template repos, finished code to solutions repos
         env:
           TOKEN: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
         run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::TRAINING_TEMPLATES_TOKEN is not set; the template and solutions repos were not updated"
+            exit 0
+          fi
+          # Authenticate every github.com push, so publish reaches both the template and the
+          # solutions repo (with --remote it would skip the solutions).
+          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
           for course in $(node -e "const fs=require('fs');for(const d of fs.readdirSync('training'))if(fs.existsSync('training/'+d+'/course.json'))console.log(d)"); do
-            repo=$(node -p "require('./training/$course/course.json').templateRepo")
-            npm run training -- publish "$course" --remote "https://x-access-token:${TOKEN}@github.com/${repo}.git"
+            npm run training -- publish "$course"
           done
 
   runner-image:
