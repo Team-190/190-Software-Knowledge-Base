@@ -135,6 +135,21 @@ func TestAutostartMarkers(t *testing.T) {
 	}
 }
 
+func TestParseSIDLine(t *testing.T) {
+	// PowerShell may print warnings first; CRLF line endings.
+	out := "WARNING: something\r\nSID=S-1-5-21-1004336348-1177238915-682003330-1001\r\n"
+	sid, err := parseSIDLine(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sid.String(); got != "S-1-5-21-1004336348-1177238915-682003330-1001" {
+		t.Errorf("sid = %s", got)
+	}
+	if _, err := parseSIDLine("no sid here"); err == nil {
+		t.Error("missing SID should be an error")
+	}
+}
+
 func TestRandomPassword(t *testing.T) {
 	a, _ := randomPassword()
 	b, _ := randomPassword()
