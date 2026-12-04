@@ -138,6 +138,7 @@ when the team's code changes, re-running the port picks the change up.
 | 5 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
 | 6 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
 | 7 | **Test the Windows installer on the pit computer** | CI installs, upgrades and uninstalls the real `.msi` on a Windows runner, and boots the WSL distro on Linux, but hosted runners can't run WSL2. Still needed on real hardware: the WSL import and the stack starting at boot. The `APT_SIGNING_KEY` secret exists (2026-12-04). Also untested on hardware: opening the setup page through WSL's localhost forwarding from the signed-in admin's browser. |
+| 8 | **Guided-first lessons and built-in API docs** | First use of a skill in a track gets a step-by-step walkthrough; later uses become assignments that link back to it. Self-hosted, pinned javadoc for every library, searchable at `/api`, inside lessons, and in the IDE. Pilot on Horse first. Full plan: [GUIDED_LESSONS_PLAN.md](./GUIDED_LESSONS_PLAN.md). |
 
 Suggested order: 1 → 7 or 2 (makes the existing tracks usable, on the pit computer or a Linux server) → 4 → 5.
 
