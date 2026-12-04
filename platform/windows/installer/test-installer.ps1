@@ -38,6 +38,13 @@ function Install([string] $path, [string] $log) {
   $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList @('/i', "`"$path`"", '/qn', '/l*v', "`"$log`"", 'SETUPARGS="--skip-wsl"')
   return $p.ExitCode
 }
+# On failure: show the launcher's own log (msiexec only records "exit code 1") and keep all logs.
+function SaveLogs {
+  $setupLog = Join-Path $dataDir 'logs\setup.log'
+  if (Test-Path $setupLog) { Write-Host "`n--- setup.log"; Get-Content $setupLog | Write-Host }
+  else { Write-Host "`n(no setup.log: the launcher failed before it could open one)" }
+  Copy-Item (Join-Path $dataDir 'logs') (Join-Path $logs 'server-logs') -Recurse -Force -ErrorAction SilentlyContinue
+}
 function Installed {
   Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' |
     ForEach-Object { Get-ItemProperty $_.PSPath } |
@@ -53,7 +60,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 Section 'install the older version'
 $code = Install $OldMsi (Join-Path $logs 'install-old.log')
 Check 'msiexec succeeded' ($code -in 0, 3010) "(got $code; see msi-logs\install-old.log)"
-if ($code -notin 0, 3010) { exit 1 }
+if ($code -notin 0, 3010) { SaveLogs; exit 1 }
 
 Section 'files and shortcuts'
 foreach ($f in 'frc190-training.exe', 'frc190-wsl.tar', 'env.example') {
@@ -145,6 +152,7 @@ Check 'status prints the task state and folders' ($status -match 'Server task:' 
 Section 'upgrade to the version under test'
 $code = Install $Msi (Join-Path $logs 'install-upgrade.log')
 Check 'msiexec succeeded' ($code -in 0, 3010) "(got $code; see msi-logs\install-upgrade.log)"
+if ($code -notin 0, 3010) { SaveLogs; exit 1 }
 $entries = @(Installed)
 Check 'exactly one version installed' ($entries.Count -eq 1) "(found $($entries.Count))"
 Check 'task still there' ($null -ne (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
@@ -165,7 +173,7 @@ Check 'WSL folder removed' (-not (Test-Path (Join-Path $dataDir 'wsl')))
 Check 'config kept for a reinstall' (Test-Path (Join-Path $dataDir '.env'))
 Check 'nothing left in Programs and Features' (@(Installed).Count -eq 0)
 
-Copy-Item (Join-Path $dataDir 'logs') (Join-Path $logs 'server-logs') -Recurse -ErrorAction SilentlyContinue
+SaveLogs
 Remove-Item $dataDir -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($failures) { Write-Host "`n$failures check(s) failed" -ForegroundColor Red; exit 1 }

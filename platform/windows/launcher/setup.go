@@ -4,8 +4,8 @@ package main
 
 import (
 	"crypto/rand"
-	"encoding/xml"
 	"encoding/base64"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"log"
@@ -22,7 +22,7 @@ import (
 
 // setup is run by the installer (elevated). Safe to run again: it resets the account's password
 // and re-registers the task.
-func setup(args []string) error {
+func setup(args []string) (err error) {
 	skipWSL := false
 	for _, a := range args {
 		if a == "--skip-wsl" {
@@ -35,6 +35,15 @@ func setup(args []string) error {
 	}
 	defer logf.Close()
 	logger := log.New(io.MultiWriter(os.Stdout, logf), "", log.LstdFlags)
+	// msiexec discards this program's console output: the log is the only place the reason shows.
+	defer func() {
+		if err != nil {
+			logger.Printf("setup FAILED: %v", err)
+		} else {
+			logger.Printf("setup finished")
+		}
+	}()
+	logger.Printf("setup %s (as %s)", strings.Join(args, " "), currentUser())
 
 	// 1. WSL itself. If it has to be installed now, Windows needs a reboot before the server can
 	//    start; everything below still works without it.
@@ -253,6 +262,18 @@ func encodeUTF16WithBOM(s string) []byte {
 		b[2+2*i], b[3+2*i] = byte(c), byte(c>>8)
 	}
 	return b
+}
+
+func currentUser() string {
+	u, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return "?"
+	}
+	account, domain, _, err := u.User.Sid.LookupAccount("")
+	if err != nil {
+		return u.User.Sid.String()
+	}
+	return domain + `\` + account
 }
 
 func randomPassword() (string, error) {
