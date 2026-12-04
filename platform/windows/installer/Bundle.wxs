@@ -10,7 +10,7 @@
   server then starts by itself at boot).
 
   Built by CI (.github/workflows/training.yml, job windows-installer) with WiX v5:
-    wix build Bundle.wxs -ext WixToolset.Bal.wixext -arch x64 -d Version=1.2.3
+    wix build Bundle.wxs -ext <path to WixToolset.Bal.wixext.dll> -arch x64 -d Version=1.2.3
       -d BinDir=<folder with frc190-training.exe> -d ServerMsi=<the .msi> -d WslMsi=<wsl.*.x64.msi>
       -o frc190-training-setup.exe
 -->

@@ -283,8 +283,14 @@ jobs:
         run: |
           wix extension add -g WixToolset.Bal.wixext/5.0.2
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Pass the extension by its full path: `-ext WixToolset.Bal.wixext` looks in a folder the
+          # package doesn't use on this runner.
+          $bal = Get-ChildItem "$env:USERPROFILE\.wix\extensions" -Recurse -Filter WixToolset.Bal.wixext.dll |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $bal) { Get-ChildItem "$env:USERPROFILE\.wix" -Recurse | Select-Object FullName; throw 'WixToolset.Bal.wixext.dll not found' }
+          Write-Host "using $($bal.FullName)"
           $version = "1.0.${{ github.run_number }}"
-          wix build platform/windows/installer/Bundle.wxs -ext WixToolset.Bal.wixext -arch x64 -d Version=$version `
+          wix build platform/windows/installer/Bundle.wxs -ext $bal.FullName -arch x64 -d Version=$version `
             -d BinDir=bundle -d ServerMsi=$env:MSI -d WslMsi=wsl.x64.msi -o frc190-training-setup.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Run the setup .exe (installs WSL for real), then uninstall it
