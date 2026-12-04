@@ -223,6 +223,9 @@ for f in sorted(seen):
         text = (Path(sca_repo) / 'src/main/java/first/robot/FieldConstants.java').read_text()
     else:
         text = port_tunables(rewrite(files[f]))
+    # Javadoc links to 2026 classes by full name (e.g. {@link edu.wpi.first...SmartDashboard}, which
+    # WPILib 2027 doesn't have): keep the class name, drop the dead link.
+    text = re.sub(r'\{@link\s*(?:\n\s*\*\s*)?edu\.wpi\.first\.[\w.]*\.(\w+)\}', r'{@code \1}', text)
     if name == 'Robot.java':
         # Only this robot's container exists in the training project.
         for other in other_robots:
