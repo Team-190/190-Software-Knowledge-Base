@@ -114,9 +114,11 @@ This builds the server from your checkout; the setup is saved in `platform/state
 
 ## Windows (the pit computer)
 
-The same stack runs on Windows inside WSL2, installed by an `.msi`. CI builds and tests it on every
-push and pull request: download the `frc190-training-msi` artifact from the "Training platform"
-workflow run (kept 30 days).
+The same stack runs on Windows inside WSL2. **Install it with `frc190-training-setup.exe`** (the
+`frc190-training-setup` artifact of a "Training platform" workflow run, kept 30 days). That one file
+turns on Windows' Virtual Machine Platform feature, installs WSL (Microsoft's own package, pinned in
+`windows/wsl.json`; skipped if the same or newer is there), then installs the server's `.msi`. The
+`.msi` on its own (`frc190-training-msi`) is for machines that already have WSL.
 
 What CI tests: the launcher's unit tests; the WSL distro, booted on Linux the way WSL runs it (start,
 `/healthz`, AdvantageScope, the sandbox network, stop); and the real `.msi` on a Windows runner
@@ -125,12 +127,13 @@ uninstall). Hosted runners can't run WSL2, so the one thing only a real machine 
 starting the distro (`platform/windows/installer/test-installer.ps1` runs on any spare Windows PC).
 
 Needs Windows 10 2004+ or 11 (x64), virtualization turned on in the BIOS, and about 20 GB free.
+Uninstalling leaves WSL installed (other programs may use it).
 
-1. Run the `.msi` as an administrator. If WSL wasn't installed yet, it installs it: restart
-   Windows when it's done.
-2. When it finishes it opens the setup page in your browser (Start menu → FRC 190 Training Server →
-   **Set up training server** opens it again). The first start imports the WSL distro and pulls the
-   images, so the page can take several minutes to appear.
+1. Run `frc190-training-setup.exe` (it asks for admin). If it says Windows must restart (it just
+   turned on Virtual Machine Platform), restart: the server then starts by itself.
+2. Otherwise click **Launch** at the end to open the setup page (Start menu → FRC 190 Training
+   Server → **Set up training server** opens it any time). The first start imports the WSL distro
+   and pulls the images, so the page can take several minutes to appear.
 3. On the setup page, **Import setup** with the file exported from the Linux server (and its
    passphrase), or do the two steps there (GitHub App, tunnel token) if this is the only server.
    Only run one server at a time: they share the same tunnel and address.

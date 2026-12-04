@@ -110,6 +110,14 @@ func setupState() string {
 // openSetupPage opens http://localhost:8787/setup with the setup code, which the server writes the
 // first time it starts. WSL forwards the port to this computer's localhost.
 func openSetupPage() error {
+	if restartPending() {
+		fmt.Println("Windows needs to restart before the training server can start (WSL was just set up).")
+		fmt.Println("Restart, wait a few minutes, then open Start menu: FRC 190 Training Server > Set up training server.")
+		return nil
+	}
+	if !wslInstalled() {
+		return fmt.Errorf("WSL isn't installed: run frc190-training-setup.exe (it includes WSL), then try again")
+	}
 	codeFile := filepath.Join(stateDir, "setup-code")
 	readCode := func() string {
 		b, _ := os.ReadFile(codeFile)
@@ -197,7 +205,7 @@ func pauseIfDoubleClicked() {
 	proc := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleProcessList")
 	var ids [2]uint32
 	n, _, _ := proc.Call(uintptr(unsafePointer(&ids[0])), 2)
-	if n == 1 && len(os.Args) > 1 && os.Args[1] != "run" && os.Args[1] != "setup" && os.Args[1] != "uninstall" {
+	if n == 1 && len(os.Args) > 1 && os.Args[1] != "run" && os.Args[1] != "setup" && os.Args[1] != "uninstall" && os.Args[1] != "wsl-prereqs" {
 		fmt.Print("\nPress Enter to close.")
 		done := make(chan struct{})
 		go func() { var b [1]byte; _, _ = os.Stdin.Read(b[:]); close(done) }()

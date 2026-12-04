@@ -36,6 +36,15 @@ func run() error {
 	if err := writeWSLConfig(logger); err != nil {
 		logger.Printf("warning: could not write .wslconfig: %v", err)
 	}
+
+	if restartPending() {
+		logger.Printf("Windows must restart before WSL works (a feature was just turned on); the server starts by itself after the restart")
+		return nil
+	}
+	if !wslInstalled() {
+		logger.Printf("cannot start: WSL isn't installed. Install with frc190-training-setup.exe (it includes WSL)")
+		return fmt.Errorf("WSL isn't installed")
+	}
 	if err := ensureDistro(logger); err != nil {
 		logger.Printf("cannot start: %v", err)
 		return err
