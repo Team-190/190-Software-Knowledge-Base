@@ -281,13 +281,12 @@ jobs:
       - name: Build frc190-training-setup.exe (Virtual Machine Platform + WSL + the .msi)
         shell: pwsh
         run: |
-          wix extension add -g WixToolset.Bal.wixext/5.0.2
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # Pass the extension by its full path: `-ext WixToolset.Bal.wixext` looks in a folder the
-          # package doesn't use on this runner.
-          $bal = Get-ChildItem "$env:USERPROFILE\.wix\extensions" -Recurse -Filter WixToolset.Bal.wixext.dll |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $bal) { Get-ChildItem "$env:USERPROFILE\.wix" -Recurse | Select-Object FullName; throw 'WixToolset.Bal.wixext.dll not found' }
+          # The bootstrapper UI extension, straight from NuGet. The package is WixToolset.Bal.wixext,
+          # but the DLL inside is WixToolset.BootstrapperApplications.wixext.dll (wixext5/).
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/wixtoolset.bal.wixext/5.0.2/wixtoolset.bal.wixext.5.0.2.nupkg -OutFile bal.zip
+          Expand-Archive bal.zip -DestinationPath bal-ext -Force
+          $bal = Get-Item bal-ext\wixext5\WixToolset.BootstrapperApplications.wixext.dll -ErrorAction SilentlyContinue
+          if (-not $bal) { Get-ChildItem bal-ext -Recurse | ForEach-Object FullName; throw 'the extension DLL is not where expected in the package' }
           Write-Host "using $($bal.FullName)"
           $version = "1.0.${{ github.run_number }}"
           wix build platform/windows/installer/Bundle.wxs -ext $bal.FullName -arch x64 -d Version=$version `
