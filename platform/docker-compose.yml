@@ -1,4 +1,5 @@
-# Training platform on the team's dedicated x86-64 server, or inside WSL2 on Windows (platform/windows/). See platform/README.md for first-time setup.
+# Training platform on the team's dedicated x86-64 server, or inside WSL2 on Windows (platform/windows/).
+# Setup is a web page the server serves until it's done: see platform/README.md.
 #   cd platform && docker compose up -d --build
 name: frc190-training
 
@@ -11,12 +12,20 @@ services:
       dockerfile: platform/server/Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      - STATE_DIR=/state
+    # The setup page (and nothing else useful without a login) on this computer's port 8787, so it
+    # can be opened before the tunnel exists. /setup needs the setup code and refuses requests
+    # that came through Cloudflare.
+    ports:
+      - "8787:8787"
     # The server starts student sandboxes with `docker run`. Bind mounts in those commands are
     # resolved on the HOST, so WORKSPACES_DIR must be the same path inside and outside.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${WORKSPACES_DIR:-/srv/frc190/workspaces}:${WORKSPACES_DIR:-/srv/frc190/workspaces}
-      - ./github-app.pem:/run/secrets/github-app.pem:ro
+      # What the setup page saves: the GitHub App, the tunnel token, the setup code.
+      - ${FRC190_STATE_DIR:-./state}:/state
     group_add:
       - ${DOCKER_GID:-998}
     networks: [edge, runner]
@@ -37,9 +46,13 @@ services:
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    # The setup page writes the token to state/tunnel/token and restarts this container. Until
+    # then cloudflared exits (no token) and Docker keeps retrying. Same uid as the server, which
+    # owns the file; only that folder is mounted.
+    user: "1000:1000"
+    command: tunnel --no-autoupdate run --token-file /tunnel/token
+    volumes:
+      - ${FRC190_STATE_DIR:-./state}/tunnel:/tunnel:ro
     networks: [edge]
 
 networks:

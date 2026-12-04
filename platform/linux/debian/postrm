@@ -8,14 +8,14 @@ case "$1" in
       systemctl reset-failed "$unit" >/dev/null 2>&1 || true
       systemctl daemon-reload || true
     fi
-    # The copies start.sh makes next to the compose file (the originals stay in /etc).
-    rm -f /opt/frc190-training/.env /opt/frc190-training/github-app.pem
+    # The copy start.sh makes next to the compose file (the original stays in /etc).
+    rm -f /opt/frc190-training/.env
     rmdir /opt/frc190-training 2>/dev/null || true
     ;;
   purge)
-    # Everything, config and the server's working copies of student repos included (the repos
-    # themselves are on GitHub).
-    rm -rf /etc/frc190-training /opt/frc190-training /srv/frc190/workspaces
+    # Everything: config, the setup (GitHub App key, tunnel token) and the server's working copies
+    # of student repos (the repos themselves are on GitHub; the GitHub App stays on GitHub too).
+    rm -rf /etc/frc190-training /var/lib/frc190-training /opt/frc190-training /srv/frc190/workspaces
     rmdir /srv/frc190 2>/dev/null || true
     if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
     ;;

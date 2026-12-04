@@ -64,8 +64,8 @@ beforeEach(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-test-'));
   const config = loadConfig({
     SESSION_SECRET: SECRET,
-    GITHUB_OAUTH_CLIENT_ID: 'x',
-    GITHUB_OAUTH_CLIENT_SECRET: 'x',
+    GITHUB_CLIENT_ID: 'x',
+    GITHUB_CLIENT_SECRET: 'x',
     GITHUB_APP_ID: '1',
     GITHUB_APP_PRIVATE_KEY: 'BEGIN',
     GITHUB_APP_INSTALLATION_ID: '1',

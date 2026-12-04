@@ -13,7 +13,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "dev:local": "DEV_MODE=1 RUNNER_MODE=local WORKSPACES_DIR=../../training/.generated/dev/workspaces tsx watch src/index.ts"
+    "dev:local": "DEV_MODE=1 RUNNER_MODE=local STATE_DIR=../../training/.generated/dev/state WORKSPACES_DIR=../../training/.generated/dev/workspaces tsx watch src/index.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

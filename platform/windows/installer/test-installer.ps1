@@ -67,7 +67,7 @@ foreach ($f in 'frc190-training.exe', 'frc190-wsl.tar', 'env.example') {
   Check "installed $f" (Test-Path (Join-Path $installDir $f))
 }
 $shortcuts = @(Get-ChildItem $menu -Filter *.lnk -ErrorAction SilentlyContinue)
-Check 'seven Start-menu shortcuts' ($shortcuts.Count -eq 7) "(found $($shortcuts.Count))"
+Check 'eight Start-menu shortcuts' ($shortcuts.Count -eq 8) "(found $($shortcuts.Count))"
 $shell = New-Object -ComObject WScript.Shell
 $stop = $shortcuts | Where-Object Name -like 'Stop*'
 $iconless = @($shortcuts | Where-Object { $shell.CreateShortcut($_.FullName).IconLocation -notmatch 'AppIcon|frc190' })
@@ -121,9 +121,15 @@ $ctl = Get-Acl (Join-Path $dataDir 'control')
 Check 'ordinary users can drop a stop request in control\' (@($ctl.Access | Where-Object { $_.IdentityReference -match 'Users$' -and $_.FileSystemRights -match 'Modify' }).Count -ge 1)
 
 # ------------------------------------------------------------------ behavior
-Section 'waits for config instead of crashing'
-Check 'setup started the task' (WaitFor { (TaskState) -eq 'Running' } 60) "(state $(TaskState))"
-Check 'log says it is waiting for .env' (WaitFor { (LogText) -match 'waiting for \.env' } 60) (LogText)
+Section 'starts with nothing filled in (setup mode)'
+Check 'setup started the task' (WaitFor { (LogText) -match 'WSL limits|importing the WSL distro|cannot start' } 90) (LogText)
+Check 'state folder for the setup page' (Test-Path (Join-Path $dataDir 'state'))
+Check 'Set up shortcut' (Test-Path (Join-Path $menu 'Set up training server.lnk'))
+& $exe stop | Out-Null
+Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+WaitFor { (TaskState) -ne 'Running' } 60 | Out-Null
+& $exe start | Out-Null
+WaitFor { (TaskState) -eq 'Running' } 30 | Out-Null
 
 Section 'off switch: stop'
 & $exe stop | Out-Null
@@ -139,10 +145,9 @@ Check 'and is not left running' (WaitFor { (TaskState) -ne 'Running' } 30)
 & $exe enable | Out-Null
 Check 'enable removes the marker' (-not (Test-Path (Join-Path $dataDir 'no-autostart')))
 
-Section 'with config: starts WSL, or says why it cannot'
+Section 'with WSL caps in .env: starts WSL, or says why it cannot'
 $secret = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
-Add-Content (Join-Path $dataDir '.env') "`r`nSESSION_SECRET=$secret`r`nWSL_MEMORY=3GB`r`nWSL_PROCESSORS=2`r`n"
-Set-Content (Join-Path $dataDir 'github-app.pem') 'not a real key'
+Add-Content (Join-Path $dataDir '.env') "`r`n# test $secret`r`nWSL_MEMORY=3GB`r`nWSL_PROCESSORS=2`r`n"
 & $exe start | Out-Null
 Check 'start ran the task' (WaitFor { (LogText) -match 'WSL limits' } 90) (LogText)
 $wslconfig = Join-Path "C:\Users\$account" '.wslconfig'
@@ -172,7 +177,7 @@ $entries = @(Installed)
 Check 'exactly one version installed' ($entries.Count -eq 1) "(found $($entries.Count))"
 Check 'task still there' ($null -ne (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
 Check 'account still there' ($null -ne (Get-LocalUser -Name $account -ErrorAction SilentlyContinue))
-Check 'config kept (our SESSION_SECRET survived)' ((Get-Content (Join-Path $dataDir '.env') -Raw) -match $secret)
+Check 'config kept (our .env survived)' ((Get-Content (Join-Path $dataDir '.env') -Raw) -match $secret)
 & $exe stop | Out-Null
 WaitFor { (TaskState) -ne 'Running' } 60 | Out-Null
 

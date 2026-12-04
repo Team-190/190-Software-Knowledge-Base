@@ -41,7 +41,8 @@ These apply to every track and are the main test when reviewing lesson content.
 | Hosting | A dedicated x86-64 server owned by the team, behind a Cloudflare Tunnel | Team-owned hardware, and x86-64 is where everything is tested and where WPILib's desktop sim is best supported (the Orange Pi 5 was dropped). No port forwarding. |
 | Linux install | A `.deb` (`platform/linux/`) with a systemd service and a `frc190-training` command (start/stop/enable/disable/status/logs/config), also served as a signed apt repo at frc190code.com/apt | `apt upgrade` updates the server; the same off switch as Windows; installs pull the published server image instead of building from a checkout. |
 | Windows | The pit computer runs the same stack inside WSL2, installed by an `.msi` (`platform/windows/`): a startup task runs `frc190-training.exe` as a hidden non-admin account, with an off switch for events | WSL can't run as a Windows service account, so a startup task stands in for a service. Running inside WSL keeps the Docker sandbox for student code. |
-| Login | GitHub OAuth. Only Team-190 org members get in, and the `mentors` team gets the mentor view. | Students already need GitHub. |
+| Login | GitHub login through the training GitHub App (no separate OAuth App). Only Team-190 org members get in, and the `mentors` team gets the mentor view. | Students already need GitHub. One App to set up. |
+| Server setup | Install, then a **setup page** the server serves until it's done (`frc190-training setup` / Start menu → Set up): one click creates the GitHub App from a manifest, one paste saves the tunnel token, and export/import copies a finished setup to another machine | No hand-edited config files or copied keys. |
 | Student code | `Team-190/<prefix><login>`, generated from a template repo. Autosave, commits as the student, pushes. | Git is the backup, and mentors can see history. |
 | XRP hardware | Runs from the student's laptop (WPILib VS Code, same repo) | WPILib Java runs on the host and talks UDP to the XRP. The server never talks to robots. |
 | Toolchain | WPILib 2027 (Java 25, `org.wpilib`, Commands v2). Every version lives in `training/toolchain.json`. | It's what the team will compete on. A bump is one PR. |
@@ -130,13 +131,13 @@ when the team's code changes, re-running the port picks the change up.
 
 | # | Work | Notes |
 | --- | --- | --- |
-| 1 | **Create the GitHub repos** | Templates: `xrp-training-template`, `frc-foundations-template`, `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-template`. Private solutions repos: `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-solutions`. Then the GitHub App and OAuth App (README § First-time setup). |
+| 1 | ~~Create the GitHub repos~~ | **Done 2026-12-04**: the 8 template and 6 solutions repos exist (empty until CI or `publish` fills them). The Cloudflare tunnel `frc190-training` exists with both routes. Both GHCR packages are public (checked). Left: install on the server and use its setup page (GitHub App + tunnel token). |
 | 2 | **Load test on the server** | Build the runner image on the server, then load-test about 6 students building and simulating at once and tune `MAX_CONCURRENT_BUILDS`. |
 | 3 | ~~2025 tracks~~ | **Done** (see the table above). Ports: `training/tools/port-2k25-robot.sh <track>`; after editing a `final-src`, run `training/tools/regen-patch.sh <track>` (Poot first: Redundancy reuses Poot's rebuild and StackUp reuses Redundancy's). |
 | 4 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the desktop app over noVNC. If that fails, build a read-only path viewer. |
 | 5 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
 | 6 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
-| 7 | **Test the Windows installer on the pit computer** | CI installs, upgrades and uninstalls the real `.msi` on a Windows runner, and boots the WSL distro on Linux, but hosted runners can't run WSL2. Still needed on real hardware: the WSL import and the stack starting at boot. Also: create the `APT_SIGNING_KEY` secret so frc190code.com/apt is published (platform/README.md). |
+| 7 | **Test the Windows installer on the pit computer** | CI installs, upgrades and uninstalls the real `.msi` on a Windows runner, and boots the WSL distro on Linux, but hosted runners can't run WSL2. Still needed on real hardware: the WSL import and the stack starting at boot. The `APT_SIGNING_KEY` secret exists (2026-12-04). Also untested on hardware: opening the setup page through WSL's localhost forwarding from the signed-in admin's browser. |
 
 Suggested order: 1 → 7 or 2 (makes the existing tracks usable, on the pit computer or a Linux server) → 4 → 5.
 

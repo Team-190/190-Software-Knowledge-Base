@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -87,8 +88,75 @@ func status() error {
 	if _, err := os.Stat(noAutostart); err == nil {
 		auto = "no (disabled)"
 	}
-	fmt.Printf("Server task:     %s\nStarts at boot:  %s\nConfig folder:   %s\nLogs:            %s\n", state, auto, dataDir, logDir)
+	fmt.Printf("Server task:     %s\nStarts at boot:  %s\nSetup:           %s\nConfig folder:   %s\nLogs:            %s\n", state, auto, setupState(), dataDir, logDir)
 	return nil
+}
+
+// setupState says what the setup page still needs. state\ is readable by admins only.
+func setupState() string {
+	settings, err := os.ReadFile(filepath.Join(stateDir, "settings.json"))
+	if os.IsPermission(err) {
+		return "run as admin to see"
+	}
+	if !strings.Contains(string(settings), `"github"`) {
+		return "GitHub not connected (Start menu: Set up training server)"
+	}
+	if st, err := os.Stat(filepath.Join(stateDir, "tunnel", "token")); err != nil || st.Size() == 0 {
+		return "tunnel token missing (Start menu: Set up training server)"
+	}
+	return "done"
+}
+
+// openSetupPage opens http://localhost:8787/setup with the setup code, which the server writes the
+// first time it starts. WSL forwards the port to this computer's localhost.
+func openSetupPage() error {
+	codeFile := filepath.Join(stateDir, "setup-code")
+	readCode := func() string {
+		b, _ := os.ReadFile(codeFile)
+		return strings.TrimSpace(string(b))
+	}
+	if readCode() == "" {
+		if out, err := schtasks("/Query", "/TN", taskName, "/FO", "LIST"); err == nil && !strings.Contains(out, "Running") {
+			if err := start(); err != nil {
+				return err
+			}
+		}
+		fmt.Println("Waiting for the server to start. The first start after installing downloads it: a few minutes.")
+		fmt.Println("(If the installer said Windows must restart for WSL, restart first, then use Start menu: Set up training server.)")
+		deadline := time.Now().Add(15 * time.Minute)
+		for readCode() == "" {
+			if time.Now().After(deadline) {
+				return fmt.Errorf("the server hasn't started after 15 minutes; see %s", logDir)
+			}
+			time.Sleep(3 * time.Second)
+		}
+	}
+	url := "http://localhost:8787/setup?code=" + readCode()
+	// The page itself may still be a few seconds behind the code.
+	for i := 0; i < 60; i++ {
+		if res, err := httpGet("http://localhost:8787/healthz"); err == nil && res {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	// explorer.exe hands the link to the signed-in user's browser, not an elevated one.
+	if err := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), url).Start(); err != nil {
+		return err
+	}
+	fmt.Println("Opened the setup page in your browser. If it didn't open, go to:")
+	fmt.Println("  " + url)
+	fmt.Println("Anyone with this link can change the setup: don't share it.")
+	return nil
+}
+
+func httpGet(url string) (bool, error) {
+	c := http.Client{Timeout: 3 * time.Second}
+	res, err := c.Get(url)
+	if err != nil {
+		return false, err
+	}
+	res.Body.Close()
+	return res.StatusCode == http.StatusOK, nil
 }
 
 func schtasks(args ...string) (string, error) {

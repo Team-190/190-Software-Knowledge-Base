@@ -53,47 +53,45 @@ the Cloudflare Tunnel connects outward.
    ```
    or download the `.deb` (the `frc190-training-deb` artifact of a "Training platform" workflow
    run) and `sudo apt install ./frc190-training_*.deb`. A `.deb` built on main adds the apt repo
-   itself.
+   itself. The server starts right away (on at boot from now on) and serves its setup page.
+3. **Open the setup page:** `sudo frc190-training setup` prints its link (with a one-time code;
+   from another computer on the same network use the LAN address it prints). On it:
+   - **Create the GitHub App.** One click sends you to GitHub with everything filled in (permissions,
+     webhook, login callback); confirm, then install it on Team-190. You need to be an org owner.
+     The App also signs students in, so there's no separate OAuth App.
+   - **Paste the Cloudflare Tunnel token.** The tunnel (`frc190-training`, under Networking →
+     Tunnels in the Cloudflare dashboard) already exists with its two routes:
+     `api.frc190code.com` → `http://server:8787` and `ascope.frc190code.com` → `http://ascope:5808`.
+     Copy the **Tunnel token** from its page.
 
-   This installs the `frc190-training` systemd service (on at boot), creates
-   `/etc/frc190-training/.env` with a random `SESSION_SECRET`, and creates
-   `/srv/frc190/workspaces`. The service waits, without failing, until the GitHub App key exists.
-3. **Create the GitHub OAuth App** (org settings → Developer settings → OAuth Apps).
-   Callback: `https://api.frc190code.com/auth/callback`.
-4. **Create a GitHub App** on Team-190 with these permissions:
-   - Administration: read/write (creates repos)
-   - Contents: read/write
-   - Members: read
+   The page shows each step turning green; it's done when it says "All set".
 
-   Webhook URL `https://api.frc190code.com/webhooks/github`, event **push**. Install it on the org,
-   then save the private key as `/etc/frc190-training/github-app.pem` (`sudo cp`).
-5. **Create the template repos** (private), each ticked as **Template repository**: one per
-   `training/*/course.json` `templateRepo` (today: `xrp-training-template`,
-   `frc-foundations-template`, and one per robot track: `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-` and `poot-training-template`). CI fills them
-   (see below), or run `npm run training -- publish xrp` once by hand.
-   Robot tracks also need a **private solutions repo** for mentors (`solutionsRepo` in course.json,
-   e.g. `horse-training-solutions`): `publish` pushes the finished code there and never to the template.
-6. **Create a Cloudflare Tunnel** with these public hostnames:
-   - `api.frc190code.com` → `http://server:8787`
-   - `ascope.frc190code.com` → `http://ascope:5808`
+That's it. Settings live in `/var/lib/frc190-training` (only root and the server can read it); nothing
+goes in a file by hand. `/etc/frc190-training/.env` holds optional overrides (`sudo frc190-training
+config`).
 
-   The `frc190code.com` DNS zone has to be on Cloudflare. No router port-forwarding is needed.
-7. **Fill in the config:** `sudo frc190-training config` (GitHub and Cloudflare values).
-8. **Make the GitHub packages public**: `frc190-training-server` and `frc190-training-runner`
-   (GitHub → Team-190 → Packages → each package → Package settings). The service pulls both.
-9. **Start it:** `sudo frc190-training start`, then `sudo frc190-training logs`. Check
-   `https://api.frc190code.com/healthz`. From now on it starts at every boot.
+**A second machine** (the pit computer, or a replacement server): on the first one's setup page,
+**Export setup** with a passphrase; on the new one, install, open its setup page and **Import setup**.
+It reuses the same GitHub App and tunnel, so run only one at a time.
+
+**One-time, team-wide** (already done unless noted): the template and solutions repos exist in
+Team-190 (one per `templateRepo` / `solutionsRepo` in `training/*/course.json`; CI fills them, or
+`npm run training -- publish <course>`), and the `frc190-training-server` and
+`frc190-training-runner` packages must be **public** (GitHub → Team-190 → Packages → Package
+settings) so servers can pull them.
 
 | Command | Does |
 | --- | --- |
 | `frc190-training stop` / `start` | Stop or start it now (a stop also removes every student sandbox). |
 | `frc190-training disable` / `enable` | Stop it and keep it off after reboots, or undo that. |
-| `frc190-training status`, `logs`, `config` | Running? Starts at boot? Follow its output; edit `.env`. |
+| `frc190-training setup` | Print the setup page's link. |
+| `frc190-training status`, `logs`, `config` | Running? Set up? Starts at boot? Follow its output; edit the optional `.env`. |
 
 **Updating:** `sudo apt upgrade` (or install a newer `.deb`). It stops the service, replaces the
 files, and starts it again; a `disable` is kept. New server and runner images are pulled every time
 it starts. **Removing:** `sudo apt remove frc190-training` keeps `/etc/frc190-training`;
-`sudo apt purge frc190-training` deletes it and the workspaces too (student work is on GitHub).
+`sudo apt purge frc190-training` also deletes the setup (`/var/lib/frc190-training`) and the
+workspaces (student work is on GitHub; the GitHub App stays on GitHub too).
 
 CI tests the package on every push and pull request: it installs it on the runner and checks the
 service, the stack coming up (`/healthz`, AdvantageScope, the sandbox network), the off switch,
@@ -109,10 +107,10 @@ gpg --armor --export-secret-keys "FRC 190 training apt repo"          # paste in
 Save the output as the repository secret `APT_SIGNING_KEY` (Settings → Secrets → Actions), and
 keep a backup: a new key means every server has to download the new public key.
 
-**From a repo checkout instead** (development, or a machine without the package):
-`cp .env.example .env`, fill it in, put the key at `platform/github-app.pem`, run
-`./advantagescope-lite/build.sh`, then `docker compose up -d --build`. This builds the server from
-your checkout.
+**From a repo checkout instead** (development, or a machine without the package): `touch .env`
+(optional overrides, see `.env.example`), run `./advantagescope-lite/build.sh`, then
+`docker compose up -d --build` and open `http://localhost:8787/setup?code=$(cat state/setup-code)`.
+This builds the server from your checkout; the setup is saved in `platform/state/`.
 
 ## Windows (the pit computer)
 
@@ -128,27 +126,28 @@ starting the distro (`platform/windows/installer/test-installer.ps1` runs on any
 
 Needs Windows 10 2004+ or 11 (x64), virtualization turned on in the BIOS, and about 20 GB free.
 
-1. Do steps 3–6 and 8 of the Linux setup above (GitHub OAuth App, GitHub App, template repos, public packages, Cloudflare
-   Tunnel). The tunnel token goes in `.env` the same way.
-2. Run the `.msi` as an administrator. If WSL wasn't installed yet, it installs it: restart
+1. Run the `.msi` as an administrator. If WSL wasn't installed yet, it installs it: restart
    Windows when it's done.
-3. Fill in `C:\ProgramData\FRC190Training\.env` (Start menu → FRC 190 Training Server → Config
-   folder) and put the GitHub App key there as `github-app.pem`. The server is already waiting for
-   them: it starts within a minute. The first start imports the WSL distro and pulls the images,
-   which takes several minutes.
-4. Check `https://api.frc190code.com/healthz`, then sign in at frc190code.com/ide.
+2. When it finishes it opens the setup page in your browser (Start menu → FRC 190 Training Server →
+   **Set up training server** opens it again). The first start imports the WSL distro and pulls the
+   images, so the page can take several minutes to appear.
+3. On the setup page, **Import setup** with the file exported from the Linux server (and its
+   passphrase), or do the two steps there (GitHub App, tunnel token) if this is the only server.
+   Only run one server at a time: they share the same tunnel and address.
 
 **How it runs.** WSL can't run as a Windows service account, so the installer creates a hidden,
 non-admin local account, `frc190svc`, and a Scheduled Task ("FRC190 Training Server") that runs
 `frc190-training.exe run` as that account at boot, whether or not anyone is signed in. That starts
 the `FRC190Training` WSL2 distro, which runs Docker and the same compose stack as Linux, so the
-student sandbox is unchanged. Only admins and `frc190svc` can read the config folder (it holds the
-GitHub App key).
+student sandbox is unchanged. Only admins and `frc190svc` can read the config folder (its `state\`
+holds what the setup page saved: the GitHub App key and the tunnel token). The setup page reaches
+the server through WSL's localhost port forwarding (`http://localhost:8787`).
 
 **Off switch (events).** Start menu → FRC 190 Training Server:
 
 | Shortcut | Does |
 | --- | --- |
+| Set up training server | Opens the setup page (admin). |
 | Stop training server | Stops it now. Anyone can do this. |
 | Don't start at boot (events) | Stops it and keeps it off after restarts. |
 | Start training server / Start at boot | Undo the above (admin). |
@@ -162,7 +161,7 @@ the computer is busy with other work.
 distro (the server re-clones student repos from GitHub; nothing is lost), and starts it again. New
 server and runner images are pulled every time the server starts.
 
-**Uninstalling** removes the task, the account and the distro, but leaves `.env` and the key in
+**Uninstalling** removes the task, the account and the distro, but leaves the setup and `.env` in
 `C:\ProgramData\FRC190Training`; delete that folder by hand to remove everything.
 
 Building the installer files yourself: `platform/windows/build.sh` (Linux, needs Docker and Go)
