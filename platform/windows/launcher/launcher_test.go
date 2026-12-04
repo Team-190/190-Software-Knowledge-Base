@@ -74,7 +74,8 @@ func TestTaskXML(t *testing.T) {
 			ExecutionTimeLimit      string
 			MultipleInstancesPolicy string
 		}
-		Boot struct {
+		SecurityDescriptor string `xml:"RegistrationInfo>SecurityDescriptor"`
+		Boot               struct {
 			Enabled string
 		} `xml:"Triggers>BootTrigger"`
 		Exec struct {
@@ -96,6 +97,7 @@ func TestTaskXML(t *testing.T) {
 		"BootTrigger":        {task.Boot.Enabled, "true"},
 		"Command":            {task.Exec.Command, exe},
 		"Arguments":          {task.Exec.Arguments, "run"},
+		"SecurityDescriptor": {task.SecurityDescriptor, taskSDDL},
 	}
 	for name, c := range checks {
 		if c[0] != c[1] {

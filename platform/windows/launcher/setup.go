@@ -238,11 +238,17 @@ func registerTask(password string) error {
 
 // taskXML is the startup task: at boot (after a minute), as frc190svc with a stored password, no
 // time limit, restarted every minute if it fails.
+// taskSDDL is who may do what with the task. The installer registers it as SYSTEM, and the default
+// it gets then doesn't let administrators run it (Start-ScheduledTask: "Access is denied"), so it
+// is spelled out: SYSTEM and Administrators full control, signed-in users read (for `status`).
+const taskSDDL = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;AU)"
+
 func taskXML(exe string) string {
 	return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Description>Runs the FRC 190 training server (WSL2 + Docker). Turn off with "frc190-training.exe disable".</Description>
+    <SecurityDescriptor>` + taskSDDL + `</SecurityDescriptor>
   </RegistrationInfo>
   <Triggers>
     <BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>

@@ -72,8 +72,10 @@ $shell = New-Object -ComObject WScript.Shell
 $stop = $shortcuts | Where-Object Name -like 'Stop*'
 $iconless = @($shortcuts | Where-Object { $shell.CreateShortcut($_.FullName).IconLocation -notmatch 'AppIcon|frc190' })
 Check 'every shortcut has the server logo' ($iconless.Count -eq 0) ($iconless.Name -join ', ')
-$arp = Installed
-Check 'Programs and Features shows the logo' ($arp -and $arp.DisplayIcon) "($($arp.DisplayIcon))"
+# MSI keeps ARPPRODUCTICON with the product's Installer entry, not in the Uninstall key.
+$product = Get-ChildItem 'HKLM:\SOFTWARE\Classes\Installer\Products' |
+  ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.ProductName -eq 'FRC 190 Training Server' }
+Check 'Programs and Features shows the logo' ($product -and $product.ProductIcon -match 'AppIcon') "($($product.ProductIcon))"
 $ver = (Get-Item $exe).VersionInfo
 Check 'exe has its version info' ($ver.ProductName -eq 'FRC 190 Training Server') "($($ver.ProductName))"
 Check 'Stop shortcut runs "frc190-training.exe stop"' ($stop -and $shell.CreateShortcut($stop.FullName).Arguments -eq 'stop')
@@ -89,7 +91,8 @@ Check 'it is hidden from the sign-in screen' ($hidden -and $hidden.$account -eq 
 $cfg = Join-Path $env:TEMP 'rights.inf'
 secedit /export /cfg $cfg /areas USER_RIGHTS | Out-Null
 $batch = (Select-String -Path $cfg -Pattern '^SeBatchLogonRight').Line
-Check "it has 'log on as a batch job'" ($user -and $batch -match [regex]::Escape($user.SID.Value)) "($batch)"
+# secedit lists the account by name when it can resolve it, by *SID otherwise.
+Check "it has 'log on as a batch job'" ($user -and ($batch -match [regex]::Escape($user.SID.Value) -or $batch -match "\b$account\b")) "($batch)"
 
 Section 'startup task'
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
@@ -101,6 +104,10 @@ if ($task) {
   Check 'at boot' (@($task.Triggers | Where-Object { $_.CimClass.CimClassName -eq 'MSFT_TaskBootTrigger' }).Count -eq 1)
   Check 'no time limit' ($task.Settings.ExecutionTimeLimit -eq 'PT0S')
   Check 'restarts if it fails' ($task.Settings.RestartCount -ge 1)
+  $sched = New-Object -ComObject Schedule.Service; $sched.Connect()
+  $sddl = $sched.GetFolder('\').GetTask($taskName).GetSecurityDescriptor(4)   # 4 = DACL
+  Write-Host "       task permissions: $sddl"
+  Check 'administrators have full control of the task' ($sddl -match '\(A;[^;]*;FA;;;BA\)')
   Check 'action is "frc190-training.exe run"' ($task.Actions[0].Execute -eq $exe -and $task.Actions[0].Arguments -eq 'run')
 }
 
