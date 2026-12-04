@@ -22,6 +22,7 @@ trap 'rm -rf "$stage"' EXIT
 python3 "$platform/stack/make-compose.py" "$platform/docker-compose.yml" "$stage/docker-compose.yml"
 cp "$platform/stack/start.sh" "$platform/stack/stop.sh" "$stage/"
 cp -r "$platform/advantagescope-lite/dist" "$stage/ascope-dist"
+mkdir -p "$stage/ascope-dist/ascope_assets"  # the compose file mounts a tmpfs here
 docker build -t frc190-wsl-rootfs -f "$here/rootfs/Dockerfile" "$stage"
 cid="$(docker create frc190-wsl-rootfs)"
 docker export "$cid" -o "$out/frc190-wsl.tar"

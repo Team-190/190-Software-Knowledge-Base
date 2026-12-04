@@ -17,7 +17,7 @@ server_image="${1:-frc190-training-server:test}"
 name=frc190-wsl-test
 cfg_dir="$(mktemp -d)"
 cleanup() {
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -f -v "$name" >/dev/null 2>&1 || true
   rm -rf "$cfg_dir"
 }
 trap cleanup EXIT
@@ -47,8 +47,11 @@ printf '%s\r\n' \
 
 # --init: like WSL's own init, something must reap exited processes (dockerd after stop.sh).
 step "booting the distro"
+# /var/lib/docker gets its own volume: Docker's overlay storage can't sit on the outer container's
+# overlay filesystem (CI runners refuse it). In real WSL it's on the distro's own ext4 disk.
 docker run -d --name "$name" --privileged --init \
   -v "$cfg_dir:/mnt/c/ProgramData/FRC190Training:ro" \
+  --mount type=volume,dst=/var/lib/docker \
   frc190-wsl-rootfs sleep infinity >/dev/null
 
 step "loading the server image into the distro's own dockerd"
