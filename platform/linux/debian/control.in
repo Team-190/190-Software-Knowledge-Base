@@ -1,0 +1,14 @@
+Package: frc190-training
+Version: @VERSION@
+Architecture: all
+Maintainer: FRC Team 190 <software@frc190code.com>
+Depends: docker.io (>= 24) | docker-ce | moby-engine, docker-compose-v2 | docker-compose-plugin | moby-compose, procps, ca-certificates
+Recommends: nano
+Section: misc
+Priority: optional
+Homepage: https://frc190code.com
+Installed-Size: @SIZE@
+Description: FRC 190 training server
+ Backend for the in-browser IDE at frc190code.com: GitHub login, per-student
+ repos, sandboxed builds and simulation, and AdvantageScope Lite, run as a
+ docker compose stack by the frc190-training systemd service.

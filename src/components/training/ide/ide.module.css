@@ -1,0 +1,318 @@
+.ide {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--ifm-navbar-height));
+  min-height: 600px;
+  background: #1e1e1e;
+  color: #ddd;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid #333;
+  background: #252526;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.muted {
+  color: #9a9a9a;
+  font-size: 0.8rem;
+}
+
+.resetGroup {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.resetGroup select {
+  background: #333;
+  color: #ddd;
+  border: 1px solid #555;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  padding: 0.2rem;
+}
+
+.banner {
+  background: #5a4a00;
+  color: #fff;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.banner a {
+  color: #ffd54f;
+}
+
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px 1fr 300px;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .body {
+    grid-template-columns: 180px 1fr;
+  }
+  .side {
+    display: none;
+  }
+}
+
+.tree {
+  overflow-y: auto;
+  border-right: 1px solid #333;
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.treeDir {
+  color: #9a9a9a;
+  padding: 0.4rem 0.75rem 0.1rem;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.treeFile {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 0.15rem 0.75rem 0.15rem 1.25rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.treeFile:hover {
+  background: #2a2d2e;
+}
+
+.treeActive {
+  background: #37373d;
+}
+
+.lock {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+.editorCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  background: #252526;
+  min-height: 2rem;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  border-right: 1px solid #333;
+  font-size: 0.85rem;
+}
+
+.tab button {
+  background: none;
+  border: none;
+  color: #aaa;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tabActive {
+  background: #1e1e1e;
+}
+
+.tabActive button {
+  color: #fff;
+}
+
+.errDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f14c4c;
+}
+
+.editor {
+  flex: 1;
+  min-height: 200px;
+}
+
+.statusBar {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0.15rem 0.75rem;
+  /* Neutral on purpose: red here reads as "something broke". */
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+  font-size: 0.78rem;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.console {
+  height: 28%;
+  min-height: 120px;
+  overflow-y: auto;
+  border-top: 1px solid #333;
+  padding: 0.4rem 0.75rem;
+  background: #181818;
+}
+
+.console pre {
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  color: #ccc;
+  border-radius: 0;
+}
+
+.consoleErr {
+  color: #f48771 !important;
+}
+
+.consoleInfo {
+  color: #75beff !important;
+}
+
+.side {
+  border-left: 1px solid #333;
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 300px;
+  text-align: center;
+  padding: 2rem;
+}
+
+.warn {
+  color: #f48771;
+}
+
+.ds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dsHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dotOn {
+  background: #3fb950;
+}
+
+.dotOff {
+  background: #6e7681;
+}
+
+.modes {
+  display: flex;
+}
+
+.modeBtn {
+  flex: 1;
+  background: #333;
+  color: #ccc;
+  border: 1px solid #555;
+  padding: 0.3rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.modeBtn:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.modeBtn:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.modeActive {
+  background: #a01b11;
+  color: #fff;
+}
+
+.enableRow {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.simValues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.simDevice {
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+}
+
+.simDeviceName {
+  font-size: 0.75rem;
+  color: #9a9a9a;
+  margin-bottom: 0.2rem;
+}
+
+.simValue {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.simValue code {
+  background: none;
+  border: none;
+  color: #9cdcfe;
+}

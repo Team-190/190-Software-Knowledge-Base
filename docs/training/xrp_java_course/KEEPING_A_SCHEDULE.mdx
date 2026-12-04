@@ -1,0 +1,203 @@
+---
+title: Keeping A Schedule
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/xrp/lessons/13-keeping-a-schedule/files/src/main/java/first/robot/Constants.java';
+import XRPDrive from '!!raw-loader!@site/training/xrp/lessons/13-keeping-a-schedule/files/src/main/java/first/robot/XRPDrive.java';
+import RobotContainer from '!!raw-loader!@site/training/xrp/lessons/13-keeping-a-schedule/files/src/main/java/first/robot/RobotContainer.java';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/13-keeping-a-schedule/files/src/main/java/first/robot/Robot.java';
+
+# 📅 Keeping A Schedule
+
+<LessonHeader
+  course="XRP Java Course"
+  number={13}
+  total={13}
+  time="75 min"
+  objectives={[
+    'Explain subsystems and commands, the two halves of command-based code',
+    'Turn XRPDrive into a SubsystemBase',
+    'Build inline commands with run, until, and finallyDo',
+    'Schedule commands and chain them into an autonomous routine',
+    'Organize a project with RobotContainer, the way 190 structures robot code',
+  ]}
+  prerequisites={[<a href="./TURNING_POINT">Lesson 12: Turning Point</a>]}
+/>
+
+## Why change what works?
+
+Everything our robot does happens because `robotPeriodic()` calls one method directly. To drive,
+*then* turn, *then* drive again, you'd need booleans tracking which step you're on, timers, resets…
+Now picture a real competition robot with a drivetrain, arm, intake, and elevator, all doing
+different things, sometimes at once, sometimes in order. Hand-writing that in one `robotPeriodic()`
+is the mess we cleaned up in Lesson 9, times a hundred.
+
+## Command-based programming
+
+WPILib has a framework for exactly this, called **command-based programming**. It splits code into
+two jobs:
+
+- **Subsystems**: the *what*. A piece of hardware and how to control it (drivetrain, arm, intake).
+- **Commands**: the *when* and *how*. Actions: "drive 5 rotations," "turn to 270°."
+
+A **scheduler** runs every active command one small step at a time, every 20 ms, and knows when
+each one starts and finishes.
+
+## XRPDrive is already (almost) a subsystem
+
+`XRPDrive` holds hardware and exposes methods to control it. That's a subsystem! Make it official
+by **extending** WPILib's `SubsystemBase`, the same way `Robot` extends `TimedRobot`:
+
+<Snippet code={XRPDrive} region="subsystem" title="XRPDrive.java" />
+
+`extends` means "`XRPDrive` is a `SubsystemBase`, plus everything I add." It inherits useful
+methods for free, including the ones that build commands.
+
+## Inline commands
+
+You *can* write a full class for every command, but for simple actions that's a lot of
+boilerplate. Instead, every subsystem can build **inline commands** in one expression:
+
+| Method | Makes a command that… |
+| --- | --- |
+| `run(action)` | runs `action` every 20 ms, forever |
+| `runOnce(action)` | runs `action` once, then finishes |
+| `startRun(start, action)` | runs `start` once, then `action` every 20 ms |
+| `.until(condition)` | (added on to a command) stops it when `condition` becomes true |
+| `.finallyDo(action)` | (added on to a command) runs `action` when it ends, for any reason |
+
+`this::stop` is a **method reference**, shorthand for "the `stop` method on this object."
+`() -> ...` is a **lambda**: a tiny unnamed method you can pass around like a value.
+
+### driveDistance as a command
+
+Change the **return type** from `void` to `Command`, so calling the method *gives back* an action
+instead of doing it right away:
+
+<Snippet code={XRPDrive} region="driveDistance-command" title="XRPDrive.java" />
+
+Read it like a sentence: *at the start, reset the encoders; then every 20 ms, drive along the
+heading, **until** we've gone far enough or there's a wall, and **finally** stop.*
+
+The P-control math from Lesson 10 moved into a private `driveAtHeading` helper, so only this
+subsystem's commands can use it.
+
+### turn as a command
+
+A turn is done when we're close to the target **and** have stopped spinning:
+
+<Snippet code={XRPDrive} region="isFacing" title="XRPDrive.java" />
+
+<Snippet code={XRPDrive} region="turn-commands" title="XRPDrive.java" />
+
+<Snippet code={Constants} region="tolerances" title="Constants.java" />
+
+## Scheduling commands
+
+A command does nothing until it's **scheduled**. Two changes to `Robot.java`:
+
+1. **Run the scheduler every loop.** Without this, no command ever runs.
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+2. **Schedule something when autonomous starts.** `autonomousInit()` runs once each time the robot
+   is enabled in Autonomous; `autonomousExit()` runs when it leaves.
+
+<Snippet code={Robot} region="autonomous" title="Robot.java" />
+
+## RobotContainer
+
+Where should the subsystems and the autonomous routine live? 190 (and the WPILib templates) use a
+class called **`RobotContainer`**: the place the robot is *assembled*. `Robot.java` stays tiny and
+just asks `RobotContainer` what to run.
+
+<Snippet code={RobotContainer} title="RobotContainer.java" />
+
+## Sequences
+
+`Commands.sequence(a, b, c)` runs commands one after another, each starting when the previous one
+finishes. No booleans, no step counters. You can also write `a.andThen(b)`. And to run things at
+the *same time*, there's `Commands.parallel(...)` and `.alongWith(...)`.
+
+<Exercise title="Your first autonomous routine" course="xrp" lesson="13-keeping-a-schedule" file="src/main/java/first/robot/RobotContainer.java">
+
+Convert `XRPDrive` to a subsystem with command methods, add `RobotContainer`, and update `Robot`.
+Then write a routine that drives a square: four sides, four 90° turns, ending where it started.
+
+<Hint>
+The robot starts facing 180°. Turning left each time, it faces 270°, then 360° (same as 0°), then
+90°, and finally 180° again. Each side should
+`driveDistance(distance, heading)` along its own heading.
+</Hint>
+
+</Exercise>
+
+<RunOnXRP />
+
+:::caution Common mistakes
+- **Nothing happens when enabled.** `CommandScheduler.getInstance().run()` is missing from
+  `robotPeriodic()`.
+- **A command never ends.** `run(...)` runs forever unless you add `.until(...)` (or a timeout).
+- **Calling `drive.driveDistance(5)` and expecting the robot to move.** It now just *builds* a
+  command. Something has to schedule it.
+- **Two commands fighting over the drive.** Commands made with a subsystem's `run(...)` *require*
+  that subsystem, so the scheduler only lets one use it at a time. Starting a second cancels the
+  first. That's a feature!
+:::
+
+## The obstacle course
+
+You've now seen every idea you need for the **XRP obstacle course**: motors, sensors, unit
+conversion, conditionals, classes, P and PD control, turning, and commands. Go back to earlier
+lessons whenever you need, and have fun.
+
+<Exercise title="Obstacle course" challenge course="xrp" lesson="13-keeping-a-schedule" file="src/main/java/first/robot/RobotContainer.java">
+
+Build the autonomous routine for the course your mentors set up. Keep tunable numbers in
+`Constants`, give each leg of the course a clear command, and commit with a message after every
+leg that works.
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'In command-based code, what is a subsystem?',
+      options: ['An action the robot performs', 'A piece of hardware and how to control it', 'The scheduler'],
+      answer: 1,
+    },
+    {
+      question: 'What does `.until(condition)` do?',
+      options: [
+        'Waits until condition is true, then starts',
+        'Ends the command when condition becomes true',
+        'Runs the command only if condition is true at the start',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'You scheduled a command but it never runs. What is missing?',
+      options: [
+        'CommandScheduler.getInstance().run() in robotPeriodic',
+        'A RobotContainer',
+        'An else block',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## What's next?
+
+You're ready for the **FRC trainings**: the same ideas on 190's real robots, from the 2024, 2025,
+and 2026 seasons, with full robot simulation in your browser.
+
+## Further reading
+
+- [Robot code architecture](../../robot_code/ROBOT_CODE_ARCHITECTURE.md): how 190 structures
+  subsystems and commands
+- [Inheritance](../../java/oop/INHERITANCE.md) and [lambdas](../../java/advanced_concepts/LAMBDAS.md)
+- [WPILib command-based programming](https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html)

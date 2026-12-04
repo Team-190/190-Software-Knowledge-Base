@@ -1,0 +1,51 @@
+# Training platform on the team's dedicated x86-64 server, or inside WSL2 on Windows (platform/windows/). See platform/README.md for first-time setup.
+#   cd platform && docker compose up -d --build
+name: frc190-training
+
+services:
+  server:
+    # Linux: built here with `up --build`. Windows: pulled (CI publishes it; see platform/windows/).
+    image: ${SERVER_IMAGE:-ghcr.io/team-190/frc190-training-server:latest}
+    build:
+      context: ..
+      dockerfile: platform/server/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    # The server starts student sandboxes with `docker run`. Bind mounts in those commands are
+    # resolved on the HOST, so WORKSPACES_DIR must be the same path inside and outside.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${WORKSPACES_DIR:-/srv/frc190/workspaces}:${WORKSPACES_DIR:-/srv/frc190/workspaces}
+      - ./github-app.pem:/run/secrets/github-app.pem:ro
+    group_add:
+      - ${DOCKER_GID:-998}
+    networks: [edge, runner]
+
+  ascope:
+    image: python:3.12-slim
+    restart: unless-stopped
+    working_dir: /ascope
+    # lite_server.py always listens on 5808 and serves from "/", so it gets its own hostname.
+    volumes:
+      - ./advantagescope-lite/dist:/ascope:ro
+    tmpfs:
+      - /ascope/ascope_assets
+    # dist/ includes lite_server.py's only dependency (multipart.py); see advantagescope-lite/build.sh.
+    command: ["python", "lite_server.py"]
+    networks: [edge]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    networks: [edge]
+
+networks:
+  edge: {}
+  # Student sandboxes live here. `internal: true` means no route to the internet or the LAN:
+  # they can only talk to the server, which proxies their sim websockets.
+  runner:
+    name: frc190-runner
+    internal: true

@@ -1,0 +1,20 @@
+{
+  "fileName": "GompeiLib.json",
+  "name": "GompeiLib",
+  "version": "git-31b458e553e1",
+  "uuid": "6f6b3b9e-190a-4c1b-9f1e-60b1e0000190",
+  "wpilibYear": "2027_alpha7",
+  "mavenUrls": [
+    "https://frc190code.com/maven"
+  ],
+  "jsonUrl": "https://frc190code.com/maven/GompeiLib.json",
+  "javaDependencies": [
+    {
+      "groupId": "edu.wpi.team190",
+      "artifactId": "gompeilib",
+      "version": "git-31b458e553e1"
+    }
+  ],
+  "jniDependencies": [],
+  "cppDependencies": []
+}

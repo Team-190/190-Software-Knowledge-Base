@@ -1,0 +1,320 @@
+{
+  "title": "Poot",
+  "templateRepo": "Team-190/poot-training-template",
+  "studentRepoPrefix": "poot-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "ChoreoLib",
+    "GompeiLib"
+  ],
+  "libraries": [
+    "jgrapht"
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/poot-training-solutions",
+  "sharedLessons": [
+    "reefscape_2025/shared-lessons.yml"
+  ],
+  "lessons": [
+    {
+      "id": "reef-robot-mode",
+      "doc": "training/poot/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-logging",
+      "doc": "training/poot/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-robot-periodic",
+      "doc": "training/poot/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-auto-teleop",
+      "doc": "training/poot/auto-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-drive-gains",
+      "doc": "training/poot/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-bumpers",
+      "doc": "training/poot/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-deadband",
+      "doc": "training/poot/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-square-inputs",
+      "doc": "training/poot/square-inputs",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-max-speed",
+      "doc": "training/poot/max-speed",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-rotation-modes",
+      "doc": "training/poot/rotation-modes",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-field-relative",
+      "doc": "training/poot/field-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-choreo-follow",
+      "doc": "training/poot/choreo-follow",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-localizers",
+      "doc": "training/poot/localizers",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-reset-pose",
+      "doc": "training/poot/reset-pose",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-vision-measurements",
+      "doc": "training/poot/vision-measurements",
+      "unit": "Robot state"
+    },
+    {
+      "id": "poot-reef-txty",
+      "doc": "training/poot/reef-txty",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-closest-tag",
+      "doc": "training/poot/closest-tag",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-toggle-post",
+      "doc": "training/poot/toggle-post",
+      "unit": "Robot state"
+    },
+    {
+      "id": "poot-score-side",
+      "doc": "training/poot/score-side",
+      "unit": "Robot state"
+    },
+    {
+      "id": "poot-cameras",
+      "doc": "training/poot/cameras",
+      "unit": "Vision"
+    },
+    {
+      "id": "reef-elevator-gearing",
+      "doc": "training/poot/elevator-gearing",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-periodic",
+      "doc": "training/poot/elevator-periodic",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-reef-height",
+      "doc": "training/poot/elevator-reef-height",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-at-goal",
+      "doc": "training/poot/elevator-at-goal",
+      "unit": "Elevator"
+    },
+    {
+      "id": "poot-intake-pivot",
+      "doc": "training/poot/intake-pivot",
+      "unit": "Intake"
+    },
+    {
+      "id": "poot-intake-sensors",
+      "doc": "training/poot/intake-sensors",
+      "unit": "Intake"
+    },
+    {
+      "id": "poot-intake-has-coral",
+      "doc": "training/poot/intake-has-coral",
+      "unit": "Intake"
+    },
+    {
+      "id": "poot-intake-rollers",
+      "doc": "training/poot/intake-rollers",
+      "unit": "Intake"
+    },
+    {
+      "id": "poot-intake-at-goal",
+      "doc": "training/poot/intake-at-goal",
+      "unit": "Intake"
+    },
+    {
+      "id": "poot-manipulator-continuous",
+      "doc": "training/poot/manipulator-continuous",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-sim-ff",
+      "doc": "training/poot/manipulator-sim-ff",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-sim-control",
+      "doc": "training/poot/manipulator-sim-control",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-side",
+      "doc": "training/poot/manipulator-side",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-at-goal",
+      "doc": "training/poot/manipulator-at-goal",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-hold",
+      "doc": "training/poot/manipulator-hold",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-manipulator-slots",
+      "doc": "training/poot/manipulator-slots",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "poot-climber-climbed",
+      "doc": "training/poot/climber-climbed",
+      "unit": "Climber"
+    },
+    {
+      "id": "poot-climber-release",
+      "doc": "training/poot/climber-release",
+      "unit": "Climber"
+    },
+    {
+      "id": "poot-climber-winch",
+      "doc": "training/poot/climber-winch",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-ss-pose-command",
+      "doc": "training/poot/ss-pose-command",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "poot-pose-wait",
+      "doc": "training/poot/pose-wait",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-action",
+      "doc": "training/poot/ss-action",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-edge-command",
+      "doc": "training/poot/ss-edge-command",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "poot-dot-edges",
+      "doc": "training/poot/dot-edges",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-edge-allowed",
+      "doc": "training/poot/ss-edge-allowed",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-bfs",
+      "doc": "training/poot/ss-bfs",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-run-goal",
+      "doc": "training/poot/ss-run-goal",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-step",
+      "doc": "training/poot/ss-step",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-run-action",
+      "doc": "training/poot/ss-run-action",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-set-goal",
+      "doc": "training/poot/ss-set-goal",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-align-error",
+      "doc": "training/poot/align-error",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-bug",
+      "doc": "training/poot/align-bug",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-pid",
+      "doc": "training/poot/align-pid",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-rotate-back",
+      "doc": "training/poot/align-rotate-back",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "poot-intake-sequence",
+      "doc": "training/poot/intake-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "poot-score-sequence",
+      "doc": "training/poot/score-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "poot-dynamic-height",
+      "doc": "training/poot/dynamic-height",
+      "unit": "Commands"
+    },
+    {
+      "id": "poot-bindings-intake",
+      "doc": "training/poot/bindings-intake",
+      "unit": "Commands"
+    },
+    {
+      "id": "poot-autos",
+      "doc": "training/poot/autos",
+      "unit": "Autos"
+    }
+  ]
+}

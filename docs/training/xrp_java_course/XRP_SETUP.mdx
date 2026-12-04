@@ -1,0 +1,144 @@
+---
+title: XRP Setup
+---
+
+import { LessonHeader, Quiz, Hint } from '@site/src/components/training';
+
+# 🔧 XRP Setup
+
+<LessonHeader
+  course="XRP Java Course"
+  number={1}
+  total={13}
+  time="30–45 min"
+  objectives={[
+    'Explain how WPILib code on your laptop controls the XRP',
+    'Find out which XRP hardware version you have',
+    'Flash the WPILib firmware onto the XRP',
+    "Connect to the XRP's Wi-Fi and open its web page",
+  ]}
+  equipment={['XRP robot (assembled)', 'USB cable', '4 × AA batteries', 'A laptop']}
+/>
+
+## How the XRP works
+
+The XRP (Experiential Robotics Platform) is a small, cheap robot that runs **real WPILib code**, the
+same library we use on our full-size competition robot. Almost everything you learn here carries
+straight over to FRC.
+
+One idea is worth getting right on day one: **your Java code does not run on the XRP.**
+
+```mermaid
+flowchart LR
+  A["Your laptop<br/>runs Robot.java"] -- "Wi-Fi (UDP packets,<br/>50 times a second)" --> B["XRP controller<br/>runs fixed firmware"]
+  B -- "sensor readings" --> A
+  B --> C["Motors, encoders,<br/>gyro, rangefinder"]
+```
+
+The XRP's brain is a Raspberry Pi Pico (an RP2040 or RP2350 chip). It runs a small program called
+**firmware** that you install once. The firmware just listens for "set the left motor to 50%"
+messages and sends back "the left encoder reads 312". Your robot program runs on your laptop and
+does all the thinking.
+
+:::tip Why this matters
+When something goes wrong, ask "is it my code or the connection?" If the robot stops responding
+mid-run, check the Wi-Fi first. Your code might be fine.
+:::
+
+In this course you'll write and simulate code in the **built-in IDE on this website**. To drive the
+real robot, you pull the same code into WPILib VS Code on your laptop (set up in
+[Lesson 2](./WPILIB_INSTALLATION.mdx)).
+
+## Step 1: Gather and build
+
+If your XRP is still in the box, follow SparkFun's
+[assembly guide](https://docs.sparkfun.com/SparkFun_XRP_Controller/introduction/) first. Put in
+the batteries, but leave the power switch **off** for now.
+
+## Step 2: Find your hardware version
+
+There are a few versions of the XRP controller board, and each needs its own firmware file. Use the
+[SparkFun XRP Controller guide](https://docs.sparkfun.com/SparkFun_XRP_Controller/introduction/)
+to identify yours. The newer boards use the **RP2350** chip; the original beta boards use the
+**RP2040**.
+
+## Step 3: Download the firmware
+
+1. Go to the [XRP WPILib firmware releases](https://github.com/wpilibsuite/xrp-wpilib-firmware/releases).
+2. Find the release with the green **Latest** tag.
+3. Open **Assets** and download the `.uf2` file that matches your board.
+
+:::caution Pick the right file
+A `.uf2` built for the wrong chip just won't boot. If nothing happens after flashing, the wrong
+file is the first thing to check.
+:::
+
+## Step 4: Flash ("image") the XRP
+
+**Imaging** means installing firmware onto the board.
+
+1. Plug the XRP into your laptop with the USB cable. The board gets power over USB, so the lights
+   come on even with the switch off.
+2. Find the **BOOT** (or **BOOTSEL**) button and the **RESET** button on the controller.
+3. **Hold BOOT, tap RESET, then let go of both.**
+4. The board reconnects as a USB drive named `RPI-RP2` or `RP2350`.
+5. Copy your `.uf2` file onto that drive. When the copy finishes, the drive disappears by itself.
+   That's how you know it worked.
+6. Unplug the USB cable.
+
+<Hint title="The drive never shows up">
+Make sure you're holding BOOT *while* you press RESET, and that your cable carries data. Many
+phone-charging cables are power-only. Try a different cable before anything else.
+</Hint>
+
+## Step 5: Connect over Wi-Fi
+
+1. Flip the XRP's power switch **on**.
+2. On your laptop, open the Wi-Fi settings and join the network that starts with **`XRP-`**.
+   The password is **`xrp-wpilib`**.
+3. Browse to [http://192.168.42.1:5000](http://192.168.42.1:5000). If the XRP status page loads,
+   you're connected.
+
+:::tip Tips & tricks
+- **Label your robot.** The `XRP-xxxx` name is unique to each board. Put a piece of tape with that
+  name on your robot so you join the right one in a full room.
+- **While you're on the XRP's Wi-Fi, your laptop has no internet.** Download anything you need
+  first.
+- **Battery low = weird behavior.** Motors that stutter or a robot that keeps disconnecting often
+  just need fresh batteries.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Where does your Java robot code actually run?',
+      options: ['On the XRP controller', 'On your laptop', 'On a server at WPI'],
+      answer: 1,
+      explanation:
+        'Your laptop runs the program and talks to the XRP over Wi-Fi. The XRP only runs firmware.',
+    },
+    {
+      question: 'You copied the .uf2 file but the robot does nothing afterward. What is most likely?',
+      options: [
+        'Your Java code has a bug',
+        'You flashed the firmware for the wrong board version',
+        'The Wi-Fi password changed',
+      ],
+      answer: 1,
+      explanation: 'Firmware must match your chip (RP2040 vs RP2350). Recheck Step 2.',
+    },
+    {
+      question: 'What is the XRP Wi-Fi password?',
+      options: ['frc190', 'xrp-wpilib', 'password'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [WPILib: Getting to know your XRP](https://docs.wpilib.org/en/stable/docs/xrp-robot/index.html)
+- [Hardware communication](../../controls/hardware_communication/HARDWARE_COMMUNICATION.md): how
+  robot controllers talk to devices

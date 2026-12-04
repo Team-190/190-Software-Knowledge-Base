@@ -1,0 +1,184 @@
+---
+title: Turret
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import Turret from '!!raw-loader!@site/training/frc-2026/lessons/01-turret/files/src/main/java/first/robot/subsystems/turret/Turret.java';
+import TurretIO from '!!raw-loader!@site/training/frc-2026/lessons/01-turret/files/src/main/java/first/robot/subsystems/turret/TurretIO.java';
+import TurretConstants from '!!raw-loader!@site/training/frc-2026/lessons/01-turret/files/src/main/java/first/robot/subsystems/turret/TurretConstants.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2026/lessons/01-turret/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🎯 Turret
+
+<LessonHeader
+  course="FRC 2026 · Rebuilt"
+  number={1}
+  total={4}
+  time="90 min"
+  objectives={[
+    'Turn a field position into a robot-relative turret angle',
+    'Choose between equivalent angles inside a limited range (unwrapping)',
+    'Feed forward the turret speed needed while the robot drives',
+    'Structure a mechanism around an explicit state enum, like 190\'s real turret',
+  ]}
+  prerequisites={[<a href="../frc_foundations/TUNING">FRC Foundations 5: Tuning</a>]}
+/>
+
+## The robot
+
+Turnover (190's 2026 robot, `v2_Turnover` in [2k26-Robot-Code](https://github.com/Team-190/2k26-Robot-Code))
+shoots fuel into the hub from anywhere in its zone. Instead of turning the whole robot to aim, it
+spins a **turret**, so the driver can keep driving while the shooter stays locked on.
+
+Your project already has a swerve drive. **Simulate**, enable **Teleop**, tick *WASD + Q/E joystick*,
+and drive around. Open **📈 AdvantageScope**, make a **2D Field** tab, and drag
+`AdvantageKit/RealOutputs/Odometry/Robot` onto it to see the robot move.
+
+## Step 1: The IO layer
+
+<Snippet code={TurretIO} region="inputs" title="subsystems/turret/TurretIO.java" />
+
+One detail matters: `positionRadians` is **not wrapped**. A turret at 400° is physically different
+from one at 40°, because the wires through it are twisted a full extra turn.
+
+<Snippet code={TurretConstants} region="range" title="subsystems/turret/TurretConstants.java" />
+
+## Step 2: Where is the target?
+
+The hub is a point on the **field**. The turret needs an angle relative to the **robot**:
+
+<Snippet code={Turret} region="angle-to-target" title="subsystems/turret/Turret.java" />
+
+1. Find the turret's spot on the field (`transformBy` the turret's offset from robot center).
+2. Subtract to get the vector from the turret to the target, and take its angle: that's the
+   *field-relative* direction.
+3. Subtract the robot's heading to get the *robot-relative* direction.
+
+See [geometry concepts](../../robot_code/GEOMETRY_CONCEPTS.md) if `Pose2d` and `Transform2d` are new.
+
+:::caution WPILib 2027 change
+`Translation2d.getAngle()` returns an `Optional<Rotation2d>`. A zero-length vector has no
+direction, so you have to say what to do (`orElse(Rotation2d.ZERO)`) instead of getting a silent 0.
+:::
+
+## Step 3: Which 40°?
+
+`angleToTarget` gives an answer between -180° and 180°. But 40°, 400°, and -320° all point the same
+way. The turret has to pick one that's **inside its range** and **closest to where it is now**:
+
+<Snippet code={Turret} region="choose-angle" title="subsystems/turret/Turret.java" />
+
+`Math.IEEEremainder(a, 2π)` returns `a` wrapped to [-π, π]. Adding it to the current angle gives
+the nearest equivalent angle. If that one is past a limit, a full turn away might not be: the turret
+spins the long way around to **unwrap** its wires.
+
+<Hint>
+Turnover's range is 0° to 615°. Say the turret is at 600° and the target moves to 620°. The closest
+equivalent is 620°, which is out of range. 620° - 360° = 260° is in range, so the turret swings
+340° backward instead of 20° forward. In 190's real code this is the `UNWRAPPING` state.
+</Hint>
+
+## Step 4: Keep up while driving
+
+If the robot drives past the hub, the direction to the hub changes even though the turret hasn't
+moved. A P loop only reacts after it's already behind. Feedforward predicts it:
+
+<Snippet code={Turret} region="feedforward" title="subsystems/turret/Turret.java" />
+
+The `targetOmega` line is the time derivative of `atan2(ry, rx)`. You don't need to derive it, but
+notice its shape: the faster you drive *across* the line to the target, and the closer you are, the
+faster the turret has to turn. The robot's own spin is subtracted because the turret rides on top of
+it.
+
+## Step 5: States and periodic
+
+190's real turret keeps a `TurretState` and does one thing per state each loop. Commands only
+*change the state*; `periodic()` does the work:
+
+<Snippet code={Turret} region="state" title="subsystems/turret/Turret.java" />
+
+<Snippet code={Turret} region="periodic" title="subsystems/turret/Turret.java" />
+
+<Snippet code={Turret} region="commands" title="subsystems/turret/Turret.java" />
+
+This shape (an enum, a `switch` in `periodic`, commands that set the state) shows up in almost every
+190 mechanism. See [subsystem state management](../../robot_code/SUBSYSTEM_STATE_MANAGEMENT.md).
+
+## Step 6: Wire it up
+
+<Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
+
+<Exercise title="Lock on" course="frc-2026" lesson="01-turret" file="src/main/java/first/robot/subsystems/turret/Turret.java">
+
+Create the turret package: `TurretConstants` and `TurretIO` first (they're short), then
+`TurretIOSim` (the same pattern as `RollerIOSim`, plus a position loop), then `Turret`. Add it to
+`RobotContainer`. Simulate and enable **Autonomous**:
+the robot drives a slow circle. In AdvantageScope, graph `Turret/PositionRadians` and
+`Turret/GoalRadians`, and put `RealOutputs/Turret/AimPose` on the 2D field next to the robot. The
+aim pose should point at the blue hub the whole way around, and `RealOutputs/Turret/AtGoal` should
+stay true.
+
+</Exercise>
+
+<Exercise title="Without the feedforward" challenge course="frc-2026" lesson="01-turret" file="src/main/java/first/robot/subsystems/turret/Turret.java">
+
+1. Make `aimingFeedforward` return 0. How far behind does the turret lag during the circle?
+   Measure it on the graph.
+2. Put it back. Then move the turret's zero so the hub is near the *middle* of the 0°–615° range
+   when the robot faces the hub. Why does the turret no longer swing the long way at the start of
+   auto?
+
+</Exercise>
+
+:::tip Tips
+- **Test the math without the robot.** `angleToTarget` and `chooseAngle` are `static`, so you can
+  unit-test them. 190's GompeiLib has a test for nearly every function like this.
+- **Log what you decided, not just what you measured.** `State`, `AtGoal`, and `AimPose` make it
+  obvious *why* the turret did something when you scrub through a match log.
+:::
+
+:::caution Common mistakes
+- **Wrapping the measured angle.** If you wrap `positionRadians` to [-π, π], the turret can't tell
+  400° from 40° and will happily twist its wires off.
+- **Forgetting the turret offset.** The turret isn't at the robot's center. Close to the hub,
+  15 cm changes the angle by several degrees.
+- **Adding the robot heading instead of subtracting it.** If the turret aims perfectly when the robot
+  faces forward and is way off when it turns, check the sign.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The robot faces 90° (toward the left wall) and the hub is straight ahead of the field\'s +x direction. Ignoring the turret offset, what robot-relative angle should the turret go to?',
+      options: ['90°', '-90°', '0°'],
+      answer: 1,
+    },
+    {
+      question: 'The turret is at 10° and the target is -20°. Its range is 0° to 615°. Where does chooseAngle send it?',
+      options: ['-20°', '340°', '700°'],
+      answer: 1,
+    },
+    {
+      question: 'Why does the real turret use a feedforward while aiming?',
+      options: [
+        'So it reacts before error builds up while the robot moves',
+        'To make the turret spin faster than the motor allows',
+        'Because PID cannot control position',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## What's next
+
+The turret points at the hub. But a shot leaves the robot with the robot's velocity, so while you
+drive, pointing *at* the hub misses. Next: [Shooting On The Move](./SHOOTING_ON_THE_MOVE.mdx).
+
+## Further reading
+
+- The real thing: [`subsystems/shared/turret/Turret.java`](https://github.com/Team-190/2k26-Robot-Code/tree/main/src/main/java/frc/robot/subsystems/shared/turret)
+  adds a ZERO state, SysId characterization, and a two-encoder absolute angle (`calculateTurretAngle`)
+- [Closed-loop control](../../controls/closed_loop_control/CLOSED_LOOP_CONTROL.md)

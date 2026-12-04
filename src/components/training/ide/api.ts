@@ -1,0 +1,85 @@
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+export type User = { id: number; login: string; name: string; mentor: boolean };
+export type TreeEntry = { path: string; writable: boolean };
+export type Diagnostic = {
+  file: string;
+  line: number;
+  column: number;
+  severity: 'error' | 'warning';
+  message: string;
+};
+export type WorkspaceStatus = {
+  dirty: boolean;
+  lastCommit?: { sha: string; message: string; date: string };
+  conflictBranch?: string;
+  simRunning?: boolean;
+  queuedBuilds?: number;
+};
+export type CourseInfo = { id: string; title: string; lessons: { id: string; doc: string }[] };
+
+export function useApiBase(): { api: string; ascope: string } {
+  const { siteConfig } = useDocusaurusContext();
+  return {
+    api: String(siteConfig.customFields?.trainingApiUrl ?? ''),
+    ascope: String(siteConfig.customFields?.advantageScopeUrl ?? ''),
+  };
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Thin client for platform/server. Cookies carry the session, so every call sends credentials. */
+export class Api {
+  constructor(readonly base: string) {}
+
+  private async req<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const res = await fetch(`${this.base}${path}`, {
+      method,
+      credentials: 'include',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
+    if (!res.ok) throw new ApiError(res.status, (data as { error?: string })?.error ?? String(data));
+    return data as T;
+  }
+
+  loginUrl(returnTo: string): string {
+    return `${this.base}/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+  }
+
+  me = () => this.req<{ user: User | null }>('GET', '/api/me');
+  logout = () => this.req('POST', '/auth/logout');
+  courses = () => this.req<CourseInfo[]>('GET', '/api/courses');
+
+  open = (course: string) =>
+    this.req<{ repo: string; tree: TreeEntry[]; status: WorkspaceStatus }>('POST', `/api/workspaces/${course}/open`);
+  tree = (course: string) => this.req<{ tree: TreeEntry[] }>('GET', `/api/workspaces/${course}/tree`);
+  read = (course: string, path: string) =>
+    this.req<{ content: string }>('GET', `/api/workspaces/${course}/file?path=${encodeURIComponent(path)}`);
+  write = (course: string, path: string, content: string) =>
+    this.req('PUT', `/api/workspaces/${course}/file`, { path, content });
+  remove = (course: string, path: string) =>
+    this.req('DELETE', `/api/workspaces/${course}/file?path=${encodeURIComponent(path)}`);
+  checkpoint = (course: string, message?: string) =>
+    this.req<{ status: string; committed: boolean; branch?: string }>('POST', `/api/workspaces/${course}/checkpoint`, { message });
+  reset = (course: string, path: string, lesson: string) =>
+    this.req<{ content: string }>('POST', `/api/workspaces/${course}/reset`, { path, lesson });
+  status = (course: string) => this.req<WorkspaceStatus>('GET', `/api/workspaces/${course}/status`);
+  dismissConflict = (course: string) => this.req('POST', `/api/workspaces/${course}/conflict/dismiss`);
+  build = (course: string) => this.req<{ ok: boolean; diagnostics: Diagnostic[] }>('POST', `/api/workspaces/${course}/build`);
+  startSim = (course: string) =>
+    this.req<{ ok: boolean; diagnostics: Diagnostic[] }>('POST', `/api/workspaces/${course}/sim/start`);
+  stopSim = (course: string) => this.req('POST', `/api/workspaces/${course}/sim/stop`);
+
+  wsUrl(path: string): string {
+    return this.base.replace(/^http/, 'ws') + path;
+  }
+}

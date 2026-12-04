@@ -1,0 +1,157 @@
+---
+title: What About Distance?
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/06-what-about-distance/files/src/main/java/first/robot/Robot.java';
+
+# 📏 What About Distance?
+
+<LessonHeader
+  course="XRP Java Course"
+  number={6}
+  total={13}
+  time="45 min"
+  objectives={[
+    'Explain what an encoder measures',
+    'Navigate the WPILib API documentation to find a class and its constructor',
+    'Create Encoder objects for both XRP wheels',
+    'Print sensor values to debug what the robot sees',
+  ]}
+  prerequisites={[<a href="./DATA_DATA_EVERYWHERE">Lesson 5: Data… Data Everywhere</a>]}
+/>
+
+## Driving a set distance
+
+Full speed forever isn't very useful. In FRC we constantly need "drive 2 meters" or "raise the arm
+to 90°." To stop at the right place, the robot first has to **measure** how far it's gone.
+
+### How does a car know its mileage?
+
+Cars count how many times their wheels turn using a sensor called an **encoder**. Every wheel
+rotation is a known distance, so counting rotations gives you distance. Encoders come in all
+shapes and sizes, and every XRP drive motor has one built in.
+
+## Finding the right class
+
+To read an encoder, we need an object for it, just like the motors. But what's the class called?
+
+If you guess `XRPEncoder` and type it in, the build fails with `cannot find symbol`. There's no
+class with that name. Instead of guessing, we'll do what every professional programmer does all
+day: **read the documentation.**
+
+### The WPILib API docs
+
+The [WPILib Java API docs](https://github.wpilib.org/allwpilib/docs/development/java/) list every
+class WPILib provides. It looks overwhelming, but it's organized by **package**, the same packages
+from your `import` lines.
+
+1. Our motor import is `import org.wpilib.xrp.XRPMotor;`, so start in the **`org.wpilib.xrp`**
+   package. There's `XRPMotor`, `XRPGyro`, `XRPRangefinder`… but no encoder.
+2. No problem: search the whole site for **Encoder**. You'll get several results.
+3. Read the descriptions and pick **`org.wpilib.hardware.rotation.Encoder`**, a general-purpose
+   quadrature encoder. The XRP's encoders are standard ones, so WPILib reuses the normal class.
+
+:::tip Documentation is a skill
+Nobody memorizes the API. Experienced programmers are just fast at searching docs. Every time you
+look something up instead of guessing, you're practicing the most useful skill in this course.
+:::
+
+### Reading a constructor
+
+Scroll to **Constructor Summary**. There are several. Click the simplest:
+
+```java
+Encoder(int channelA, int channelB)
+```
+
+It takes two **parameters**: the two signal channels the encoder is wired to (encoders use two
+signals so they can tell which direction the wheel is turning).
+
+<Exercise title="Look up the channels">
+
+Find the left and right encoder channels in the
+[XRP hardware docs](https://docs.wpilib.org/en/stable/docs/xrp-robot/hardware-support.html).
+
+<Hint>Both are in the digital I/O (DIO) section. Each encoder uses two channels next to each other.</Hint>
+
+</Exercise>
+
+## Creating the encoders
+
+Same pattern as the motors: name the magic numbers first,
+
+<Snippet code={Robot} region="encoder-ids" title="Robot.java" />
+
+then build the objects,
+
+<Snippet code={Robot} region="encoders" title="Robot.java" />
+
+and add the import so Java can find `Encoder`:
+
+<Snippet code={Robot} region="imports" title="Robot.java" highlight="2" />
+
+## Seeing what the robot sees
+
+Comment out the motor lines (put `//` in front of them) so the robot holds still, and print the
+encoder instead:
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+`getDistance()` is a **method**: an action the encoder object can do for us. We'll learn more about
+methods next lesson.
+
+<Exercise title="Read the encoder" course="xrp" lesson="06-what-about-distance" file="src/main/java/first/robot/Robot.java">
+
+Add the encoders and the print. In the browser sim the value stays at 0 because nothing turns the
+wheel, so this one is best on a real XRP: run it, then turn the left wheel **exactly one full turn
+by hand** and write down the number.
+
+</Exercise>
+
+<RunOnXRP />
+
+## Why is the number so weird?
+
+You turned the wheel once, but the number is in the **hundreds**. That's because the encoder
+doesn't count wheel rotations. It counts tiny **pulses**. Turning those into something useful is
+[next lesson's](./METHOD_TO_THE_MADNESS.mdx) job.
+
+:::caution Common mistakes
+- **`cannot find symbol: class Encoder`.** Missing the import.
+- **Value goes negative when you push the robot forward.** You swapped channel A and B. That's
+  fine for now; we'll fix direction properly later.
+- **The console scrolls too fast to read.** It prints 50 times a second! Scroll back, or print
+  less often (you'll learn how in Lesson 8).
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What does an encoder measure?',
+      options: ['How far away a wall is', 'How far a wheel or shaft has rotated', 'Which way the robot is facing'],
+      answer: 1,
+    },
+    {
+      question: 'The build says "cannot find symbol: class XRPEncoder". What should you do?',
+      options: [
+        'Keep trying different names until one works',
+        'Search the WPILib API docs for the right class',
+        'Delete the line',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'How many channels does the WPILib Encoder constructor we used take?',
+      options: ['1', '2', '4'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Encoders (WPILib docs)](https://docs.wpilib.org/en/stable/docs/software/hardware-apis/sensors/encoders-software.html)
+- [Expressions](../../java/fundamentals/EXPRESSIONS.md) and [console I/O](../../java/fundamentals/IO.md)

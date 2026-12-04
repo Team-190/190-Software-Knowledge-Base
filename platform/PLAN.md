@@ -1,0 +1,219 @@
+# FRC 190 Training Platform — Plan
+
+This document covers what the training platform is, the decisions behind it, how far along it is, and what's
+left. How to run the platform is in [README.md](./README.md). How to write lessons is in
+[README.md § Writing lessons](./README.md#writing-lessons).
+
+## Goal
+
+Turn the knowledge base at frc190code.com from reading material into a place where students learn
+by writing real robot code:
+
+1. **A built-in IDE.** Students write, build, and simulate code in the browser, and every student's
+   work is saved to their own repo in the Team-190 GitHub org.
+2. **Lessons that live in this repo.** Lessons are MDX pages, versioned with the code they teach,
+   instead of Google Slides decks.
+3. **FRC trainings built on 190's real robots** (2025–2026), simulated in the browser, with
+   AdvantageScope and PathPlanner.
+4. **WPILib 2027 that stays cheap to update.** One manifest controls the version, and CI proves
+   every lesson still compiles.
+
+## Teaching rules
+
+These apply to every track and are the main test when reviewing lesson content.
+
+- **Teach, don't hand over answers.** Lesson pages explain the idea and show where the student's
+  TODO is. They give hints that get more specific one at a time. They never show the finished code,
+  which lives only in a private solutions repo for mentors.
+- **Many small lessons.** Each lesson is about one method or one block, taking 5–35 minutes. A
+  robot is 50–100 lessons, grouped into units (drive, intake, shooter, commands, ...).
+- **Always runnable.** The student's project always contains the whole robot and always builds.
+  Unwritten parts are `// TODO(<lesson>)` stubs with a safe placeholder. Every lesson ends with
+  something to check in the sim or AdvantageScope.
+- **Real code.** Robot tracks are the code the team actually ran, ported to the current toolchain,
+  not simplified rewrites.
+
+## Decisions
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| IDE | A custom Monaco IDE built into the Docusaurus site (`/ide` and the **Open in the IDE** buttons) | Fits into the lessons. No per-seat cost. |
+| Hosting | A dedicated x86-64 server owned by the team, behind a Cloudflare Tunnel | Team-owned hardware, and x86-64 is where everything is tested and where WPILib's desktop sim is best supported (the Orange Pi 5 was dropped). No port forwarding. |
+| Linux install | A `.deb` (`platform/linux/`) with a systemd service and a `frc190-training` command (start/stop/enable/disable/status/logs/config), also served as a signed apt repo at frc190code.com/apt | `apt upgrade` updates the server; the same off switch as Windows; installs pull the published server image instead of building from a checkout. |
+| Windows | The pit computer runs the same stack inside WSL2, installed by an `.msi` (`platform/windows/`): a startup task runs `frc190-training.exe` as a hidden non-admin account, with an off switch for events | WSL can't run as a Windows service account, so a startup task stands in for a service. Running inside WSL keeps the Docker sandbox for student code. |
+| Login | GitHub OAuth. Only Team-190 org members get in, and the `mentors` team gets the mentor view. | Students already need GitHub. |
+| Student code | `Team-190/<prefix><login>`, generated from a template repo. Autosave, commits as the student, pushes. | Git is the backup, and mentors can see history. |
+| XRP hardware | Runs from the student's laptop (WPILib VS Code, same repo) | WPILib Java runs on the host and talks UDP to the XRP. The server never talks to robots. |
+| Toolchain | WPILib 2027 (Java 25, `org.wpilib`, Commands v2). Every version lives in `training/toolchain.json`. | It's what the team will compete on. A bump is one PR. |
+| Robot code | One track **per robot**, on current GompeiLib (pinned in `toolchain.json`) | Students learn the library the team uses now. |
+| Lesson source | Robot tracks: complete code with `#student` blocks. XRP and Foundations: per-lesson overlays. | Starters are generated, so nothing is hand-maintained per lesson. |
+| Old practice courses | Archived in `training/archive/`, unpublished | Each was one big lesson that showed the answer. |
+
+## Architecture
+
+```
+Browser (frc190code.com, GitHub Pages)
+ ├─ lesson pages (MDX) + IDE (Monaco, file tree, console, web Driver Station)
+ └─ AdvantageScope Lite (iframe)
+        │ HTTPS + WebSocket via Cloudflare Tunnel (api.frc190code.com)
+x86-64 server — docker compose
+ ├─ server (Fastify/TS): auth, repo provisioning (GitHub App), workspace file API, autosave + git,
+ │                       two-way sync (push webhook → pull --rebase; conflicts → web-autosave/* branch)
+ ├─ one runner container per active student/course: no internet, memory/CPU/pid limits,
+ │                       offline Gradle cache, `./gradlew run` with halsim_ws + NT4
+ └─ ascope: AdvantageScope Lite, NT4 proxied per student
+```
+
+### Content pipeline
+
+```
+training/toolchain.json ──▶ build.gradle + vendordeps for every course
+training/<course>/        ──▶ npm run training -- build   → per-lesson start snapshots (.generated/)
+                          ──▶ npm run training -- check   → compile every snapshot
+                          ──▶ npm run training -- pages   → MDX pages + overview tables (robot tracks)
+                          ──▶ npm run training -- publish → template repo (starters), solutions repo (finished code)
+```
+
+Poot is made from `2k25-Robot-Code` by `training/tools/port-2k25-robot.sh <track>`, which runs
+`port_2k25.py` (prune the other robots, rename packages, GompeiLib tunables, migrate Choreo
+trajectories to schema v3), then applies the track's `port-fixes.patch` (the GompeiLib rebuild).
+`training/tools/sim-smoke.mjs` runs a project headless and fails on exceptions or on mechanisms that
+never move (`--expect-change`); `--auto <name>` picks a routine on the auto chooser.
+
+The robot tracks Turnover and DoomSpiral are made from `2k26-Robot-Code` by
+`training/tools/port-2k26-robot.sh`. That script runs `port_2k26.py` (package and GompeiLib
+renames), then applies the track's `port-fixes.patch`. It rebuilds the same output every time, so
+when the team's code changes, re-running the port picks the change up.
+
+## Status
+
+### Done
+
+- **Site.** The lesson components (`LessonHeader`, `Exercise`, `Hint`, `Quiz`, `Snippet`/`Todo`),
+  the `/ide` page and a navbar login. The training sidebar is generated from each course's
+  `course.json`.
+- **Server.** Auth, provisioning, the workspace API, autosave and commits, two-way sync, build and
+  sim jobs with compiler diagnostics, and WebSocket proxies (console, halsim_ws, NT4). Unit and
+  integration tests pass without GitHub or Docker.
+- **Runner image, AdvantageScope Lite build, docker-compose, CI.** CI builds the site, checks that
+  no `edu.wpi.first` imports remain, compiles every lesson snapshot, and runs the server tests.
+- **XRP Java Course.** 13 lessons rewritten from the slide decks into MDX. Lesson starts stub the
+  code the lesson teaches, and pages show only scaffolds.
+- **FRC Foundations.** 5 lessons: project anatomy, IO layers, commands and triggers, tuning.
+- **Robot tracks:**
+
+  | Track | Season | Source | Lessons |
+  | --- | --- | --- | --- |
+  | Horse | 2026 | `2k26-SystemCore-Alpha` `v3_Horse` | 53 |
+  | Turnover | 2026 | `2k26-Robot-Code`, ported | 97 |
+  | DoomSpiral | 2026 | `2k26-Robot-Code`, ported | 79 |
+  | StackUp | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 42 |
+  | Redundancy | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 55 |
+  | Poot | 2025 | `2k25-Robot-Code`, rebuilt on GompeiLib | 59 |
+
+  The 2025 robots share 41 lessons (skeleton, drive, robot state, elevator, auto-align, the
+  superstructure graph for Poot and Redundancy, funnel/climber/Limelights for Redundancy and StackUp);
+  their page text is in `training/reefscape_2025/shared-lessons.yml`. Several 2025 lessons are "find the
+  bug" lessons on bugs listed below; the finished code keeps the team's original.
+
+  Turnover and DoomSpiral share 34 lessons on code both robots use (drive, four-bar, intake,
+  turret, hood, climber); the page text for these is in `training/rebuilt_2026/shared-lessons.yml`.
+- **Verification (2025 tracks).** `npm run training -- check poot redundancy stackup`: 159 snapshots
+  compile. `training/tools/sim-smoke.mjs` runs each finished robot headless through a Choreo auto and
+  teleop and checks the drive, elevator and manipulator actually move; each fully stubbed robot also runs
+  without exceptions. Site build and typecheck pass.
+- **Verification (last run).** `npm run training -- check` passes: 248 snapshots compile. The site
+  build and typecheck pass. The fully stubbed and finished Turnover and DoomSpiral both run teleop
+  and auto in sim with no exceptions.
+
+### Not started / in progress
+
+| # | Work | Notes |
+| --- | --- | --- |
+| 1 | **Create the GitHub repos** | Templates: `xrp-training-template`, `frc-foundations-template`, `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-template`. Private solutions repos: `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-solutions`. Then the GitHub App and OAuth App (README § First-time setup). |
+| 2 | **Load test on the server** | Build the runner image on the server, then load-test about 6 students building and simulating at once and tune `MAX_CONCURRENT_BUILDS`. |
+| 3 | ~~2025 tracks~~ | **Done** (see the table above). Ports: `training/tools/port-2k25-robot.sh <track>`; after editing a `final-src`, run `training/tools/regen-patch.sh <track>` (Poot first: Redundancy reuses Poot's rebuild and StackUp reuses Redundancy's). |
+| 4 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the desktop app over noVNC. If that fails, build a read-only path viewer. |
+| 5 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
+| 6 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
+| 7 | **Test the Windows installer on the pit computer** | CI installs, upgrades and uninstalls the real `.msi` on a Windows runner, and boots the WSL distro on Linux, but hosted runners can't run WSL2. Still needed on real hardware: the WSL import and the stack starting at boot. Also: create the `APT_SIGNING_KEY` secret so frc190code.com/apt is published (platform/README.md). |
+
+Suggested order: 1 → 7 or 2 (makes the existing tracks usable, on the pit computer or a Linux server) → 4 → 5.
+
+## Adding a robot track (checklist)
+
+1. **Port** the robot onto the current toolchain and GompeiLib, then make the port reproducible: a
+   script plus `port-fixes.patch`.
+2. **Write `course.json`:** `source: final-src`, `templateRepo`, `solutionsRepo`, and lessons with
+   `id`, `doc` and `unit`.
+3. **Mark the code** with `// #student <id> <hint>` blocks, using the helpers in
+   `training/tools/mark_student.py`. Aim for one method or one block per lesson. Give each block a
+   placeholder that keeps the robot running.
+4. **Write the page text** in `lessons.yml`: the idea, steps, hints that build up one at a time, a
+   check, and a quiz. Never include the answer.
+5. Run `npm run training -- pages <track>`, then `check <track>`. Smoke-test the fully stubbed and
+   finished robot in sim (`FRC190_PLATFORM_SIM=1 ./gradlew run`).
+6. Add the track to `sidebars.ts` (`robotTrack(...)`) and `TRAINING_OVERVIEW.mdx`. The server finds
+   every `training/*/course.json` by itself.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| WPILib 2027 is still alpha or beta and its APIs change | Use one manifest and compile every snapshot in CI, so a bump shows every break in one PR. |
+| 2027 `Rotation2d` wraps to (−180°, 180°] | Mechanisms that pass 180° use `Angle`: Turnover's turret and four-bar. Fixing the climber needs a GompeiLib `Arm` change (see below). |
+| Server capacity | One Gradle daemon per active student, reaped when idle, plus a global build queue and SSD storage. Still needs a load test. |
+| Lessons drift from the team's code | Ports are reproducible, so re-run and fix the patch. |
+
+## Known issues in the source robot code
+
+These are bugs in the team's code that turned up while porting, not bugs in the platform. They are
+noted here, not filed upstream.
+
+- **GompeiLib `Arm`** uses `Rotation2d`, so the DoomSpiral climber's 455° goal wraps.
+- **Swank (DoomSpiral):**
+  - `checkBumpAngle` uses `&&` where it needs `||`, so it is never true. The lesson asks students
+    to find this bug.
+  - `checkBumpPosition` compares a Y position with `oppHubCenter`, which is an X line.
+  - Swank is never constructed.
+- **DoomSpiral `ShotCalculator`** is unused, so it has no lessons.
+- **Turnover sim:** the tunnel-bottom roller uses a non-sim IO.
+- **Command names:** some are wrong or duplicated. The bottom paddles reuse the top-paddle names,
+  `xkeys-b9` is named `xkeys-b10-true`, and Horse has a duplicated `operator-leftTrigger-false`.
+- **Turnover rotation lock:** it is active while the shoot button is *not* held. Confirm this is
+  intended.
+- **GompeiLib `ArmIOSim`** passes gains to `ArmFeedforward` as (kS, kV, kA, kG), but WPILib's order
+  is (kS, kG, kV, kA), so in sim kV acts as kG. It also stops the arm at its min/max angles, so it
+  can't simulate a continuous arm; Poot's manipulator has its own sim IO for that.
+- **GompeiLib `CameraGompeiVision`:** the tx/ty corner loop indexes with the frame counter `i`
+  instead of the corner counter `j`, so corner data is wrong on a real robot.
+- **GompeiLib `GenericRoller`** exposes no position, so Poot's climber winch (which ends a climb at
+  -400 rad) stays team IO.
+- **2025 robots on WPILib 2027 (`2k25-Robot-Code` main):** the Choreo trajectories are schema v1 and
+  the 2027 ChoreoLib only loads v3, so no 2025 auto loads. The porter migrates them.
+- **Poot:**
+  - Intake sim builds `ArmFeedforward(kS, kA, kV, kA)`.
+  - Climber sim drives one `DCMotorSim` with both the winch and roller voltage, so the roller
+    overwrites the winch.
+  - `V3_PootManipulator.setSlot()` is never called, so the arm always runs the empty-arm gains.
+  - The cameras load the AndyMark field, but `Vision` was given the welded field.
+- **Redundancy and StackUp:**
+  - The shared climber and funnel open their motors on `TunerConstantsV1_StackUp.kCANBus` on every
+    robot. The porter uses the robot's own drive CAN bus (the same "Drive" CANivore).
+  - StackUp has no trajectory folder on main: it was lost when `deploy/` was split per robot. Its
+    A-D paths are identical to Redundancy's, so the port uses those (`port.json` `deployFrom`).
+  - StackUp loads its trajectories while its container is built, before `Robot` points Choreo at
+    `deploy/<robot>/choreo`, so none load. The ports set Choreo's folder first.
+  - Redundancy's `algaeArmAtGoal()` has no `Math.abs`, so the arm counts as at its goal whenever
+    it is below it.
+  - Redundancy's manipulator sim builds `ArmFeedforward(kS, kV, ...)`, in the wrong order.
+- **Reef auto-align (all 2025 robots):** the coral align rotates the measured speed by the *algae*
+  setpoint's angle (copy-paste); it's a find-the-bug lesson.
+- **Shared 2025 climber `climberReady()`:** compares `redundantSwitchOne` with itself twice, so the
+  redundancy logic never works; a find-the-bug lesson.
+- **Redundancy `getEdgeCommand`:** `(from != STOW_UP || from != BARGE)` is always true (should be `&&`).
+- **GompeiLib `GenericRoller`** reports no velocity or acceleration either, so Redundancy's
+  manipulator roller (which detects algae from them) and StackUp's manipulator (which counts roller
+  turns) stay team IO.
+- **Browser Driver Station** sent no alliance station, so autos that flip by alliance (Poot's
+  Choreo routines) never started. It now sends blue 1.

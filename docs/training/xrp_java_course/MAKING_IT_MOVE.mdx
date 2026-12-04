@@ -1,0 +1,211 @@
+---
+title: Making It Move
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import BaseRobot from '!!raw-loader!@site/training/xrp/base/src/main/java/first/robot/Robot.java';
+import Main from '!!raw-loader!@site/training/xrp/lessons/04-making-it-move/files/src/main/java/first/Main.java';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/04-making-it-move/files/src/main/java/first/robot/Robot.java';
+
+# 🚗 Making It Move
+
+<LessonHeader
+  course="XRP Java Course"
+  number={4}
+  total={13}
+  time="45 min"
+  objectives={[
+    'Find your way around a WPILib project',
+    'Write a main method, the place every Java program starts',
+    'Explain what robotPeriodic does and why it runs over and over',
+    'Spin an XRP motor',
+  ]}
+  prerequisites={[<a href="./GITTING_STARTED">Lesson 3: Gitting Started</a>]}
+/>
+
+## Getting to know the project
+
+Open the [IDE](/ide?course=xrp&lesson=04-making-it-move) and look at the file tree on the left.
+There's a lot there, but almost everything we write lives in one place:
+
+```
+src/main/java/first/        ← Main.java goes here
+src/main/java/first/robot/  ← Robot.java and the rest of our robot code
+```
+
+Each `/` means "a folder inside a folder." A chain like that is a **file path**. The other files
+(`build.gradle`, `vendordeps/`, `gradlew`) tell the build tools how to compile your code. You won't
+need to touch them.
+
+## Where does the program start?
+
+Every Java program needs an **entry point**: the place the computer starts running. Think of a
+running track: the program is the race, and the entry point is the starting line. In a WPILib
+project, that's a class called `Main`.
+
+Create a new file `Main.java` in the `src/main/java/first` folder. The first line of a Java file
+says which **package** it belongs to. A package is like a folder name for code, and it stops our
+`Main` from getting mixed up with someone else's:
+
+```java
+package first;
+
+public final class Main {
+  private Main() {}
+}
+```
+
+A **class** is a named chunk of the program with one job. We'll dig into classes properly in
+[Lesson 9](./ITS_CLASS_TIME.mdx). For now: `Main`'s job is to start everything.
+
+## The main method
+
+Inside the class, add the **main method**. If the class is the starting line, `main` is the
+starting gun. Don't worry about what every word means yet; that comes later.
+
+```java
+public static void main(String... args) {
+  // your code goes here
+}
+```
+
+Inside it, print a message. `System.out.println(...)` prints a line of text to the console: put
+your message in quotes inside the parentheses. It's the simplest way to check your
+code is doing what you think.
+
+<Exercise title="Run your first program" course="xrp" lesson="04-making-it-move" file="src/main/java/first/Main.java">
+
+Add the main method, click **Simulate**, and find your message in the console. Change the message
+and run it again.
+
+</Exercise>
+
+## Meet Robot.java
+
+`Robot.java` was already in your project. It's the **coordinator**: it keeps all the different
+things the robot does organized, like the lane lines on a track keep runners out of each other's
+way.
+
+<Snippet code={BaseRobot} title="src/main/java/first/robot/Robot.java (starting point)" />
+
+Two things to notice:
+
+1. `private final XRPMotor motor = new XRPMotor(0);` creates an object that controls motor 0, the
+   left drive motor. We'll take this line apart next lesson.
+2. `robotPeriodic()` is a method that WPILib calls **every 20 milliseconds** (50 times a second)
+   for as long as the program runs.
+
+### Why run the same code over and over?
+
+Imagine teaching a human-shaped robot to run. You'd write a list: lift leg, swing forward, put foot
+down, push off… If the robot follows that list **once**, it takes one step and stops. To keep
+running, it has to repeat the list forever.
+
+Robot code works the same way. Instead of "do this once," we write "here's what to do *right now*,"
+and WPILib asks again 50 times a second. That's how the robot keeps reacting to sensors, joysticks,
+and what's happening around it.
+
+:::tip Try it on paper
+With a partner, write the steps for "walk to the door" as a list a robot would repeat every
+fraction of a second. What does the robot need to *check* each time through? (Hint: whether it
+has reached the door yet. We'll write that check in [Lesson 8](./TERMS_AND_CONDITIONALS_APPLY.mdx).)
+:::
+
+## Spin the wheel
+
+Our list of instructions is short for now: spin a wheel. Add one line inside `robotPeriodic()`:
+
+<Snippet code={Robot} region="periodic" title="Robot.java" highlight="4" />
+
+`setThrottle` takes a number from **-1.0** (full reverse) to **1.0** (full forward). `0.0` is
+stopped.
+
+Now **Simulate** again and… you still just see your print message. What gives?
+
+<Hint title="Why didn't Robot.java run?">
+`Main` is still only printing a message. Nothing ever tells WPILib to start `Robot`. The starting
+gun goes off, but nobody is in the race.
+</Hint>
+
+## Connecting Main to Robot
+
+Replace the print statement so `main` starts your robot:
+
+<Snippet code={Main} region="main" title="Main.java" />
+
+`RobotBase` and `Robot` live in other packages, so Java needs **import** statements at the top of
+the file to find them:
+
+<Snippet code={Main} region="import" title="Main.java" />
+
+`RobotBase` was written by the WPILib team, not us. Imports are how we borrow other people's code.
+
+:::tip Let the editor write imports for you
+In WPILib VS Code, type `RobotBase`, then click the 💡 lightbulb (or press **Ctrl+.**) and pick
+**Import 'RobotBase'**. In the browser IDE, the build will tell you which name it couldn't find.
+:::
+
+<Exercise title="Make it move" course="xrp" lesson="04-making-it-move" file="src/main/java/first/robot/Robot.java">
+
+1. Update `Main` to start `Robot`, and add `motor.setThrottle(1.0);` to `robotPeriodic()`.
+2. Click **Simulate**, then in the Driver Station panel pick **Autonomous** and click **Enable**.
+3. Watch the left motor's output in the sim panel go to 1.0. Click **Disable** and it drops to 0.
+
+Robots only move when they're **enabled**. That's a safety rule on every FRC robot.
+
+</Exercise>
+
+<RunOnXRP />
+
+:::caution Common mistakes
+- **`class Main is public, should be declared in a file named Main.java`.** The file name and the
+  class name must match exactly, including capital letters.
+- **Missing semicolon.** Every statement ends with `;`. The error message tells you the line
+  number. Look at that line *and the one above it*.
+- **Robot connected but nothing moves.** Did you enable it? Disabled robots ignore motor commands.
+:::
+
+<Exercise title="Speed experiments" challenge course="xrp" lesson="04-making-it-move" file="src/main/java/first/robot/Robot.java">
+
+Try `0.5`, `-1.0`, and `0.1`. What's the slowest value that still turns the wheel on a real XRP?
+Why might very small values not move it at all?
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Which file is the entry point, where the program starts?',
+      options: ['Robot.java', 'Main.java', 'build.gradle'],
+      answer: 1,
+    },
+    {
+      question: 'How often does WPILib call robotPeriodic()?',
+      options: ['Once, at startup', 'Every 20 ms (50 times a second)', 'Only when a button is pressed'],
+      answer: 1,
+    },
+    {
+      question: 'What does motor.setThrottle(-0.5) do?',
+      options: ['Half speed forward', 'Half speed backward', 'Nothing, negative values are ignored'],
+      answer: 1,
+    },
+    {
+      question: 'Why do we need an import for RobotBase?',
+      options: [
+        'It is in a different package, so Java needs to be told where to find it',
+        'Imports make code run faster',
+        'Every class needs at least one import',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Java program skeleton](../../java/fundamentals/PROGRAM_SKELETON.md)
+- [Packages and imports](../../java/oop/PACKAGES_AND_IMPORTS.md)
+- [Robot code lifecycle](../../robot_code/ROBOT_CODE_LIFECYCLE.md): every periodic method
+  WPILib calls, and when

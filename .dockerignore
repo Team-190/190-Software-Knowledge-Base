@@ -1,0 +1,15 @@
+# Both platform images build from the repo root (platform/server/Dockerfile and
+# platform/runner-image/Dockerfile). Keep the context to what they copy.
+.git
+node_modules
+**/node_modules
+build
+.docusaurus
+static
+docs
+platform/advantagescope-lite/.src
+platform/advantagescope-lite/dist
+# training/.generated: the runner image needs maven/ and each course's snapshots, not these
+training/.generated/.check
+training/.generated/dev
+training/.generated/gompeilib-src

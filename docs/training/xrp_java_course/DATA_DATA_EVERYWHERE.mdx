@@ -1,0 +1,178 @@
+---
+title: Data... Data Everywhere
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/05-data-data-everywhere/files/src/main/java/first/robot/Robot.java';
+
+# 📦 Data... Data Everywhere
+
+<LessonHeader
+  course="XRP Java Course"
+  number={5}
+  total={13}
+  time="45 min"
+  objectives={[
+    'Explain what an object is, and pick out the four parts of creating one',
+    'Declare variables of both object and primitive types',
+    'Look up hardware details in the WPILib docs',
+    'Drive the XRP forward using both motors',
+  ]}
+  prerequisites={[<a href="./MAKING_IT_MOVE">Lesson 4: Making It Move</a>]}
+/>
+
+## So far…
+
+Our robot spins one wheel. To drive forward we need **both** wheels, which means we need to talk to
+a second motor. First, let's look closely at how we talked to the first one.
+
+## Objects
+
+An **object** is a single "thing" in your code that bundles together **information about itself**
+and **actions it can do**. Our motor is an object: it knows which motor port it's on, and it can
+`setThrottle(...)`.
+
+Here's the line that made it, broken into its four parts:
+
+```java
+XRPMotor     motor  =  new   XRPMotor(0);
+//  ①         ②          ③        ④
+```
+
+| Part | Name | What it does |
+| --- | --- | --- |
+| ① `XRPMotor` | **Data type** | What *kind* of thing this is |
+| ② `motor` | **Variable name** | The name we use to refer to it later |
+| ③ `new` | **`new` keyword** | Tells Java to actually build a new object |
+| ④ `XRPMotor(0)` | **Constructor** | The recipe for building it; `0` is the motor's port |
+
+① and ② together make a **variable**: a labeled container that holds data. Whenever we write
+`motor.setThrottle(1.0)`, we're reaching into that container and using the object inside.
+
+:::tip Read it right to left
+"Build a new XRPMotor on port 0, and store it in a variable called `motor` whose type is
+`XRPMotor`."
+:::
+
+## A second motor
+
+Let's build another one. Data type, name, `new`, constructor:
+
+```java
+private final XRPMotor motor = new XRPMotor(0);
+private final XRPMotor motor = new XRPMotor(???);
+```
+
+Two problems already:
+
+1. **Two variables can't share a name.** Java can't tell which `motor` you mean. Rename them
+   `motorLeft` and `motorRight`.
+2. **What port is the right motor on?** We don't guess. We look it up.
+
+<Exercise title="Read the docs">
+
+Open the [WPILib XRP hardware docs](https://docs.wpilib.org/en/stable/docs/xrp-robot/hardware-support.html)
+and find the port number for the right drive motor.
+
+<Hint>
+Look for the table that maps XRP hardware to WPILib channels. The left motor is port 0.
+</Hint>
+
+</Exercise>
+
+## Magic numbers
+
+Your two motors work. But look at the numbers you passed to `new XRPMotor(...)`: six months from
+now, will you remember what they mean? A number that appears in code
+with no explanation is called a **magic number**, and magic numbers cause bugs.
+
+The fix is to give the number a name with another variable. Not every variable holds an object.
+Most hold small, simple values, called **primitives**:
+
+| Type | Holds | Example |
+| --- | --- | --- |
+| `int` | Whole numbers | `int leftMotorID = 0;` |
+| `double` | Decimal numbers | `double speed = 0.75;` |
+| `boolean` | `true` or `false` | `boolean enabled = true;` |
+| `char` | A single character | `char grade = 'A';` |
+
+Primitives skip `new`. You just give the value directly.
+
+<Snippet code={Robot} region="ids" title="Robot.java" />
+
+<Snippet code={Robot} region="motors" title="Robot.java" />
+
+:::info What do `private` and `final` mean?
+`final` means the variable can never be reassigned, so our motor IDs can't accidentally change.
+`private` means only this class can use it. We'll cover both properly in
+[Lesson 9](./ITS_CLASS_TIME.mdx).
+:::
+
+## Driving straight forward
+
+Set both motors in `robotPeriodic()` and run it… and the robot spins in a circle! The two motors
+face opposite directions on the chassis, so "forward" for the right motor is backward for the
+robot. Fix it by **inverting** the right motor once, when the robot starts up:
+
+<Snippet code={Robot} region="constructor" title="Robot.java" />
+
+`public Robot()` is a **constructor**: code that runs once when the object is built. Here it runs
+when the robot program starts.
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+<Exercise title="Drive forward" course="xrp" lesson="05-data-data-everywhere" file="src/main/java/first/robot/Robot.java">
+
+Add the ID variables, both motors, the inversion, and set both throttles. Simulate and enable in
+Autonomous: both motor outputs should read **+1.0**.
+
+</Exercise>
+
+<RunOnXRP>
+Put the XRP on the floor with some space in front of it before you enable it!
+</RunOnXRP>
+
+:::caution Common mistakes
+- **`variable motor is already defined`.** Two variables with the same name. Rename one.
+- **Robot spins in place.** The right motor isn't inverted, or both are.
+- **`int leftMotorID = 0.5;` won't compile.** An `int` can't hold a decimal. Use `double`.
+:::
+
+<Exercise title="Spin on purpose" challenge course="xrp" lesson="05-data-data-everywhere" file="src/main/java/first/robot/Robot.java">
+
+Without removing the inversion, make the robot spin in place to the **right**. Then make it drive
+in a gentle curve to the left.
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'In `XRPMotor motorLeft = new XRPMotor(0);`, which part is the variable name?',
+      options: ['XRPMotor', 'motorLeft', 'new', '0'],
+      answer: 1,
+    },
+    {
+      question: 'Which type should store the number of encoder channels on the XRP?',
+      options: ['double', 'int', 'boolean'],
+      answer: 1,
+      explanation: 'A count of things is always a whole number.',
+    },
+    {
+      question: 'Why do we invert the right motor?',
+      options: [
+        'It is broken',
+        'It is mounted facing the opposite way, so it would drive backward',
+        'Inverting makes it faster',
+      ],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Variables](../../java/fundamentals/VARIABLES.md) and [data types](../../java/fundamentals/DATA_TYPES.md)
+- [Classes and objects](../../java/oop/CLASSES_AND_OBJECTS.md)

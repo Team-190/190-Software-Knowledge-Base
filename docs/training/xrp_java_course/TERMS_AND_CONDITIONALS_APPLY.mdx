@@ -1,0 +1,150 @@
+---
+title: Terms And Conditionals Apply
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/08-terms-and-conditionals-apply/files/src/main/java/first/robot/Robot.java';
+
+# 🔀 Terms And Conditionals Apply
+
+<LessonHeader
+  course="XRP Java Course"
+  number={8}
+  total={13}
+  time="40 min"
+  objectives={[
+    'Write boolean expressions with comparison operators',
+    'Use if / else to choose between two behaviors',
+    'Explain why motor outputs are "stateful"',
+    'Drive a set distance and stop',
+  ]}
+  prerequisites={[<a href="./METHOD_TO_THE_MADNESS">Lesson 7: Method To The Madness</a>]}
+/>
+
+## Drive, then stop
+
+We can drive, and we can measure distance. Put them together: **drive 5 wheel rotations, then
+stop.** That needs code that does something *only when* a condition is true.
+
+## Booleans
+
+A **boolean** is a primitive that's either `true` or `false`, nothing else. You make booleans by
+comparing things:
+
+| Operator | Means | Example | Result |
+| --- | --- | --- | --- |
+| `==` | equal to | `2 * 3 == 6` | `true` |
+| `!=` | not equal to | `5 != 5` | `false` |
+| `<` `>` | less / greater than | `3 < 7` | `true` |
+| `<=` `>=` | less / greater or equal | `4 >= 4` | `true` |
+
+:::caution `=` vs `==`
+One `=` **assigns** a value (`int x = 5;`). Two `==` **compares** (`x == 5`). Mixing them up is one
+of the most common bugs in programming, in every language.
+:::
+
+## The if statement
+
+An **if statement** runs a block of code only if its condition is `true`:
+
+```java
+if (condition) {
+  // runs only when condition is true
+}
+```
+
+First, pick how far to drive and give it a name:
+
+<Snippet code={Robot} region="target" title="Robot.java" />
+
+Then build the boolean and use it. The shape:
+
+```java
+boolean shouldKeepDriving = /* is the left wheel still short of the target? */;
+
+if (shouldKeepDriving) {
+  // drive both motors at half speed
+}
+```
+
+Fill in the comments with real code. You already know how to read the encoder and set a throttle.
+
+## But it never stops!
+
+Run that and the robot sails right past 5 rotations. Why?
+
+Motor outputs are **stateful**: once you set a motor to 0.5, it *stays* at 0.5 until something sets
+it to something else. When `shouldKeepDriving` becomes `false`, the `if` block is skipped, but
+nothing tells the motors to stop, so they keep their old value.
+
+## else
+
+An **else** block runs when the condition is `false`. That's where we stop the motors.
+
+<Exercise title="Find the stop method">
+
+Setting the throttle to `0` would work, but check the
+[`XRPMotor` docs](https://github.wpilib.org/allwpilib/docs/development/java/org/wpilib/xrp/XRPMotor.html):
+is there a method made specifically for stopping?
+
+</Exercise>
+
+<Snippet code={Robot} region="periodic" title="Robot.java" />
+
+<Exercise title="Drive and stop" course="xrp" lesson="08-terms-and-conditionals-apply" file="src/main/java/first/robot/Robot.java">
+
+Add the target, the boolean, and the if/else. On a real XRP, mark the start with tape and measure
+how far it goes. Does 5 rotations match 5 × π × 2.36 in ≈ 37 in?
+
+</Exercise>
+
+<RunOnXRP>
+The encoders keep their count while the program runs. To drive again, restart the robot program
+(stop and re-run Simulate Robot Code).
+</RunOnXRP>
+
+:::tip Tips & tricks
+- **Name booleans like yes/no questions:** `shouldKeepDriving`, `isAtTarget`, `hasGamePiece`. Then
+  `if (hasGamePiece)` reads like English.
+- **Always have a "stop" path.** Every time you start a motor, ask "what turns this off?" On a
+  120 lb FRC robot, a missing `else` can break things or hurt someone.
+:::
+
+<Exercise title="Slow down near the end" challenge course="xrp" lesson="08-terms-and-conditionals-apply" file="src/main/java/first/robot/Robot.java">
+
+Add an `else if` so the robot drives at 0.5 until 4 rotations, then 0.25 until 5 rotations, then
+stops. Does it stop closer to the target?
+
+</Exercise>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What is the value of `7 >= 7`?',
+      options: ['true', 'false', 'An error'],
+      answer: 0,
+    },
+    {
+      question: 'Why does the robot keep driving without an else block?',
+      options: [
+        'The encoder stops counting',
+        'Motor outputs are stateful; nothing changes the throttle back',
+        'robotPeriodic stops running',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'Which line assigns instead of compares?',
+      options: ['if (x == 3)', 'x = 3;', 'boolean b = x != 3;'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Conditionals](../../java/control_flow/CONDITIONALS.md)
+- [Open-loop control](../../controls/open_loop_control/OPEN_LOOP_CONTROL.md): what we're doing here, and why it's not
+  precise

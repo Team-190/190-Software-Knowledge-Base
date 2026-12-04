@@ -1,0 +1,144 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Workspace } from '../src/workspace.js';
+
+const ROBOT = 'src/main/java/first/robot/Robot.java';
+const author = { name: 'Alice Student', email: '1+alice@users.noreply.github.com' };
+
+let tmp: string;
+let remote: string;
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@t' },
+  }).trim();
+}
+
+/** Simulates the student's laptop: clone, edit, commit, push. */
+function pushFromLaptop(file: string, content: string): void {
+  const laptop = fs.mkdtempSync(path.join(tmp, 'laptop-'));
+  git(tmp, 'clone', '--quiet', remote, laptop);
+  fs.mkdirSync(path.dirname(path.join(laptop, file)), { recursive: true });
+  fs.writeFileSync(path.join(laptop, file), content);
+  git(laptop, 'add', '-A');
+  git(laptop, 'commit', '--quiet', '-m', 'from laptop');
+  git(laptop, 'push', '--quiet', 'origin', 'main');
+}
+
+function remoteFile(ref: string, file: string): string {
+  return git(remote, 'show', `${ref}:${file}`);
+}
+
+function makeWorkspace(): Workspace {
+  return new Workspace({
+    root: path.join(tmp, 'ws', 'alice', 'xrp'),
+    remoteUrl: async () => remote,
+    author,
+    autosaveMs: 60_000,
+  });
+}
+
+beforeEach(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-test-'));
+  remote = path.join(tmp, 'remote.git');
+  git(tmp, 'init', '--quiet', '--bare', '--initial-branch=main', remote);
+  const seed = path.join(tmp, 'seed');
+  git(tmp, 'clone', '--quiet', remote, seed);
+  fs.mkdirSync(path.join(seed, 'src/main/java/first/robot'), { recursive: true });
+  fs.writeFileSync(path.join(seed, ROBOT), 'line1\nline2\nline3\n');
+  fs.writeFileSync(path.join(seed, 'build.gradle'), '// toolchain\n');
+  git(seed, 'add', '-A');
+  git(seed, 'commit', '--quiet', '-m', 'template');
+  git(seed, 'push', '--quiet', 'origin', 'HEAD:main');
+});
+
+afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+describe('Workspace', () => {
+  it('clones, autosaves, and pushes commits authored by the student', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    await ws.writeFile(ROBOT, 'edited in browser\n');
+    const result = await ws.commit();
+    ws.dispose();
+    expect(result).toMatchObject({ status: 'ok', committed: true });
+    expect(remoteFile('main', ROBOT)).toBe('edited in browser');
+    expect(git(remote, 'log', '-1', '--format=%an <%ae>|%s', 'main')).toBe(
+      'Alice Student <1+alice@users.noreply.github.com>|Autosave: Robot.java',
+    );
+  });
+
+  it('uses a checkpoint message when given', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    await ws.writeFile(ROBOT, 'x\n');
+    await ws.commit('Lesson 5: both motors drive');
+    ws.dispose();
+    expect(git(remote, 'log', '-1', '--format=%s', 'main')).toBe('Lesson 5: both motors drive');
+  });
+
+  it('refuses to write outside src/', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    await expect(ws.writeFile('build.gradle', 'hacked')).rejects.toThrow(/not allowed/);
+    ws.dispose();
+  });
+
+  it('pulls commits pushed from the laptop', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    pushFromLaptop(ROBOT, 'from laptop\n');
+    expect(await ws.sync()).toEqual({ status: 'ok', pulled: true });
+    expect(await ws.readFile(ROBOT)).toBe('from laptop\n');
+    ws.dispose();
+  });
+
+  it('keeps unsaved browser edits when the laptop changed a different file', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    await ws.writeFile(ROBOT, 'browser edit\n');
+    pushFromLaptop('src/main/java/first/robot/Constants.java', 'constants\n');
+    await ws.sync();
+    expect(await ws.readFile(ROBOT)).toBe('browser edit\n');
+    expect(await ws.readFile('src/main/java/first/robot/Constants.java')).toBe('constants\n');
+    ws.dispose();
+  });
+
+  it('parks conflicting browser commits on a web-autosave branch instead of losing them', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    pushFromLaptop(ROBOT, 'laptop version\n');
+    await ws.writeFile(ROBOT, 'browser version\n');
+    const result = await ws.commit();
+    ws.dispose();
+
+    expect(result.status).toBe('conflict');
+    const branch = (result as { branch: string }).branch;
+    expect(branch).toMatch(/^web-autosave\//);
+    // The browser's work is safe on GitHub...
+    expect(remoteFile(branch, ROBOT)).toBe('browser version');
+    // ...main is untouched (never force-pushed)...
+    expect(remoteFile('main', ROBOT)).toBe('laptop version');
+    // ...and the IDE now shows what's on main.
+    expect(await ws.readFile(ROBOT)).toBe('laptop version\n');
+    expect((await ws.status()).conflictBranch).toBe(branch);
+  });
+
+  it('parks conflicting uncommitted edits too', async () => {
+    const ws = makeWorkspace();
+    await ws.open();
+    await ws.writeFile(ROBOT, 'unsaved browser version\n');
+    pushFromLaptop(ROBOT, 'laptop version\n');
+    const result = await ws.sync();
+    ws.dispose();
+    expect(result.status).toBe('conflict');
+    const branch = (result as { branch: string }).branch;
+    expect(remoteFile(branch, ROBOT)).toBe('unsaved browser version');
+    expect(await ws.readFile(ROBOT)).toBe('laptop version\n');
+  });
+});

@@ -1,0 +1,36 @@
+---
+title: FRC 2026 · Rebuilt
+---
+
+# 🏗️ FRC 2026 · Rebuilt
+
+**Robots:** DoomSpiral and Turnover · **Source:** [Team-190/2k26-Robot-Code](https://github.com/Team-190/2k26-Robot-Code)
+
+190's newest robots, already ported to WPILib 2027 and built on GompeiLib, the team's shared library.
+
+:::info Partly built
+Lessons 1–4 are ready. The rest are being built. Every lesson's code is modeled on the real 2k26
+mechanism (same names, gear ratios, ranges, and state machines), written for **WPILib 2027**, and
+runs in the browser simulator on top of a simulated swerve drive. Do
+[FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first; everything here builds on it.
+:::
+
+## Lessons
+
+| # | Lesson | Real code | What you'll learn |
+| --- | --- | --- | --- |
+| 1 | [Turret](./TURRET.mdx) | `subsystems/shared/turret` | Field-relative aiming, range limits and unwrapping, aiming feedforward |
+| 2 | [Shooting On The Move](./SHOOTING_ON_THE_MOVE.mdx) | `ShotCalculator`, `V2_TurnoverRobotState` | Lookup tables from real shots, aim-point iteration, "ready" checks |
+| 3 | [Feeding The Shooter](./FEEDING_THE_SHOOTER.mdx) | `V1_DoomSpiralSpindexer`, `V1_DoomSpiralCompositeCommands` | State-driven subsystems, ContinuousConditionalCommand, composite commands |
+| 4 | [Auto-Align](./AUTO_ALIGN.mdx) | `commands/shared/AutoAlignCommand` | Profiled PID on x, y, and heading; driving to a pose on the fly |
+| 5 | Four-bar linkage | `subsystems/shared/fourbarlinkage` | Non-linear mechanisms |
+| 6 | Auto library | `V1_DoomSpiralAuto*` | Building and caching autonomous routines |
+| 7 | GompeiLib | `lib/` (GompeiLib) | How 190's shared library is structured and used |
+
+## How it works
+
+1. Open the track in the [IDE](/ide). You get your own repo, `Team-190/frc2026-<you>`.
+2. Your project starts with a simulated swerve drive. Each lesson adds one of that season's real
+   mechanisms, rebuilt for the simulator with the real code's names, constants, and logic.
+3. You write it, simulate it, and check it against the lesson's expected results in AdvantageScope.
+   Each lesson links to the real code so you can see what the competition version adds.

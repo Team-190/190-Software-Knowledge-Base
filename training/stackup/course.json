@@ -1,0 +1,235 @@
+{
+  "title": "StackUp",
+  "templateRepo": "Team-190/stackup-training-template",
+  "studentRepoPrefix": "stackup-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "ChoreoLib",
+    "GompeiLib"
+  ],
+  "libraries": [
+    "jgrapht"
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/stackup-training-solutions",
+  "sharedLessons": [
+    "reefscape_2025/shared-lessons.yml"
+  ],
+  "lessons": [
+    {
+      "id": "reef-robot-mode",
+      "doc": "training/stackup/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-logging",
+      "doc": "training/stackup/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-robot-periodic",
+      "doc": "training/stackup/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-auto-teleop",
+      "doc": "training/stackup/auto-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-drive-gains",
+      "doc": "training/stackup/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-bumpers",
+      "doc": "training/stackup/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-deadband",
+      "doc": "training/stackup/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-square-inputs",
+      "doc": "training/stackup/square-inputs",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-max-speed",
+      "doc": "training/stackup/max-speed",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-rotation-modes",
+      "doc": "training/stackup/rotation-modes",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-field-relative",
+      "doc": "training/stackup/field-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-choreo-follow",
+      "doc": "training/stackup/choreo-follow",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-localizers",
+      "doc": "training/stackup/localizers",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-reset-pose",
+      "doc": "training/stackup/reset-pose",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-vision-measurements",
+      "doc": "training/stackup/vision-measurements",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-closest-tag",
+      "doc": "training/stackup/closest-tag",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-toggle-post",
+      "doc": "training/stackup/toggle-post",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-limelights",
+      "doc": "training/stackup/limelights",
+      "unit": "Vision"
+    },
+    {
+      "id": "reef-elevator-gearing",
+      "doc": "training/stackup/elevator-gearing",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-periodic",
+      "doc": "training/stackup/elevator-periodic",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-reef-height",
+      "doc": "training/stackup/elevator-reef-height",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-at-goal",
+      "doc": "training/stackup/elevator-at-goal",
+      "unit": "Elevator"
+    },
+    {
+      "id": "stack-elevator-command",
+      "doc": "training/stackup/elevator-command",
+      "unit": "Elevator"
+    },
+    {
+      "id": "stack-elevator-voltage",
+      "doc": "training/stackup/elevator-voltage",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-funnel-sensors",
+      "doc": "training/stackup/funnel-sensors",
+      "unit": "Funnel"
+    },
+    {
+      "id": "reef-funnel-seed",
+      "doc": "training/stackup/funnel-seed",
+      "unit": "Funnel"
+    },
+    {
+      "id": "reef-funnel-debounce",
+      "doc": "training/stackup/funnel-debounce",
+      "unit": "Funnel"
+    },
+    {
+      "id": "stack-funnel-intake",
+      "doc": "training/stackup/funnel-intake",
+      "unit": "Funnel"
+    },
+    {
+      "id": "stack-manipulator-has-coral",
+      "doc": "training/stackup/manipulator-has-coral",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "stack-manipulator-intake",
+      "doc": "training/stackup/manipulator-intake",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "stack-manipulator-rotations",
+      "doc": "training/stackup/manipulator-rotations",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "stack-manipulator-algae-arm",
+      "doc": "training/stackup/manipulator-algae-arm",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "reef-climber-ready",
+      "doc": "training/stackup/climber-ready",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-climber-release",
+      "doc": "training/stackup/climber-release",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-climber-winch",
+      "doc": "training/stackup/climber-winch",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-align-error",
+      "doc": "training/stackup/align-error",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-bug",
+      "doc": "training/stackup/align-bug",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-pid",
+      "doc": "training/stackup/align-pid",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-rotate-back",
+      "doc": "training/stackup/align-rotate-back",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "stack-intake-sequence",
+      "doc": "training/stackup/intake-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "stack-score-sequence",
+      "doc": "training/stackup/score-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "stack-auto",
+      "doc": "training/stackup/auto",
+      "unit": "Autos"
+    }
+  ]
+}

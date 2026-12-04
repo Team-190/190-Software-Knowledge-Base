@@ -1,0 +1,148 @@
+---
+title: Method To The Madness
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Robot from '!!raw-loader!@site/training/xrp/lessons/07-method-to-the-madness/files/src/main/java/first/robot/Robot.java';
+
+# 🧮 Method To The Madness
+
+<LessonHeader
+  course="XRP Java Course"
+  number={7}
+  total={13}
+  time="45 min"
+  objectives={[
+    'Explain encoder ticks (pulses) and why encoders use them',
+    'Explain what a method is, and call methods that take arguments',
+    'Use double variables and Java arithmetic for unit conversions',
+    'Account for a gear ratio so the encoder reports wheel rotations',
+  ]}
+  prerequisites={[<a href="./WHAT_ABOUT_DISTANCE">Lesson 6: What About Distance?</a>]}
+/>
+
+## What's a tick?
+
+Last lesson one wheel turn read as hundreds. Welcome to **tick math**.
+
+If an encoder only counted *whole* rotations, half a turn would read `0`. So encoders split every
+rotation into many tiny steps called **ticks** (WPILib calls them **pulses**). Lots of FRC encoders
+use 4096 ticks per rotation. *Bonus question: why 4096? Think in binary.*
+
+Ticks are precise, but nobody wants to think in 1/4096ths of a turn. We want **wheel rotations**
+(and eventually inches or meters). That's a **unit conversion**.
+
+## What is a method?
+
+A **method** is a named action an object can perform. Using a method is called **calling** it. You
+already have: `encoderLeft.getDistance()` calls the `getDistance` method on the left encoder, and
+`motorLeft.setThrottle(1.0)` calls `setThrottle`.
+
+```java
+encoderLeft.getDistance();          // object . method ( arguments )
+motorLeft.setThrottle(1.0);         // 1.0 is an argument: extra info the method needs
+```
+
+Some methods need **arguments** (the values in the parentheses), and some don't.
+
+## Finding a conversion method
+
+Open the [`Encoder` docs](https://github.wpilib.org/allwpilib/docs/development/java/org/wpilib/hardware/rotation/Encoder.html)
+again and scroll to the **Method Summary**. Can you find one that sets a conversion factor?
+
+<Hint>
+Look for a method with "distance" and "pulse" in its name. Click it to read the full description.
+</Hint>
+
+It's `setDistancePerPulse(double distancePerPulse)`. Tell the encoder how much distance one pulse
+represents, and from then on `getDistance()` returns `pulses × distancePerPulse`.
+
+## Doing the math
+
+### Pulses per motor rotation
+
+The [XRP hardware docs](https://docs.wpilib.org/en/stable/docs/xrp-robot/hardware-support.html)
+say each motor's encoder produces **12 pulses per rotation of the motor shaft**.
+
+### The gear ratio
+
+But the encoder is on the **motor**, and the motor isn't connected straight to the wheel. A small
+gearbox sits in between, so the motor spins many times for every one turn of the wheel. That's a
+**gear ratio**, and robots use them everywhere to trade speed for strength. The XRP's is
+**48.75 : 1**: 48.75 motor turns per wheel turn.
+
+So one wheel rotation is:
+
+$$
+12 \ \tfrac{\text{pulses}}{\text{motor rotation}} \times 48.75 \ \tfrac{\text{motor rotations}}{\text{wheel rotation}} = 585 \ \tfrac{\text{pulses}}{\text{wheel rotation}}
+$$
+
+and one pulse is $\frac{1}{585}$ of a wheel rotation.
+
+### In code: `double`
+
+Our ID variables were `int`s, but $\frac{1}{585}$ isn't a whole number. Decimal numbers use the
+**`double`** type. Java does arithmetic with `+ - * /`:
+
+<Snippet code={Robot} region="conversion" title="Robot.java" />
+
+:::caution Integer division will bite you
+`1 / 585` in Java is **0**! When both sides are `int`s, Java throws away the decimal part. Writing
+`1.0` (a `double`) makes Java do decimal division. That's why the code says `1.0 / (...)`.
+:::
+
+Then call the method in the constructor, so it runs once at startup:
+
+<Snippet code={Robot} region="constructor" title="Robot.java" highlight="4-5" />
+
+<Exercise title="Count wheel rotations" course="xrp" lesson="07-method-to-the-madness" file="src/main/java/first/robot/Robot.java">
+
+Add the conversion, then run on your XRP and turn the wheel one full turn by hand. You should see
+about **1.0**. Two turns? About **2.0**.
+
+</Exercise>
+
+<RunOnXRP />
+
+<Exercise title="Inches instead of rotations" challenge course="xrp" lesson="07-method-to-the-madness" file="src/main/java/first/robot/Robot.java">
+
+The XRP wheel is 60 mm (2.3622 in) in diameter. Change the conversion so `getDistance()` returns
+**inches**. Measure a real drive with a ruler to check yourself.
+
+<Hint>One wheel rotation rolls the robot forward one circumference: π × diameter. In Java, π is `Math.PI`.</Hint>
+
+</Exercise>
+
+:::tip Tips & tricks
+- **Write units in names.** `wheelRotationsPerPulse` is far harder to misuse than `factor`.
+- **Check conversions by hand.** Turning the wheel once and reading 1.0 takes 30 seconds and
+  catches most math mistakes.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What is 1 / 585 in Java?',
+      options: ['0.0017…', '0', 'An error'],
+      answer: 1,
+      explanation: 'Both are ints, so Java does integer division and drops the remainder.',
+    },
+    {
+      question: 'The motor spins 48.75 times per wheel turn. With 12 pulses per motor turn, how many pulses per wheel turn?',
+      options: ['12', '48.75', '585'],
+      answer: 2,
+    },
+    {
+      question: 'In `motorLeft.setThrottle(0.5)`, what is 0.5?',
+      options: ['The method name', 'An argument', 'A variable'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Operators](../../java/fundamentals/OPERATORS.md) and [floating point numbers](../../java/fundamentals/FLOATING_POINT.md)
+- [Type casting](../../java/fundamentals/TYPE_CASTING.md)

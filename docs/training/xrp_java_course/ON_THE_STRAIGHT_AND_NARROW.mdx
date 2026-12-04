@@ -1,0 +1,165 @@
+---
+title: On The Straight And Narrow
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import Constants from '!!raw-loader!@site/training/xrp/lessons/10-on-the-straight-and-narrow/files/src/main/java/first/robot/Constants.java';
+import XRPDrive from '!!raw-loader!@site/training/xrp/lessons/10-on-the-straight-and-narrow/files/src/main/java/first/robot/XRPDrive.java';
+
+# 🧭 On The Straight And Narrow
+
+<LessonHeader
+  course="XRP Java Course"
+  number={10}
+  total={13}
+  time="60 min"
+  objectives={[
+    'Explain why a robot drifts even when both motors get the same command',
+    'Read heading from the XRP gyroscope',
+    'Write a proportional (P) controller',
+    'Tune a gain by testing and adjusting',
+  ]}
+  prerequisites={[<a href="./ITS_CLASS_TIME">Lesson 9: It's Class Time!</a>]}
+/>
+
+## Does it really drive straight?
+
+Put your XRP on a long, flat floor and run `driveDistance`. Watch closely: it almost certainly
+curves a little to one side.
+
+We're sending both motors the exact same throttle, so why?
+
+## Why robots drift
+
+No two motors are identical, even from the same factory. Tiny differences in friction, gearbox
+wear, battery voltage, and the wheels themselves mean "0.5" on the left isn't quite "0.5" on the
+right. A tiny difference, every 20 ms, adds up to a curve.
+
+The encoders can't fix this. They tell us how far each wheel turned, not which way the robot is
+**facing**. For that we need a new sensor.
+
+## The gyroscope
+
+A **gyroscope** (gyro) measures how fast it's rotating, in degrees per second. Add that up over
+time and you get a **heading**: which way you're facing compared to where you started. The XRP has
+one built into the controller board, and WPILib does the math for us.
+
+WPILib's class is `XRPGyro` (in `org.wpilib.xrp`). Add it to `XRPDrive` exactly like the other
+hardware: a field,
+
+<Snippet code={XRPDrive} region="gyro-field" title="XRPDrive.java" />
+
+built in the constructor,
+
+<Snippet code={XRPDrive} region="gyro-construct" title="XRPDrive.java" />
+
+Your XRP's gyro reads **180°** when the robot program starts, so 180° means "the way the robot
+faced at the start." We don't reset it; we just remember that number in `Constants`:
+
+<Snippet code={XRPDrive} region="gyro-reset" title="XRPDrive.java" />
+
+Add a public method so `Robot` can read it:
+
+<Snippet code={XRPDrive} region="getAngle" title="XRPDrive.java" />
+
+<Exercise title="Watch the heading" course="xrp" lesson="10-on-the-straight-and-narrow" file="src/main/java/first/robot/Robot.java">
+
+Print `drive.getAngle()` in `robotPeriodic()`. On a real XRP, rotate the robot by hand: which
+direction makes the number go up? Turn it a quarter turn: does it read about 90?
+
+</Exercise>
+
+## Fixing drift: P control
+
+You already know the idea intuitively: **the more we've drifted, the harder we should steer back.**
+A tiny drift needs a tiny nudge; a big drift needs a big one.
+
+That's called **proportional control** (**P control**), and it's one of the most important ideas
+in robotics.
+
+1. **Error**: how far off are we? `error = target − current`
+2. **Correction**: multiply the error by a number we choose, called the **gain**, $k_P$:
+   `correction = kP × error`
+
+$$
+\text{correction} = k_P \cdot (\text{target} - \text{current})
+$$
+
+We want to keep facing the way we started, so the target is `Constants.FORWARD_HEADING_DEGREES` (180°).
+
+### Choosing kP
+
+- **Too small:** the robot barely corrects and still drifts.
+- **Too big:** it overcorrects, swinging back and forth (**oscillating**).
+- **Just right:** it nudges back smoothly and stays straight.
+
+Finding the right value by testing and adjusting is called **tuning**. Every FRC team does it
+constantly. Start at 0.025 and put it in `Constants`:
+
+<Snippet code={Constants} region="kp" title="Constants.java" />
+
+### Applying the correction
+
+To turn back, speed up one wheel and slow down the other by the same amount:
+
+<Snippet code={XRPDrive} region="driveDistance" title="XRPDrive.java" />
+
+If the robot drifted left (heading went positive), the error is negative, so the left wheel speeds
+up and the right slows down, steering it back right.
+
+:::tip If it corrects the wrong way, flip the sign
+If the robot swerves *harder* instead of straightening, your correction has the wrong sign. Swap
+the `-` and `+`. This happens to almost everyone the first time.
+:::
+
+<Exercise title="Drive straight" course="xrp" lesson="10-on-the-straight-and-narrow" file="src/main/java/first/robot/XRPDrive.java">
+
+Add the gyro and P control. On the real robot, compare against Lesson 9's version: lay a strip of
+tape on the floor and see which one stays on it.
+
+</Exercise>
+
+<RunOnXRP />
+
+<Exercise title="Tune kP" challenge course="xrp" lesson="10-on-the-straight-and-narrow" file="src/main/java/first/robot/Constants.java">
+
+Try kP = 0.005, 0.025, 0.1, and 0.5. Describe what each looks like. Where does it start
+oscillating? Pick the value that stays straightest and write down why.
+
+</Exercise>
+
+You just measured something about the world, compared it to what you wanted, and corrected for the
+difference automatically. That's a **feedback control loop**, the same idea behind cruise control,
+a thermostat, and much of the code on our competition robot.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'Why does the robot drift with equal motor commands?',
+      options: [
+        'The code has a bug',
+        'Small physical differences between the motors and wheels',
+        'The gyro starts at 180° instead of 0°',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'With P control, what happens when the error doubles?',
+      options: ['The correction doubles', 'The correction halves', 'Nothing changes'],
+      answer: 0,
+    },
+    {
+      question: 'The robot swings back and forth more and more as it drives. What should you do to kP?',
+      options: ['Increase it', 'Decrease it', 'Set it negative'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## Further reading
+
+- [Closed-loop control](../../controls/closed_loop_control/CLOSED_LOOP_CONTROL.md) and the
+  [proportional term](../../controls/closed_loop_control/PROPORTIONAL.md)
+- [PID tuning](../../controls/closed_loop_control/PID_TUNING.md)

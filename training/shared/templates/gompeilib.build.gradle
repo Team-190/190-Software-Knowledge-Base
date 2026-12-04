@@ -1,0 +1,154 @@
+// GENERATED from training/shared/templates/frc.build.gradle by `npm run training`. Do not edit here.
+plugins {
+    id "java"
+    id "application"
+    id "org.wpilib.GradleRIO" version "{{WPILIB_VERSION}}"
+    // Same plugins as 190's robot repos: generated BuildConstants, Lombok, and AspectJ weaving
+    // (GompeiLib's @Trace logging is an aspect).
+    id "com.peterabeles.gversion" version "1.10"
+    id "io.freefair.lombok" version "8.4"
+    id "io.freefair.aspectj.post-compile-weaving" version "9.5.0"
+}
+
+// Lombok 1.18.30 (the plugin's default) predates JDK 25.
+lombok {
+    version = "1.18.46"
+}
+
+configurations.aspect {
+    exclude group: 'org.aspectj', module: 'aspectjtools'
+}
+
+def gompeilibJson = new groovy.json.JsonSlurper().parseText(file("vendordeps/GompeiLib.json").text)
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_{{JAVA_VERSION}}
+    targetCompatibility = JavaVersion.VERSION_{{JAVA_VERSION}}
+}
+
+def ROBOT_MAIN_CLASS = "{{MAIN_CLASS}}"
+
+// Define my targets (SystemCore) and artifacts (deployable files)
+// This is added by GradleRIO's backing project DeployUtils.
+deploy {
+    targets {
+        systemcore(getTargetTypeClass('SystemCore')) {
+            // Team number is loaded either from the .wpilib/wpilib_preferences.json
+            // or from command line. If not found an exception will be thrown.
+            // You can use getTeamOrDefault(team) instead of getTeamNumber if you
+            // want to store a team number in this file.
+            team = project.wpilib.getTeamNumber()
+            // Use the default systemcore host name. This must be called after setting team
+            // as happens on the line above
+            useDefaultSystemcoreHostName()
+            debug = project.wpilib.getDebugOrDefault(false)
+
+            artifacts {
+                // First part is artifact name, 2nd is artifact type
+                // getTargetTypeClass is a shortcut to get the class type using a string
+
+                wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
+                    // Set to true to use debug including JNI, which will drastically impact performance.
+                    debugJni = false
+                }
+
+                // Static files artifact
+                wpilibStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
+                    files = project.fileTree('src/main/deploy')
+                    directory = '/home/systemcore/deploy'
+                    deleteOldFiles = false // Change to true to delete files on systemcore that no
+                                           // longer exist in deploy directory of this project
+                }
+            }
+        }
+    }
+}
+
+def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
+
+// Set to true to use debug for simulation including JNI
+wpi.java.runSimWithDebugJni = false
+
+// Set this to true to enable desktop support.
+def includeDesktopSupport = true
+
+// Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
+// Also defines JUnit 5.
+dependencies {
+    annotationProcessor wpi.java.deps.wpilibAnnotations()
+    implementation wpi.java.deps.wpilib()
+    implementation wpi.java.vendor.java()
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+    implementation 'org.aspectj:aspectjrt:1.9.25.1'
+    // GompeiLib comes in through vendordeps/GompeiLib.json; weave its aspects into robot code too.
+    aspect "edu.wpi.team190:gompeilib:${gompeilibJson.version}"
+    // Extra Maven libraries this course lists in course.json "libraries" (versions: toolchain.json).
+{{LIBRARIES}}
+
+    systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
+    systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)
+
+    systemcoreRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.systemcore)
+    systemcoreRelease wpi.java.vendor.jniRelease(wpi.platforms.systemcore)
+
+    nativeDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.desktop)
+    nativeDebug wpi.java.vendor.jniDebug(wpi.platforms.desktop)
+    simulationDebug wpi.sim.enableDebug()
+
+    nativeRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.desktop)
+    nativeRelease wpi.java.vendor.jniRelease(wpi.platforms.desktop)
+    simulationRelease wpi.sim.enableRelease()
+
+    // AdvantageKit's @AutoLog annotation processor, at the same version as its vendordep.
+    def akitJson = new groovy.json.JsonSlurper().parseText(file("vendordeps/AdvantageKit.json").text)
+    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+}
+
+// Simulation configuration (e.g. environment variables).
+// FRC190_PLATFORM_SIM is set by the frc190code.com training server: the robot runs headless and
+// the browser Driver Station connects over halsim_ws. Unset on a laptop = normal desktop sim GUI.
+def platformSim = System.getenv("FRC190_PLATFORM_SIM") != null
+wpi.sim.addGui().defaultEnabled = !platformSim
+wpi.sim.addDriverstation()
+wpi.sim.addWebsocketsServer().defaultEnabled = platformSim
+
+application.mainClass = ROBOT_MAIN_CLASS
+
+deployArtifact.configureApplication(application)
+wpi.java.configureApplication(application)
+wpi.java.configureTestTasks(test)
+
+jar {
+    from('src') { into 'backup/src' }
+    from('vendordeps') { into 'backup/vendordeps' }
+    from('build.gradle') { into 'backup' }
+}
+
+// Configure string concat to always inline compile
+tasks.withType(JavaCompile) {
+    options.compilerArgs.add '-XDstringConcat=inline'
+}
+
+// AdvantageKit log replay
+tasks.register('replayWatch', JavaExec) {
+    mainClass = "org.littletonrobotics.junction.ReplayWatch"
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+project.compileJava.dependsOn(createVersionFile)
+gversion {
+    srcDir = "src/main/java/"
+    classPackage = "first.robot"
+    className = "BuildConstants"
+    dateFormat = "yyyy-MM-dd HH:mm:ss z"
+    timeZone = "America/New_York"
+    indent = "  "
+}

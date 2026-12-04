@@ -1,0 +1,1048 @@
+# Lesson pages for code shared by the 2025 robots (Poot, Redundancy, StackUp). Each robot's course.json
+# lists this file in "sharedLessons"; `npm run training -- pages <robot>` merges it with the robot's own
+# lessons.yml. Keep these robot-neutral. Rules: teach the idea, never paste the solution; hints escalate.
+lessons:
+  reef-robot-mode:
+    title: Which robot is this?
+    time: 15 min
+    objectives:
+      - Explain REAL, SIM and REPLAY
+      - Write a switch over an enum
+    idea: |
+      The same code runs on the real robot, in the simulator, and in **replay** (a recorded match log played
+      back through the code on a laptop). `Constants.getMode()` tells everything else which one is happening.
+
+      It decides from `Constants.ROBOT`. Each robot has two entries in `RobotType`: one for the real robot and
+      one ending in `_SIM`. On the real entry, WPILib can tell you whether the code is running on robot
+      hardware; if it isn't, the only way that code runs on a laptop is replay.
+
+      GompeiLib needs this answer too: `Robot`'s constructor passes it to `GompeiLib.init(...)` before any
+      constants class loads.
+    steps:
+      - Open `Constants.java` and find the TODO in `getMode()`.
+      - 'Real entry: REAL on hardware, REPLAY otherwise. `_SIM` entry: SIM.'
+      - Keep a `default` so the method always returns something.
+    hints:
+      - A `switch` on `ROBOT` with one `case` per entry.
+      - WPILib's `RobotBase` has a static method that says whether the code is on real hardware.
+      - The real-robot case needs a `? :` to choose between two modes.
+    check: |
+      Build, then Simulate. The console shows no errors and AdvantageScope connects (logs are on NetworkTables in SIM).
+    quiz:
+      - question: Which mode plays a recorded match log back through the code?
+        options:
+          - REAL
+          - SIM
+          - REPLAY
+        answer: 2
+  reef-logging:
+    title: Where do the logs go?
+    time: 20 min
+    objectives:
+      - Explain AdvantageKit data receivers
+      - Set up logging for each mode
+    idea: |
+      AdvantageKit records every input and output of the robot program. Where that record goes depends on the
+      mode:
+
+      - **REAL**: write a `.wpilog` file (to the USB stick) *and* publish live to NetworkTables, so you can
+        watch it in AdvantageScope during a match.
+      - **SIM**: only publish to NetworkTables; AdvantageScope shows it live.
+      - **REPLAY**: read an old log as the robot's inputs, run as fast as possible (no 20 ms timing), and
+        write a new log next to it with `_sim` added to the name.
+
+      These are *data receivers* (and one *replay source*) you hand to `Logger` before it starts.
+    steps:
+      - In `Robot`'s constructor, fill in the `switch (Constants.getMode())`.
+      - 'REAL: two receivers. SIM: one receiver. REPLAY: no timing, a replay source, and one receiver.'
+    hints:
+      - The receivers are `WPILOGWriter` and `NT4Publisher`; the replay source is `WPILOGReader`.
+      - '`LogFileUtil` can find the log to replay and add a suffix to a path.'
+      - Turn off timing with the `LoggedRobot` method whose name says "use timing".
+    check: |
+      Simulate, open AdvantageScope Lite, and see `RealOutputs` and the subsystem inputs update.
+    quiz:
+      - question: In SIM, where do the logs go?
+        options:
+          - A file on the USB stick
+          - NetworkTables (live)
+          - Nowhere
+        answer: 1
+  reef-robot-periodic:
+    title: The 20 ms loop
+    time: 15 min
+    objectives:
+      - Explain what runs every robot loop
+      - Explain why the order matters
+    idea: |
+      `robotPeriodic()` runs every 20 ms in every mode. Everything that should happen "all the time" is
+      started from here:
+
+      1. Refresh all the CTRE status signals at once (so every motor reading in this loop is from the same
+         moment).
+      2. Let the robot container do its per-loop work (feeding `RobotState`, logging mechanism poses).
+      3. Run the *virtual subsystems*: things like vision and LEDs that need a periodic call but aren't
+         real subsystems.
+      4. Run the command scheduler: it polls buttons, runs commands, and calls every subsystem's
+         `periodic()`.
+    steps:
+      - Fill in the four calls at the top of `robotPeriodic()`, in that order.
+    hints:
+      - '`PhoenixUtil`, the container, `VirtualSubsystem`, and `CommandScheduler` each have one method for this.'
+      - 'The scheduler is a singleton: `CommandScheduler.getInstance()...`'
+    check: |
+      Simulate and enable teleop. Nothing moves yet (the drive lessons come later), but the superstructure state in AdvantageScope changes from START.
+    quiz:
+      - question: Why refresh all CTRE signals first?
+        options:
+          - It is faster to refresh one at a time
+          - So every reading in the loop is from the same moment
+          - The scheduler needs it to start
+        answer: 1
+  reef-auto-teleop:
+    title: Starting and stopping auto
+    time: 10 min
+    objectives:
+      - Schedule a command
+      - Cancel a command
+    idea: |
+      When autonomous starts, the robot asks the container for the auto the drive team picked on the
+      dashboard and schedules it. When teleop starts, that auto may still be running (an auto that didn't
+      finish in 15 s). It must be cancelled, or it fights the drivers.
+
+      Both lessons' TODOs are in `Robot`: one in `autonomousInit()`, one in `teleopInit()`.
+    steps:
+      - '`autonomousInit()`: get the auto from the container; if there is one, schedule it.'
+      - '`teleopInit()`: if there is an auto command, cancel it.'
+    hints:
+      - The container has a getter for the autonomous command. Keep it in the `autonomousCommand` field.
+      - Commands are scheduled with `CommandScheduler.getInstance().schedule(...)`; a command can `cancel()` itself.
+    check: |
+      Build. Autos come later; for now, enabling auto then teleop must not print errors.
+    quiz:
+      - question: Why cancel the auto in teleopInit?
+        options:
+          - It never ends on its own
+          - It could keep driving and fight the drivers
+          - Teleop commands need its memory
+        answer: 1
+  reef-drive-gains:
+    title: Drive gains
+    time: 15 min
+    objectives:
+      - Explain PID and feedforward gains
+      - Build a GompeiLib Gains object
+    idea: |
+      Each swerve module has two motors: **drive** (wheel speed) and **turn** (steering angle). Each needs
+      gains: kP and kD (feedback, correcting error) and kS and kV (feedforward, the voltage you know you'll
+      need before any error appears).
+
+      CTRE's Tuner X wrote your robot's `TunerConstants...` file with these numbers already (`driveGains` and
+      `steerGains`). GompeiLib wants them as `Gains` objects. The prefix decides where they appear under
+      `/Tunables` for live tuning.
+    steps:
+      - In `DriveConstants`, build `DRIVE_GAINS` from `driveGains`.
+      - Build `TURN_GAINS` from `steerGains` (feedback only).
+    hints:
+      - '`Gains.builder()` has `withPrefix`, `withKP`, `withKD`, `withKS`, `withKV`, then `build()`.'
+      - The Tuner X objects have public fields named `kP`, `kD`, `kS`, `kV`.
+    check: |
+      Build. The robot still won't drive: the joystick lessons are next.
+    quiz:
+      - question: Which gain is the voltage needed just to overcome friction?
+        options:
+          - kP
+          - kS
+          - kV
+        answer: 1
+  reef-bumpers:
+    title: Bumpers and track width
+    time: 5 min
+    objectives:
+      - Convert units
+      - Describe the robot's footprint
+    idea: |
+      GompeiLib's `DriveConfig` needs the robot's footprint in meters: the bumper-to-bumper width and length
+      (the 2025 robots are square), and the **track width**, the distance between the left and right wheels.
+      The bumper size is used for collisions in sim and for placing the robot against the reef.
+
+      Poot's bumpers are 33.5 in square; Redundancy's and StackUp's are 34.5 in. The track width is twice a
+      module's Y position, which is in the robot's Tuner X file.
+    steps:
+      - Fill in `withBumperWidth`, `withBumperLength` and `withTrackWidth`.
+    hints:
+      - '`Units.inchesToMeters(...)`.'
+      - The module positions are `kFrontLeftXPos` / `kFrontLeftYPos` in the Tuner X file.
+    check: |
+      After the drive lessons, the robot box in AdvantageScope is the right size.
+    quiz:
+      - question: Track width is the distance between...
+        options:
+          - front and back wheels
+          - left and right wheels
+          - the bumpers
+        answer: 1
+  reef-deadband:
+    title: Deadband
+    time: 15 min
+    objectives:
+      - Explain a deadband
+      - Treat the stick as one vector
+    idea: |
+      A joystick never reads exactly 0. Left alone, a "centered" stick slowly creeps the robot around. A
+      **deadband** treats anything smaller than a threshold as zero (and rescales the rest so you can still
+      reach full speed).
+
+      Do it to the left stick as **one vector**: deadband its length (from `Math.hypot`), and keep its
+      direction separately as a `Rotation2d`. Deadbanding X and Y separately makes diagonal driving feel
+      sticky. The right stick X (rotation) is deadbanded on its own.
+    steps:
+      - In `DriveCommands.joystickDrive`, compute `linearMagnitude`, `linearDirection` and `omega`.
+    hints:
+      - WPILib's `MathUtil` has a deadband function; the threshold is `DriveConstants.DRIVER_DEADBAND`.
+      - A `Rotation2d` can be built from an (x, y) pair.
+    check: |
+      Nothing drives until the max-speed lesson; build to check it compiles.
+    quiz:
+      - question: Why deadband the stick as one vector?
+        options:
+          - It is faster
+          - Diagonals feel the same as straight lines
+          - WPILib requires it
+        answer: 1
+  reef-square-inputs:
+    title: Squaring the stick
+    time: 5 min
+    objectives:
+      - Shape a control input
+    idea: |
+      Drivers need fine control at low speed (lining up) and full speed when crossing the field. Squaring
+      the stick magnitude does both: half stick is a quarter speed, full stick is still full speed. The sign
+      doesn't matter here: the magnitude is never negative.
+    steps:
+      - Square `linearMagnitude`.
+    hints:
+      - A number times itself.
+    check: |
+      Build.
+    quiz:
+      - question: With squared inputs, half stick gives...
+        options:
+          - half speed
+          - a quarter of full speed
+          - full speed
+        answer: 1
+  reef-max-speed:
+    title: Stick to meters per second
+    time: 10 min
+    objectives:
+      - Scale a unit vector to a speed
+    idea: |
+      After the deadband and squaring, `linearVelocity` is a vector between -1 and 1 in each direction. The
+      drive needs meters per second. Multiply each part by the robot's top speed, which GompeiLib keeps in
+      `DriveConstants.DRIVE_CONFIG`.
+    steps:
+      - Set `fieldRelativeXVel` and `fieldRelativeYVel`.
+    hints:
+      - '`DRIVE_CONFIG` has a method whose name says "max linear velocity".'
+    check: |
+      Still not driving: the field-relative lesson finishes the chain. Build.
+    quiz:
+      - question: What unit does the drive want?
+        options:
+          - Stick units
+          - Meters per second
+          - Volts
+        answer: 1
+  reef-rotation-modes:
+    title: Who controls rotation?
+    time: 15 min
+    objectives:
+      - Chain conditional expressions
+      - Read helper methods
+    idea: |
+      Usually the right stick turns the robot. But the drive command can also be asked to hold an angle:
+      facing the barge, facing the cage for a climb, or facing the reef face the robot is lining up on. Each
+      has a helper in `DriveCommands` that returns a rotation speed (`bargeAlignTheta()`,
+      `climberAlignTheta()`, `reefThetaSpeedCalculate()`).
+
+      The suppliers say which mode is on. Check them in order of priority: barge, then climb, then reef, and
+      otherwise use the stick (scaled by the robot's top turning speed).
+    steps:
+      - Set `angular` in `joystickDrive`.
+    hints:
+      - '`? :` chains: `a ? x : b ? y : z`.'
+      - The stick needs scaling by `DRIVE_CONFIG`'s max angular velocity.
+    check: |
+      Build. You'll see it work after the next lesson.
+    quiz:
+      - question: If both bargeAlign and rotateToReef are true, which wins?
+        options:
+          - reef
+          - barge
+          - neither
+        answer: 1
+  reef-field-relative:
+    title: Field-relative driving
+    time: 20 min
+    objectives:
+      - Convert field-relative speeds to robot-relative
+      - Flip for the red alliance
+    idea: |
+      Drivers think in field directions: "stick up" means "away from me", whichever way the robot faces. The
+      modules need **robot-relative** speeds. `ChassisVelocities.toRobotRelative(heading)` converts using the
+      robot's heading from `RobotState`.
+
+      The field's X axis points away from the **blue** driver station. A red driver stands at the other end,
+      so for them "away" is the other way: add 180° to the heading when the alliance is red. That's
+      `isFlipped`.
+    steps:
+      - Set `isFlipped` from the alliance (it might not be known yet).
+      - Build `chassisSpeeds` from the X, Y and rotation speeds, converted to robot-relative.
+    hints:
+      - '`MatchState.getAlliance()` returns an `Optional`: check `isPresent()` first.'
+      - Use `RobotState.getRobotPoseField().getRotation()`, plus `new Rotation2d(Math.PI)` when flipped.
+    check: |
+      Simulate, enable teleop, and drive with WASD or a controller. Turn the robot 90° and push "up": it still moves away from you.
+    quiz:
+      - question: A red driver pushes the stick away from themselves. Without the flip, the robot would go...
+        options:
+          - away from them
+          - toward them
+          - sideways
+        answer: 1
+  reef-choreo-follow:
+    title: Following a Choreo path
+    time: 20 min
+    objectives:
+      - Combine feedforward and feedback
+      - Read a trajectory sample
+    idea: |
+      In auto the robot follows paths drawn in **Choreo**. Every 20 ms Choreo hands `Drive.choreoDrive` a
+      `SwerveSample`: where the robot should be (`x`, `y`, `heading`) and how fast it should be moving
+      (`vx`, `vy`, `omega`).
+
+      The sample's velocity is the **feedforward**: if nothing went wrong, driving at it follows the path.
+      Something always goes wrong, so add **feedback**: a PID controller per axis pushing from where the robot
+      is toward where the sample says it should be. The 2025 robots use the reef localizer's pose, because
+      auto paths end at the reef. The result is field-relative; convert it with the sample's heading.
+    steps:
+      - Read the robot pose.
+      - Add each axis' PID output to the sample's velocity.
+      - Convert to robot-relative and run it.
+    hints:
+      - The controllers are `DriveCommands.getAutoXController()`, `getAutoYController()`, `getAutoHeadingController()`; each has `calculate(measurement, setpoint)`.
+      - Use `RobotState.getRobotPoseReef()`, and `Rotation2d.fromRadians(sample.heading)` for the conversion.
+    check: |
+      Pick an auto in the IDE, enable autonomous, and watch the robot follow the path (`Auto/Setpoint` in AdvantageScope).
+    quiz:
+      - question: What is the feedforward when following a path?
+        options:
+          - The PID output
+          - The sample's velocity
+          - Zero
+        answer: 1
+  reef-localizers:
+    title: Keeping track of the robot
+    time: 15 min
+    objectives:
+      - Explain odometry and pose estimators
+      - Feed an estimator every loop
+    idea: |
+      `RobotState` keeps three guesses of where the robot is:
+
+      - **odometry**: wheels and gyro only. Smooth, but it drifts.
+      - **field localizer**: odometry corrected by AprilTags anywhere on the field.
+      - **reef localizer**: odometry corrected only by the reef tags, very precisely, for lining up.
+
+      All three need the new gyro angle and wheel positions every loop. The two estimators also take a
+      timestamp, because vision results arrive late and must be matched to where the robot was then. The pose
+      buffer keeps the last two seconds of odometry for that.
+    steps:
+      - In `RobotState.periodic`, update both estimators with the time, then odometry, then add the odometry pose to the buffer.
+    hints:
+      - The estimators have `updateWithTime(time, gyro, modules)`; odometry has `update(gyro, modules)`.
+      - '`Timer.getTimestamp()` is the time; the buffer has `addSample(time, pose)`.'
+    check: |
+      Simulate and drive: the field pose in AdvantageScope follows the robot.
+    quiz:
+      - question: Which pose drifts the most over a match?
+        options:
+          - odometry
+          - field localizer
+          - reef localizer
+        answer: 0
+  reef-reset-pose:
+    title: Resetting the pose
+    time: 10 min
+    objectives:
+      - Reset pose estimators
+    idea: |
+      At the start of auto (and when a driver presses "reset heading") the code *tells* `RobotState` where the
+      robot is. Every estimator must be reset together, or they disagree. Resetting needs the current gyro
+      angle and wheel positions too: the estimator remembers them as the new starting point.
+    steps:
+      - Reset the field localizer, the reef localizer and the odometry to `pose`.
+    hints:
+      - Each has a `resetPosition(gyro, modules, pose)`. `RobotState` keeps the latest gyro and module values in fields.
+    check: |
+      Start an auto: the robot jumps to the path's start in AdvantageScope.
+    quiz:
+      - question: Why pass the gyro angle when resetting?
+        options:
+          - To check it
+          - So later changes are measured from this moment
+          - It is ignored
+        answer: 1
+  reef-vision-measurements:
+    title: Adding vision to the estimate
+    time: 15 min
+    objectives:
+      - Feed vision measurements to a pose estimator
+      - Use a stream to sort and filter
+    idea: |
+      GompeiLib cameras hand a list of `VisionPoseObservation`s (a pose, a timestamp, and how much to trust it:
+      standard deviations) to every observer they were given. `RobotState` is one. Add each to the field
+      localizer, **oldest first** (the estimator replays history, so order matters), and skip empty results:
+      a camera with no tags reports a zero pose.
+    steps:
+      - Fill in `addFieldLocalizerVisionMeasurements`.
+    hints:
+      - '`observations.stream().sorted(Comparator.comparingDouble(...))`.'
+      - GompeiLib's `GeometryUtil` can tell whether a pose is zero.
+    check: |
+      Sim has no camera frames, so nothing changes; on the real robot the pose snaps to the tags.
+    quiz:
+      - question: Why add measurements oldest first?
+        options:
+          - To save memory
+          - The estimator rewinds history to apply each one
+          - It doesn't matter
+        answer: 1
+  reef-closest-tag:
+    title: Which reef face?
+    time: 20 min
+    objectives:
+      - Search a map for a minimum
+      - Explain why the reef localizer is used
+    idea: |
+      Everything about lining up depends on which face of the reef the robot is at. `FieldConstants.Reef.centerFaces`
+      has the six faces (blue side, in order). Find the face closest to the robot, using the **reef**
+      localizer's pose, then turn the face number into that face's AprilTag ID, which is different on each
+      alliance's reef.
+    steps:
+      - Fill in `getMinDistanceReefTag()`.
+    hints:
+      - Loop over the 6 faces; keep the best distance and face index so far. Flip each face for red with `AllianceFlipUtil.apply`.
+      - '`Translation2d` has `getDistance`.'
+      - 'Then a `switch` from face index to tag ID: blue faces 0-5 are tags 18, 19, 20, 21, 22, 17; red faces are 7, 6, 11, 10, 9, 8.'
+    check: |
+      Drive next to the reef in sim: `Closest Reef April Tag` in AdvantageScope changes as you move around it.
+    quiz:
+      - question: What should the search start with as "best distance so far"?
+        options:
+          - '0'
+          - A huge number
+          - The first tag ID
+        answer: 1
+  reef-toggle-post:
+    title: Left post, right post
+    time: 5 min
+    objectives:
+      - Switch an enum value
+    idea: |
+      Each reef face has two posts. The driver picks one with a button that **toggles** between LEFT and RIGHT.
+      The choice lives in `RobotState`'s operator input data.
+    steps:
+      - Fill in `toggleReefPost()`.
+    hints:
+      - '`OperatorInputData` is a record (it can''t be changed): make a new one with the other post and the same height.'
+    check: |
+      Press the toggle button in sim: `OI Data/Reef Post` flips.
+    quiz:
+      - question: Where is the chosen post stored?
+        options:
+          - In the drive
+          - In RobotState
+          - In the elevator
+        answer: 1
+  reef-limelights:
+    title: Limelights
+    time: 15 min
+    objectives:
+      - Build GompeiLib cameras
+      - Wire observers
+    idea: |
+      This robot sees AprilTags with three **Limelights**. GompeiLib's `CameraStaticLimelight` talks to one
+      (through a `CameraIOLimelight`) and needs to know things the camera can't measure itself: the robot's
+      heading and when it was measured (for MegaTag 2) and the robot's speed.
+
+      Its last two arguments are lists of *observers*: methods to call with each batch of results. Pose
+      estimates go to `RobotState`'s field localizer; this robot doesn't use the single-tag results.
+    steps:
+      - 'In the container, fill in `limelights()`: one camera per config in `VisionConstants.LIMELIGHTS`.'
+    hints:
+      - Stream the configs and `map` each to a camera, then `toArray(Camera[]::new)`.
+      - 'Method references: `RobotState::getHeading`, `drive::getMeasuredChassisVelocities`, `RobotState::addFieldLocalizerVisionMeasurements`.'
+    check: |
+      Build and Simulate. Sim has no Limelight, so the cameras report nothing, but the robot runs.
+    quiz:
+      - question: Where do the pose estimates go?
+        options:
+          - The drive
+          - RobotState's field localizer
+          - The elevator
+        answer: 1
+  reef-elevator-gearing:
+    title: Elevator gearing
+    time: 10 min
+    objectives:
+      - Relate motor turns to carriage height
+    idea: |
+      GompeiLib's `Extension` turns motor rotations into meters: one turn of the drum lifts the carriage by
+      the drum's circumference. It needs the gear ratio (motor turns per drum turn) and the drum radius in
+      meters. The class comment of `ElevatorConstants` gives your robot's gearbox and drum *diameter*.
+    steps:
+      - Fill in `withExtensionGearRatio` and `withDrumRadius`.
+    hints:
+      - Radius is half the diameter.
+      - '`Units.inchesToMeters(...)`.'
+    check: |
+      After the next lessons, L4 in sim reaches the height in the `ElevatorPositions` table.
+    quiz:
+      - question: One drum turn lifts the carriage by...
+        options:
+          - the radius
+          - the circumference
+          - the gear ratio
+        answer: 1
+  reef-elevator-periodic:
+    title: Holding a height
+    time: 15 min
+    objectives:
+      - Choose a gain slot
+      - Send a goal to a GompeiLib component
+    idea: |
+      The elevator has two sets of gains: slot 0 for moving between heights and a softer slot 1 for settling
+      into stow (goal 0), where it rests on the hard stop. While holding a height (`isClosedLoop`), choose the
+      slot and give the `Extension` the goal. (When something drives it by voltage, it's open loop: skip both.)
+    steps:
+      - 'In `Elevator.periodic`, inside `if (isClosedLoop)`: set the gain slot, then the position goal.'
+    hints:
+      - '`GainSlot.ZERO` / `GainSlot.ONE`.'
+      - The goal is `positionGoalMeters`; the `Extension` wants a `Distance` (`Meters.of(...)`).
+    check: |
+      Build. Once the robot's commands can send the elevator somewhere, watch `Elevator/Extension0/Position` follow the goal.
+    quiz:
+      - question: Which slot is used for a goal of 0?
+        options:
+          - slot 0
+          - slot 1
+          - neither
+        answer: 1
+  reef-elevator-reef-height:
+    title: Heights from reef levels
+    time: 10 min
+    objectives:
+      - Look up a value in a map
+    idea: |
+      The operator picks a reef level (L1-L4, algae levels...). `ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP`
+      turns that into a named elevator height. The supplier gives the level at the moment it's called.
+    steps:
+      - 'Fill in `setPosition(Supplier<ReefState>)`: look up the height and use the enum setter.'
+    hints:
+      - '`newPosition.get()` gives the level; the map''s `get` gives the `ElevatorPositions`.'
+    check: |
+      Build. Once the robot's commands can send the elevator somewhere, watch `Elevator/Extension0/Position` follow the goal.
+    quiz:
+      - question: What does the map turn a reef level into?
+        options:
+          - A voltage
+          - A named elevator height
+          - A command
+        answer: 1
+  reef-elevator-at-goal:
+    title: Close enough
+    time: 10 min
+    objectives:
+      - Compare with a tolerance
+    idea: |
+      A mechanism never lands exactly on its goal. "At goal" means *within a tolerance*. Everything that
+      waits for the elevator (the superstructure's edges, scoring) uses this.
+    steps:
+      - Fill in `inTolerance(toleranceMeters)`.
+    hints:
+      - Absolute value of (goal − position).
+    check: |
+      The superstructure now waits for the elevator to arrive before the next step.
+    quiz:
+      - question: Why use Math.abs?
+        options:
+          - The elevator could be above or below the goal
+          - Heights are negative
+          - It rounds
+        answer: 0
+  reef-align-error:
+    title: Error in the post's frame
+    time: 25 min
+    objectives:
+      - Rotate a vector into another frame
+    idea: |
+      Auto-align drives the robot onto the selected post. The error is "post setpoint minus robot pose"
+      (`ex`, `ey`) in field coordinates. But the controllers work better in the **post's own frame**: one
+      axis straight at the reef, one along its face. Then "how far from the reef" and "how far sideways" are
+      tuned separately.
+
+      Rotating a vector (x, y) by −θ (θ = the setpoint's rotation):
+      x′ = x·cos θ + y·sin θ, y′ = −x·sin θ + y·cos θ.
+    steps:
+      - Compute `ex`, `ey` from `RobotState.getReefAlignData().coralSetpoint()` and the reef pose.
+      - Rotate them into `ex_prime`, `ey_prime`.
+    hints:
+      - 'The setpoint''s angle: `.getRotation().getRadians()`.'
+      - Use `Math.cos` / `Math.sin` of that angle in the formulas above.
+    check: |
+      Build. You'll see auto-align work once the scoring command is written.
+    quiz:
+      - question: Why work in the post's frame?
+        options:
+          - It is faster to compute
+          - Approach and sideways errors get their own controllers
+          - Field coordinates are wrong
+        answer: 1
+  reef-align-bug:
+    title: 'Find the bug: the robot''s speed'
+    time: 20 min
+    objectives:
+      - Rotate a velocity
+      - Read code critically
+    idea: |
+      The controllers also want the robot's current speed in the post's frame (to reset smoothly when they
+      reach their setpoint). It's the same rotation as the error, applied to `drive.getMeasuredChassisVelocities()`.
+
+      The team's code has a copy-paste bug here: it rotates by the wrong setpoint's angle. Write the rotation
+      the way it *should* be, and find what the original did differently (look at the algae align below it).
+    steps:
+      - Compute `vx_prime` and `vy_prime` from `measuredSpeeds`.
+      - Use the coral setpoint's angle, which is the one the error used.
+    hints:
+      - Same formula as the last lesson, with `vx` / `vy` instead of `ex` / `ey`.
+      - 'The bug: one setpoint name was copied from the algae version.'
+    check: |
+      In sim the difference is small: the coral and algae setpoints on a face point almost the same way. The finished code your mentors have is the team's original, bug included: compare yours with it and explain the difference.
+    quiz:
+      - question: What was wrong in the original?
+        options:
+          - A minus sign
+          - It used the algae setpoint's angle
+          - It used degrees
+        answer: 1
+  reef-align-pid:
+    title: Driving the error to zero
+    time: 15 min
+    objectives:
+      - Use a ProfiledPIDController
+      - Reset a controller
+    idea: |
+      Each axis has a `ProfiledPIDController` (built in `DriveCommands`' static block from the GompeiLib
+      `AUTO_ALIGN_CONSTANTS`). While an axis isn't at its setpoint, it outputs a speed that shrinks the
+      error. Once it is, reset it to the current error and speed, so it doesn't jump when the robot is
+      nudged.
+    steps:
+      - 'For X and for Y: if not at setpoint, `xSpeed`/`ySpeed` = controller output toward 0 error; otherwise reset the controller.'
+    hints:
+      - '`atSetpoint()`, `calculate(measurement, goal)`, `reset(position, velocity)`.'
+      - The measurement is the error; the goal is 0.
+    check: |
+      Build.
+    quiz:
+      - question: What is the goal for the error?
+        options:
+          - The setpoint
+          - '0'
+          - The robot pose
+        answer: 1
+  reef-align-rotate-back:
+    title: Back to the field frame
+    time: 15 min
+    objectives:
+      - Rotate a vector back
+    idea: |
+      The speeds came out in the post's frame. The drive needs them field-relative again: rotate by +θ.
+      x = x′·cos θ − y′·sin θ, y = x′·sin θ + y′·cos θ.
+    steps:
+      - Compute `adjustedXSpeed` and `adjustedYSpeed` from `xSpeed` and `ySpeed`.
+    hints:
+      - Same angle as before, the other direction (note which terms changed sign).
+    check: |
+      After the scoring-command lesson: drive near the reef in sim, hold the score button, and the robot slides onto the selected post.
+    quiz:
+      - question: To undo a rotation by −θ, rotate by...
+        options:
+          - −θ again
+          - +θ
+          - 90°
+        answer: 1
+  reef-ss-pose-command:
+    title: A pose as a command
+    time: 15 min
+    objectives:
+      - Run commands in parallel
+    idea: |
+      A superstructure **pose** is a target for every mechanism at once: an elevator height, an arm angle, an
+      intake position (and on Redundancy, a funnel state). Turning it into a command that sets all of them
+      at the same moment is the basic building block of every edge.
+    steps:
+      - 'Fill in the pose''s command method: set each mechanism''s goal from this pose''s fields, in parallel.'
+    hints:
+      - '`Commands.parallel(...)` of several `Commands.runOnce(...)`.'
+      - 'The elevator takes a supplier: `() -> elevatorHeight`.'
+    check: |
+      Build. The superstructure moves once the stepping lessons are done.
+    quiz:
+      - question: A pose sets its mechanisms...
+        options:
+          - one after another
+          - all at once
+          - only the elevator
+        answer: 1
+  reef-ss-action:
+    title: 'Actions: the rollers'
+    time: 5 min
+    objectives:
+      - Separate positions from actions
+    idea: |
+      Each superstructure **state** is a pose (where things are) plus an **action** (what the rollers do
+      there). The action is applied only once the pose is reached, so the robot doesn't, say, spit coral
+      while the arm is still swinging.
+    steps:
+      - 'Fill in the action''s `get(...)`: run the action on every mechanism with rollers.'
+    hints:
+      - The action class already has a `run...` method per mechanism.
+    check: |
+      Build.
+    quiz:
+      - question: When does a state's action run?
+        options:
+          - Immediately
+          - Once its pose is reached
+          - Never
+        answer: 1
+  reef-ss-edge-command:
+    title: Edges
+    time: 15 min
+    objectives:
+      - Explain a state graph
+      - Build an edge command
+    idea: |
+      The superstructure is a **graph**: states are the nodes and **edges** are the moves allowed between them.
+      Some moves are unsafe (swinging the arm through the elevator), so they simply aren't edges.
+
+      Each edge has a command that drives from its source state to its target. Most edges are ordinary: go to
+      the target pose (and, on Poot, wait until it's reached). The special cases above the TODO handle edges
+      that need a particular order.
+    steps:
+      - Fill in the default edge command at the end of `getEdgeCommand`.
+    hints:
+      - The target's pose is `to.getPose()` (already in `pose`).
+      - Use the pose command from the earlier lesson (and on Poot, `pose.wait(...)` after it).
+    check: |
+      Build.
+    quiz:
+      - question: Why aren't all moves edges?
+        options:
+          - Memory limits
+          - Some moves are unsafe
+          - JGraphT needs it
+        answer: 1
+  reef-ss-edge-allowed:
+    title: Which edges are allowed now?
+    time: 15 min
+    objectives:
+      - Filter edges with rules
+    idea: |
+      Some edges only make sense with or without algae in the manipulator (the arm moves differently with a
+      ball). Each edge is tagged: no constraint, only without algae, or (on Redundancy) only with algae.
+      `isEdgeAllowed` checks the tag against `RobotState.isHasAlgae()`. On Poot it also forces some paths to
+      go through a particular state.
+    steps:
+      - Fill in `isEdgeAllowed`.
+    hints:
+      - Unconstrained edges are always allowed.
+      - Otherwise compare "has algae" with whether the edge is an algae edge.
+    check: |
+      Build.
+    quiz:
+      - question: An edge tagged "no algae" while the robot holds algae is...
+        options:
+          - allowed
+          - not allowed
+        answer: 1
+  reef-ss-bfs:
+    title: 'Finding a path: BFS'
+    time: 30 min
+    objectives:
+      - Write breadth-first search
+      - Rebuild a path from parents
+    idea: |
+      To get from the current state to the goal, the superstructure searches the graph **breadth-first**:
+      look at every state one edge away, then two, and so on. The first time the goal is reached, the path is
+      as short as possible.
+
+      Keep a queue of states to visit and a map from each visited state to the state it was reached from (its
+      *parent*). When done, walk back from the goal through the parents. The superstructure only needs the
+      **first step** of the path: the state right after `start`.
+    steps:
+      - Fill in `bfs(start, goal)`.
+      - Only follow edges `isEdgeAllowed` accepts.
+      - Return empty if the goal can't be reached.
+    hints:
+      - '`graph.outgoingEdgesOf(state)` and `graph.getEdgeTarget(edge)`.'
+      - Put `start` in the parent map with a null parent before the loop.
+      - 'Walking back: stop when the parent is `start` and return that node.'
+    check: |
+      Simulate, enable, and pick a scoring level: `Superstructure/Next State` steps along a path to the goal.
+    quiz:
+      - question: Why breadth-first?
+        options:
+          - It uses no memory
+          - The first path found has the fewest edges
+          - It is random
+        answer: 1
+  reef-ss-run-action:
+    title: Run the action on arrival
+    time: 10 min
+    objectives:
+      - Use a tolerance to trigger an action
+    idea: |
+      Every loop, run the roller action of the state the robot is in (skip it in OVERRIDE, which is manual
+      control).
+
+      - **Poot** waits until the mechanisms are close enough to the pose: while moving along an edge it runs
+        the *next* state's action once there, otherwise the *current* one's.
+      - **Redundancy** runs the current state's action, with one extra case: while moving from L4 to SCORE_L4,
+        it runs the goal's action as soon as the elevator is there.
+    steps:
+      - Fill in the action block at the top of the superstructure's `periodic()`.
+    hints:
+      - 'Poot: `atIntermediateGoal()` says "close enough". Redundancy: the elevator''s `atGoal()`.'
+      - An action runs with `state.getAction().get(...)`.
+    check: |
+      In sim, pick a scoring level and watch the roller goals in AdvantageScope change only when the mechanisms arrive.
+    quiz:
+      - question: Which state's action runs while an edge is running?
+        options:
+          - the previous
+          - the next
+          - the goal
+        answer: 1
+  reef-ss-step:
+    title: Stepping through the graph
+    time: 25 min
+    objectives:
+      - Write a state machine step
+      - Schedule commands from code
+    idea: |
+      Each loop, the superstructure:
+
+      1. If disabled: forget the next state (nothing can move).
+      2. Otherwise, if no edge command is running: the last edge finished, so the next state becomes the
+         current one.
+      3. If the current state isn't the goal: ask BFS for the next state, look up that edge, and schedule its
+         command.
+    steps:
+      - Fill in the step block in `periodic()`.
+    hints:
+      - '`edgeCommand.getCommand().isScheduled()` tells whether the edge is still running.'
+      - '`graph.getEdge(from, to)` finds the edge; `CommandScheduler.getInstance().schedule(...)` starts it.'
+    check: |
+      Pick L2, then L4: `Previous`, `Current` and `Next State` in AdvantageScope walk through the graph.
+    quiz:
+      - question: When does the next state become the current one?
+        options:
+          - Immediately
+          - When its edge command finishes
+          - When disabled
+        answer: 1
+  reef-ss-set-goal:
+    title: Changing your mind
+    time: 25 min
+    objectives:
+      - Handle a goal change in the middle of a move
+    idea: |
+      The driver may change the goal while an edge is running. Remember the new goal; the next step will
+      route to it. But if the edge running now goes the *wrong way*, it's quicker to turn around than to finish
+      it: cancel it and schedule the edge back (if that edge exists and is allowed), swapping current and next.
+      If BFS from the current state gives a different first step that is reachable from the next state, take
+      that instead.
+    steps:
+      - Fill in `setGoal(goal)`.
+    hints:
+      - Return early if the goal didn't change or nothing is moving.
+      - Turning around means the edge from `nextState` back to `currentState`.
+    check: |
+      Pick L4, then quickly pick STOW: the robot turns around instead of finishing the move up.
+    quiz:
+      - question: Why turn around instead of finishing the edge?
+        options:
+          - It is required by WPILib
+          - It is quicker to reach the new goal
+          - To save battery
+        answer: 1
+  reef-ss-run-goal:
+    title: A goal as a command
+    time: 5 min
+    objectives:
+      - Wrap a method in a command that requires a subsystem
+    idea: |
+      Buttons and autos talk to the superstructure through commands. `runGoal(goal)` is the simplest: a
+      command that sets the goal once. It must **require** the superstructure, so two commands can't fight
+      over it.
+    steps:
+      - Fill in `runGoal(goal)`.
+    hints:
+      - '`runOnce(...)` on the subsystem itself requires it.'
+    check: |
+      Build. The next lessons make the superstructure follow its goal.
+    quiz:
+      - question: Why require the superstructure?
+        options:
+          - Speed
+          - So two commands can't drive it at once
+          - Logging
+        answer: 1
+  reef-funnel-sensors:
+    title: Funnel sensors
+    time: 10 min
+    objectives:
+      - Read a digital input and a CANcoder
+    idea: |
+      The funnel has a beam break (a DIO input: true when coral is between the funnel walls) and a CANcoder on
+      the clap daddy's pivot. The CANcoder doesn't turn once per clap-daddy turn: it's geared
+      (`CLAP_DADDY_CANCODER_GEAR_RATIO`), so divide.
+    steps:
+      - 'Fill in `FunnelSensorIOReal.updateInputs`: refresh the CANcoder signal, then fill both inputs.'
+    hints:
+      - '`BaseStatusSignal.refreshAll(...)`; `coralSensor.get()`.'
+      - '`Rotation2d.fromRotations(...)`.'
+    check: |
+      This only runs on the real robot; build.
+    quiz:
+      - question: Why divide by the gear ratio?
+        options:
+          - The CANcoder turns more than the clap daddy
+          - Units
+          - Calibration
+        answer: 0
+  reef-funnel-seed:
+    title: Where is the funnel at power-on?
+    time: 10 min
+    objectives:
+      - Seed a relative encoder from an absolute one
+    idea: |
+      A motor's encoder starts at 0 wherever the mechanism happens to be. The CANcoder is **absolute**: it
+      knows the real angle. Once, on the first loop, copy the CANcoder's angle into the clap daddy's `Arm`.
+    steps:
+      - Fill in the `if (!seeded)` block in `Funnel.periodic`.
+    hints:
+      - The `Arm` has `setPosition(...)`.
+    check: |
+      In sim the CANcoder reads 0, so the clap daddy starts at 0° (folded back) and swings to OPENED when enabled.
+    quiz:
+      - question: Why only once?
+        options:
+          - The CANcoder is slow
+          - After that the motor encoder tracks the angle
+          - To save power
+        answer: 1
+  reef-funnel-debounce:
+    title: Debouncing the beam break
+    time: 10 min
+    objectives:
+      - Debounce a noisy signal with a timestamp
+    idea: |
+      A beam break flickers as coral tumbles in. Count coral only after the sensor has seen it for 50 ms in a
+      row. `periodic()` already keeps `debounceTimestamp` at "now" whenever the sensor is clear.
+    steps:
+      - Fill in `hasCoral()`.
+    hints:
+      - Compare `Timer.getTimestamp()` with `debounceTimestamp + 0.05`.
+    check: |
+      Build.
+    quiz:
+      - question: What does debouncing ignore?
+        options:
+          - Long signals
+          - Short flickers
+          - Everything
+        answer: 1
+  reef-climber-ready:
+    title: 'Find the bugs: redundant switches'
+    time: 25 min
+    objectives:
+      - Combine two sensors safely
+      - Read code critically
+    idea: |
+      The climber has two limit switches that close when it's on the cage. Two, so that one broken switch
+      can't make the robot climb at the wrong time:
+
+      - When the switches disagree for a while, stop trusting both, then trust whichever is pressed.
+      - When both are trusted, require both pressed for a short delay.
+      - With one trusted, use that one.
+
+      The team's version has two copy-paste bugs: in two places it compares switch one with **itself**. Write it
+      correctly.
+    steps:
+      - Fill in `climberReady()` (the override always wins).
+    hints:
+      - '"Disagree" is `switchOne != switchTwo`.'
+      - The timing values are in `ClimberConstants.CLIMBER_TIMING_CONFIG`.
+    check: |
+      Build. The finished code your mentors have is the team's original, bug included: compare yours with it and explain the difference.
+    quiz:
+      - question: '`a != a` is...'
+        options:
+          - always true
+          - always false
+          - random
+        answer: 1
+  reef-climber-release:
+    title: Releasing the climber
+    time: 10 min
+    objectives:
+      - Run a motor until a condition
+    idea: |
+      To deploy, unwind the winch gently (1 V) until it has turned 20 radians, then stop.
+    steps:
+      - Fill in `releaseClimber()`.
+    hints:
+      - '`runEnd(...)` runs one thing while active and another when done; `.until(...)` ends it.'
+    check: |
+      Build. In sim, a climb binding shows `Climber/PositionRadians` counting up.
+    quiz:
+      - question: What does runEnd's second argument do?
+        options:
+          - Runs every loop
+          - Runs when the command ends
+          - Nothing
+        answer: 1
+  reef-climber-winch:
+    title: Climbing
+    time: 5 min
+    objectives:
+      - Run a motor until a condition
+    idea: |
+      To climb, wind the winch at full voltage until `isClimbed`, then stop.
+    steps:
+      - Fill in `winchClimber()`.
+    hints:
+      - Same shape as release, different voltage and condition.
+    check: |
+      Build.
+    quiz:
+      - question: Why stop at isClimbed?
+        options:
+          - To save the motor and stay hanging
+          - It is required
+          - No reason
+        answer: 0

@@ -1,0 +1,146 @@
+---
+title: Tuning With AdvantageScope
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import Roller from '!!raw-loader!@site/training/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/subsystems/roller/Roller.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🎛️ Tuning With AdvantageScope
+
+<LessonHeader
+  course="FRC Foundations"
+  number={5}
+  total={5}
+  time="60 min"
+  objectives={[
+    'Control a mechanism\'s velocity with feedforward plus feedback',
+    'Publish gains as WPILib tunables and edit them live from AdvantageScope',
+    'Read a setpoint-vs-measured graph to decide which gain to change',
+  ]}
+  prerequisites={[<a href="./COMMANDS_AND_TRIGGERS">Commands And Triggers</a>]}
+/>
+
+## From volts to speed
+
+So far the roller ran at a fixed *voltage*. But the speed a voltage produces depends on battery
+charge, friction, and whatever is jammed in the roller. A shooter flywheel needs a *speed*, every
+time. That takes two pieces working together:
+
+- **Feedforward** predicts the voltage you'll need from physics: `volts = kS·sign(v) + kV·v`. It does
+  most of the work, instantly.
+- **Feedback** (the P in PID) measures what actually happened and corrects the leftover error:
+  `volts += kP·(setpoint − measured)`.
+
+You met P control on the XRP. Feedforward is new: see
+[feedforward](../../controls/open_loop_control/FEEDFORWARD.md).
+
+<Snippet code={Roller} region="velocity" title="subsystems/roller/Roller.java" />
+
+The setpoint and error go to the log with `Logger.recordOutput`, so you can graph them next to the
+measured velocity.
+
+## Tunables: change gains without rebuilding
+
+Guessing a gain, rebuilding, and re-running takes a minute per try. WPILib 2027's **tunables** publish
+a value to NetworkTables. You edit it from a dashboard, and the code sees the new value on the next
+loop:
+
+<Snippet code={Roller} region="tunables" title="subsystems/roller/Roller.java" />
+
+<Snippet code={Roller} region="apply-gains" title="subsystems/roller/Roller.java" />
+
+`SimpleMotorFeedforward` stores its gains when it's created, so we only make a new one when `kS`
+or `kV` actually changes. `PIDController` has a setter, so we just call it every loop.
+
+:::caution Tuned values are not saved
+Tunables live in memory. Restart the robot code and they're back to the numbers in the source.
+When you find good gains, **copy them into the code** (in AdvantageScope, right-click the slider icon
+→ *Copy Tuned Values*) and commit.
+:::
+
+## The tuning routine
+
+The auto steps between two speeds forever, so you can watch the response while you tune:
+
+<Snippet code={RobotContainer} region="auto" title="RobotContainer.java" />
+
+<Exercise title="Tune the roller" course="frc-foundations" lesson="05-tuning" file="src/main/java/first/robot/subsystems/roller/Roller.java">
+
+1. **Simulate**, choose **Autonomous**, and **Enable**.
+2. Click **📈 AdvantageScope** in the IDE toolbar. It opens connected to *your* simulation.
+3. Make a **Line Graph** with `AdvantageKit/Roller/VelocityRadiansPerSecond` and
+   `AdvantageKit/RealOutputs/Roller/SetpointRadiansPerSecond`.
+4. Click the **slider icon** next to the sidebar search to turn on tuning mode. The fields under
+   `Tunables/Roller` become editable.
+5. With every gain at 0 the roller doesn't move. Raise **kV** until the velocity lands close to
+   the setpoint *with kP still at 0*.
+6. Now add a little **kP** to remove what's left. Raise it until the error is near zero; stop before
+   the line starts to oscillate.
+
+<Hint>A Kraken X60 spins about 628 rad/s at 12 V with no load. Through the 3:1 gearbox that's about
+209 rad/s at the roller. So kV ≈ 12 ÷ 209 ≈ 0.057 V per rad/s. Try that, then fine-tune by eye.</Hint>
+
+</Exercise>
+
+<Exercise title="Feedback only" challenge course="frc-foundations" lesson="05-tuning" file="src/main/java/first/robot/subsystems/roller/Roller.java">
+
+Set kV back to 0 and try to reach 150 rad/s with **only** kP. How high does kP need to go? What does
+the graph look like right before it gets there? In two sentences, explain why feedforward plus a
+small kP beats a big kP alone.
+
+</Exercise>
+
+:::tip Tips from 190's tuning sessions
+- **Feedforward first, then feedback.** A good kV gets you 95% of the way; kP only cleans up.
+- **Change one gain at a time**, and double or halve it, not +0.001. You learn faster from big steps.
+- **Watch the error graph, not the robot.** Your eyes can't see 3 rad/s; the log can.
+- On real mechanisms 190 runs this loop **on the motor controller** (TalonFX), 1 kHz instead of 50 Hz.
+  The gains mean the same thing; the season tracks show how they're sent to Phoenix 6.
+:::
+
+:::caution Common mistakes
+- **Tuning kP with kV at 0.** You'll end up with a huge kP that oscillates the moment anything changes.
+- **Forgetting the units.** kV here is volts per *radian* per second. A kV in rotations per second
+  would be 2π times bigger.
+- **Editing gains in the code while tuning mode is on.** The dashboard value wins until you
+  restart; leave the box blank to go back to the robot's value.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The roller settles at 140 rad/s when the setpoint is 150, and kP is 0. Which gain should you raise first?',
+      options: ['kP', 'kV', 'kS'],
+      answer: 1,
+    },
+    {
+      question: 'What happens to a tuned value when you restart the robot code?',
+      options: ['It is saved to the robot', 'It goes back to the value in the source code', 'It is committed to git'],
+      answer: 1,
+    },
+    {
+      question: 'Why does the code build a new SimpleMotorFeedforward only when kS or kV changes?',
+      options: [
+        'The feedforward object stores its gains when it is created',
+        'Creating objects is not allowed in periodic()',
+        'Tunables can only be read once',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## What's next
+
+You now know the skeleton of every 190 robot: IO layers, commands, logging, and tuning. Pick a
+season track (2024, 2025, or 2026) to build real mechanisms, starting with the swerve drive every
+one of those robots shares.
+
+## Further reading
+
+- [PID tuning](../../controls/closed_loop_control/PID_TUNING.md)
+- [Feedforward](../../controls/open_loop_control/FEEDFORWARD.md)
+- [AdvantageScope tuning mode](https://docs.advantagescope.org/overview/live-sources/tuning-mode)

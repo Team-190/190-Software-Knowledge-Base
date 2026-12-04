@@ -1,0 +1,153 @@
+---
+title: Feeding The Shooter
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import Spindexer from '!!raw-loader!@site/training/frc-2026/lessons/03-feeding-the-shooter/files/src/main/java/first/robot/subsystems/spindexer/Spindexer.java';
+import ContinuousConditionalCommand from '!!raw-loader!@site/training/frc-2026/lessons/03-feeding-the-shooter/files/src/main/java/first/robot/util/ContinuousConditionalCommand.java';
+import CompositeCommands from '!!raw-loader!@site/training/frc-2026/lessons/03-feeding-the-shooter/files/src/main/java/first/robot/commands/CompositeCommands.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2026/lessons/03-feeding-the-shooter/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🌀 Feeding The Shooter
+
+<LessonHeader
+  course="FRC 2026 · Rebuilt"
+  number={3}
+  total={4}
+  time="75 min"
+  objectives={[
+    'Build a mechanism whose commands only change its state',
+    'Write a command that keeps switching between two others as a condition changes',
+    'Coordinate three subsystems in one composite command',
+    'Measure success (made vs missed) instead of eyeballing it',
+  ]}
+  prerequisites={[<a href="./SHOOTING_ON_THE_MOVE">Shooting On The Move</a>]}
+/>
+
+## The mechanism
+
+DoomSpiral (190's first 2026 robot, `v1_DoomSpiral`) stores fuel on a **spindexer**: a spinning
+floor that walks fuel around to a **feeder**, which pushes it up into the shooter. If the floor
+sits still, fuel jams; if it feeds before the flywheel is at speed, the shot falls short.
+
+The rule the drivers want: **hold one button. Feed only when the shot is good; otherwise keep the
+fuel moving without shooting it.**
+
+## Step 1: A state-driven subsystem
+
+<Snippet code={Spindexer} region="state" title="subsystems/spindexer/Spindexer.java" />
+
+<Snippet code={Spindexer} region="periodic" title="subsystems/spindexer/Spindexer.java" />
+
+Same shape as the turret: commands set `state`, `periodic()` acts on it. The sim also counts fuel,
+and every drop in the count calls `onLaunch`. That's how the robot knows a shot happened.
+
+<Snippet code={Spindexer} region="commands" title="subsystems/spindexer/Spindexer.java" />
+
+`agitate()` is the real `agitateSpindexer`: forward 0.25 s, back 0.25 s, `repeatedly()`. A
+repeating command never ends by itself, so whoever runs it has to stop it.
+
+## Step 2: Switch while running
+
+`Commands.either(a, b, condition)` checks `condition` **once**, when it starts. That's no good
+here: the shooter becomes ready *after* you press the button, and can stop being ready halfway
+through (the turret falls behind on a fast strafe). We need a command that keeps checking:
+
+<Snippet code={ContinuousConditionalCommand} region="switching" title="util/ContinuousConditionalCommand.java" />
+
+When the condition flips, it **ends** the old command with `interrupted = true` (so its cleanup
+runs) and **initializes** the new one from the start. This is the same class 190's 2026 code uses.
+
+## Step 3: The composite command
+
+<Snippet code={CompositeCommands} region="score" title="commands/CompositeCommands.java" />
+
+`parallel` runs the shooter tracking and the feed logic together; it ends when *both* end, which
+here means when the driver lets go. Compare it with the real
+[`scoreCommand`](https://github.com/Team-190/2k26-Robot-Code/blob/main/src/main/java/frc/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java):
+it checks the *robot heading* instead of a turret, because DoomSpiral has no turret.
+
+## Step 4: Keep score
+
+<Snippet code={RobotContainer} region="scoring" title="RobotContainer.java" />
+
+<Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
+
+<Exercise title="Eight for eight" course="frc-2026" lesson="03-feeding-the-shooter" file="src/main/java/first/robot/commands/CompositeCommands.java">
+
+1. Write the spindexer files, `ContinuousConditionalCommand`, and `CompositeCommands.score`.
+2. Simulate and run **Autonomous**: the robot strafes past the hub and scores until the hopper is
+   empty.
+3. Graph `RealOutputs/Spindexer/State`, `RealOutputs/Shooter/Ready`, and `RealOutputs/Turret/AtGoal`
+   on one Line Graph (they're discrete fields, so they show as colored bands). You should see
+   `STOP` while spinning up, `FEED` once ready, a short `SPINDEXER_ONLY` stretch when the turret
+   falls behind, then `FEED` again.
+4. `RealOutputs/Score/Made` should end at **8**, and `Score/Missed` at **0**.
+
+</Exercise>
+
+<Exercise title="Break it on purpose" challenge course="frc-2026" lesson="03-feeding-the-shooter" file="src/main/java/first/robot/commands/CompositeCommands.java">
+
+1. Replace the `ContinuousConditionalCommand` with plain `spindexer.feed()`. How many shots miss?
+2. Try `Commands.either(spindexer.feed(), spindexer.agitate(), ...)` instead. Explain in one
+   sentence why it does worse than `ContinuousConditionalCommand`.
+3. Drive it yourself in **Teleop** (hold the right trigger, Y to reload). What's the fastest strafe
+   speed that still goes 8 for 8?
+
+</Exercise>
+
+<Hint>
+For part 2, think about *when* `either` reads the condition, and what the shooter is doing at that
+exact moment.
+</Hint>
+
+:::tip Tips
+- **Make readiness a single method.** `shooter.isReady() && turret.atGoal()` reads like the rule
+  the drive team gave you. When they add "and the robot isn't tipping," there's one place to put it.
+- **Count outcomes in sim.** "Made 8, missed 0" is a test you can rerun after every change. 190's
+  2026 code does this with a full fuel simulator (`util/FuelSimulator.java`).
+:::
+
+:::caution Common mistakes
+- **Requiring the same subsystem twice in a parallel group.** `feed()` and `agitate()` both require
+  the spindexer, so they can't run in *parallel*. They're fine inside one
+  `ContinuousConditionalCommand`, which only runs one at a time.
+- **Forgetting cleanup when switching.** If a command set a state and its `end` doesn't reset it,
+  the old state leaks into the new command. That's why `agitate()` ends with `finallyDo`.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The driver presses score, and the shooter becomes ready 0.4 s later. With Commands.either(feed, agitate, isReady), what happens?',
+      options: ['It feeds once the shooter is ready', 'It agitates forever, because it checked once at the start', 'It throws an exception'],
+      answer: 1,
+    },
+    {
+      question: 'What does ContinuousConditionalCommand do when its condition flips from false to true?',
+      options: [
+        'Runs both commands together',
+        'Ends onFalse as interrupted, then initializes onTrue',
+        'Waits for onFalse to finish on its own',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'Why does agitate() need something else to stop it?',
+      options: ['It uses repeatedly(), so it never finishes by itself', 'It has a timeout of 0', 'Commands always run forever'],
+      answer: 0,
+    },
+  ]}
+/>
+
+## What's next
+
+Scoring works from anywhere, but the driver still has to get there. Next:
+[Auto-Align](./AUTO_ALIGN.mdx), where the robot drives itself to an exact spot.
+
+## Further reading
+
+- [Subsystem state management](../../robot_code/SUBSYSTEM_STATE_MANAGEMENT.md)
+- WPILib docs on [command compositions](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-compositions.html)

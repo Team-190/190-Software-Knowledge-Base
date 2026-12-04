@@ -1,0 +1,417 @@
+{
+  "title": "DoomSpiral",
+  "templateRepo": "Team-190/doomspiral-training-template",
+  "studentRepoPrefix": "doomspiral-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "ChoreoLib",
+    "GompeiLib"
+  ],
+  "lessons": [
+    {
+      "id": "shared-robot-mode",
+      "doc": "training/doomspiral/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-logging",
+      "doc": "training/doomspiral/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-robot-periodic",
+      "doc": "training/doomspiral/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "shared-auto-teleop",
+      "doc": "training/doomspiral/auto-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "drive-gains",
+      "doc": "training/doomspiral/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "bumpers",
+      "doc": "training/doomspiral/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "robotstate-update",
+      "doc": "training/doomspiral/robotstate-update",
+      "unit": "Drive"
+    },
+    {
+      "id": "odometry",
+      "doc": "training/doomspiral/odometry",
+      "unit": "Drive"
+    },
+    {
+      "id": "sim-drive",
+      "doc": "training/doomspiral/sim-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "real-drive",
+      "doc": "training/doomspiral/real-drive",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-deadband",
+      "doc": "training/doomspiral/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-field-velocities",
+      "doc": "training/doomspiral/field-velocities",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-robot-relative",
+      "doc": "training/doomspiral/robot-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-drive-overrides",
+      "doc": "training/doomspiral/drive-overrides",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-align-calculate",
+      "doc": "training/doomspiral/align-calculate",
+      "unit": "Drive"
+    },
+    {
+      "id": "default-command",
+      "doc": "training/doomspiral/default-command",
+      "unit": "Drive"
+    },
+    {
+      "id": "bindings-cardinal",
+      "doc": "training/doomspiral/bindings-cardinal",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-reset-heading",
+      "doc": "training/doomspiral/reset-heading",
+      "unit": "Drive"
+    },
+    {
+      "id": "bindings-driver-basics",
+      "doc": "training/doomspiral/bindings-driver-basics",
+      "unit": "Drive"
+    },
+    {
+      "id": "shared-fourbar-periodic",
+      "doc": "training/doomspiral/fourbar-periodic",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-coupler-angle",
+      "doc": "training/doomspiral/fourbar-coupler-angle",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-joints",
+      "doc": "training/doomspiral/fourbar-joints",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-fourbar-mechanism",
+      "doc": "training/doomspiral/fourbar-mechanism",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-roller-states",
+      "doc": "training/doomspiral/intake-roller-states",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-deploy-stow",
+      "doc": "training/doomspiral/intake-deploy-stow",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-collect",
+      "doc": "training/doomspiral/intake-collect",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-at-goal",
+      "doc": "training/doomspiral/intake-at-goal",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "shared-intake-agitate",
+      "doc": "training/doomspiral/intake-agitate",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "intake-wiring",
+      "doc": "training/doomspiral/intake-wiring",
+      "unit": "Four-bar intake"
+    },
+    {
+      "id": "spindexer-periodic",
+      "doc": "training/doomspiral/spindexer-periodic",
+      "unit": "Spindexer"
+    },
+    {
+      "id": "spindexer-commands",
+      "doc": "training/doomspiral/spindexer-commands",
+      "unit": "Spindexer"
+    },
+    {
+      "id": "spindexer-agitate",
+      "doc": "training/doomspiral/spindexer-agitate",
+      "unit": "Spindexer"
+    },
+    {
+      "id": "spindexer-sim",
+      "doc": "training/doomspiral/spindexer-sim",
+      "unit": "Spindexer"
+    },
+    {
+      "id": "spindexer-wiring",
+      "doc": "training/doomspiral/spindexer-wiring",
+      "unit": "Spindexer"
+    },
+    {
+      "id": "shared-hood-goals",
+      "doc": "training/doomspiral/hood-goals",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shared-hood-periodic",
+      "doc": "training/doomspiral/hood-periodic",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shared-hood-sim",
+      "doc": "training/doomspiral/hood-sim",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shared-hood-zero",
+      "doc": "training/doomspiral/hood-zero",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shooter-hood-goal",
+      "doc": "training/doomspiral/shooter-hood-goal",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shooter-goals",
+      "doc": "training/doomspiral/shooter-goals",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shooter-at-goal",
+      "doc": "training/doomspiral/shooter-at-goal",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shooter-leds",
+      "doc": "training/doomspiral/shooter-leds",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "shooter-wiring",
+      "doc": "training/doomspiral/shooter-wiring",
+      "unit": "Hood and shooter"
+    },
+    {
+      "id": "robotstate-distance",
+      "doc": "training/doomspiral/robotstate-distance",
+      "unit": "Aiming"
+    },
+    {
+      "id": "robotstate-hub-zone-pose",
+      "doc": "training/doomspiral/robotstate-hub-zone-pose",
+      "unit": "Aiming"
+    },
+    {
+      "id": "robotstate-hub-angle",
+      "doc": "training/doomspiral/robotstate-hub-angle",
+      "unit": "Aiming"
+    },
+    {
+      "id": "robotstate-shot-tables",
+      "doc": "training/doomspiral/robotstate-shot-tables",
+      "unit": "Aiming"
+    },
+    {
+      "id": "robotstate-table-lookups",
+      "doc": "training/doomspiral/robotstate-table-lookups",
+      "unit": "Aiming"
+    },
+    {
+      "id": "drive-aim-at-hub",
+      "doc": "training/doomspiral/drive-aim-at-hub",
+      "unit": "Aiming"
+    },
+    {
+      "id": "composite-feed",
+      "doc": "training/doomspiral/composite-feed",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-score",
+      "doc": "training/doomspiral/composite-score",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-stop",
+      "doc": "training/doomspiral/composite-stop",
+      "unit": "Commands"
+    },
+    {
+      "id": "composite-fixed-shot",
+      "doc": "training/doomspiral/composite-fixed-shot",
+      "unit": "Commands"
+    },
+    {
+      "id": "shared-climber-goal",
+      "doc": "training/doomspiral/climber-goal",
+      "unit": "Climber"
+    },
+    {
+      "id": "shared-climber-at-goal",
+      "doc": "training/doomspiral/climber-at-goal",
+      "unit": "Climber"
+    },
+    {
+      "id": "shared-climber-presets",
+      "doc": "training/doomspiral/climber-presets",
+      "unit": "Climber"
+    },
+    {
+      "id": "climber-wiring",
+      "doc": "training/doomspiral/climber-wiring",
+      "unit": "Climber"
+    },
+    {
+      "id": "composite-climber",
+      "doc": "training/doomspiral/composite-climber",
+      "unit": "Climber"
+    },
+    {
+      "id": "swank-periodic",
+      "doc": "training/doomspiral/swank-periodic",
+      "unit": "Swank"
+    },
+    {
+      "id": "swank-commands",
+      "doc": "training/doomspiral/swank-commands",
+      "unit": "Swank"
+    },
+    {
+      "id": "swank-bump-angle",
+      "doc": "training/doomspiral/swank-bump-angle",
+      "unit": "Swank"
+    },
+    {
+      "id": "swank-bump-position",
+      "doc": "training/doomspiral/swank-bump-position",
+      "unit": "Swank"
+    },
+    {
+      "id": "swank-voltage",
+      "doc": "training/doomspiral/swank-voltage",
+      "unit": "Swank"
+    },
+    {
+      "id": "bindings-driver-shoot",
+      "doc": "training/doomspiral/bindings-driver-shoot",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-fixed-shots",
+      "doc": "training/doomspiral/bindings-fixed-shots",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-driver-climb",
+      "doc": "training/doomspiral/bindings-driver-climb",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-intake",
+      "doc": "training/doomspiral/bindings-operator-intake",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-spindexer",
+      "doc": "training/doomspiral/bindings-operator-spindexer",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-shooter-tuning",
+      "doc": "training/doomspiral/bindings-operator-shooter-tuning",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-climber",
+      "doc": "training/doomspiral/bindings-operator-climber",
+      "unit": "Controls"
+    },
+    {
+      "id": "bindings-operator-misc",
+      "doc": "training/doomspiral/bindings-operator-misc",
+      "unit": "Controls"
+    },
+    {
+      "id": "vision-wiring",
+      "doc": "training/doomspiral/vision-wiring",
+      "unit": "Vision"
+    },
+    {
+      "id": "robotstate-vision",
+      "doc": "training/doomspiral/robotstate-vision",
+      "unit": "Vision"
+    },
+    {
+      "id": "autos-chooser",
+      "doc": "training/doomspiral/autos-chooser",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-depot",
+      "doc": "training/doomspiral/autos-depot",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-trench-simple",
+      "doc": "training/doomspiral/autos-trench-simple",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-trench-anti-bucks",
+      "doc": "training/doomspiral/autos-trench-anti-bucks",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-crosses",
+      "doc": "training/doomspiral/autos-crosses",
+      "unit": "Autos"
+    },
+    {
+      "id": "autos-climb",
+      "doc": "training/doomspiral/autos-climb",
+      "unit": "Autos"
+    }
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/doomspiral-training-solutions",
+  "sharedLessons": [
+    "rebuilt_2026/shared-lessons.yml"
+  ]
+}

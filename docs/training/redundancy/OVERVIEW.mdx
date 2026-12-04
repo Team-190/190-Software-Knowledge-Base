@@ -1,0 +1,52 @@
+---
+title: Redundancy
+---
+
+# ♻️ Redundancy
+
+**Season:** 2025 Reefscape · **Source:** [Team-190/2k25-Robot-Code](https://github.com/Team-190/2k25-Robot-Code) (`v2_Redundancy`), rebuilt on GompeiLib for WPILib 2027
+
+Redundancy is 190's mid-season 2025 Reefscape robot. Coral comes from the station through a **funnel**
+whose "clap daddy" walls close on it; a **sliding floor intake** grabs algae; an **algae arm** on the
+elevator scores in the barge. A **superstructure state graph** moves everything safely, and three
+Limelights find the robot on the field. It has no game-piece sensors in the manipulator: it works out
+whether it holds algae from how its roller moves.
+
+In this track you write its code one small piece at a time, rebuilt on the team's current library
+(GompeiLib), and simulate the whole robot in your browser.
+
+## How these lessons work
+
+- Your project always contains the **whole robot** and always builds. Parts you haven't written yet
+  are marked `// TODO(<lesson>)` with a hint and a harmless placeholder.
+- Each lesson is one small job, about 5–35 minutes.
+- Pages explain the idea, show **where** your TODO is, and give hints that get more specific one at a
+  time. They never show the answer.
+- Each lesson ends with a check you can see in the simulator or AdvantageScope.
+- Lessons on code the 2025 robots share (drive, robot state, elevator, auto-align, the superstructure, the funnel and climber) teach the same
+  thing on every 2025 track.
+- Some lessons are **find the bug**: the team's code had a mistake there, and you write the fixed
+  version and explain what was wrong.
+- Stuck after every hint? Ask a mentor; they have the finished code.
+
+## Lessons
+
+{/* lessons:start */}
+| Unit | Lessons | |
+| --- | --- | --- |
+| Robot skeleton | 4 | [1](./robot-mode.mdx), [2](./logging.mdx), [3](./robot-periodic.mdx), [4](./auto-teleop.mdx) |
+| Drive | 8 | [5](./drive-gains.mdx), [6](./bumpers.mdx), [7](./deadband.mdx), [8](./square-inputs.mdx), [9](./max-speed.mdx), [10](./rotation-modes.mdx), [11](./field-relative.mdx), [12](./choreo-follow.mdx) |
+| Robot state | 5 | [13](./localizers.mdx), [14](./reset-pose.mdx), [15](./vision-measurements.mdx), [16](./closest-tag.mdx), [17](./toggle-post.mdx) |
+| Vision | 1 | [18](./limelights.mdx) |
+| Elevator | 4 | [19](./elevator-gearing.mdx), [20](./elevator-periodic.mdx), [21](./elevator-reef-height.mdx), [22](./elevator-at-goal.mdx) |
+| Funnel | 4 | [23](./funnel-sensors.mdx), [24](./funnel-seed.mdx), [25](./funnel-debounce.mdx), [26](./funnel-auto-close.mdx) |
+| Intake | 4 | [27](./intake-slide.mdx), [28](./intake-periodic.mdx), [29](./intake-has-coral.mdx), [30](./intake-homing.mdx) |
+| Manipulator | 5 | [31](./manipulator-roller-sim.mdx), [32](./manipulator-has-algae.mdx), [33](./manipulator-hold.mdx), [34](./manipulator-at-goal.mdx), [35](./manipulator-homing.mdx) |
+| Climber | 3 | [36](./climber-ready.mdx), [37](./climber-release.mdx), [38](./climber-winch.mdx) |
+| Superstructure | 9 | [39](./ss-pose-command.mdx), [40](./ss-action.mdx), [41](./ss-edge-command.mdx), [42](./ss-edge-allowed.mdx), [43](./ss-bfs.mdx), [44](./ss-run-goal.mdx), [45](./ss-step.mdx), [46](./ss-run-action.mdx), [47](./ss-set-goal.mdx) |
+| Reef auto-align | 4 | [48](./align-error.mdx), [49](./align-bug.mdx), [50](./align-pid.mdx), [51](./align-rotate-back.mdx) |
+| Commands | 3 | [52](./intake-sequence.mdx), [53](./score-sequence.mdx), [54](./algae-sequence.mdx) |
+| Autos | 1 | [55](./autos.mdx) |
+{/* lessons:end */}
+
+Do [FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first. [StackUp](../stackup/OVERVIEW.mdx) is a gentler first 2025 robot.

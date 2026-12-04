@@ -1,0 +1,300 @@
+{
+  "title": "Redundancy",
+  "templateRepo": "Team-190/redundancy-training-template",
+  "studentRepoPrefix": "redundancy-",
+  "gradleTemplate": "gompeilib.build.gradle",
+  "mainClass": "first.robot.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit",
+    "Phoenix6",
+    "PathplannerLib",
+    "ChoreoLib",
+    "GompeiLib"
+  ],
+  "libraries": [
+    "jgrapht"
+  ],
+  "source": "final-src",
+  "solutionsRepo": "Team-190/redundancy-training-solutions",
+  "sharedLessons": [
+    "reefscape_2025/shared-lessons.yml"
+  ],
+  "lessons": [
+    {
+      "id": "reef-robot-mode",
+      "doc": "training/redundancy/robot-mode",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-logging",
+      "doc": "training/redundancy/logging",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-robot-periodic",
+      "doc": "training/redundancy/robot-periodic",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-auto-teleop",
+      "doc": "training/redundancy/auto-teleop",
+      "unit": "Robot skeleton"
+    },
+    {
+      "id": "reef-drive-gains",
+      "doc": "training/redundancy/drive-gains",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-bumpers",
+      "doc": "training/redundancy/bumpers",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-deadband",
+      "doc": "training/redundancy/deadband",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-square-inputs",
+      "doc": "training/redundancy/square-inputs",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-max-speed",
+      "doc": "training/redundancy/max-speed",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-rotation-modes",
+      "doc": "training/redundancy/rotation-modes",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-field-relative",
+      "doc": "training/redundancy/field-relative",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-choreo-follow",
+      "doc": "training/redundancy/choreo-follow",
+      "unit": "Drive"
+    },
+    {
+      "id": "reef-localizers",
+      "doc": "training/redundancy/localizers",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-reset-pose",
+      "doc": "training/redundancy/reset-pose",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-vision-measurements",
+      "doc": "training/redundancy/vision-measurements",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-closest-tag",
+      "doc": "training/redundancy/closest-tag",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-toggle-post",
+      "doc": "training/redundancy/toggle-post",
+      "unit": "Robot state"
+    },
+    {
+      "id": "reef-limelights",
+      "doc": "training/redundancy/limelights",
+      "unit": "Vision"
+    },
+    {
+      "id": "reef-elevator-gearing",
+      "doc": "training/redundancy/elevator-gearing",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-periodic",
+      "doc": "training/redundancy/elevator-periodic",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-reef-height",
+      "doc": "training/redundancy/elevator-reef-height",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-elevator-at-goal",
+      "doc": "training/redundancy/elevator-at-goal",
+      "unit": "Elevator"
+    },
+    {
+      "id": "reef-funnel-sensors",
+      "doc": "training/redundancy/funnel-sensors",
+      "unit": "Funnel"
+    },
+    {
+      "id": "reef-funnel-seed",
+      "doc": "training/redundancy/funnel-seed",
+      "unit": "Funnel"
+    },
+    {
+      "id": "reef-funnel-debounce",
+      "doc": "training/redundancy/funnel-debounce",
+      "unit": "Funnel"
+    },
+    {
+      "id": "red-funnel-auto-close",
+      "doc": "training/redundancy/funnel-auto-close",
+      "unit": "Funnel"
+    },
+    {
+      "id": "red-intake-slide",
+      "doc": "training/redundancy/intake-slide",
+      "unit": "Intake"
+    },
+    {
+      "id": "red-intake-periodic",
+      "doc": "training/redundancy/intake-periodic",
+      "unit": "Intake"
+    },
+    {
+      "id": "red-intake-has-coral",
+      "doc": "training/redundancy/intake-has-coral",
+      "unit": "Intake"
+    },
+    {
+      "id": "red-intake-homing",
+      "doc": "training/redundancy/intake-homing",
+      "unit": "Intake"
+    },
+    {
+      "id": "red-manipulator-roller-sim",
+      "doc": "training/redundancy/manipulator-roller-sim",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "red-manipulator-has-algae",
+      "doc": "training/redundancy/manipulator-has-algae",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "red-manipulator-hold",
+      "doc": "training/redundancy/manipulator-hold",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "red-manipulator-at-goal",
+      "doc": "training/redundancy/manipulator-at-goal",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "red-manipulator-homing",
+      "doc": "training/redundancy/manipulator-homing",
+      "unit": "Manipulator"
+    },
+    {
+      "id": "reef-climber-ready",
+      "doc": "training/redundancy/climber-ready",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-climber-release",
+      "doc": "training/redundancy/climber-release",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-climber-winch",
+      "doc": "training/redundancy/climber-winch",
+      "unit": "Climber"
+    },
+    {
+      "id": "reef-ss-pose-command",
+      "doc": "training/redundancy/ss-pose-command",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-action",
+      "doc": "training/redundancy/ss-action",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-edge-command",
+      "doc": "training/redundancy/ss-edge-command",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-edge-allowed",
+      "doc": "training/redundancy/ss-edge-allowed",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-bfs",
+      "doc": "training/redundancy/ss-bfs",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-run-goal",
+      "doc": "training/redundancy/ss-run-goal",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-step",
+      "doc": "training/redundancy/ss-step",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-run-action",
+      "doc": "training/redundancy/ss-run-action",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-ss-set-goal",
+      "doc": "training/redundancy/ss-set-goal",
+      "unit": "Superstructure"
+    },
+    {
+      "id": "reef-align-error",
+      "doc": "training/redundancy/align-error",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-bug",
+      "doc": "training/redundancy/align-bug",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-pid",
+      "doc": "training/redundancy/align-pid",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-rotate-back",
+      "doc": "training/redundancy/align-rotate-back",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "red-intake-sequence",
+      "doc": "training/redundancy/intake-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "red-score-sequence",
+      "doc": "training/redundancy/score-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "red-algae-sequence",
+      "doc": "training/redundancy/algae-sequence",
+      "unit": "Commands"
+    },
+    {
+      "id": "red-autos",
+      "doc": "training/redundancy/autos",
+      "unit": "Autos"
+    }
+  ]
+}

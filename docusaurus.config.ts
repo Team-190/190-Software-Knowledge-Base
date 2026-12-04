@@ -16,8 +16,19 @@ const config: Config = {
   organizationName: 'Team-190', // Usually your GitHub org/user name.
   projectName: '190-Software-Knowledge-Base', // Usually your repo name.
 
+  customFields: {
+    // Training platform server (platform/server). Override for local dev:
+    //   TRAINING_API_URL=http://localhost:8787 npm start
+    trainingApiUrl: process.env.TRAINING_API_URL ?? 'https://api.frc190code.com',
+    advantageScopeUrl: process.env.ADVANTAGESCOPE_URL ?? 'https://ascope.frc190code.com',
+  },
+
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
+
+  markdown: {
+    mermaid: true,
+  },
 
   // Internationalization
   i18n: {
@@ -43,6 +54,7 @@ const config: Config = {
   ],
 
   themes: [
+    '@docusaurus/theme-mermaid',
     [
       '@easyops-cn/docusaurus-search-local',
       {
@@ -70,6 +82,16 @@ const config: Config = {
       title: '190 Software Knowledge Base',
 
       items: [
+        {
+          to: '/training/TRAINING_OVERVIEW',
+          label: 'Training',
+          position: 'left',
+        },
+        {
+          to: '/ide',
+          label: 'IDE',
+          position: 'left',
+        },
         {
           href: 'https://www.frc190.com',
           label: 'FRC 190',

@@ -1,0 +1,1095 @@
+# Lesson pages for the Turnover track. Shared 2026 lessons (ids starting "shared-") are in
+# training/rebuilt_2026/shared-lessons.yml. `npm run training -- pages turnover` generates the docs.
+# Rules: teach the idea; never paste the solution. Hints escalate, and the last still leaves typing.
+lessons:
+  drive-gains:
+    title: Drive gains
+    time: 15 min
+    objectives:
+      - Explain what PID and feedforward gains do
+      - Build a Gains object
+    idea: |
+      Each swerve module has two motors: **drive** (wheel speed) and **turn** (steering angle). Each needs
+      gains: kP and kD (feedback, correcting error) and kS and kV (feedforward, the voltage you know you need).
+
+      CTRE's Tuner X generated `V2_TurnoverTunerConstants` with these numbers already (`driveGains`,
+      `steerGains`). GompeiLib wants them as a `Gains` object. The prefix decides where they show up for
+      live tuning.
+    steps:
+      - In `V2_TurnoverConstants`, build `DRIVE_GAINS` and `TURN_GAINS`.
+    hints:
+      - '`Gains.builder()` has `withPrefix`, `withKP`, `withKD`, `withKS`, `withKV`, then `build()`.'
+      - Use prefixes `"Drive/Teleoperated/Drive"` and `"Drive/Teleoperated/Turn"`.
+    check: |
+      Build. Nothing new to see yet.
+    quiz:
+      - question: Which gain is the voltage needed just to overcome friction?
+        options:
+          - kP
+          - kS
+          - kV
+        answer: 1
+  bumpers:
+    title: Bumper size
+    time: 5 min
+    objectives:
+      - Use units conversions
+    idea: |
+      Turnover's bumpers are **37.5 in** wide and **28.5 in** long. GompeiLib wants meters. The bumper size is used for collisions in sim and for zone checks.
+    steps:
+      - Fill in `withBumperWidth` and `withBumperLength` in `DRIVE_CONFIG`.
+    hints:
+      - '`Units.inchesToMeters(...)`.'
+    check: |
+      After the sim-drive lesson, the robot box in AdvantageScope is the right size.
+  robotstate-update:
+    title: Feeding RobotState
+    time: 15 min
+    objectives:
+      - Pass data between subsystems through one place
+    idea: |
+      **RobotState** is a static class that knows the robot's pose and what the shooter should do. It can't
+      read the subsystems itself, so every loop the container hands it what it needs: gyro heading, yaw rate,
+      module positions, turret angle, whether the turret is unwrapping, the robot's speed, whether the intake
+      is stowed, and whether the shoot button is held.
+    steps:
+      - In `V2_TurnoverRobotContainer.robotPeriodic()`, call `V2_TurnoverRobotState.periodic(...)`.
+    hints:
+      - 'Look at the parameters of `periodic(...)` in RobotState: each one has a matching getter on the drive, shooter, intake, or driver controller.'
+    check: |
+      Build. (The pose updates once odometry is done.)
+  odometry:
+    title: Odometry
+    time: 15 min
+    objectives:
+      - Explain wheel odometry
+    idea: |
+      **Odometry** estimates where the robot is from how far each wheel has rolled and the gyro heading.
+      GompeiLib's localization does the math; RobotState just tells it, every loop, the time, heading, and
+      module positions.
+    steps:
+      - Fill in the TODO in `V2_TurnoverRobotState.periodic(...)`.
+    hints:
+      - '`localization` has an `addOdometryObservation(...)` method. Time comes from `Timer.getTimestamp()`.'
+    check: |
+      After the next lesson, the robot moves on the field in AdvantageScope when you drive.
+  sim-drive:
+    title: A drivetrain in simulation
+    time: 20 min
+    objectives:
+      - Swap IO layers for simulation
+    idea: |
+      Subsystems talk to hardware through **IO** objects. In SIM, the drive gets simulated modules instead
+      of TalonFX ones, and an empty gyro (the sim computes heading from the wheels).
+    steps:
+      - In the `V2_TURNOVER_SIM` case, build `drive`.
+    hints:
+      - '`new SwerveDrive(constants, gyroIO, frontLeft, frontRight, backLeft, backRight, poseSupplier, poseResetter)`.'
+      - 'An empty gyro: `new GyroIO() {}`. Each module: `new SwerveModuleIOSim(DRIVE_CONSTANTS, DRIVE_CONSTANTS.driveConfig.frontLeft())` and so on.'
+      - RobotState has the pose getter and resetter.
+    check: |
+      Simulate: `Drive/...` fields appear in AdvantageScope. The robot drives once the default command exists.
+  real-drive:
+    title: A drivetrain on the real robot
+    time: 15 min
+    objectives:
+      - Build real-hardware IO
+    idea: |
+      Same as sim, but with a Pigeon 2 gyro (it reports when it updated the heading) and TalonFX modules.
+    steps:
+      - In the `V2_TURNOVER` case, build `gyroIO` and `drive`.
+    hints:
+      - '`new GyroIOPigeon2(DRIVE_CONSTANTS, V2_TurnoverRobotState::setHeadingUpdateTimestamp)`.'
+      - '`SwerveModuleIOTalonFX` takes the same arguments as the sim modules.'
+    check: |
+      Build. (Can only be tested on the robot.)
+  default-command:
+    title: The default drive command
+    time: 30 min
+    objectives:
+      - Set a default command
+      - Switch between two commands with a condition
+    idea: |
+      A subsystem's **default command** runs whenever nothing else is using it. Turnover's drive default:
+
+      - Normally, **rotation-locked** driving: the driver drives, and while the shoot button (right bumper)
+        is *not* held, the code turns the robot so the turret stays near the middle of its range, facing
+        the target (using `hubAimErrorRadians()`, with the turret's velocity as a feedforward). While
+        shooting, the driver gets rotation back and the turret does the fine aiming. Left trigger:
+        cardinal-direction align. Right trigger: slow mode.
+      - When the turret is **locked** (`staticShooter`), plain cardinal-direction driving instead.
+
+      `ContinuousConditionalCommand(a, b, condition)` runs a while the condition is true, b otherwise, and
+      switches whenever the condition changes.
+    steps:
+      - Set the drive default command. Name it `"joystick-drive"`.
+    hints:
+      - '`DriveCommands.joystickDriveRotationLock(...)` and `DriveCommands.joystickDriveWithCardinalDirection(...)`: read their parameter lists.'
+      - 'Sticks: forward is `-driver.getLeftY()`, left is `-driver.getLeftX()`, turn is `-driver.getRightX()`.'
+      - '`pointAtHub` is a `BooleanSupplier`. A `Trigger` is one, and `Trigger.negate()` flips it.'
+    check: |
+      Simulate, enable Teleop with a gamepad: the robot drives on the field. Spin it and push forward: it still goes the same field direction.
+  bindings-cardinal:
+    title: Snap to a side
+    time: 15 min
+    objectives:
+      - Round to the nearest multiple
+    idea: |
+      Cardinal-direction align keeps the robot square to the field (0°, 90°, 180°, 270°). When the driver
+      pulls the left trigger, remember the nearest one to the current heading.
+    steps:
+      - 'Bind the driver left trigger (`onTrue`) to set `DriveCommands.setLastCardinalDirection(...)`. Name: `"cardinal-direction-set"`.'
+    hints:
+      - 'Nearest multiple of π/2: divide by π/2, `Math.round`, multiply back.'
+    check: |
+      Turn the robot to about 80°, pull the left trigger: it snaps to 90°.
+  bindings-driver-basics:
+    title: Driver basics
+    time: 15 min
+    objectives:
+      - Bind buttons with onTrue
+    idea: |
+      | Driver input | Does |
+      | --- | --- |
+      | D-pad down | reset the heading (names `"driver-povDown-true"`) |
+      | D-pad up | lock the wheels in an X (`"driver-povUp"`) |
+      | Left bumper | collect with the intake (`"driver-leftBumper-true"`) |
+    steps:
+      - Fill in the TODOs. (The 2026 code binds D-pad down twice; keep both, one unnamed.)
+    hints:
+      - '`SharedCompositeCommands.resetHeading(drive, RobotState::resetPose, () -> current translation)`.'
+      - '`drive.runOnce(() -> drive.stopWithX())`, `intake.collect()`.'
+    check: |
+      Spin the robot, press D-pad down: the heading resets. D-pad up: wheels form an X.
+  intake-wiring:
+    title: Wiring the intake
+    time: 20 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The `Intake` needs: a roller IO, a four-bar linkage IO, the "fast intake" button (driver left bumper),
+      and an `IntakeStateSetter` that tells the LEDs what the intake is doing (in, collecting, spitting,
+      slow-rolling; Turnover has no spitting LED).
+    steps:
+      - Build `intake` in the SIM case and in the real-robot case.
+    hints:
+      - 'Sim: `GenericRollerIOSim` and `FourBarLinkageIOSim`. Real: `GenericRollerIOTalonFX` and `FourBarLinkageIOTalonFX`. Constants are in `IntakeConstants`.'
+      - The LED setters come from `V2_TurnoverRobotState.getLedStates()`; use `s -> {}` for the one Turnover lacks.
+    check: |
+      Simulate, press the left bumper: the intake swings out in the 3D view and the rollers spin.
+  clopper-periodic:
+    title: 'Clopper: normal setpoints'
+    time: 15 min
+    objectives:
+      - Use flags to let something else take over
+    idea: |
+      The **clopper** is Turnover's hopper: a **roller floor** moves fuel toward the shooter, a two-roller **tunnel** (top and bottom) lifts it in, and **side rollers** ("balls to the wall") keep fuel moving along the walls.
+
+      Each roller has a normal setpoint, and can be **overridden** (an operator pressing a button). Unless overridden, each loop give the roller its normal setpoint.
+    steps:
+      - Fill in the three TODOs at the top of `periodic()`.
+    hints:
+      - '`if (!overrideX) { roller.setVoltageGoal(setpoint); }`'
+    check: |
+      Build. Nothing new to see yet.
+  clopper-side-rollers:
+    title: 'Clopper: side rollers'
+    time: 15 min
+    objectives:
+      - Write if / else-if / else logic
+    idea: |
+      The side rollers (unless overridden): start from their normal setpoint, then
+
+      - if a jam was detected (`shouldReverse`): run at the reverse voltage,
+      - else if both tunnel rollers are running: run at the forward voltage,
+      - else: 0 V.
+    steps:
+      - Fill in the TODO in `periodic()`.
+    hints:
+      - '"Running" = the absolute value of its voltage goal is more than 0.'
+    check: |
+      Build. Nothing new to see yet.
+  clopper-jam-detect:
+    title: 'Clopper: jam detection'
+    time: 25 min
+    objectives:
+      - Build a Trigger from a condition
+      - Debounce noisy signals
+    idea: |
+      When fuel jams against a side roller, its current goes up. Make a `Trigger` that is true when the side
+      roller's torque current is at least `BALLS_TO_WALL_CURRENT_THRESHOLD` **while** both tunnel rollers run.
+      Currents are noisy: require it for 0.1 s before it becomes true, and keep it true for 3 s after it ends
+      (a *falling* debounce).
+
+      When it becomes true: set `shouldReverse` for 1 second, then clear it.
+    steps:
+      - Replace the placeholder trigger in the constructor.
+    hints:
+      - '`getTorqueCurrent()` returns an array; check its length first.'
+      - '`trigger.debounce(0.1).debounce(3, Debouncer.DebounceType.FALLING)`.'
+      - '`Commands.run(...).withTimeout(1).andThen(Commands.runOnce(...))`.'
+    check: |
+      Build. Nothing new to see yet.
+  clopper-set-voltage:
+    title: 'Clopper: changing setpoints'
+    time: 10 min
+    objectives:
+      - Write runOnce commands
+    idea: |
+      Two commands that change a setpoint once: the roller floor's, and both tunnel rollers' (to the same voltage). Look at the two-voltage version of `setBallTunnelVoltage` for a model.
+    steps:
+      - Write `setRollerFloorVoltage(...)` and `setBallTunnelVoltage(Voltage)`.
+    hints:
+      - '`Commands.runOnce(() -> setpoint.setSetpoint(voltage))`.'
+    check: |
+      Build. Nothing new to see yet.
+  clopper-feed:
+    title: 'Clopper: feed and stop'
+    time: 10 min
+    objectives:
+      - Build commands from other commands
+    idea: |
+      Feed the shooter: roller floor at `ROLLER_FLOOR_FEED_VOLTAGE`, tunnel at `BALL_TUNNEL_FEED_VOLTAGE`. Stop: 0 V. `intake()` feeds with both at once.
+    steps:
+      - Write the five small methods marked TODO.
+    hints:
+      - Each is one call to a setter you just wrote, or a `Commands.parallel(...)`.
+    check: |
+      Build. Nothing new to see yet.
+  clopper-override:
+    title: 'Clopper: overriding the floor'
+    time: 15 min
+    objectives:
+      - Use startEnd for "while held" behavior
+    idea: |
+      While an override command runs, the roller ignores its normal setpoint. `Commands.startEnd(start, end,
+      requirements)` runs `start` once at the beginning and `end` once at the end. Read
+      `setOverrideBallTunnelVoltage` first; write the roller floor one the same way.
+    steps:
+      - Write `setOverrideRollerFloorVoltage(...)`.
+    hints:
+      - 'Start: set the flag, switch to the override setpoint, set the voltage. End: clear the flag.'
+    check: |
+      Build. Nothing new to see yet.
+  clopper-wiring:
+    title: Wiring the clopper
+    time: 15 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The **clopper** is Turnover's hopper: a **roller floor** moves fuel toward the shooter, a two-roller **tunnel** (top and bottom) lifts it in, and **side rollers** ("balls to the wall") keep fuel moving along the walls.
+
+      Build it with four roller IOs, in order: roller floor, tunnel top, tunnel bottom, side rollers.
+    steps:
+      - Build `clopper` in both cases.
+    hints:
+      - 'Sim: `GenericRollerIOTalonFXSim`. Real: `GenericRollerIOTalonFX`. Constants: `V2_TurnoverClopperConstants`.'
+    check: |
+      Simulate: `Hopper/...` roller fields appear in AdvantageScope.
+  robotstate-distance:
+    title: Distance to the hub
+    time: 15 min
+    objectives:
+      - Measure distances between field points
+    idea: |
+      The shot depends on how far the **shooter** is from the hub, not the robot's center. Take the hub-zone
+      pose, move it by the robot-to-shooter transform, and measure to the top center of the hub (flipped for
+      red).
+    steps:
+      - Fill in the TODO in `periodic()`.
+    hints:
+      - '`transformBy(...)`, `getTranslation()`, `minus(...)`, `getNorm()`. `FieldConstants.Hub.topCenterPoint` is 3D: `toTranslation2d()`.'
+    check: |
+      Graph `RobotState/Pose Data/Distance To Hub`: it shrinks as you drive toward the hub.
+  robotstate-alliance-zone:
+    title: Am I in my zone?
+    time: 5 min
+    objectives:
+      - Test whether a point is in a rectangle
+    idea: |
+      In the alliance zone the robot **scores**; outside it, it **feeds** fuel back toward its side. The zone is a `Rectangle2d` built just above.
+    steps:
+      - Set `inAllianceZone`.
+    hints:
+      - '`Rectangle2d` has `contains(...)`.'
+    check: |
+      Drive across the zone line: `In Alliance Zone` flips.
+  robotstate-hub-zone-pose:
+    title: The best pose for shooting
+    time: 15 min
+    objectives:
+      - Choose between estimates
+    idea: |
+      Localization keeps more than one pose estimate. Near your hub, the estimate tuned for **your
+      alliance's hub zone** is the most accurate. If the alliance isn't known yet, fall back to the global pose.
+    steps:
+      - Write `getHubZonePose()`.
+    hints:
+      - '`MatchState.getAlliance()` is an `Optional`; `localization.getEstimatedPose(zone)`; the zones are `redHubZone` and `blueHubZone`.'
+    check: |
+      Build. Nothing new to see yet.
+  robotstate-feed-target:
+    title: Where to feed
+    time: 15 min
+    objectives:
+      - Pick a target from position and alliance
+    idea: |
+      Outside the alliance zone, Turnover lobs fuel back to its side. Which corner depends on which half of
+      the field the robot is in (y above or below the middle) and the alliance:
+
+      | | upper half | lower half |
+      | --- | --- | --- |
+      | Blue | depot | outpost |
+      | Red | outpost | depot |
+    steps:
+      - Write `getFeedTranslation()`.
+    hints:
+      - '`FieldConstants.fieldWidth / 2`; `AllianceFlipUtil.shouldFlip()` is true for red; the points are `FieldConstants.Depot/Outpost.<COLOR>_FEED_TRANSLATION`.'
+    check: |
+      Drive outside the zone and set the shooter to FEED: `Feed Translation` jumps between corners as you cross the middle.
+  drive-aim-error:
+    title: How far to turn the robot
+    time: 25 min
+    objectives:
+      - Combine robot and turret angles
+    idea: |
+      The turret has a limited range, so while shooting the **drive** also helps aim. This method answers:
+      how many radians is the turret off? From the shoot lookahead pose:
+
+      1. the target is the hub (in the alliance zone) or the feed point,
+      2. find the turret's position on the robot (robot-to-turret x and y, no rotation),
+      3. the field angle from the turret to the target,
+      4. minus where the turret points now: its angle plus its mounting rotation.
+    steps:
+      - Write `hubAimErrorRadians()` in the container.
+    hints:
+      - '`V2_TurnoverShooterConstants.TURRET_CONSTANTS.robotToTurretTransform` has `getX()`, `getY()`, `getRotation()` (3D).'
+      - '`shooter.getTurretRotation()`.'
+    check: |
+      Drive around in sim without the shoot button: the robot turns so the turret stays near the middle of its range.
+  robotstate-shot-tables:
+    title: Shot tables
+    time: 20 min
+    objectives:
+      - Interpolate between measured data
+    idea: |
+      The team measured good hood angles and flywheel speeds at a few distances. Between those points, guess
+      by **interpolating**. An `InterpolatingTreeMap` does this, given two functions:
+
+      - **inverse interpolate** the key: where is distance q between two measured distances (0..1)?
+      - **interpolate** the value: blend two speeds by that fraction.
+
+      `shootAngleTree` (just above) is a model; `Rotation2d` already knows how to interpolate itself.
+    steps:
+      - Build `shootSpeedTree`.
+    hints:
+      - '`InverseInterpolator.forDouble()` and `Interpolator.forDouble()` work on doubles: convert with `.in(Meters)` / `.in(RadiansPerSecond)`.'
+      - Turn the double back into a measure with `RadiansPerSecond.of(...)`.
+    check: |
+      Drive toward and away from the hub with the shooter in SCORE: the flywheel goal changes smoothly, not in steps.
+  shotcalc-moving:
+    title: 'Shooting while moving: where will I be?'
+    time: 15 min
+    objectives:
+      - Predict a pose a short time ahead
+    idea: |
+      It takes a moment (the **phase delay**) between deciding to shoot and the shot happening. If the robot
+      is moving (more than 0.02 m/s, or spinning faster than 0.05 rad/s), predict where it will be after that
+      delay; otherwise use the current pose.
+    steps:
+      - Replace `moving` and `basePose`.
+    hints:
+      - 'Field speed: `Math.hypot(vx, vy)`.'
+      - '`ChassisVelocities.toTwist2d(seconds)`, then `.exp()` turns it into a transform for `robotPose.plus(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  shotcalc-lookahead:
+    title: 'Shooting while moving: lookahead'
+    time: 35 min
+    objectives:
+      - Solve a problem by repeating until it settles
+    idea: |
+      Fuel keeps the robot's velocity after it leaves. So aim as if from where the robot **will be** when the
+      fuel lands. But the flight time depends on the distance, which depends on where you'll be... Solve it
+      by repeating:
+
+      1. flight time for the current distance (at least `MIN_ALIGN_DISTANCE_METERS`),
+      2. where the robot will be after that time (current pose + velocity × time),
+      3. the new distance from there.
+
+      Stop when the distance changes by less than `CONVERGENCE_THRESHOLD_METERS`, or after `MAX_ITERATIONS`.
+      Keep `lookaheadPose`, `shooterPosition`, and `lookaheadDistance` updated each time.
+    steps:
+      - Write the `for` loop.
+    hints:
+      - '`distanceToTimeFunction.apply(Meters.of(d))` gives a `Time`.'
+      - The future pose keeps the rotation; only the translation moves.
+    check: |
+      Strafe past the hub while scoring in sim: the `Lookahead Pose` leads the robot.
+  shotcalc-smoothing:
+    title: Smoothing the turret angle
+    time: 20 min
+    objectives:
+      - Low-pass filter an angle
+    idea: |
+      The raw aim angle jitters. Smooth it: each loop, move the smoothed angle a fraction α of the way toward
+      the raw one, with α = dt / (time constant + dt). The first time, just take the raw angle.
+
+      Careful: from 179° to −179° is 2°, not 358°. Wrap the error first.
+    steps:
+      - Write the smoothing `if/else`.
+    hints:
+      - '`MathUtil.angleModulus(radians)` wraps to −π..π.'
+    check: |
+      Build. Nothing new to see yet.
+  shotcalc-turret-velocity:
+    title: How fast should the turret turn?
+    time: 15 min
+    objectives:
+      - Use a cross product
+    idea: |
+      While moving, the direction to the target changes at (vy·x − vx·y) / distance², where (x, y) points to the target. Not moving: 0.
+    steps:
+      - Write the `if (moving)` block.
+    hints:
+      - '`toTarget.getX()`, `toTarget.getY()`, and `distSq` are already computed.'
+    check: |
+      Build. Nothing new to see yet.
+  robotstate-shot-results:
+    title: Using the shot calculator
+    time: 10 min
+    objectives:
+      - Read values from a record
+    idea: |
+      Save what the shot calculator returned: the hood angle, the flywheel speed **plus `UMAMI`** (a small extra speed the team added), and the turret velocity.
+    steps:
+      - Fill in the TODO after `getShotParameters(...)`.
+    hints:
+      - 'A record has one getter per field: `shotParameters.hoodAngle()`.'
+    check: |
+      Shooter in SCORE: `Hood/Score Angle` and `Shooter/Score Velocity` change with distance.
+  robotstate-hood-tuck:
+    title: Tucking the hood
+    time: 15 min
+    objectives:
+      - Check a swept area against zones
+    idea: |
+      Under the trench the hood would hit the field. Check whether the robot's bumper rectangle, swept from
+      where it is now to where it will be shortly (the hood-tuck lookahead pose), crosses any hood-tuck zone.
+    steps:
+      - Set `shouldHoodTuck`.
+    hints:
+      - '`intersectsSwept(zones, from, to, width, length)` is already in RobotState. Zones: `FieldConstants.Zones.HOOD_TUCK_ZONES`; size: `DRIVE_CONFIG`.'
+    check: |
+      Drive toward the trench: `Should Hood Tuck` turns true just before you reach it.
+  robotstate-prohibit-shot:
+    title: When not to shoot
+    time: 10 min
+    objectives:
+      - Combine safety conditions
+    idea: |
+      Don't shoot while the turret is unwrapping, while the hood must tuck, inside a no-launch zone, or when the shot calculator says the shot isn't valid.
+    steps:
+      - Set `prohibitShot`.
+    hints:
+      - '`GeometryUtil.contains(FieldConstants.Zones.PROHIBIT_LAUNCH_ZONES, pose)`.'
+    check: |
+      `Prohibit Shot` turns true in those situations.
+  shooter-safety:
+    title: 'Shooter: safety first'
+    time: 10 min
+    objectives:
+      - Put safety checks before normal behavior
+    idea: |
+      The shooter combines the **turret**, **hood**, and **flywheel**. Its `periodic()` is a state machine over `ShooterGoal`.
+
+      Before anything else: if the intake is stowed (fuel would hit it), tuck the hood, stop the turret (0 V) and the flywheel. Otherwise, if the hood must tuck, just tuck the hood.
+    steps:
+      - Fill in the two TODOs at the top of `periodic()`.
+    hints:
+      - '`hoodStowSetpoint`, `turret.setVoltageGoal(Volts.zero())`, `flywheel.stop()`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-stow:
+    title: 'Shooter: STOW and ZERO'
+    time: 10 min
+    objectives:
+      - Fill in state-machine cases
+    idea: |
+      STOW: hood down (the stow setpoint, then 0), flywheel stopped, and in **autonomous** keep aiming the turret at the hub so it's ready. ZERO: zero the turret, hood to 0, flywheel stopped.
+    steps:
+      - Fill in the STOW and ZERO cases.
+    hints:
+      - '`RobotState.isAutonomous()`; aim with `turret.setFieldRelativeGoal(target, velocity)`; the hub is `FieldConstants.Hub.topCenterPoint` (flipped).'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-score:
+    title: 'Shooter: SCORE'
+    time: 15 min
+    objectives:
+      - Use RobotState results
+    idea: |
+      SCORE: aim the turret at the hub (with RobotState's turret velocity), unless the turret is locked (then 0 V). Set the hood angle and flywheel velocity from RobotState.
+    steps:
+      - Fill in the SCORE case.
+    hints:
+      - '`staticShooterSupplier.getAsBoolean()` is the lock. Set the hood''s setpoint object first (`hoodSetpoint`), then its angle.'
+    check: |
+      Shooter in SCORE in sim: the turret tracks the hub, the hood moves, the flywheel spins up.
+  shooter-feed:
+    title: 'Shooter: FEED'
+    time: 5 min
+    objectives:
+      - Reuse a pattern
+    idea: |
+      FEED is like SCORE, but the target is RobotState's feed translation.
+    steps:
+      - Fill in the FEED case.
+    hints:
+      - 'Copy your thinking from SCORE, not your code: what changes?'
+    check: |
+      Outside the zone in FEED: the turret points at the feed corner.
+  shooter-fixed-shot:
+    title: 'Shooter: fixed shots'
+    time: 15 min
+    objectives:
+      - Aim from a pretend position
+    idea: |
+      A fixed shot uses preset numbers measured at a known spot (like against the tower). Aim the turret as
+      if the robot were standing at the shot's position (flipped for red), facing the way it faces now; use
+      the shot's hood angle and flywheel speed.
+    steps:
+      - Fill in the FIXED_SHOTS case.
+    hints:
+      - '`turret.angleToGoal(target, pose)`. The target here is the hub''s **inner** center point. `fixedShotParameters` has `robotPosition()`, `hoodAngle()`, `flywheelSpeed()`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-overrides:
+    title: 'Shooter: overrides'
+    time: 5 min
+    objectives:
+      - Fill in simple cases
+    idea: |
+      Each OVERRIDE state drives one mechanism at its override voltage.
+    steps:
+      - Fill in the three OVERRIDE cases.
+    hints:
+      - '`setVoltageGoal(...)` on the turret, hood, or flywheel.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-goals:
+    title: 'Shooter: changing goals'
+    time: 15 min
+    objectives:
+      - Requirements and suppliers
+    idea: |
+      - `setGoal(goal)`: set it once. Use the subsystem's own `runOnce` so the command **requires** the shooter.
+      - `setGoal(supplier)`: keep setting it every loop (`run`), so the goal can change as the robot moves.
+      - `runFixedShot(shot)`: goal FIXED_SHOTS, and remember the shot's parameters.
+    steps:
+      - Write the three methods.
+    hints:
+      - '`this.runOnce(...)`, `this.run(...)`, `.alongWith(...)`. `shot.getParameters()`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-at-goal:
+    title: 'Shooter: ready?'
+    time: 15 min
+    objectives:
+      - 'Combine conditions with ? :'
+    idea: |
+      Ready to score (in the alliance zone): flywheel at shooting speed, hood at its goal, and turret at its
+      goal (or locked). Feeding: use the feeding triggers for the flywheel and hood (they're looser).
+    steps:
+      - Write `atGoal()`.
+    hints:
+      - '`flywheelShootingTrigger`, `flywheelFeedingTrigger`, `hoodFeedingTrigger` are `Trigger`s: `getAsBoolean()`.'
+    check: |
+      Build. Nothing new to see yet.
+  shooter-wiring:
+    title: Wiring the shooter
+    time: 15 min
+    objectives:
+      - Construct a subsystem for sim and real
+    idea: |
+      The shooter needs turret, hood, and flywheel IOs, the robot's speed (for leading), and whether the turret is locked.
+    steps:
+      - Build `shooter` in both cases.
+    hints:
+      - 'Sim: `TurretIOSim`, `HoodIOTalonFXSim`, `GenericFlywheelIOTalonFXSim`. Real: the TalonFX versions. Constants: `V2_TurnoverShooterConstants`.'
+      - '`drive::getMeasuredChassisVelocities`, `() -> staticShooter`.'
+    check: |
+      Simulate: the turret, hood, and flywheel appear under `Shooter/...`.
+  composite-hold:
+    title: Hold
+    time: 10 min
+    objectives:
+      - Run several commands at once
+    idea: |
+      **Hold** keeps fuel in the robot: stop the tunnel and the roller floor, idle the clopper, set the shooter to STOW (as a supplier), and clear the shot calculator.
+    steps:
+      - Write `hold(...)`.
+    hints:
+      - '`Commands.parallel(...)`. Clearing is `Commands.runOnce(V2_TurnoverShotCalculator::clear)`.'
+    check: |
+      Build. Nothing new to see yet.
+  composite-run-hopper:
+    title: Feed when ready
+    time: 25 min
+    objectives:
+      - Nest conditional commands
+    idea: |
+      Feed fuel only when it's allowed (not prohibited) **and** the shooter is ready. Three situations:
+
+      | Allowed? | Ready? | Do |
+      | --- | --- | --- |
+      | yes | yes | feed with the floor and tunnel, idle the clopper |
+      | yes | no | push the side rollers back at −5 V, stop the floor and tunnel |
+      | no | – | stop the floor and tunnel, idle the clopper |
+
+      These change during the command, so use `ContinuousConditionalCommand`, nested.
+    steps:
+      - Write `runHopperWhenReady(...)`.
+    hints:
+      - The outer condition is "allowed and ready"; the inner one is "allowed and not ready".
+    check: |
+      Build. Nothing new to see yet.
+  composite-score-or-feed:
+    title: Score or feed
+    time: 15 min
+    objectives:
+      - Choose a goal from robot state
+    idea: |
+      Shooter goal: SCORE in the alliance zone, FEED outside it. If `invert` is held, swap them (the driver
+      wants the opposite). At the same time, feed when ready.
+    steps:
+      - Write `scoreOrFeedCommand(...)`.
+    hints:
+      - '`shooter.setGoal(() -> ...)` with nested `? :`.'
+    check: |
+      After the shoot binding: hold the right bumper in the zone and the robot shoots.
+  composite-fixed-shot:
+    title: Fixed shot
+    time: 10 min
+    objectives:
+      - Compose existing commands
+    idea: |
+      Clear the shot calculator, run the fixed shot, and feed when ready, all together.
+    steps:
+      - Write `fixedShotCommand(...)`.
+    hints:
+      - Three commands in a `Commands.parallel(...)`.
+    check: |
+      Build. Nothing new to see yet.
+  composite-hold-and-intake:
+    title: Hold and intake
+    time: 15 min
+    objectives:
+      - Compose a longer command
+    idea: |
+      Stop the tunnel and floor, idle the clopper, set the shooter IDLE then stop all of it, set the linkage voltage to 0, run the intake rollers at 8 V, and clear the shot calculator.
+    steps:
+      - Write `holdAndIntake(...)`.
+    hints:
+      - The shooter part is a `Commands.sequence(...)` inside the parallel.
+    check: |
+      Build. Nothing new to see yet.
+  bindings-driver-shoot:
+    title: 'Driver: shoot'
+    time: 10 min
+    objectives:
+      - Use whileTrue and onFalse together
+    idea: |
+      Hold the **right bumper** to score or feed (the D-pad right `invertScoreLocation` trigger swaps them). Release to hold. Names: `"driver-rightBumper-while"`, `"driver-rightBumper-false"`.
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`.whileTrue(...)` then `.onFalse(...)` on the same trigger.'
+    check: |
+      Hold the right bumper in the zone: the robot aims, spins up, and fires. Release: it stops.
+  bindings-fixed-shots:
+    title: 'Driver: fixed shots'
+    time: 15 min
+    objectives:
+      - Bind several similar buttons
+    idea: |
+      | Hold | Fixed shot |
+      | --- | --- |
+      | top-left paddle | LEFT_TRENCH |
+      | top-right paddle | RIGHT_TRENCH |
+      | bottom-left paddle | LEFT_CORNER |
+      | bottom-right paddle | RIGHT_CORNER |
+      | B (face right) | TOWER |
+
+      Release: hold. (Turnover's driver uses an Xbox Elite 2 controller, which has paddles.)
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`V2_TurnoverRobotState.FixedShots.LEFT_TRENCH` and so on.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-driver-intake:
+    title: 'Driver: intake helpers'
+    time: 15 min
+    objectives:
+      - Pair whileTrue and onFalse
+    idea: |
+      | Hold | Does | Release |
+      | --- | --- | --- |
+      | A (face down) | intake rollers at minus INTAKE_VOLTAGE (spit) | stop the override |
+      | X (face left), Y (face up) | linkage at minus LINKAGE_SLOW_VOLTAGE (slowly in) | linkage 0 V |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`intake.setOverrideRollerVoltage(...)`, `stopRollerOverride()`, `setLinkageVoltage(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-unjam:
+    title: Unjam
+    time: 10 min
+    objectives:
+      - Combine two triggers
+    idea: |
+      X-keys D2 **or** driver Y: while held, run the intake rollers backward and the roller floor backward (minus its feed voltage). Release: stop both.
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`xkeys.d2().or(driver.faceUp())`. Voltages: `.times(-1)`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-intake-position:
+    title: 'Operator: intake position'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | B1 | stop the roller override and stow |
+      | B2 / B3 | move the stow position down / up |
+      | C1 | deploy and stop the roller override |
+      | C2 / C3 | move the collect position down / up |
+    steps:
+      - Fill in the TODOs. Name each `"xkeys-<key>-true"`.
+    hints:
+      - The intake has `incrementStowOffset()`, `decrementCollectOffset()`, and so on.
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-intake-manual:
+    title: 'Operator: manual intake'
+    time: 20 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | D1 (hold) | rollers at INTAKE_VOLTAGE; release stops the override |
+      | E1 / E2 | roller speed up / down |
+      | F1 / F2 (hold) | linkage slowly in / out; release 0 V |
+      | G1, G2, or G3 (hold) | agitate |
+      | H9 | reset the intake zero |
+      | B10 | hold and intake |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`increaseSpeedOffset()`, `agitate()`, `resetIntakeZero()`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-clopper-override:
+    title: 'Operator: clopper overrides'
+    time: 15 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      All while held:
+
+      | Key | Does |
+      | --- | --- |
+      | B4 / B5 | roller floor slow forward / backward |
+      | C4 / C5 | tunnel forward / backward at the feed voltage |
+      | D3 | the "Marcus" move (tunnel back, floor forward); release stops the tunnel |
+      | D4 / D5 | side rollers forward / backward |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`setOverrideRollerFloorVoltage(...)`, `setOverrideBallTunnelVoltage(...)`, `setOverrideBallsToWallVoltage(...)`, `marcusCommand()`; `.unaryMinus()` negates.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-clopper-tuning:
+    title: 'Operator: clopper tuning'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | B6 / B7 | roller floor faster / slower |
+      | C6 / C7 | tunnel faster / slower |
+      | D6 / D7 | side rollers faster / slower |
+      | F3 (hold) | feed with tunnel and floor; release stops both |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`incrementRollerFloorVelocity()` and friends.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-shoot:
+    title: 'Operator: shoot'
+    time: 10 min
+    objectives:
+      - Reuse commands with another button
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | B8 (hold) | score or feed; release holds |
+      | H1, H2, or H3 (hold) | shooter SCORE with the clopper feeding; release holds |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`shooter.setGoal(ShooterGoal.SCORE).alongWith(clopper.intake())`.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-shooter-tuning:
+    title: 'Operator: shooter tuning'
+    time: 10 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | B9 | slower slow mode (`decrementSlowFactor`) |
+      | H4 / H5 | flywheel ready-threshold up / down |
+      | F4 / F5 | flywheel faster / slower |
+      | F6 / F7 | hood angle up / down |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - '`DriveCommands.decrementSlowFactor()`; the shooter has `increment...`/`decrement...` methods.'
+    check: |
+      Build. Nothing new to see yet.
+  bindings-operator-turret:
+    title: 'Operator: turret and hood fixes'
+    time: 15 min
+    objectives:
+      - Read a controls map
+    idea: |
+      The operator uses an **X-keys** button panel; each key is `xkeys.<row><column>()`.
+
+      | Key | Does |
+      | --- | --- |
+      | G4 | shooter STOW |
+      | G5 | toggle the turret lock (`staticShooter`) |
+      | G6 / G7 | nudge the turret zero |
+      | G9 | shooter ZERO |
+      | G10 | reset the turret zero |
+      | H6 / H7 (hold) | turret slowly clockwise / counter-clockwise; release stops it |
+      | H10 (hold) | re-zero the hood; release: shooter IDLE |
+    steps:
+      - Fill in the TODOs.
+    hints:
+      - 'A toggle: `Commands.runOnce(() -> staticShooter = !staticShooter)`.'
+    check: |
+      Build. Nothing new to see yet.
+  vision-wiring:
+    title: 'Vision: three cameras'
+    time: 25 min
+    objectives:
+      - Explain how vision corrects odometry
+      - Wire cameras into localization
+    idea: |
+      Wheels slip, so odometry drifts. Turnover's three **Limelights** (intake, left, right) see AprilTags and
+      compute where the robot is. Each camera (`CameraStaticLimelight`) needs: its IO, its config, the robot
+      heading, the robot speed, when the heading was last updated, a list of pose consumers (RobotState's
+      vision method), and a list of other consumers (none).
+    steps:
+      - In the real-robot case, build `vision`.
+    hints:
+      - '`new Vision(() -> FieldConstants.tagLayoutType.getLayout(), camera1, camera2, camera3)`.'
+      - 'Configs: `V2_TurnoverConstants.LIMELIGHT_INTAKE_CONFIG`, `LIMELIGHT_LEFT_CONFIG`, `LIMELIGHT_RIGHT_CONFIG`.'
+    check: |
+      Build. (The simulator has no cameras.)
+  robotstate-vision:
+    title: 'Vision: when to trust it'
+    time: 10 min
+    objectives:
+      - Reject bad sensor data
+    idea: |
+      Images taken while the robot spins quickly are blurry. Only accept vision measurements while turning slower than **10°/s**.
+    steps:
+      - Write `addLocalizerVisionMeasurement(...)`.
+    hints:
+      - '`robotYawVelocity` is in rad/s: `Units.degreesToRadians(10.0)`.'
+      - '`localization.addPoseObservations(...)`.'
+    check: |
+      Build. Nothing new to see yet.
+  autos-named-score:
+    title: 'Named commands: scoring'
+    time: 15 min
+    objectives:
+      - Register commands for PathPlanner
+    idea: |
+      PathPlanner paths can run **named commands** at points along the path. Register them by name before
+      the autos are built:
+
+      | Name | Command |
+      | --- | --- |
+      | SCORE_OR_FEED | score or feed (never inverted) |
+      | SCORE_NO_ROLLER | the same, plus intake rollers at 0 V |
+      | STOP_OVERRIDE_ROLLER | stop the intake roller override |
+    steps:
+      - Fill in the TODO at the top of `configureAutos()`.
+    hints:
+      - '`NamedCommands.registerCommand(name, command)`. "Never inverted" is `() -> false`.'
+    check: |
+      Build. Nothing new to see yet.
+  autos-named-agitate:
+    title: 'Named commands: score and squeeze'
+    time: 20 min
+    objectives:
+      - Build timed sequences
+    idea: |
+      Two scoring commands that also squeeze the intake in to push the last fuel up:
+
+      - **SCORE_AGITATE_OP_1**: shooter SCORE with the clopper feeding, and meanwhile: wait 0.25 s, linkage at
+        minus half `LINKAGE_SLOW_VOLTAGE` with the override stopped, wait 5 s, deploy.
+      - **SCORE_AGITATE_OP_2**: score or feed, and meanwhile: stop the override, wait 0.25 s, linkage at minus
+        `LINKAGE_SLOW_VOLTAGE` (override stopped), wait 1.5 s, deploy.
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`.alongWith(Commands.sequence(...))`.'
+    check: |
+      Build. Nothing new to see yet.
+  autos-named-intake:
+    title: 'Named commands: intake'
+    time: 10 min
+    objectives:
+      - Register commands for PathPlanner
+    idea: |
+      | Name | Command |
+      | --- | --- |
+      | HOLD | hold |
+      | HOLD_WHILE_INTAKE | hold, with the intake rollers at INTAKE_VOLTAGE (named the same) |
+      | DEPLOY | deploy, with the rollers at INTAKE_VOLTAGE |
+      | STOP_ROLLER | rollers at 0 V |
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`.withName("HOLD_WHILE_INTAKE")` for the one that needs a name.'
+    check: |
+      Build. Nothing new to see yet.
+  autos-chooser:
+    title: The auto chooser
+    time: 15 min
+    objectives:
+      - Publish choices for the drive team
+    idea: |
+      Add each match auto to `autoChooser` so the drive team can pick one: Left OP, Right OP, Right OP Bucks,
+      Left OP Bucks, Left Half, Right Half, Depot, Feed Full Right, Feed Full Left, Feed Middle Right, Feed
+      Middle Left, Follow Depot, Follow Depot BC. Each class has a `getAutoRoutine(...)`; most also take the
+      path-adjustment supplier (Depot doesn't).
+    steps:
+      - Fill in the TODO.
+    hints:
+      - '`autoChooser.add(name, routine)`; `getAdjustmentModeSupplier()`.'
+    check: |
+      Simulate: `Autonomous Modes` lists your autos. (They do nothing until you write them.)
+  autos-half:
+    title: 'Auto: half sweep'
+    time: 20 min
+    objectives:
+      - Follow a PathPlanner path
+    idea: |
+      Left Half: tell RobotState where the robot starts (the path's first pose, flipped for red), deploy the
+      intake with the rollers at 11 V, follow `LEFT_HALF_SWEEP`, then score or feed. Paths are drawn in
+      PathPlanner and saved under `src/main/deploy/pathplanner/paths/`.
+
+      (Right Half is different. It comes in the last lesson.)
+    steps:
+      - Write the routine in `V2_TurnoverAutoLeftHalf`.
+    hints:
+      - '`HALF.getStartingHolonomicPose()` is an `Optional`; `AutoBuilder.followPath(path)`.'
+    check: |
+      Pick "Left Half" in `Autonomous Modes`, enable Autonomous: the robot drives the path, then shoots.
+  autos-depot:
+    title: 'Auto: depot'
+    time: 30 min
+    objectives:
+      - Use a deadline group
+    idea: |
+      Depot: reset the pose and, at the same time, deploy with the rollers at INTAKE_VOLTAGE. Follow the path
+      **while holding** (the path decides when it ends: a *deadline*). Stop the drive. Then score or feed while
+      squeezing the intake in (wait 4 s, stop the override, wait 0.25 s, linkage slowly in, wait 1.5 s,
+      deploy). Finally set the shooter IDLE.
+
+      Then write Follow Depot and Follow Depot BC: same idea, read their paths in PathPlanner to see what
+      changes.
+    steps:
+      - Write the routines in the three depot classes.
+    hints:
+      - '`Commands.deadline(follow, hold)`; `drive.runOnce(drive::stop)`.'
+    check: |
+      Run "Depot" in sim.
+  autos-op:
+    title: 'Auto: OP'
+    time: 25 min
+    objectives:
+      - Chain paths with timed side actions
+    idea: |
+      Left OP: reset the pose to `OP_1`'s start, deploy with rollers at 11 V, follow `OP_1`. Then follow `OP_2`
+      while, 7.8 s in, the shooter is set to STOW (with the **non-requiring** setter, since the path is
+      running) and the tunnel and floor stop. Then score or feed.
+
+      Then the Right and Bucks versions: same shape, different paths.
+    steps:
+      - Write the routines in the four OP classes.
+    hints:
+      - '`AutoBuilder.followPath(OP_2).alongWith(Commands.sequence(Commands.waitSeconds(7.8), ...))`.'
+    check: |
+      Run "Left OP" in sim.
+  autos-feed:
+    title: 'Auto: feeding autos'
+    time: 20 min
+    objectives:
+      - Reuse a pattern across files
+    idea: |
+      The four Feed autos follow their paths while feeding fuel back to your side, then score. Open each one's paths in PathPlanner first and work out what happens, then write them.
+    steps:
+      - Write the routines in the four Feed classes.
+    hints:
+      - 'Look at the named commands used inside the paths: the path does much of the work.'
+    check: |
+      Run "Feed Full Left" in sim.
+  autos-path-correction:
+    title: 'Auto: correcting the path'
+    time: 35 min
+    objectives:
+      - Run two sequences in parallel
+      - Stop a command with a condition
+    idea: |
+      Right Half does two jobs at once:
+
+      1. **Driving**: reset the pose, deploy with rollers at INTAKE_VOLTAGE, follow `RIGHT_HALF_1`, then run
+         its `AdjustPathCommand` (which nudges the robot onto the path's end pose) **only while** it's farther
+         than `AUTO_CORRECTION_THRESHOLD_METERS` from that end pose. The same for `RIGHT_HALF_2`. Then stop.
+      2. **Shooting**: hold (3 s max), stop the override, score or feed (5 s max), rollers on, hold (3 s
+         max), stop the override, score or feed.
+    steps:
+      - Write the routine in `V2_TurnoverAutoRightHalf`.
+    hints:
+      - '`Commands.parallel(Commands.sequence(...), Commands.sequence(...))`.'
+      - '`followCommand.onlyWhile(() -> { ... return !isFinished; })`; `.withTimeout(seconds)`.'
+    check: |
+      Run "Right Half": the robot drives both paths, corrects at the end of each, and shoots twice. That's the whole robot!

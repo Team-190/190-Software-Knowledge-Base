@@ -1,0 +1,134 @@
+---
+title: Arm
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import ArmConstants from '!!raw-loader!@site/training/frc-2024/lessons/01-arm/files/src/main/java/first/robot/subsystems/arm/ArmConstants.java';
+import ArmIOSim from '!!raw-loader!@site/training/frc-2024/lessons/01-arm/files/src/main/java/first/robot/subsystems/arm/ArmIOSim.java';
+import Arm from '!!raw-loader!@site/training/frc-2024/lessons/01-arm/files/src/main/java/first/robot/subsystems/arm/Arm.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2024/lessons/01-arm/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🦾 Arm
+
+<LessonHeader
+  course="FRC 2024 · Crescendo"
+  number={1}
+  total={1}
+  time="75 min"
+  objectives={[
+    'Explain why gravity on an arm depends on its angle',
+    'Use ArmFeedforward so the arm holds any angle with almost no feedback',
+    'Move between named goals with a motion profile',
+    'Predict, then verify, the voltage the arm needs at each goal',
+  ]}
+  prerequisites={[<a href="../frc_foundations/TUNING">FRC Foundations 5: Tuning</a>]}
+/>
+
+## The robot
+
+Whiplash (`subsystems/whiplash` in [2k24-Robot-Code](https://github.com/Team-190/2k24-Robot-Code))
+picked notes off the floor and swung its shooter on an **arm** to aim: low for the speaker up close,
+straight up and past for the amp.
+
+<Snippet code={ArmConstants} region="goals" title="subsystems/arm/ArmConstants.java" />
+
+## Gravity on an arm
+
+On an elevator, gravity pulls the same amount at every height: kG is constant. An arm is different.
+Gravity pulls straight down, but the motor can only push *around* the pivot, so what matters is the
+part of gravity that's sideways to the arm:
+
+| Arm angle | Gravity's torque on the pivot | Volts to hold it |
+| --- | --- | --- |
+| 0° (level) | Maximum | kG |
+| 60° | Half | kG × cos 60° = ½ kG |
+| 90° (straight up) | None | 0 |
+| 110° (past vertical) | Pulls the *other* way | Negative |
+
+So the feedforward is **kG · cos(angle)**. That's exactly what WPILib's `ArmFeedforward` computes.
+
+<Snippet code={ArmConstants} region="gains" title="subsystems/arm/ArmConstants.java" />
+
+kG = 0.14124 V is the number 190 measured on the real Whiplash.
+
+## Control
+
+<Snippet code={ArmIOSim} region="control" title="subsystems/arm/ArmIOSim.java" />
+
+The feedforward uses the **setpoint's** angle and velocity, not the measured ones. Feedforward is a
+prediction of what the plan needs; feedback corrects for reality.
+
+<Snippet code={Arm} region="commands" title="subsystems/arm/Arm.java" />
+
+<Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
+
+<Exercise title="Predict, then measure" course="frc-2024" lesson="01-arm" file="src/main/java/first/robot/subsystems/arm/ArmIOSim.java">
+
+1. **Before you run anything**, use kG = 0.141 V and the table above to predict the holding voltage
+   at STOW (20°), SUBWOOFER (57°), PREAMP (90°), and AMP (110°). Write the four numbers down.
+2. Write the arm files. Simulate and run **Autonomous**: the arm tours every goal.
+3. Graph `Arm/AppliedVolts` and `RealOutputs/Arm/Goal`. While the arm holds each goal, how close
+   were your predictions?
+4. Show `RealOutputs/Arm/Mechanism` in a **Mechanism** tab and watch it swing.
+
+</Exercise>
+
+<Exercise title="Wrong cosine" challenge course="frc-2024" lesson="01-arm" file="src/main/java/first/robot/subsystems/arm/ArmIOSim.java">
+
+1. Replace the `ArmFeedforward` with a constant `KG` (like an elevator's). Which goals still work,
+   and which ones end up off target? By how much?
+2. Real arms often measure angle with 0 = *straight down*, not level. If you used that convention
+   without changing anything else, what would go wrong with `kG · cos(angle)`?
+
+</Exercise>
+
+<Hint>
+For part 2: with 0 = straight down, the arm hanging still reads 0°, so cos(0) = 1 says "full kG"
+exactly where it needs none. You'd need sin instead of cos, or an offset of 90°.
+</Hint>
+
+:::tip Tips
+- **Find your zero and stick to it.** Whiplash's real code adds an absolute-encoder offset so 0°
+  always means level, even after the arm is rebuilt.
+- **Hold voltage is a free health check.** If the arm suddenly needs more volts to hold the same
+  angle, something is rubbing or a bolt is loose.
+:::
+
+:::caution Common mistakes
+- **Degrees into a radians API.** `ArmFeedforward` and the sim work in radians. `cos(90)` in
+  radians is −0.45, not 0.
+- **Feedforward from the measured angle.** It works, but it reacts to errors instead of planning;
+  using the setpoint is smoother.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The arm holds level (0°) with 0.14 V. What does it need to hold at 60°?',
+      options: ['0.14 V', '0.07 V', '0 V'],
+      answer: 1,
+    },
+    {
+      question: 'Why is the holding voltage negative at the AMP goal (110°)?',
+      options: [
+        'The motor is wired backward',
+        'Past vertical, gravity pulls the arm forward instead of back',
+        'The profile overshot',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'Which angle needs the most voltage just to hold still?',
+      options: ['0° (level)', '45°', '90° (up)'],
+      answer: 0,
+    },
+  ]}
+/>
+
+## Further reading
+
+- The real [`WhiplashArm`](https://github.com/Team-190/2k24-Robot-Code/tree/main/src/main/java/frc/robot/subsystems/whiplash/arm),
+  including how SPEAKER calculates its angle from distance
+- [Feedforward](../../controls/open_loop_control/FEEDFORWARD.md)

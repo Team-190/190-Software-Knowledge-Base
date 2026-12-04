@@ -1,0 +1,32 @@
+{
+  "title": "FRC 2026 \u00b7 Rebuilt",
+  "templateRepo": "Team-190/frc-2026-template",
+  "studentRepoPrefix": "frc2026-",
+  "gradleTemplate": "frc.build.gradle",
+  "mainClass": "first.Main",
+  "vendordeps": [
+    "CommandsV2",
+    "AdvantageKit"
+  ],
+  "baseLayers": [
+    "shared/frc-base"
+  ],
+  "lessons": [
+    {
+      "id": "01-turret",
+      "doc": "training/frc_2026/TURRET"
+    },
+    {
+      "id": "02-shooting-on-the-move",
+      "doc": "training/frc_2026/SHOOTING_ON_THE_MOVE"
+    },
+    {
+      "id": "03-feeding-the-shooter",
+      "doc": "training/frc_2026/FEEDING_THE_SHOOTER"
+    },
+    {
+      "id": "04-auto-align",
+      "doc": "training/frc_2026/AUTO_ALIGN"
+    }
+  ]
+}

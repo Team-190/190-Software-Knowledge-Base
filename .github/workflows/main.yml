@@ -17,11 +17,37 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+      - name: Read toolchain
+        id: tc
+        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      # Serve the pinned GompeiLib at frc190code.com/maven (GompeiLib.json points there), so
+      # students' laptops can build training repos without a GitHub token.
+      - name: Build GompeiLib Maven repo
+        run: |
+          npm run training -- gompeilib
+          rm -rf static/maven && cp -r training/.generated/maven static/maven
+      # The Linux package as an apt repo at frc190code.com/apt (see platform/README.md). Needs the
+      # APT_SIGNING_KEY secret (an armored GPG private key); skipped until it exists.
+      - name: Build the apt repo
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [ -z "$APT_SIGNING_KEY" ]; then
+            echo "::warning::APT_SIGNING_KEY is not set; frc190code.com/apt is not published"
+            exit 0
+          fi
+          platform/linux/build-deb.sh "1.0.$(git rev-list --count HEAD)"
+          rm -rf static/apt
+          platform/linux/make-apt-repo.sh static/apt platform/linux/out/*.deb
       - name: Build website
         run: npm run build
 

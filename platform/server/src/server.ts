@@ -1,0 +1,387 @@
+import path from 'node:path';
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import websocket from '@fastify/websocket';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import WebSocket from 'ws';
+import { z } from 'zod';
+import type { Config } from './config.js';
+import { loadCourses, snapshotBranch, studentRepoName, type Course } from './courses.js';
+import { noreplyEmail, type GitHub } from './github.js';
+import { PathError } from './paths.js';
+import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
+import { Workspace } from './workspace.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    user: Session | null;
+  }
+}
+
+/** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
+export type GitHubLike = Pick<
+  GitHub,
+  'webhooks' | 'authedUrl' | 'userFromOAuthCode' | 'isOrgMember' | 'isMentor' | 'ensureStudentRepo' | 'listStudentRepos'
+>;
+
+export type Deps = { config: Config; github: GitHubLike; runner: Runner };
+
+export async function buildServer({ config, github, runner }: Deps) {
+  const app = Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 2 * 1024 * 1024 });
+  const courses = loadCourses(config.TRAINING_DIR);
+  const workspaces = new Map<string, Workspace>();
+  const repoToWorkspace = new Map<string, Workspace>();
+
+  await app.register(cookie);
+  await app.register(cors, { origin: config.SITE_ORIGIN, credentials: true });
+  await app.register(websocket);
+
+  app.decorateRequest('user', null);
+  app.addHook('onRequest', async (req) => {
+    req.user = decodeSession(req.cookies[SESSION_COOKIE], config.SESSION_SECRET);
+  });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof PathError) return reply.code(err.status).send({ error: err.message });
+    if (err instanceof z.ZodError) return reply.code(400).send({ error: 'bad request', issues: err.issues });
+    app.log.error(err);
+    return reply.code(500).send({ error: 'internal error' });
+  });
+
+  const requireUser = (req: FastifyRequest, reply: FastifyReply): Session | undefined => {
+    if (!req.user) {
+      reply.code(401).send({ error: 'not signed in' });
+      return undefined;
+    }
+    return req.user;
+  };
+
+  const getCourse = (id: string): Course => {
+    const c = courses.get(id);
+    if (!c) throw new PathError(`unknown course ${id}`, 404);
+    return c;
+  };
+
+  const workspaceKey = (login: string, course: string) => `${login.toLowerCase()}/${course}`;
+
+  /** Gets (creating on first use) the student's repo, working copy, and runner container. */
+  async function openWorkspace(user: Session, course: Course): Promise<Workspace> {
+    const key = workspaceKey(user.login, course.id);
+    let ws = workspaces.get(key);
+    if (!ws) {
+      const repo = await github.ensureStudentRepo(course.templateRepo, studentRepoName(course, user.login), user.login);
+      ws = new Workspace({
+        root: path.join(config.WORKSPACES_DIR, user.login.toLowerCase(), course.id),
+        remoteUrl: () => github.authedUrl(repo),
+        author: { name: user.name || user.login, email: noreplyEmail({ id: user.id, login: user.login, name: user.name }) },
+        autosaveMs: config.AUTOSAVE_COMMIT_SECONDS * 1000,
+        onEvent: (e) => broadcast(user.login, course.id, { type: 'git', event: e.type, detail: e.detail }),
+      });
+      workspaces.set(key, ws);
+      repoToWorkspace.set(repo.toLowerCase(), ws);
+    }
+    await ws.open();
+    return ws;
+  }
+
+  // ---- console channel: build output, sim status, git events -------------------------------
+
+  const consoles = new Map<string, Set<WebSocket>>();
+  function broadcast(login: string, course: string, msg: unknown): void {
+    const data = JSON.stringify(msg);
+    for (const sock of consoles.get(workspaceKey(login, course)) ?? []) {
+      if (sock.readyState === WebSocket.OPEN) sock.send(data);
+    }
+  }
+  const wiredSessions = new WeakSet<object>();
+  async function runnerFor(user: Session, course: Course, ws: Workspace) {
+    const s = await runner.session(user.login, course.id, ws.root);
+    if (!wiredSessions.has(s)) {
+      wiredSessions.add(s);
+      s.on('event', (e: RunnerEvent) => broadcast(user.login, course.id, e));
+    }
+    return s;
+  }
+
+  // ---- auth ----------------------------------------------------------------------------------
+
+  app.get('/auth/login', async (req, reply) => {
+    const { returnTo } = z.object({ returnTo: z.string().optional() }).parse(req.query);
+    if (config.DEV_MODE) {
+      return reply.redirect(`/auth/dev-login?login=student&returnTo=${encodeURIComponent(returnTo ?? '/ide')}`);
+    }
+    const state = Buffer.from(JSON.stringify({ r: returnTo ?? '/ide', n: Math.random() })).toString('base64url');
+    reply.setCookie('frc190_oauth_state', state, { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth', maxAge: 600 });
+    const url = new URL('https://github.com/login/oauth/authorize');
+    url.searchParams.set('client_id', config.GITHUB_OAUTH_CLIENT_ID);
+    url.searchParams.set('redirect_uri', `${config.API_ORIGIN}/auth/callback`);
+    url.searchParams.set('state', state);
+    url.searchParams.set('scope', 'read:user');
+    return reply.redirect(url.toString());
+  });
+
+  app.get('/auth/callback', async (req, reply) => {
+    const { code, state } = z.object({ code: z.string(), state: z.string() }).parse(req.query);
+    if (state !== req.cookies.frc190_oauth_state) return reply.code(400).send('Login expired, try again.');
+    const returnTo = (JSON.parse(Buffer.from(state, 'base64url').toString()) as { r: string }).r;
+    const user = await github.userFromOAuthCode(code);
+    const site = new URL(config.SITE_ORIGIN);
+    // Only redirect back to our own site.
+    const target = new URL(returnTo.startsWith('/') ? returnTo : '/ide', site);
+    if (!(await github.isOrgMember(user.login))) {
+      target.pathname = '/ide';
+      target.search = '?error=not-a-member';
+      return reply.redirect(target.toString());
+    }
+    const mentor = await github.isMentor(user.login);
+    reply.setCookie(
+      SESSION_COOKIE,
+      encodeSession({ id: user.id, login: user.login, name: user.name ?? user.login, mentor }, config.SESSION_SECRET),
+      { httpOnly: true, secure: true, sameSite: 'lax', path: '/', domain: config.COOKIE_DOMAIN, maxAge: SESSION_MAX_AGE_SECONDS },
+    );
+    return reply.redirect(target.toString());
+  });
+
+  if (config.DEV_MODE) {
+    app.log.warn('DEV_MODE: GitHub is faked and /auth/dev-login is enabled. Never expose this server.');
+    app.get('/auth/dev-login', async (req, reply) => {
+      const { login, returnTo } = z.object({ login: z.string().regex(/^[\w-]+$/), returnTo: z.string().optional() }).parse(req.query);
+      reply.setCookie(
+        SESSION_COOKIE,
+        encodeSession({ id: 1000 + login.length, login, name: login, mentor: login.startsWith('mentor') }, config.SESSION_SECRET),
+        { httpOnly: true, sameSite: 'lax', path: '/', maxAge: SESSION_MAX_AGE_SECONDS },
+      );
+      return reply.redirect(new URL(returnTo?.startsWith('/') ? returnTo : '/ide', config.SITE_ORIGIN).toString());
+    });
+  }
+
+  app.post('/auth/logout', async (_req, reply) => {
+    reply.clearCookie(SESSION_COOKIE, { path: '/', domain: config.COOKIE_DOMAIN });
+    return { ok: true };
+  });
+
+  app.get('/api/me', async (req) => ({ user: req.user }));
+
+  app.get('/api/courses', async () =>
+    [...courses.values()].map((c) => ({ id: c.id, title: c.title, lessons: c.lessons })),
+  );
+
+  // ---- workspace -----------------------------------------------------------------------------
+
+  const CourseParams = z.object({ course: z.string().regex(/^[a-z0-9-]+$/) });
+
+  app.post('/api/workspaces/:course/open', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    const course = getCourse(CourseParams.parse(req.params).course);
+    const ws = await openWorkspace(user, course);
+    await runnerFor(user, course, ws);
+    return {
+      repo: `${config.GITHUB_ORG}/${studentRepoName(course, user.login)}`,
+      tree: await ws.tree(),
+      status: await ws.status(),
+    };
+  });
+
+  const ws = async (req: FastifyRequest, reply: FastifyReply) => {
+    const user = requireUser(req, reply);
+    if (!user) return undefined;
+    const course = getCourse(CourseParams.parse(req.params).course);
+    const w = workspaces.get(workspaceKey(user.login, course.id));
+    if (!w) {
+      reply.code(409).send({ error: 'workspace not open' });
+      return undefined;
+    }
+    runner.get(user.login, course.id)?.touch();
+    return { user, course, w };
+  };
+
+  app.get('/api/workspaces/:course/tree', async (req, reply) => {
+    const c = await ws(req, reply);
+    return c && { tree: await c.w.tree() };
+  });
+
+  app.get('/api/workspaces/:course/file', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const { path: rel } = z.object({ path: z.string() }).parse(req.query);
+    return { path: rel, content: await c.w.readFile(rel) };
+  });
+
+  app.put('/api/workspaces/:course/file', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const { path: rel, content } = z.object({ path: z.string(), content: z.string().max(512 * 1024) }).parse(req.body);
+    await c.w.writeFile(rel, content);
+    return { ok: true };
+  });
+
+  app.delete('/api/workspaces/:course/file', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const { path: rel } = z.object({ path: z.string() }).parse(req.query);
+    await c.w.deleteFile(rel);
+    return { ok: true };
+  });
+
+  app.post('/api/workspaces/:course/checkpoint', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const { message } = z.object({ message: z.string().max(200).optional() }).parse(req.body ?? {});
+    return c.w.commit(message);
+  });
+
+  app.post('/api/workspaces/:course/reset', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const { path: rel, lesson } = z.object({ path: z.string(), lesson: z.string() }).parse(req.body);
+    if (!c.course.lessons.some((l) => l.id === lesson)) throw new PathError('unknown lesson', 404);
+    const content = await c.w.resetFile(rel, await github.authedUrl(c.course.templateRepo), snapshotBranch(lesson));
+    return { path: rel, content };
+  });
+
+  app.get('/api/workspaces/:course/status', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const s = runner.get(c.user.login, c.course.id);
+    return { ...(await c.w.status()), simRunning: s?.simRunning ?? false, queuedBuilds: runner.queuedBuilds };
+  });
+
+  app.post('/api/workspaces/:course/conflict/dismiss', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    c.w.clearConflict();
+    return { ok: true };
+  });
+
+  app.post('/api/workspaces/:course/build', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    await c.w.commit().catch(() => undefined); // "on Run": save first
+    return (await runnerFor(c.user, c.course, c.w)).build();
+  });
+
+  app.post('/api/workspaces/:course/sim/start', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    await c.w.commit().catch(() => undefined);
+    return (await runnerFor(c.user, c.course, c.w)).startSim();
+  });
+
+  app.post('/api/workspaces/:course/sim/stop', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    await runner.get(c.user.login, c.course.id)?.stopSim();
+    return { ok: true };
+  });
+
+  // ---- websockets ----------------------------------------------------------------------------
+
+  // Browsers attach cookies to cross-origin websocket handshakes and CORS doesn't apply to them,
+  // so check Origin ourselves (cross-site websocket hijacking).
+  const siteOrigins = new Set([config.SITE_ORIGIN]);
+  const ntOrigins = new Set([config.SITE_ORIGIN, config.ASCOPE_ORIGIN]);
+  const originAllowed = (req: FastifyRequest, allowed: Set<string>) => {
+    const origin = req.headers.origin;
+    return origin === undefined || allowed.has(origin);
+  };
+
+  app.get('/api/workspaces/:course/console', { websocket: true }, (sock, req) => {
+    if (!originAllowed(req, siteOrigins)) return sock.close(4403, 'origin not allowed');
+    if (!req.user) return sock.close(4401, 'not signed in');
+    const { course } = CourseParams.parse(req.params);
+    const key = workspaceKey(req.user.login, course);
+    const set = consoles.get(key) ?? new Set();
+    consoles.set(key, set);
+    set.add(sock);
+    sock.on('close', () => set.delete(sock));
+  });
+
+  /** Pipes a browser websocket to a port inside the student's own runner container. */
+  function proxyToRunner(port: number, origins: Set<string>, upstreamPath: (req: FastifyRequest) => string) {
+    return (client: WebSocket, req: FastifyRequest) => {
+      if (!originAllowed(req, origins)) return client.close(4403, 'origin not allowed');
+      if (!req.user) return client.close(4401, 'not signed in');
+      const { course } = CourseParams.parse(req.params);
+      const s = runner.get(req.user.login, course);
+      if (!s?.simRunning) return client.close(4409, 'simulation not running');
+      s.touch();
+      // NT4 negotiates its version through the subprotocol. The browser side already settled on
+      // one; ask upstream for exactly that so both ends speak the same version.
+      const upstream = new WebSocket(`ws://${s.host}:${port}${upstreamPath(req)}`, client.protocol ? [client.protocol] : []);
+      // Messages sent before upstream opens are queued with their text/binary flag: NT4 and
+      // halsim_ws both reject JSON that arrives as a binary frame.
+      const pending: { data: WebSocket.RawData; binary: boolean }[] = [];
+      client.on('message', (data, isBinary) => {
+        s.touch();
+        if (upstream.readyState === WebSocket.OPEN) upstream.send(data, { binary: isBinary });
+        else pending.push({ data, binary: isBinary });
+      });
+      upstream.on('open', () => pending.splice(0).forEach((m) => upstream.send(m.data, { binary: m.binary })));
+      upstream.on('message', (data, isBinary) => client.readyState === WebSocket.OPEN && client.send(data, { binary: isBinary }));
+      upstream.on('close', () => client.close());
+      upstream.on('error', () => client.close(1011, 'upstream error'));
+      client.on('close', () => upstream.close());
+    };
+  }
+
+  // Browser Driver Station / sim panel <-> halsim_ws_server.
+  app.get('/api/workspaces/:course/halsim', { websocket: true }, proxyToRunner(HALSIM_PORT, siteOrigins, () => HALSIM_PATH));
+  // AdvantageScope <-> NT4 server in the robot program. NT4 clients connect to /nt/<client-name>.
+  app.get('/api/workspaces/:course/nt/:client', { websocket: true }, proxyToRunner(NT4_PORT, ntOrigins, (req) => {
+    const { client } = z.object({ client: z.string().regex(/^[\w.-]+$/) }).parse(req.params);
+    return `/nt/${client}`;
+  }));
+
+  // ---- GitHub push webhook: pick up commits pushed from a student's laptop ---------------------
+
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    // Keep the raw body for webhook signature checks; parse JSON for everything else.
+    (req as FastifyRequest & { rawBody?: string }).rawBody = body as string;
+    try {
+      done(null, body ? JSON.parse(body as string) : {});
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
+  github.webhooks.on('push', async ({ payload }) => {
+    const w = repoToWorkspace.get(payload.repository.full_name.toLowerCase());
+    if (w && payload.ref === `refs/heads/${w.branch}`) await w.sync();
+  });
+
+  app.post('/webhooks/github', async (req, reply) => {
+    const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
+    try {
+      await github.webhooks.verifyAndReceive({
+        id: String(req.headers['x-github-delivery']),
+        name: String(req.headers['x-github-event']) as 'push',
+        signature: String(req.headers['x-hub-signature-256']),
+        payload: raw,
+      });
+    } catch (err) {
+      app.log.warn({ err }, 'webhook rejected');
+      return reply.code(401).send();
+    }
+    return { ok: true };
+  });
+
+  // ---- mentors -------------------------------------------------------------------------------
+
+  app.get('/api/mentor/students', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    return { repos: await github.listStudentRepos([...courses.values()].map((c) => c.studentRepoPrefix)) };
+  });
+
+  app.get('/healthz', async () => ({ ok: true }));
+
+  app.addHook('onClose', async () => {
+    for (const w of workspaces.values()) w.dispose();
+    await runner.shutdown();
+  });
+
+  return app;
+}

@@ -1,0 +1,168 @@
+---
+title: Shooting On The Move
+---
+
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import ShotCalculator from '!!raw-loader!@site/training/frc-2026/lessons/02-shooting-on-the-move/files/src/main/java/first/robot/subsystems/shooter/ShotCalculator.java';
+import Shooter from '!!raw-loader!@site/training/frc-2026/lessons/02-shooting-on-the-move/files/src/main/java/first/robot/subsystems/shooter/Shooter.java';
+import RobotContainer from '!!raw-loader!@site/training/frc-2026/lessons/02-shooting-on-the-move/files/src/main/java/first/robot/RobotContainer.java';
+
+# 🏹 Shooting On The Move
+
+<LessonHeader
+  course="FRC 2026 · Rebuilt"
+  number={2}
+  total={4}
+  time="90 min"
+  objectives={[
+    'Turn measured shot data into lookup tables with InterpolatingDoubleTreeMap',
+    'Compensate for robot motion by aiming at a shifted "aim point"',
+    'Solve a problem where each answer depends on the other by iterating until it converges',
+    'Decide when a mechanism is "ready" and log why',
+  ]}
+  prerequisites={[<a href="./TURRET">Turret</a>]}
+/>
+
+## Two ways to aim a shot
+
+To score from a given distance you need the right **hood angle** and **flywheel speed**. There
+are two ways to find them:
+
+| | Physics model | Lookup table |
+| --- | --- | --- |
+| How | Projectile equations, drag, spin, compression | Shoot from marked distances, write down what worked |
+| Good at | Explaining *why*; distances you never tested | Matching the real robot, including everything the model ignores |
+| 190 uses it for | Understanding and first guesses | Competition |
+
+Turnover's tables were measured on the real robot. They're in your code exactly as the team
+tuned them:
+
+<Snippet code={ShotCalculator} region="tables" title="subsystems/shooter/ShotCalculator.java" />
+
+`InterpolatingDoubleTreeMap.get(2.25)` finds the two keys around 2.25 m (2.012 and 2.522) and
+draws a straight line between their values. Outside the table it returns the nearest end value
+instead of guessing.
+
+## The moving robot problem
+
+A fuel leaves the shooter with the **robot's velocity added to it**. Strafe left at 1.5 m/s and
+fire straight at the hub, and in the ~1 s of flight the fuel drifts 1.5 m left. You miss.
+
+The fix: aim at where the hub *would* be if the robot were standing still. Shift the target
+backward by `velocity × time of flight`. That shifted spot is the **aim point**.
+
+```mermaid
+flowchart LR
+  A["distance to aim point"] --> B["time of flight (table)"]
+  B --> C["aim point = hub − v · t"]
+  C --> A
+```
+
+But there's a loop: time of flight depends on distance, and distance depends on the aim point,
+which depends on time of flight. So **iterate**: guess, compute, repeat until the distance stops
+changing by more than 5 mm. It usually converges in 2–3 passes.
+
+<Snippet code={ShotCalculator} region="calculate" title="subsystems/shooter/ShotCalculator.java" />
+
+:::info The real ShotCalculator goes further
+190's [`ShotCalculator`](https://github.com/Team-190/2k26-Robot-Code/blob/main/src/main/java/frc/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java)
+also predicts 30 ms ahead for system latency (`phaseDelay`), smooths the setpoints so the hood
+doesn't jitter, and refuses shots closer than 0.5 m. Same idea, more polish.
+:::
+
+## Ready to fire?
+
+<Snippet code={Shooter} region="ready" title="subsystems/shooter/Shooter.java" />
+
+Firing before the flywheel is at speed is the #1 cause of short shots. Log `Ready` so that when a
+shot misses in a match, the log tells you whether the robot *thought* it was ready.
+
+<Snippet code={Shooter} region="commands" title="subsystems/shooter/Shooter.java" />
+
+## Wiring it together
+
+<Snippet code={RobotContainer} region="shot" title="RobotContainer.java" />
+
+<Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
+
+The turret aims at the **aim point**, and the hood and flywheel use the **aim-point distance**. All
+three come from the same calculation, so they always agree.
+
+<Exercise title="Lead the target" course="frc-2026" lesson="02-shooting-on-the-move" file="src/main/java/first/robot/subsystems/shooter/ShotCalculator.java">
+
+1. Write `ShotCalculator.calculate`, then the shooter IO, sim, and subsystem.
+2. Simulate and run **Autonomous**: the robot strafes past the hub with the shooter tracking.
+3. In AdvantageScope's 2D field, show `RealOutputs/Odometry/Robot`, `RealOutputs/Turret/AimPose`,
+   and `RealOutputs/Shot/AimPoint`. While the robot moves, the aim point should sit about 1.6 m
+   *behind* the hub (opposite the direction of travel). When the robot stops, it should snap back
+   onto the hub.
+4. Graph `RealOutputs/Shooter/Ready`. It should stay true the whole strafe.
+
+</Exercise>
+
+<Exercise title="How many iterations?" challenge course="frc-2026" lesson="02-shooting-on-the-move" file="src/main/java/first/robot/subsystems/shooter/ShotCalculator.java">
+
+1. Log how many iterations `calculate` takes. What's the most you see while strafing? While driving
+   straight at the hub at full speed?
+2. Set `MAX_ITERATIONS` to 1. How far off is the aim point compared to the converged answer at
+   1.5 m/s? Is that enough to miss a 1.06 m wide opening?
+
+</Exercise>
+
+<Hint>
+For step 2, log the aim point with `MAX_ITERATIONS = 1` under a different key, next to the normal
+one, and compare them on the same graph. You don't need two simulations.
+</Hint>
+
+:::tip Tips from 190's shooter tuning
+- **Tune the table at rest first.** Moving shots only work if standing shots are perfect.
+- **Write down time of flight** while tuning. It's easy to measure with a phone's slow-motion video
+  and it's what makes moving shots possible.
+- **More points where the curve bends.** Turnover's hood maxes out at 0.07 rotations past 4.5 m, so
+  the flywheel has to do all the work there, and those points are closer together.
+:::
+
+:::caution Common mistakes
+- **Adding velocity × time instead of subtracting.** The aim point ends up *ahead* of the hub, and
+  every moving shot misses twice as badly.
+- **Using robot-relative velocity.** The aim point is on the field, so the velocity has to be
+  field-relative (`toFieldRelative`).
+- **Interpolating angles past the table.** The map clamps at its ends; if you need shots from 7 m,
+  measure them.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'The table has 2.012 m → 23.5 rps and 2.522 m → 24.5 rps. What does get(2.267) return?',
+      options: ['23.5', '24.0', '24.5'],
+      answer: 1,
+    },
+    {
+      question: 'The robot drives toward +y at 2 m/s, and time of flight is 1 s. Where is the aim point compared to the hub?',
+      options: ['2 m toward +y', '2 m toward −y', 'On the hub'],
+      answer: 1,
+    },
+    {
+      question: 'Why does calculate() loop instead of computing the aim point once?',
+      options: [
+        'Time of flight depends on distance, which depends on the aim point',
+        'Java needs a loop to read from a tree map',
+        'To wait for the flywheel to spin up',
+      ],
+      answer: 0,
+    },
+  ]}
+/>
+
+## What's next
+
+The shooter is ready, but nothing gets fuel *into* it. Next:
+[Feeding The Shooter](./FEEDING_THE_SHOOTER.mdx), where you only feed when the shot is good.
+
+## Further reading
+
+- [Feedforward](../../controls/open_loop_control/FEEDFORWARD.md) (the flywheel's kV)
+- Turnover's real tables and shot logic: [`V2_TurnoverRobotState.java`](https://github.com/Team-190/2k26-Robot-Code/blob/main/src/main/java/frc/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java)

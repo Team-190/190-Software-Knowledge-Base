@@ -1,0 +1,43 @@
+---
+title: DoomSpiral
+---
+
+# 🌀 DoomSpiral
+
+**Season:** 2026 Rebuilt · **Source:** [Team-190/2k26-Robot-Code](https://github.com/Team-190/2k26-Robot-Code) (`v1_DoomSpiral`), ported to WPILib 2027
+
+DoomSpiral has **no turret**: the whole robot turns to aim. Fuel rides a **spindexer** (a spinning
+floor) to a fixed shooter with an adjustable hood, and a **climber** arm hangs on the tower. It shares
+its four-bar intake, hood, and drive code with Turnover. In this track you write its code one small
+piece at a time and simulate the whole robot in your browser.
+
+## How these lessons work
+
+- Your project always contains the **whole robot** and always builds. Parts you haven't written yet
+  are marked `// TODO(<lesson>)` with a hint and a harmless placeholder.
+- Each lesson is one small job, about 5–35 minutes.
+- Pages explain the idea, show **where** your TODO is, and give hints that get more specific one at a
+  time. They never show the answer.
+- Each lesson ends with a check you can see in the simulator or AdvantageScope.
+- Stuck after every hint? Ask a mentor; they have the finished code.
+
+## Lessons
+
+{/* lessons:start */}
+| Unit | Lessons | |
+| --- | --- | --- |
+| Robot skeleton | 4 | [1](./robot-mode.mdx), [2](./logging.mdx), [3](./robot-periodic.mdx), [4](./auto-teleop.mdx) |
+| Drive | 15 | [5](./drive-gains.mdx), [6](./bumpers.mdx), [7](./robotstate-update.mdx), [8](./odometry.mdx), [9](./sim-drive.mdx), [10](./real-drive.mdx), [11](./deadband.mdx), [12](./field-velocities.mdx), [13](./robot-relative.mdx), [14](./drive-overrides.mdx), [15](./align-calculate.mdx), [16](./default-command.mdx), [17](./bindings-cardinal.mdx), [18](./reset-heading.mdx), [19](./bindings-driver-basics.mdx) |
+| Four-bar intake | 10 | [20](./fourbar-periodic.mdx), [21](./fourbar-coupler-angle.mdx), [22](./fourbar-joints.mdx), [23](./fourbar-mechanism.mdx), [24](./intake-roller-states.mdx), [25](./intake-deploy-stow.mdx), [26](./intake-collect.mdx), [27](./intake-at-goal.mdx), [28](./intake-agitate.mdx), [29](./intake-wiring.mdx) |
+| Spindexer | 5 | [30](./spindexer-periodic.mdx), [31](./spindexer-commands.mdx), [32](./spindexer-agitate.mdx), [33](./spindexer-sim.mdx), [34](./spindexer-wiring.mdx) |
+| Hood and shooter | 9 | [35](./hood-goals.mdx), [36](./hood-periodic.mdx), [37](./hood-sim.mdx), [38](./hood-zero.mdx), [39](./shooter-hood-goal.mdx), [40](./shooter-goals.mdx), [41](./shooter-at-goal.mdx), [42](./shooter-leds.mdx), [43](./shooter-wiring.mdx) |
+| Aiming | 6 | [44](./robotstate-distance.mdx), [45](./robotstate-hub-zone-pose.mdx), [46](./robotstate-hub-angle.mdx), [47](./robotstate-shot-tables.mdx), [48](./robotstate-table-lookups.mdx), [49](./drive-aim-at-hub.mdx) |
+| Commands | 4 | [50](./composite-feed.mdx), [51](./composite-score.mdx), [52](./composite-stop.mdx), [53](./composite-fixed-shot.mdx) |
+| Climber | 5 | [54](./climber-goal.mdx), [55](./climber-at-goal.mdx), [56](./climber-presets.mdx), [57](./climber-wiring.mdx), [58](./composite-climber.mdx) |
+| Swank | 5 | [59](./swank-periodic.mdx), [60](./swank-commands.mdx), [61](./swank-bump-angle.mdx), [62](./swank-bump-position.mdx), [63](./swank-voltage.mdx) |
+| Controls | 8 | [64](./bindings-driver-shoot.mdx), [65](./bindings-fixed-shots.mdx), [66](./bindings-driver-climb.mdx), [67](./bindings-operator-intake.mdx), [68](./bindings-operator-spindexer.mdx), [69](./bindings-operator-shooter-tuning.mdx), [70](./bindings-operator-climber.mdx), [71](./bindings-operator-misc.mdx) |
+| Vision | 2 | [72](./vision-wiring.mdx), [73](./robotstate-vision.mdx) |
+| Autos | 6 | [74](./autos-chooser.mdx), [75](./autos-depot.mdx), [76](./autos-trench-simple.mdx), [77](./autos-trench-anti-bucks.mdx), [78](./autos-crosses.mdx), [79](./autos-climb.mdx) |
+{/* lessons:end */}
+
+Do [FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first. [Horse](../horse/OVERVIEW.mdx) is a gentler first robot.

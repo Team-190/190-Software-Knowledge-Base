@@ -1,0 +1,20 @@
+{
+  "title": "XRP Java Course",
+  "templateRepo": "Team-190/xrp-training-template",
+  "studentRepoPrefix": "xrp-",
+  "gradleTemplate": "xrp.build.gradle",
+  "mainClass": "first.Main",
+  "vendordeps": ["XRPVendordep", "CommandsV2"],
+  "lessons": [
+    { "id": "04-making-it-move", "doc": "training/xrp_java_course/MAKING_IT_MOVE" },
+    { "id": "05-data-data-everywhere", "doc": "training/xrp_java_course/DATA_DATA_EVERYWHERE" },
+    { "id": "06-what-about-distance", "doc": "training/xrp_java_course/WHAT_ABOUT_DISTANCE" },
+    { "id": "07-method-to-the-madness", "doc": "training/xrp_java_course/METHOD_TO_THE_MADNESS" },
+    { "id": "08-terms-and-conditionals-apply", "doc": "training/xrp_java_course/TERMS_AND_CONDITIONALS_APPLY" },
+    { "id": "09-its-class-time", "doc": "training/xrp_java_course/ITS_CLASS_TIME" },
+    { "id": "10-on-the-straight-and-narrow", "doc": "training/xrp_java_course/ON_THE_STRAIGHT_AND_NARROW" },
+    { "id": "11-robots-have-echolocation", "doc": "training/xrp_java_course/ROBOTS_HAVE_ECHOLOCATION" },
+    { "id": "12-turning-point", "doc": "training/xrp_java_course/TURNING_POINT" },
+    { "id": "13-keeping-a-schedule", "doc": "training/xrp_java_course/KEEPING_A_SCHEDULE" }
+  ]
+}

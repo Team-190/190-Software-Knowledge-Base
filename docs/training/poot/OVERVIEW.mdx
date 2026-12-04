@@ -1,0 +1,50 @@
+---
+title: Poot
+---
+
+# 🌀 Poot
+
+**Season:** 2025 Reefscape · **Source:** [Team-190/2k25-Robot-Code](https://github.com/Team-190/2k25-Robot-Code) (`v3_Poot`), rebuilt on GompeiLib for WPILib 2027
+
+Poot is 190's last 2025 Reefscape robot. A **pivoting floor intake** hands coral to an **arm that spins
+all the way around** on an elevator, so Poot can score on either side of the robot. Everything is run by
+a **superstructure state graph** (drawn in a `.dot` file) that searches for a safe path between poses.
+Four GompeiVision cameras let it line up on the reef precisely.
+
+In this track you write its code one small piece at a time, rebuilt on the team's current library
+(GompeiLib), and simulate the whole robot in your browser.
+
+## How these lessons work
+
+- Your project always contains the **whole robot** and always builds. Parts you haven't written yet
+  are marked `// TODO(<lesson>)` with a hint and a harmless placeholder.
+- Each lesson is one small job, about 5–35 minutes.
+- Pages explain the idea, show **where** your TODO is, and give hints that get more specific one at a
+  time. They never show the answer.
+- Each lesson ends with a check you can see in the simulator or AdvantageScope.
+- Lessons on code the 2025 robots share (drive, robot state, elevator, auto-align, the superstructure) teach the same
+  thing on every 2025 track.
+- Some lessons are **find the bug**: the team's code had a mistake there, and you write the fixed
+  version and explain what was wrong.
+- Stuck after every hint? Ask a mentor; they have the finished code.
+
+## Lessons
+
+{/* lessons:start */}
+| Unit | Lessons | |
+| --- | --- | --- |
+| Robot skeleton | 4 | [1](./robot-mode.mdx), [2](./logging.mdx), [3](./robot-periodic.mdx), [4](./auto-teleop.mdx) |
+| Drive | 8 | [5](./drive-gains.mdx), [6](./bumpers.mdx), [7](./deadband.mdx), [8](./square-inputs.mdx), [9](./max-speed.mdx), [10](./rotation-modes.mdx), [11](./field-relative.mdx), [12](./choreo-follow.mdx) |
+| Robot state | 7 | [13](./localizers.mdx), [14](./reset-pose.mdx), [15](./vision-measurements.mdx), [16](./reef-txty.mdx), [17](./closest-tag.mdx), [18](./toggle-post.mdx), [19](./score-side.mdx) |
+| Vision | 1 | [20](./cameras.mdx) |
+| Elevator | 4 | [21](./elevator-gearing.mdx), [22](./elevator-periodic.mdx), [23](./elevator-reef-height.mdx), [24](./elevator-at-goal.mdx) |
+| Intake | 5 | [25](./intake-pivot.mdx), [26](./intake-sensors.mdx), [27](./intake-has-coral.mdx), [28](./intake-rollers.mdx), [29](./intake-at-goal.mdx) |
+| Manipulator | 7 | [30](./manipulator-continuous.mdx), [31](./manipulator-sim-ff.mdx), [32](./manipulator-sim-control.mdx), [33](./manipulator-side.mdx), [34](./manipulator-at-goal.mdx), [35](./manipulator-hold.mdx), [36](./manipulator-slots.mdx) |
+| Climber | 3 | [37](./climber-climbed.mdx), [38](./climber-release.mdx), [39](./climber-winch.mdx) |
+| Superstructure | 11 | [40](./ss-pose-command.mdx), [41](./pose-wait.mdx), [42](./ss-action.mdx), [43](./ss-edge-command.mdx), [44](./dot-edges.mdx), [45](./ss-edge-allowed.mdx), [46](./ss-bfs.mdx), [47](./ss-run-goal.mdx), [48](./ss-step.mdx), [49](./ss-run-action.mdx), [50](./ss-set-goal.mdx) |
+| Reef auto-align | 4 | [51](./align-error.mdx), [52](./align-bug.mdx), [53](./align-pid.mdx), [54](./align-rotate-back.mdx) |
+| Commands | 4 | [55](./intake-sequence.mdx), [56](./score-sequence.mdx), [57](./dynamic-height.mdx), [58](./bindings-intake.mdx) |
+| Autos | 1 | [59](./autos.mdx) |
+{/* lessons:end */}
+
+Do [FRC Foundations](../frc_foundations/FROM_XRP_TO_FRC.mdx) first. [StackUp](../stackup/OVERVIEW.mdx) is a gentler first 2025 robot.

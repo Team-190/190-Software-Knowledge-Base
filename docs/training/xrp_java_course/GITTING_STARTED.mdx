@@ -1,0 +1,165 @@
+---
+title: Gitting Started
+---
+
+import { LessonHeader, Quiz, Hint } from '@site/src/components/training';
+
+# 🌱 Gitting Started
+
+<LessonHeader
+  course="XRP Java Course"
+  number={3}
+  total={13}
+  time="45 min"
+  objectives={[
+    'Explain what Git and GitHub are, and why 190 uses them',
+    'Sign in to the training IDE with GitHub and get your own code repository',
+    'Install Git and the GitHub CLI and log in from the terminal',
+    'Clone your repository so you can run it on a real XRP',
+  ]}
+  prerequisites={[<a href="./WPILIB_INSTALLATION">Lesson 2: WPILib Installation</a>]}
+/>
+
+## What is Git?
+
+**Git** is a *version control system*: it keeps a history of every saved change to your code, so
+you can see what changed, when, and go back if something breaks. It also lets many people work on
+the same project without overwriting each other, which is why every line of 190's robot code lives
+in Git.
+
+The key words:
+
+| Word | Meaning |
+| --- | --- |
+| **Repository (repo)** | A project folder whose history Git tracks |
+| **Commit** | A saved snapshot of the repo, with a message describing the change |
+| **Push** | Upload your new commits to GitHub |
+| **Pull** | Download commits from GitHub that you don't have yet |
+| **Clone** | Download a whole repo from GitHub for the first time |
+
+## What is GitHub?
+
+Git keeps the history; **GitHub** is a website that stores Git repos so everyone can reach them
+from anywhere. 190's code lives in the [Team-190 GitHub organization](https://github.com/Team-190).
+
+## Step 1: Create a GitHub account
+
+If you don't have one, sign up at [github.com/signup](https://github.com/signup). Pick a username
+you'd be happy to have on a résumé, because it shows up on every commit you make. Then send your
+username to a mentor so they can add you to Team-190.
+
+## Step 2: Sign in to the training IDE
+
+Click **Sign in** at the top of this site and log in with GitHub. The first time you open a course
+in the [IDE](/ide), the site creates a private repo just for you:
+`Team-190/xrp-<your-username>`.
+
+From then on, **everything you type in the IDE is saved and committed to that repo
+automatically.** You'll see the status in the bottom bar: *Saving… → Saved → Committed*. You can
+also click **Save checkpoint** to make a commit with your own message, like
+`"Lesson 5: both motors drive"`.
+
+:::tip Write commit messages for future you
+"stuff" tells you nothing in two weeks. "Make right motor inverted so robot drives straight" tells
+you exactly which commit to go back to.
+:::
+
+## Step 3: Install Git and the GitHub CLI
+
+To run your code on a real XRP you'll also need your repo on your laptop.
+
+1. Install **Git** from [git-scm.com](https://git-scm.com/downloads). On macOS, running `git` in a
+   terminal offers to install it for you.
+2. Install the **GitHub CLI** (`gh`) from [cli.github.com](https://cli.github.com/).
+3. Open **WPILib VS Code**, then **Terminal → New Terminal**, and check both are installed:
+
+```bash
+git --version
+gh --version
+```
+
+Each should print a version number. If you see "command not found," close and reopen VS Code so it
+picks up the new programs.
+
+## Step 4: Log in from the terminal
+
+```bash
+gh auth login
+```
+
+Answer the prompts: **GitHub.com** → **HTTPS** → **Y** (authenticate Git) → **Login with a web
+browser**. Copy the one-time code, press Enter, paste the code into the page that opens, and click
+**Authorize**.
+
+Then tell Git who you are. This name and email go on every commit:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+<Hint title="Which email should I use?">
+Use the email on your GitHub account, or GitHub's private
+`<id>+<username>@users.noreply.github.com` address (find it under GitHub → Settings → Emails) if
+you'd rather keep your email private.
+</Hint>
+
+## Step 5: Clone your repo
+
+Pick a folder for your code (Documents works) and clone into it:
+
+```bash
+cd Documents
+gh repo clone Team-190/xrp-<your-username>
+```
+
+Then **File → Open Folder** and choose the new `xrp-<your-username>` folder. That's the same code
+you see in the IDE.
+
+## The round trip
+
+You'll go back and forth between the browser and your laptop all course:
+
+```mermaid
+flowchart LR
+  IDE["Browser IDE<br/>write + simulate"] -- "auto-commit + push" --> GH[("GitHub<br/>xrp-you")]
+  GH -- "git pull" --> L["Laptop<br/>WPILib VS Code"]
+  L -- "runs on" --> X["Real XRP"]
+  L -- "git commit + git push" --> GH
+  GH -- "picked up automatically" --> IDE
+```
+
+:::caution Common mistakes
+- **Forgetting to pull.** If the robot runs old code, you probably skipped `git pull` on the
+  laptop.
+- **Editing in both places at once.** Finish in one place, let it save, *then* switch. If both
+  sides change the same lines, the IDE keeps your browser version on a separate
+  `web-autosave/...` branch so nothing is lost. Ask a mentor to help merge it.
+:::
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'What does a commit do?',
+      options: [
+        'Uploads code to the robot',
+        'Saves a snapshot of your code with a message describing it',
+        'Deletes old versions of your code',
+      ],
+      answer: 1,
+    },
+    {
+      question: 'You changed code in the browser IDE. What must you do on your laptop before testing on the XRP?',
+      options: ['git push', 'git pull', 'Nothing, it updates automatically'],
+      answer: 1,
+      explanation: 'The IDE pushes to GitHub; your laptop has to pull to get those commits.',
+    },
+  ]}
+/>
+
+## Further reading
+
+- [190's Git standards](../../software_engineering_practices/GIT_STANDARDS.md)
+- [Pro Git, chapter 1](https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control)

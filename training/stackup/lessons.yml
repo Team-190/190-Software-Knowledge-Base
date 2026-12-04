@@ -1,0 +1,226 @@
+# Lesson pages for the StackUp track. Shared 2025 lessons (ids starting "reef-") are in
+# training/reefscape_2025/shared-lessons.yml. `npm run training -- pages stackup` generates the docs.
+# Rules: teach the idea; never paste the solution. Hints escalate, and the last still leaves typing.
+lessons:
+  stack-elevator-command:
+    title: The elevator as commands
+    time: 15 min
+    objectives:
+      - Wrap a method in a command that requires a subsystem
+    idea: |
+      StackUp has no superstructure state machine: it drives its elevator directly with commands. `ElevatorCSB`
+      is the command-based face of the shared `Elevator` (CSB = command-based subsystem). Its `setPosition` is
+      a command that sets the height goal once and **requires** the elevator, so two commands can't fight over it.
+    steps:
+      - Fill in `ElevatorCSB.setPosition(ElevatorPositions)`.
+    hints:
+      - '`this.runOnce(...)` requires the CSB; call the outer `Elevator.this.setPosition(...)`.'
+    check: |
+      In sim, use the operator height buttons: the elevator moves.
+    quiz:
+      - question: Why does the command require the elevator?
+        options:
+          - Speed
+          - So two commands can't drive it at once
+          - Logging
+        answer: 1
+  stack-elevator-voltage:
+    title: Manual elevator
+    time: 10 min
+    objectives:
+      - Use runEnd
+    idea: |
+      For testing (and SysId), drive the elevator by voltage while a command runs, and stop (0 V) when it
+      ends. The base `Elevator.setVoltage` switches to open loop.
+    steps:
+      - Fill in `ElevatorCSB.setVoltage(volts)`.
+    hints:
+      - '`this.runEnd(whileRunning, onEnd)`.'
+    check: |
+      Build.
+    quiz:
+      - question: What does runEnd run when the command ends?
+        options:
+          - Its first argument
+          - Its second argument
+          - Nothing
+        answer: 1
+  stack-funnel-intake:
+    title: Funnel intake command
+    time: 20 min
+    objectives:
+      - Race commands
+      - Clean up with finallyDo
+    idea: |
+      StackUp's funnel is driven by commands. To intake: open, wait for coral, close on it, wait until the
+      manipulator has it, while the roller runs at 12 V the whole time. Whatever happens (interrupted or done),
+      open again and stop the roller.
+    steps:
+      - Fill in `FunnelCSB.intakeCoral(coralLocked)`.
+    hints:
+      - '`Commands.race(sequence(...), setRollerVoltage(12.0))`.'
+      - '`.finallyDo(...)` for the clean-up.'
+    check: |
+      Build. The intake command (later) uses this.
+    quiz:
+      - question: What does a race end on?
+        options:
+          - When all commands end
+          - When the first command ends
+          - Never
+        answer: 1
+  stack-manipulator-has-coral:
+    title: Coral without a sensor
+    time: 10 min
+    objectives:
+      - Infer state from motor current
+    idea: |
+      StackUp's manipulator is a single roller with no sensor. When coral is in, the roller works against it and
+      draws more current: over `MANIPULATOR_CURRENT_THRESHOLD` means coral.
+    steps:
+      - Fill in `hasCoral()`.
+    hints:
+      - '`inputs.torqueCurrentAmps`; use the absolute value.'
+    check: |
+      Build.
+    quiz:
+      - question: Why can't you just check if the roller is spinning?
+        options:
+          - It spins with or without coral
+          - It never spins
+          - It has no motor
+        answer: 0
+  stack-manipulator-intake:
+    title: Intaking coral
+    time: 15 min
+    objectives:
+      - Ignore a startup spike
+    idea: |
+      Run the roller at the intake voltage until there's coral. But a motor draws a big current when it starts
+      up, which looks like coral! Restart a timer at the start and only believe `hasCoral()` after 0.25 s.
+    steps:
+      - Fill in `intakeCoral()`.
+    hints:
+      - '`Commands.sequence(runOnce(() -> currentTimer.restart()), runManipulator(...).until(...))`.'
+      - The voltage is a tunable in `VOLTAGES`.
+    check: |
+      In sim, run the intake: the roller spins (the sim never reports coral, so it keeps running until released).
+    quiz:
+      - question: Why wait 0.25 s?
+        options:
+          - To ignore the startup current spike
+          - For the elevator
+          - To save battery
+        answer: 0
+  stack-manipulator-rotations:
+    title: Counting roller turns
+    time: 10 min
+    objectives:
+      - Compare positions
+    idea: |
+      The algae arm rides on the roller: turning the roller backward a set amount flips it. "Turned in far
+      enough" means the position has gone at least `radians` below where it was when the toggle started
+      (`previousPositionRadians`).
+    steps:
+      - Fill in `getManipulatorRotationsIn(radians)`.
+    hints:
+      - Compare the current position with the remembered one, minus the distance.
+    check: |
+      Build.
+    quiz:
+      - question: Turning backward makes the position...
+        options:
+          - go up
+          - go down
+        answer: 1
+  stack-manipulator-algae-arm:
+    title: Flipping the algae arm
+    time: 20 min
+    objectives:
+      - Sequence commands with state
+    idea: |
+      To flip the algae arm: after a short pause, mark the arm "not there yet", remember where the roller is,
+      run it backward (−2 V) until it has turned in `MANIPULATOR_TOGGLE_ARM_ROTATION_RADIANS`, then mark it
+      there.
+    steps:
+      - Fill in `toggleAlgaeArm()`.
+    hints:
+      - '`Commands.sequence(waitSeconds, runOnce(...), runOnce(...), runManipulator(-2).until(...), runOnce(...))`.'
+    check: |
+      Build.
+    quiz:
+      - question: Why remember the position first?
+        options:
+          - To measure how far it turned
+          - To log it
+          - For safety
+        answer: 0
+  stack-intake-sequence:
+    title: Intake command
+    time: 15 min
+    objectives:
+      - Race two mechanisms
+      - Clean up with finallyDo
+    idea: |
+      To intake: tell `RobotState` you're intaking, send the elevator to CORAL_INTAKE and wait for it, then run
+      the manipulator and the funnel together until the first finishes (the funnel waits for the manipulator to
+      have coral). At the end, stop "intaking".
+    steps:
+      - Fill in `intakeCoral(elevator, funnel, manipulator)`.
+    hints:
+      - '`Commands.race(manipulator.intakeCoral(), funnel.intakeCoral(() -> manipulator.hasCoral()))`.'
+    check: |
+      Hold the intake button in sim: the elevator drops to intake height and the funnel and roller run.
+    quiz:
+      - question: What tells the funnel the coral is in?
+        options:
+          - A timer
+          - manipulator.hasCoral()
+          - The elevator
+        answer: 1
+  stack-score-sequence:
+    title: Score command
+    time: 15 min
+    objectives:
+      - Sequence a mechanism and a roller
+    idea: |
+      To score: go toward the height (L4 through L3), wait for auto-align, go to the height, wait for the
+      elevator, then spit the coral out: 0.4 s at the L4 voltage for L4, 0.15 s otherwise.
+    steps:
+      - Fill in `scoreCoralSequence`.
+    hints:
+      - '`Commands.either(...)` twice; `elevator.setPosition()` goes to the selected height.'
+      - '`.withTimeout(...)` limits a roller command.'
+    check: |
+      In sim, select L2, drive to the reef, and score.
+    quiz:
+      - question: How long does the L4 spit run?
+        options:
+          - 0.15 s
+          - 0.4 s
+          - until released
+        answer: 1
+  stack-auto:
+    title: A whole auto as one command
+    time: 25 min
+    objectives:
+      - Build a long command sequence
+      - Use a trajectory's start pose
+    idea: |
+      StackUp's autos are one big `Commands.sequence`: set the robot's pose to the first path's start (flipped
+      for red), choose the reef post, then drive a path while raising the elevator, score, drive to the station
+      while intaking, and so on. Read the 4 Piece Right auto below it: same shape, mirrored.
+    steps:
+      - Fill in `autoALeft`.
+    hints:
+      - 'The first path''s start pose: a Choreo trajectory has `getInitialPose(flipped)`, which returns an `Optional`.'
+      - Follow the structure of `autoARight`, with the LEFT paths and the other post.
+    check: |
+      Pick "4 Piece Left" in the IDE and enable autonomous: StackUp drives its paths.
+    quiz:
+      - question: Why flip the start pose?
+        options:
+          - Red starts on the other side of the field
+          - Style
+          - Choreo needs it
+        answer: 0

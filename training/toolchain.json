@@ -1,0 +1,66 @@
+{
+  "$comment": "Single source of truth for every training project's toolchain. Change versions here, then run `npm run training -- bump` / `npm run training -- check`. Never hand-edit build.gradle or vendordeps inside training/<course>/.",
+  "wpilib": {
+    "version": "2027.0.0-alpha-8",
+    "year": "2027_alpha7",
+    "java": 25,
+    "gradle": "9.4.1"
+  },
+  "vendordeps": {
+    "XRPVendordep": {
+      "source": "allwpilib",
+      "path": "xrpVendordep/XRPVendordep.json"
+    },
+    "CommandsV2": {
+      "source": "allwpilib",
+      "path": "commandsv2/CommandsV2.json"
+    },
+    "AdvantageKit": {
+      "source": "url",
+      "version": "27.0.0-alpha-7",
+      "url": "https://github.com/Mechanical-Advantage/AdvantageKit/releases/download/v27.0.0-alpha-7/AdvantageKit.json"
+    },
+    "PathplannerLib": {
+      "source": "github",
+      "version": "2027.0.0-alpha-4.1",
+      "repo": "Team-190/2k26-SystemCore-Alpha",
+      "ref": "31b458e553e19e018a6c0dcd337f1a731c2ba2a6",
+      "path": "vendordeps/PathplannerLibSystemCoreAlpha.json",
+      "$comment": "Pinned to the copy the team's 2027 port builds with."
+    },
+    "Phoenix6": {
+      "source": "github",
+      "version": "26.70.0-alpha-2",
+      "repo": "Team-190/2k26-SystemCore-Alpha",
+      "ref": "31b458e553e19e018a6c0dcd337f1a731c2ba2a6",
+      "path": "vendordeps/Phoenix6-26.70.0-alpha-2.json",
+      "$comment": "CTRE's 2027 'latest' JSON URL 404s; pinned to the copy the team's 2027 port builds with."
+    },
+    "ChoreoLib": {
+      "source": "github",
+      "version": "2027.0.0-alpha-3",
+      "repo": "Team-190/2k25-Robot-Code",
+      "ref": "9fa615463a50e49226becc0bf78285a18ee25d2c",
+      "path": "vendordeps/ChoreoLib-2027.0.0-alpha-3.json",
+      "$comment": "choreo.autos' ChoreoLib2027Alpha.json lists ChoreoLib-commands2-java, which isn't published; the team's copy only needs ChoreoLib-java."
+    }
+  },
+  "libraries": {
+    "$comment": "Plain Maven libraries a course opts into with course.json \"libraries\": [\"<name>\"].",
+    "jgrapht": {
+      "version": "1.5.1",
+      "artifacts": ["org.jgrapht:jgrapht-core", "org.jgrapht:jgrapht-io"],
+      "$comment": "The 2025 robots' superstructure state graph."
+    }
+  },
+  "gompeilib": {
+    "$comment": "190's shared library, pinned. Built from source by `npm run training -- gompeilib` into training/.generated/maven, which CI publishes at frc190code.com/maven. Bump with `npm run training -- bump-gompeilib <commit>`; CI then compiles every track against it.",
+    "repo": "Team-190/2k26-SystemCore-Alpha",
+    "commit": "31b458e553e19e018a6c0dcd337f1a731c2ba2a6",
+    "path": "lib",
+    "mavenUrl": "https://frc190code.com/maven"
+  },
+  "advantagescope": {
+    "tag": "v27.0.0-beta-1"
+  }
+}
