@@ -1,6 +1,6 @@
-diff -ruN pa/src/main/java/first/robot/commands/shared/DriveCommands.java pb2/src/main/java/first/robot/commands/shared/DriveCommands.java
---- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:23:47.838067202 -0500
-+++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 06:23:47.843476650 -0500
+diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/main/java/first/robot/commands/shared/DriveCommands.java
+--- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 20:30:27.256083291 -0500
++++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-03 20:30:27.267848172 -0500
 @@ -19,7 +19,8 @@
  import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
  import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.AutoAlignConstants;
@@ -70,9 +70,9 @@ diff -ruN pa/src/main/java/first/robot/commands/shared/DriveCommands.java pb2/sr
  
  
    public static Command wheelRadiusCharacterization(
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 06:23:47.838218884 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 06:23:47.843550848 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 20:30:26.981081844 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoClimb.java	2026-12-03 20:30:27.267947588 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -104,9 +104,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 06:23:47.838247428 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 06:23:47.843570672 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 20:30:26.981607456 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java	2026-12-03 20:30:27.267972903 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -140,9 +140,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      RobotModeTriggers.autonomous()
          .negate()
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.838291902 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.843586140 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 20:30:26.982757834 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucksCrosses.java	2026-12-03 20:30:27.267995543 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -176,9 +176,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 06:23:47.838270279 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 06:23:47.843616095 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 20:30:26.982182457 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchAntiBucks.java	2026-12-03 20:30:27.268039476 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -212,9 +212,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 06:23:47.838335861 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 06:23:47.843601009 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 20:30:26.984232876 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimpleCrosses.java	2026-12-03 20:30:27.268017637 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -248,9 +248,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 06:23:47.838313174 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 06:23:47.843649360 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 20:30:26.983386171 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoLeftTrenchSimple.java	2026-12-03 20:30:27.268085481 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -284,9 +284,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.838378166 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 06:23:47.843631326 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 20:30:26.985529544 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucksCrosses.java	2026-12-03 20:30:27.268061183 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -320,9 +320,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
          () -> RIGHT_TRENCH_ANTI_BUCKS_CROSSES.getInitialPose().orElse(new Pose2d()),
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 06:23:47.838357376 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 06:23:47.843679239 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 20:30:26.984937536 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchAntiBucks.java	2026-12-03 20:30:27.268130618 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -356,9 +356,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 06:23:47.838421738 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 06:23:47.843663754 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 20:30:26.986764551 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimpleCrosses.java	2026-12-03 20:30:27.268109039 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -392,9 +392,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 06:23:47.838400069 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 06:23:47.843693672 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 20:30:26.986170543 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoRightTrenchSimple.java	2026-12-03 20:30:27.268152382 -0500
 @@ -1,5 +1,6 @@
  package first.robot.commands.v1_DoomSpiral.autonomous;
  
@@ -428,9 +428,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_Doom
  
      return new BetterAutoChooser.AutoRoutineConfiguration(
          () -> routine,
-diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java pb2/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java
---- a/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 06:23:47.838165769 -0500
-+++ b/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 06:23:47.843511591 -0500
+diff -ruN a/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java b/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java
+--- a/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 20:30:26.979257589 -0500
++++ b/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompositeCommands.java	2026-12-03 20:30:27.268192718 -0500
 @@ -22,14 +22,19 @@
  
    public static Command feedCommand(
@@ -509,9 +509,9 @@ diff -ruN pa/src/main/java/first/robot/commands/v1_DoomSpiral/V1_DoomSpiralCompo
 +    // #endstudent
    }
  }
-diff -ruN pa/src/main/java/first/robot/Robot.java pb2/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-03 06:23:47.837927213 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-03 06:23:47.843722631 -0500
+diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
+--- a/src/main/java/first/robot/Robot.java	2026-12-03 20:30:26.974288439 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-03 20:30:27.268215404 -0500
 @@ -7,10 +7,14 @@
  import com.pathplanner.lib.pathfinding.Pathfinding;
  import org.wpilib.math.util.MathShared;
@@ -679,9 +679,9 @@ diff -ruN pa/src/main/java/first/robot/Robot.java pb2/src/main/java/first/robot/
  
    /** This function is called once when the robot is first started up. */
    @Override
-diff -ruN pa/src/main/java/first/robot/subsystems/shared/climber/Climber.java pb2/src/main/java/first/robot/subsystems/shared/climber/Climber.java
---- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:23:47.838531163 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 06:23:47.843794345 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/src/main/java/first/robot/subsystems/shared/climber/Climber.java
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 20:30:27.250044320 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-03 20:30:27.268317729 -0500
 @@ -92,6 +92,7 @@
     *     goal.
     */
@@ -734,9 +734,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/shared/climber/Climber.java pb
    }
  
    public Command runSysId() {
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 06:23:47.839230289 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 06:23:47.844263084 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 20:30:27.050106176 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalculator.java	2026-12-03 20:30:27.268999037 -0500
 @@ -91,7 +91,8 @@
      if (!isDistanceValid) {
        rawChassisAngle = lastChassisAngle != null ? lastChassisAngle : robotPose.getRotation();
@@ -747,9 +747,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/ShotCalc
        double shooterOffsetY = robotToShooterTransform.getTranslation().getY();
  
        Rotation2d lateralOffsetAngle =
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 06:23:47.839258449 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 06:23:47.844282172 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 20:30:27.050773498 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomSpiralShooter.java	2026-12-03 20:30:27.269028188 -0500
 @@ -58,6 +58,7 @@
          "Shooter/Flywheel/Velocity Magnitude",
          (int) Math.abs(flywheel.getVelocityGoal().getSetpoint().in(RadiansPerSecond)));
@@ -828,9 +828,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/shooter/V1_DoomS
    }
  
    public Command waitUntilAtGoal() {
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 06:23:47.839422680 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 06:23:47.844384592 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 20:30:27.057836562 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexerIOTalonFXSim.java	2026-12-03 20:30:27.269095776 -0500
 @@ -34,6 +34,7 @@
    @Override
    @Trace
@@ -848,9 +848,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_Doo
 +    // #endstudent
    }
  }
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 06:23:47.839325330 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 06:23:47.844328221 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 20:30:27.056478441 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_DoomSpiralSpindexer.java	2026-12-03 20:30:27.269175895 -0500
 @@ -61,7 +61,7 @@
      io.updateInputs(inputs);
      Logger.processInputs(getName(), inputs);
@@ -941,9 +941,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/spindexer/V1_Doo
 +    // #endstudent
    }
  }
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 06:23:47.839487769 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 06:23:47.844500864 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 20:30:27.058391917 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpiralSwank.java	2026-12-03 20:30:27.269239850 -0500
 @@ -34,6 +34,7 @@
      io.updateInputs(inputs);
      Logger.processInputs("Swank", inputs);
@@ -1028,9 +1028,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/swank/V1_DoomSpi
 +    // #endstudent
    }
  }
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 06:23:47.838995853 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 06:23:47.844410902 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 20:30:27.037289265 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralConstants.java	2026-12-03 20:30:27.269361989 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.v1_DoomSpiral;
  
@@ -1093,9 +1093,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralCon
            .build();
  
    public static final double ODOMETRY_FREQUENCY = 250.0;
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 06:23:47.839045477 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 06:23:47.844118291 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 20:30:27.045205666 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java	2026-12-03 20:30:27.268809078 -0500
 @@ -1,13 +1,13 @@
  package first.robot.subsystems.v1_DoomSpiral;
  
@@ -1466,9 +1466,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRob
  
      Logger.recordOutput(
          "Mechanism 3d",
-diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java pb2/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java
---- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 06:23:47.839080315 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 06:23:47.844157600 -0500
+diff -ruN a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java
+--- a/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 20:30:27.046917246 -0500
++++ b/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotState.java	2026-12-03 20:30:27.268864107 -0500
 @@ -4,7 +4,7 @@
  import static org.wpilib.units.Units.*;
  
@@ -1625,9 +1625,9 @@ diff -ruN pa/src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRob
    }
  
    public static Pose2d getTowerZonePose() {
-diff -ruN pa/src/main/java/first/robot/util/BetterAutoChooser.java pb2/src/main/java/first/robot/util/BetterAutoChooser.java
---- a/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 06:23:47.839671973 -0500
-+++ b/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 06:23:47.844529177 -0500
+diff -ruN a/src/main/java/first/robot/util/BetterAutoChooser.java b/src/main/java/first/robot/util/BetterAutoChooser.java
+--- a/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 20:30:27.061280381 -0500
++++ b/src/main/java/first/robot/util/BetterAutoChooser.java	2026-12-03 20:30:27.269413167 -0500
 @@ -2,13 +2,15 @@
  
  import org.wpilib.driverstation.RobotState;
@@ -1647,7 +1647,7 @@ diff -ruN pa/src/main/java/first/robot/util/BetterAutoChooser.java pb2/src/main/
  import org.wpilib.util.Alert;
  import org.wpilib.driverstation.DriverStation;
  import org.wpilib.driverstation.Alliance;
-@@ -41,10 +43,10 @@
+@@ -40,10 +42,10 @@
   * <p>You can set the Robot's autonomous command to the chooser's chosen auto routine via <code>
   * RobotModeTriggers.autonomous.whileTrue(chooser.autoSchedulingCmd());</code>
   */
@@ -1660,7 +1660,7 @@ diff -ruN pa/src/main/java/first/robot/util/BetterAutoChooser.java pb2/src/main/
  
    private final HashMap<String, Supplier<Command>> autoRoutines = new HashMap<>();
    private final HashMap<String, Supplier<Pose2d>> startingPoses = new HashMap<>();
-@@ -263,14 +265,34 @@
+@@ -262,14 +264,34 @@
      return generatedCommand;
    }
  
@@ -1703,9 +1703,9 @@ diff -ruN pa/src/main/java/first/robot/util/BetterAutoChooser.java pb2/src/main/
    }
  
    public record AutoRoutineConfiguration(
-diff -ruN pa/src/main/java/first/robot/util/ChoreoAutos.java pb2/src/main/java/first/robot/util/ChoreoAutos.java
+diff -ruN a/src/main/java/first/robot/util/ChoreoAutos.java b/src/main/java/first/robot/util/ChoreoAutos.java
 --- a/src/main/java/first/robot/util/ChoreoAutos.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/util/ChoreoAutos.java	2026-12-03 06:23:47.844554626 -0500
++++ b/src/main/java/first/robot/util/ChoreoAutos.java	2026-12-03 20:30:27.269663564 -0500
 @@ -0,0 +1,67 @@
 +package first.robot.util;
 +

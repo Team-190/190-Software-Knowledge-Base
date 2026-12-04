@@ -27,6 +27,7 @@ python3 "$platform/stack/make-compose.py" "$platform/docker-compose.yml" "$opt/d
 install -m 755 "$platform/stack/start.sh" "$platform/stack/stop.sh" "$opt/"
 mkdir -p "$opt/advantagescope-lite"
 cp -r "$platform/advantagescope-lite/dist" "$opt/advantagescope-lite/dist"
+mkdir -p "$opt/advantagescope-lite/dist/ascope_assets"  # the compose file mounts a tmpfs here
 install -m 644 "$here/frc190-training.service" "$root/usr/lib/systemd/system/"
 install -m 755 "$here/frc190-training" "$root/usr/bin/"
 install -m 644 "$platform/.env.example" "$root/usr/share/frc190-training/env.example"

@@ -4,8 +4,8 @@ package main
 
 import (
 	"crypto/rand"
-	"encoding/xml"
 	"encoding/base64"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"log"
@@ -22,7 +22,7 @@ import (
 
 // setup is run by the installer (elevated). Safe to run again: it resets the account's password
 // and re-registers the task.
-func setup(args []string) error {
+func setup(args []string) (err error) {
 	skipWSL := false
 	for _, a := range args {
 		if a == "--skip-wsl" {
@@ -35,6 +35,15 @@ func setup(args []string) error {
 	}
 	defer logf.Close()
 	logger := log.New(io.MultiWriter(os.Stdout, logf), "", log.LstdFlags)
+	// msiexec discards this program's console output: the log is the only place the reason shows.
+	defer func() {
+		if err != nil {
+			logger.Printf("setup FAILED: %v", err)
+		} else {
+			logger.Printf("setup finished")
+		}
+	}()
+	logger.Printf("setup %s (as %s)", strings.Join(args, " "), currentUser())
 
 	// 1. WSL itself. If it has to be installed now, Windows needs a reboot before the server can
 	//    start; everything below still works without it.
@@ -72,18 +81,21 @@ func setup(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := ensureAccount(password); err != nil {
+	sid, err := ensureAccount(password)
+	if err != nil {
 		return err
 	}
-	logger.Printf("account %s ready", accountName)
-	if err := grantRight(accountName, "SeBatchLogonRight"); err != nil {
+	logger.Printf("account %s ready (%s)", accountName, sid)
+	// By SID from here on: looking the new account up by name can fail when running as SYSTEM
+	// under msiexec ("No mapping between account names and security IDs").
+	if err := grantRight(sid, "SeBatchLogonRight"); err != nil {
 		return fmt.Errorf("granting 'log on as a batch job': %w", err)
 	}
 
 	// 4. Who can read what. The top folder holds the GitHub App key: admins and the server only.
 	//    Everyone may drop a stop request in control\ and read the logs.
 	acls := [][]string{
-		{dataDir, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", accountName + ":(OI)(CI)M"},
+		{dataDir, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*" + sid.String() + ":(OI)(CI)M"},
 		{controlDir, "/grant", "*S-1-5-32-545:(OI)(CI)M"},
 		{logDir, "/grant", "*S-1-5-32-545:(OI)(CI)RX"},
 	}
@@ -135,11 +147,16 @@ if ($u) {
 	if out, err := powershell(ps, nil).CombinedOutput(); err != nil {
 		logger.Printf("removing the account: %v: %s", err, out)
 	}
-	for i := 0; i < 15; i++ {
-		if err := os.RemoveAll(wslDir); err == nil {
+	// The distro's disk is in wsl\. Its VM was shut down on stop, but give it time to let go.
+	var rmErr error
+	for i := 0; i < 45; i++ {
+		if rmErr = os.RemoveAll(wslDir); rmErr == nil {
 			break
 		}
 		time.Sleep(2 * time.Second)
+	}
+	if rmErr != nil {
+		logger.Printf("could not remove %s (delete it by hand after a restart): %v", wslDir, rmErr)
 	}
 	_ = os.RemoveAll(controlDir)
 	_ = os.Remove(noAutostart)
@@ -163,22 +180,46 @@ func taskRunning() bool {
 	return err == nil && strings.Contains(out, "Running")
 }
 
-func ensureAccount(password string) error {
-	ps := `$pw = ConvertTo-SecureString $env:FRC190_PW -AsPlainText -Force
+// ensureAccount creates (or resets the password of) the server's account and returns its SID.
+func ensureAccount(password string) (*windows.SID, error) {
+	// Stop on the first error: by default PowerShell keeps going after a failed cmdlet and exits 0,
+	// which once hid a failed New-LocalUser. Windows caps the description at 48 characters.
+	ps := `$ErrorActionPreference = 'Stop'
+$pw = ConvertTo-SecureString $env:FRC190_PW -AsPlainText -Force
 $u = Get-LocalUser -Name '` + accountName + `' -ErrorAction SilentlyContinue
 if ($u) {
   Set-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires $true
 } else {
-  New-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires -UserMayNotChangePassword -Description 'Runs the FRC 190 training server (WSL). Do not delete.' | Out-Null
+  New-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires -UserMayNotChangePassword -Description 'FRC 190 training server (WSL). Do not delete.' | Out-Null
 }
 $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
 New-Item -Path $k -Force | Out-Null
-New-ItemProperty -Path $k -Name '` + accountName + `' -Value 0 -PropertyType DWord -Force | Out-Null`
+New-ItemProperty -Path $k -Name '` + accountName + `' -Value 0 -PropertyType DWord -Force | Out-Null
+'SID=' + (Get-LocalUser -Name '` + accountName + `').SID.Value`
 	// The password goes through the environment, not the command line.
-	if out, err := powershell(ps, []string{"FRC190_PW=" + password}).CombinedOutput(); err != nil {
-		return fmt.Errorf("creating the %s account: %v: %s", accountName, err, out)
+	out, err := powershell(ps, []string{"FRC190_PW=" + password}).CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("creating the %s account: %v: %s", accountName, err, out)
 	}
-	return nil
+	return parseSIDLine(string(out))
+}
+
+// parseSIDLine finds the "SID=S-1-5-..." line ensureAccount's script prints last.
+func parseSIDLine(out string) (*windows.SID, error) {
+	for _, line := range strings.Split(out, "\n") {
+		if s, ok := strings.CutPrefix(strings.TrimSpace(line), "SID="); ok && s != "" {
+			return windows.StringToSid(s)
+		}
+	}
+	return nil, fmt.Errorf("no SID for %s in: %s", accountName, out)
+}
+
+// qualifiedAccount is COMPUTER\frc190svc, so nothing has to guess where the name lives.
+func qualifiedAccount() string {
+	if host := os.Getenv("COMPUTERNAME"); host != "" {
+		return host + `\` + accountName
+	}
+	return accountName
 }
 
 // registerTask creates the startup task from XML (schtasks' flags can't turn off the default
@@ -194,7 +235,7 @@ func registerTask(password string) error {
 		return err
 	}
 	defer os.Remove(tmp)
-	if out, err := schtasks("/Create", "/TN", taskName, "/XML", tmp, "/RU", accountName, "/RP", password, "/F"); err != nil {
+	if out, err := schtasks("/Create", "/TN", taskName, "/XML", tmp, "/RU", qualifiedAccount(), "/RP", password, "/F"); err != nil {
 		return fmt.Errorf("schtasks /Create: %v: %s", err, out)
 	}
 	return nil
@@ -202,11 +243,17 @@ func registerTask(password string) error {
 
 // taskXML is the startup task: at boot (after a minute), as frc190svc with a stored password, no
 // time limit, restarted every minute if it fails.
+// taskSDDL is who may do what with the task. The installer registers it as SYSTEM, and the default
+// it gets then doesn't let administrators run it (Start-ScheduledTask: "Access is denied"), so it
+// is spelled out: SYSTEM and Administrators full control, signed-in users read (for `status`).
+const taskSDDL = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;AU)"
+
 func taskXML(exe string) string {
 	return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Description>Runs the FRC 190 training server (WSL2 + Docker). Turn off with "frc190-training.exe disable".</Description>
+    <SecurityDescriptor>` + taskSDDL + `</SecurityDescriptor>
   </RegistrationInfo>
   <Triggers>
     <BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>
@@ -255,6 +302,18 @@ func encodeUTF16WithBOM(s string) []byte {
 	return b
 }
 
+func currentUser() string {
+	u, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return "?"
+	}
+	account, domain, _, err := u.User.Sid.LookupAccount("")
+	if err != nil {
+		return u.User.Sid.String()
+	}
+	return domain + `\` + account
+}
+
 func randomPassword() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
@@ -280,11 +339,7 @@ func unsafePointer[T any](p *T) unsafe.Pointer { return unsafe.Pointer(p) }
 
 // grantRight gives an account a user right (here "Log on as a batch job", which a scheduled task
 // that runs with a stored password needs) through the LSA API.
-func grantRight(account, right string) error {
-	sid, _, _, err := windows.LookupSID("", account)
-	if err != nil {
-		return err
-	}
+func grantRight(sid *windows.SID, right string) error {
 	advapi := windows.NewLazySystemDLL("advapi32.dll")
 	open := advapi.NewProc("LsaOpenPolicy")
 	add := advapi.NewProc("LsaAddAccountRights")

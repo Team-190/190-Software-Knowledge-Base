@@ -36,8 +36,7 @@ import lombok.Setter;
  *
  * <p>Once the {@link BetterAutoChooser} is made you can add {@link AutoRoutine}s to it using {@link
  * #addRoutine} or add {@link Command}s to it using {@link #addCmd}. Similar to {@code
- * SendableChooser} this chooser can be added to the {@link
- * edu.wpi.first.wpilibj.smartdashboard.SmartDashboard} using {@code
+ * SendableChooser} this chooser can be added to the {@code SmartDashboard} using {@code
  * SmartDashboard.putData(Sendable)}.
  *
  * <p>You can set the Robot's autonomous command to the chooser's chosen auto routine via <code>

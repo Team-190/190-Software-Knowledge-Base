@@ -1,0 +1,10 @@
+{
+  // The tests' own config. Without it, tooling looking for the nearest tsconfig that includes a
+  // test file walks up to the repo root's (Docusaurus) one, which needs the site's packages.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": [".", "../src"]
+}

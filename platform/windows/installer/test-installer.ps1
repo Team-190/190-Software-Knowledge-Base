@@ -38,6 +38,13 @@ function Install([string] $path, [string] $log) {
   $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList @('/i', "`"$path`"", '/qn', '/l*v', "`"$log`"", 'SETUPARGS="--skip-wsl"')
   return $p.ExitCode
 }
+# On failure: show the launcher's own log (msiexec only records "exit code 1") and keep all logs.
+function SaveLogs {
+  $setupLog = Join-Path $dataDir 'logs\setup.log'
+  if (Test-Path $setupLog) { Write-Host "`n--- setup.log"; Get-Content $setupLog | Write-Host }
+  else { Write-Host "`n(no setup.log: the launcher failed before it could open one)" }
+  Copy-Item (Join-Path $dataDir 'logs') (Join-Path $logs 'server-logs') -Recurse -Force -ErrorAction SilentlyContinue
+}
 function Installed {
   Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' |
     ForEach-Object { Get-ItemProperty $_.PSPath } |
@@ -53,7 +60,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 Section 'install the older version'
 $code = Install $OldMsi (Join-Path $logs 'install-old.log')
 Check 'msiexec succeeded' ($code -in 0, 3010) "(got $code; see msi-logs\install-old.log)"
-if ($code -notin 0, 3010) { exit 1 }
+if ($code -notin 0, 3010) { SaveLogs; exit 1 }
 
 Section 'files and shortcuts'
 foreach ($f in 'frc190-training.exe', 'frc190-wsl.tar', 'env.example') {
@@ -65,8 +72,10 @@ $shell = New-Object -ComObject WScript.Shell
 $stop = $shortcuts | Where-Object Name -like 'Stop*'
 $iconless = @($shortcuts | Where-Object { $shell.CreateShortcut($_.FullName).IconLocation -notmatch 'AppIcon|frc190' })
 Check 'every shortcut has the server logo' ($iconless.Count -eq 0) ($iconless.Name -join ', ')
-$arp = Installed
-Check 'Programs and Features shows the logo' ($arp -and $arp.DisplayIcon) "($($arp.DisplayIcon))"
+# MSI keeps ARPPRODUCTICON with the product's Installer entry, not in the Uninstall key.
+$product = Get-ChildItem 'HKLM:\SOFTWARE\Classes\Installer\Products' |
+  ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.ProductName -eq 'FRC 190 Training Server' }
+Check 'Programs and Features shows the logo' ($product -and $product.ProductIcon -match 'AppIcon') "($($product.ProductIcon))"
 $ver = (Get-Item $exe).VersionInfo
 Check 'exe has its version info' ($ver.ProductName -eq 'FRC 190 Training Server') "($($ver.ProductName))"
 Check 'Stop shortcut runs "frc190-training.exe stop"' ($stop -and $shell.CreateShortcut($stop.FullName).Arguments -eq 'stop')
@@ -82,7 +91,8 @@ Check 'it is hidden from the sign-in screen' ($hidden -and $hidden.$account -eq 
 $cfg = Join-Path $env:TEMP 'rights.inf'
 secedit /export /cfg $cfg /areas USER_RIGHTS | Out-Null
 $batch = (Select-String -Path $cfg -Pattern '^SeBatchLogonRight').Line
-Check "it has 'log on as a batch job'" ($user -and $batch -match [regex]::Escape($user.SID.Value)) "($batch)"
+# secedit lists the account by name when it can resolve it, by *SID otherwise.
+Check "it has 'log on as a batch job'" ($user -and ($batch -match [regex]::Escape($user.SID.Value) -or $batch -match "\b$account\b")) "($batch)"
 
 Section 'startup task'
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
@@ -94,6 +104,10 @@ if ($task) {
   Check 'at boot' (@($task.Triggers | Where-Object { $_.CimClass.CimClassName -eq 'MSFT_TaskBootTrigger' }).Count -eq 1)
   Check 'no time limit' ($task.Settings.ExecutionTimeLimit -eq 'PT0S')
   Check 'restarts if it fails' ($task.Settings.RestartCount -ge 1)
+  $sched = New-Object -ComObject Schedule.Service; $sched.Connect()
+  $sddl = $sched.GetFolder('\').GetTask($taskName).GetSecurityDescriptor(4)   # 4 = DACL
+  Write-Host "       task permissions: $sddl"
+  Check 'administrators have full control of the task' ($sddl -match '\(A;[^;]*;FA;;;BA\)')
   Check 'action is "frc190-training.exe run"' ($task.Actions[0].Execute -eq $exe -and $task.Actions[0].Arguments -eq 'run')
 }
 
@@ -125,7 +139,7 @@ Check 'and is not left running' (WaitFor { (TaskState) -ne 'Running' } 30)
 & $exe enable | Out-Null
 Check 'enable removes the marker' (-not (Test-Path (Join-Path $dataDir 'no-autostart')))
 
-Section 'with config but no WSL: fails loudly, in the log'
+Section 'with config: starts WSL, or says why it cannot'
 $secret = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
 Add-Content (Join-Path $dataDir '.env') "`r`nSESSION_SECRET=$secret`r`nWSL_MEMORY=3GB`r`nWSL_PROCESSORS=2`r`n"
 Set-Content (Join-Path $dataDir 'github-app.pem') 'not a real key'
@@ -133,7 +147,15 @@ Set-Content (Join-Path $dataDir 'github-app.pem') 'not a real key'
 Check 'start ran the task' (WaitFor { (LogText) -match 'WSL limits' } 90) (LogText)
 $wslconfig = Join-Path "C:\Users\$account" '.wslconfig'
 Check '.wslconfig written for frc190svc with the caps' ((Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match 'memory=3GB' -and (Get-Content $wslconfig -Raw) -match 'processors=2'))
-Check 'reports that WSL could not start the distro' (WaitFor { (LogText) -match 'cannot start' } 120) (LogText)
+# Hosted runners sometimes have working WSL2 and sometimes don't; both must be handled.
+Check 'imports the distro and starts the stack, or logs why not' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
+if ((LogText) -match 'starting the server stack') {
+  Write-Host '       (this runner has WSL2: the distro was imported and started)'
+  $serverLog = Join-Path $dataDir 'logs\server.log'
+  Check 'Docker ran inside the distro (pulled the runner image)' (WaitFor { (Test-Path $serverLog) -and ((Get-Content $serverLog -Raw) -match 'frc190-training-runner') } 300)
+} else {
+  Write-Host '       (this runner has no WSL: the launcher logged "cannot start")'
+}
 & $exe stop | Out-Null
 Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 
@@ -145,6 +167,7 @@ Check 'status prints the task state and folders' ($status -match 'Server task:' 
 Section 'upgrade to the version under test'
 $code = Install $Msi (Join-Path $logs 'install-upgrade.log')
 Check 'msiexec succeeded' ($code -in 0, 3010) "(got $code; see msi-logs\install-upgrade.log)"
+if ($code -notin 0, 3010) { SaveLogs; exit 1 }
 $entries = @(Installed)
 Check 'exactly one version installed' ($entries.Count -eq 1) "(found $($entries.Count))"
 Check 'task still there' ($null -ne (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
@@ -165,7 +188,7 @@ Check 'WSL folder removed' (-not (Test-Path (Join-Path $dataDir 'wsl')))
 Check 'config kept for a reinstall' (Test-Path (Join-Path $dataDir '.env'))
 Check 'nothing left in Programs and Features' (@(Installed).Count -eq 0)
 
-Copy-Item (Join-Path $dataDir 'logs') (Join-Path $logs 'server-logs') -Recurse -ErrorAction SilentlyContinue
+SaveLogs
 Remove-Item $dataDir -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($failures) { Write-Host "`n$failures check(s) failed" -ForegroundColor Red; exit 1 }

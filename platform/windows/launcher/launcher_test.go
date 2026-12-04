@@ -74,7 +74,8 @@ func TestTaskXML(t *testing.T) {
 			ExecutionTimeLimit      string
 			MultipleInstancesPolicy string
 		}
-		Boot struct {
+		SecurityDescriptor string `xml:"RegistrationInfo>SecurityDescriptor"`
+		Boot               struct {
 			Enabled string
 		} `xml:"Triggers>BootTrigger"`
 		Exec struct {
@@ -96,6 +97,7 @@ func TestTaskXML(t *testing.T) {
 		"BootTrigger":        {task.Boot.Enabled, "true"},
 		"Command":            {task.Exec.Command, exe},
 		"Arguments":          {task.Exec.Arguments, "run"},
+		"SecurityDescriptor": {task.SecurityDescriptor, taskSDDL},
 	}
 	for name, c := range checks {
 		if c[0] != c[1] {
@@ -132,6 +134,24 @@ func TestAutostartMarkers(t *testing.T) {
 	}
 	if !autostartAllowed() {
 		t.Error("enabled again")
+	}
+}
+
+func TestParseSIDLine(t *testing.T) {
+	// PowerShell may print warnings first; CRLF line endings.
+	out := "WARNING: something\r\nSID=S-1-5-21-1004336348-1177238915-682003330-1001\r\n"
+	sid, err := parseSIDLine(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sid.String(); got != "S-1-5-21-1004336348-1177238915-682003330-1001" {
+		t.Errorf("sid = %s", got)
+	}
+	if _, err := parseSIDLine("no sid here"); err == nil {
+		t.Error("missing SID should be an error")
+	}
+	if _, err := parseSIDLine("SID=\r\n"); err == nil {
+		t.Error("an empty SID (no such account) should be an error")
 	}
 }
 

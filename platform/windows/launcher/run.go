@@ -127,6 +127,12 @@ func shutdown(logger *log.Logger) {
 	if out, err := wsl("--terminate", distroName).CombinedOutput(); err != nil {
 		logger.Printf("wsl --terminate: %v: %s", err, out)
 	}
+	// WSL keeps the (per-user) VM up for about a minute after the distro stops, holding its disk.
+	// This account runs nothing else in WSL, so shut its VM down now: frees the memory at once,
+	// and lets an uninstall or upgrade delete or replace the disk.
+	if out, err := wsl("--shutdown").CombinedOutput(); err != nil {
+		logger.Printf("wsl --shutdown: %v: %s", err, out)
+	}
 }
 
 // ensureDistro imports the bundled distro, or re-imports it when the installed one is from an

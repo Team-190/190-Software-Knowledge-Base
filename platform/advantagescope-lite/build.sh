@@ -34,6 +34,9 @@ curl -fsSL -o "$tmp/lite.ipk" \
 rm -rf "$dist"
 cp -r "$tmp/data/usr/local/bin/advantagescope-lite" "$dist"
 rm -rf "$dist/__pycache__"
+# docker-compose mounts dist/ read-only with a tmpfs on ascope_assets/, so that mount point has to
+# exist in dist/ already (lite_server.py would create it, but can't on a read-only mount).
+mkdir -p "$dist/ascope_assets"
 
 # 2. Patched JS bundles.
 if [ ! -d "$work/.git" ]; then
