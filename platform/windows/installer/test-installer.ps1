@@ -122,19 +122,22 @@ Check 'ordinary users can drop a stop request in control\' (@($ctl.Access | Wher
 
 # ------------------------------------------------------------------ behavior
 Section 'starts with nothing filled in (setup mode)'
-Check 'setup started the task' (WaitFor { (LogText) -match 'WSL limits|importing the WSL distro|cannot start' } 90) (LogText)
+# Nothing to wait for any more: it goes straight on to WSL. Hosted runners usually have no WSL, so
+# there the run ends at once with "cannot start"; with WSL it keeps running the stack.
+Check 'setup started the task, which goes straight on to WSL' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
+$hasWSL = (LogText) -match 'starting the server stack'
 Check 'state folder for the setup page' (Test-Path (Join-Path $dataDir 'state'))
 Check 'Set up shortcut' (Test-Path (Join-Path $menu 'Set up training server.lnk'))
-& $exe stop | Out-Null
-Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-WaitFor { (TaskState) -ne 'Running' } 60 | Out-Null
-& $exe start | Out-Null
-WaitFor { (TaskState) -eq 'Running' } 30 | Out-Null
 
 Section 'off switch: stop'
 & $exe stop | Out-Null
 Check 'task stops within 60 s' (WaitFor { (TaskState) -ne 'Running' } 60) "(state $(TaskState))"
-Check 'stop request consumed' (-not (Test-Path (Join-Path $dataDir 'control\stop')))
+if ($hasWSL) {
+  Check 'stop request consumed' (WaitFor { -not (Test-Path (Join-Path $dataDir 'control\stop')) } 30)
+} else {
+  # The task had already ended, so nothing picked the request up; the next run clears it first.
+  Write-Host '       (no WSL: the task had already ended; the next start clears the request)'
+}
 
 Section "off switch: don't start at boot"
 & $exe disable | Out-Null
@@ -149,9 +152,10 @@ Section 'with WSL caps in .env: starts WSL, or says why it cannot'
 $secret = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
 Add-Content (Join-Path $dataDir '.env') "`r`n# test $secret`r`nWSL_MEMORY=3GB`r`nWSL_PROCESSORS=2`r`n"
 & $exe start | Out-Null
-Check 'start ran the task' (WaitFor { (LogText) -match 'WSL limits' } 90) (LogText)
+Check 'start ran the task with the new caps' (WaitFor { (LogText) -match 'WSL limits: memory=3GB processors=2' } 90) (LogText)
 $wslconfig = Join-Path "C:\Users\$account" '.wslconfig'
-Check '.wslconfig written for frc190svc with the caps' ((Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match 'memory=3GB' -and (Get-Content $wslconfig -Raw) -match 'processors=2'))
+# The launcher logs the caps just before it writes the file.
+Check '.wslconfig written for frc190svc with the caps' (WaitFor { (Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match 'memory=3GB') -and ((Get-Content $wslconfig -Raw) -match 'processors=2') } 15)
 # Hosted runners sometimes have working WSL2 and sometimes don't; both must be handled.
 Check 'imports the distro and starts the stack, or logs why not' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
 if ((LogText) -match 'starting the server stack') {
