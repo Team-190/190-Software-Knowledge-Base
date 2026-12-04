@@ -247,7 +247,8 @@ jobs:
     # permissions, the off switch, an upgrade over an older version, and uninstall. Hosted runners
     # can't run WSL2, so setup skips WSL and the test stops where WSL would start (see
     # platform/windows/installer/test-installer.ps1).
-    name: Windows installer (.msi), install/upgrade/uninstall test
+    # Then wraps it, with WSL, into frc190-training-setup.exe (installer/Bundle.wxs) and runs that.
+    name: Windows installer (.msi + setup .exe), install/upgrade/uninstall test
     needs: [windows-bundle, windows-launcher]
     runs-on: windows-latest
     steps:
@@ -270,11 +271,42 @@ jobs:
       - name: Install, check, upgrade, uninstall
         shell: pwsh
         run: platform/windows/installer/test-installer.ps1 -OldMsi old-version-for-test.msi -Msi $env:MSI
+      - name: Download WSL (pinned in platform/windows/wsl.json)
+        shell: pwsh
+        run: |
+          $wsl = Get-Content platform/windows/wsl.json -Raw | ConvertFrom-Json
+          Invoke-WebRequest $wsl.url -OutFile wsl.x64.msi
+          $hash = (Get-FileHash wsl.x64.msi -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $wsl.sha256) { throw "wsl.x64.msi hash $hash does not match wsl.json ($($wsl.sha256))" }
+      - name: Build frc190-training-setup.exe (Virtual Machine Platform + WSL + the .msi)
+        shell: pwsh
+        run: |
+          # The bootstrapper UI extension, straight from NuGet. The package is WixToolset.Bal.wixext,
+          # but the DLL inside is WixToolset.BootstrapperApplications.wixext.dll (wixext5/).
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/wixtoolset.bal.wixext/5.0.2/wixtoolset.bal.wixext.5.0.2.nupkg -OutFile bal.zip
+          Expand-Archive bal.zip -DestinationPath bal-ext -Force
+          $bal = Get-Item bal-ext\wixext5\WixToolset.BootstrapperApplications.wixext.dll -ErrorAction SilentlyContinue
+          if (-not $bal) { Get-ChildItem bal-ext -Recurse | ForEach-Object FullName; throw 'the extension DLL is not where expected in the package' }
+          Write-Host "using $($bal.FullName)"
+          $version = "1.0.${{ github.run_number }}"
+          wix build platform/windows/installer/Bundle.wxs -ext $bal.FullName -arch x64 -d Version=$version `
+            -d BinDir=bundle -d ServerMsi=$env:MSI -d WslMsi=wsl.x64.msi -o frc190-training-setup.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Run the setup .exe (installs WSL for real), then uninstall it
+        shell: pwsh
+        run: platform/windows/installer/test-bundle.ps1 -Setup frc190-training-setup.exe
       - name: Upload the installer
         uses: actions/upload-artifact@v4
         with:
           name: frc190-training-msi
           path: frc190-training-*.msi
+          retention-days: 30
+      # What to give people: one file that installs everything, WSL included.
+      - name: Upload the setup .exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: frc190-training-setup
+          path: frc190-training-setup.exe
           retention-days: 30
       - name: Upload the test logs
         if: always()

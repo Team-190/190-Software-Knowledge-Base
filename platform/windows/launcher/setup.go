@@ -45,16 +45,23 @@ func setup(args []string) (err error) {
 	}()
 	logger.Printf("setup %s (as %s)", strings.Join(args, " "), currentUser())
 
-	// 1. WSL itself. If it has to be installed now, Windows needs a reboot before the server can
-	//    start; everything below still works without it.
+	// 1. WSL. The setup .exe has normally installed it already; this only checks, and turns on
+	//    Virtual Machine Platform if it's off. Nothing here fails the install: without WSL the
+	//    server simply can't start yet, and the log and the setup page say why.
 	if skipWSL {
 		logger.Printf("skipping the WSL check (--skip-wsl)")
-	} else if out, err := wsl("--status").CombinedOutput(); err != nil {
-		logger.Printf("WSL is not ready (%v: %s); installing it", err, cleanWSLOutput(out))
-		if out, err := wsl("--install", "--no-distribution").CombinedOutput(); err != nil {
-			return fmt.Errorf("wsl --install failed (is virtualization on in the BIOS?): %v: %s", err, cleanWSLOutput(out))
+	} else {
+		if reboot, err := enableVMP(logger); err != nil {
+			logger.Printf("warning: %v", err)
+		} else if reboot {
+			_ = os.MkdirAll(dataDir, 0o755)
+			_ = os.WriteFile(rebootMarker, nil, 0o644)
 		}
-		logger.Printf("WSL installed: restart Windows before the server can start")
+		if wslInstalled() {
+			logger.Printf("WSL is installed")
+		} else {
+			logger.Printf("warning: WSL isn't installed. Install with frc190-training-setup.exe (it includes WSL), or run: wsl --install --no-distribution")
+		}
 	}
 
 	// 2. Folders and the default config.

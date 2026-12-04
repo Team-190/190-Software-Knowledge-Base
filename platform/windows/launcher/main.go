@@ -21,6 +21,8 @@
 //	           admin: the link holds the setup code). The installer runs it when it finishes.
 //	setup      installer: create the account and the startup task (admin). --skip-wsl skips
 //	           checking/installing WSL (CI runners have none; or install WSL later)
+//	wsl-prereqs setup .exe: turn on Virtual Machine Platform (admin); exits 3010 if Windows must
+//	           restart
 //	uninstall  installer: stop, then remove the task, the account and the distro (admin)
 //	stop-wait  installer (upgrades): stop and wait until it has stopped (admin)
 package main
@@ -85,6 +87,8 @@ func main() {
 		err = status()
 	case "setup-page":
 		err = withAdmin(cmd, args, openSetupPage)
+	case "wsl-prereqs":
+		err = withAdmin(cmd, args, wslPrereqs)
 	case "stop-wait":
 		err = withAdmin(cmd, args, stopAndWait)
 	case "setup":
