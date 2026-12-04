@@ -148,6 +148,9 @@ func TestParseSIDLine(t *testing.T) {
 	if _, err := parseSIDLine("no sid here"); err == nil {
 		t.Error("missing SID should be an error")
 	}
+	if _, err := parseSIDLine("SID=\r\n"); err == nil {
+		t.Error("an empty SID (no such account) should be an error")
+	}
 }
 
 func TestRandomPassword(t *testing.T) {

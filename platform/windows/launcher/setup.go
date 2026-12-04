@@ -177,12 +177,15 @@ func taskRunning() bool {
 
 // ensureAccount creates (or resets the password of) the server's account and returns its SID.
 func ensureAccount(password string) (*windows.SID, error) {
-	ps := `$pw = ConvertTo-SecureString $env:FRC190_PW -AsPlainText -Force
+	// Stop on the first error: by default PowerShell keeps going after a failed cmdlet and exits 0,
+	// which once hid a failed New-LocalUser. Windows caps the description at 48 characters.
+	ps := `$ErrorActionPreference = 'Stop'
+$pw = ConvertTo-SecureString $env:FRC190_PW -AsPlainText -Force
 $u = Get-LocalUser -Name '` + accountName + `' -ErrorAction SilentlyContinue
 if ($u) {
   Set-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires $true
 } else {
-  New-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires -UserMayNotChangePassword -Description 'Runs the FRC 190 training server (WSL). Do not delete.' | Out-Null
+  New-LocalUser -Name '` + accountName + `' -Password $pw -PasswordNeverExpires -UserMayNotChangePassword -Description 'FRC 190 training server (WSL). Do not delete.' | Out-Null
 }
 $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
 New-Item -Path $k -Force | Out-Null
@@ -199,7 +202,7 @@ New-ItemProperty -Path $k -Name '` + accountName + `' -Value 0 -PropertyType DWo
 // parseSIDLine finds the "SID=S-1-5-..." line ensureAccount's script prints last.
 func parseSIDLine(out string) (*windows.SID, error) {
 	for _, line := range strings.Split(out, "\n") {
-		if s, ok := strings.CutPrefix(strings.TrimSpace(line), "SID="); ok {
+		if s, ok := strings.CutPrefix(strings.TrimSpace(line), "SID="); ok && s != "" {
 			return windows.StringToSid(s)
 		}
 	}
