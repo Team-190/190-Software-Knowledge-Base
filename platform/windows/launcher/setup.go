@@ -147,11 +147,16 @@ if ($u) {
 	if out, err := powershell(ps, nil).CombinedOutput(); err != nil {
 		logger.Printf("removing the account: %v: %s", err, out)
 	}
-	for i := 0; i < 15; i++ {
-		if err := os.RemoveAll(wslDir); err == nil {
+	// The distro's disk is in wsl\. Its VM was shut down on stop, but give it time to let go.
+	var rmErr error
+	for i := 0; i < 45; i++ {
+		if rmErr = os.RemoveAll(wslDir); rmErr == nil {
 			break
 		}
 		time.Sleep(2 * time.Second)
+	}
+	if rmErr != nil {
+		logger.Printf("could not remove %s (delete it by hand after a restart): %v", wslDir, rmErr)
 	}
 	_ = os.RemoveAll(controlDir)
 	_ = os.Remove(noAutostart)

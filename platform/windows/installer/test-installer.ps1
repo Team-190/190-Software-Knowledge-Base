@@ -139,7 +139,7 @@ Check 'and is not left running' (WaitFor { (TaskState) -ne 'Running' } 30)
 & $exe enable | Out-Null
 Check 'enable removes the marker' (-not (Test-Path (Join-Path $dataDir 'no-autostart')))
 
-Section 'with config but no WSL: fails loudly, in the log'
+Section 'with config: starts WSL, or says why it cannot'
 $secret = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
 Add-Content (Join-Path $dataDir '.env') "`r`nSESSION_SECRET=$secret`r`nWSL_MEMORY=3GB`r`nWSL_PROCESSORS=2`r`n"
 Set-Content (Join-Path $dataDir 'github-app.pem') 'not a real key'
@@ -147,7 +147,15 @@ Set-Content (Join-Path $dataDir 'github-app.pem') 'not a real key'
 Check 'start ran the task' (WaitFor { (LogText) -match 'WSL limits' } 90) (LogText)
 $wslconfig = Join-Path "C:\Users\$account" '.wslconfig'
 Check '.wslconfig written for frc190svc with the caps' ((Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match 'memory=3GB' -and (Get-Content $wslconfig -Raw) -match 'processors=2'))
-Check 'reports that WSL could not start the distro' (WaitFor { (LogText) -match 'cannot start' } 120) (LogText)
+# Hosted runners sometimes have working WSL2 and sometimes don't; both must be handled.
+Check 'imports the distro and starts the stack, or logs why not' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
+if ((LogText) -match 'starting the server stack') {
+  Write-Host '       (this runner has WSL2: the distro was imported and started)'
+  $serverLog = Join-Path $dataDir 'logs\server.log'
+  Check 'Docker ran inside the distro (pulled the runner image)' (WaitFor { (Test-Path $serverLog) -and ((Get-Content $serverLog -Raw) -match 'frc190-training-runner') } 300)
+} else {
+  Write-Host '       (this runner has no WSL: the launcher logged "cannot start")'
+}
 & $exe stop | Out-Null
 Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 

@@ -28,7 +28,9 @@ chown 1000:1000 /srv/frc190/workspaces
 # On Linux, systemd runs dockerd. In WSL nothing does, so start it (and note that we did, so
 # stop.sh stops it again).
 if ! pgrep -x dockerd >/dev/null; then
-  dockerd >/var/log/dockerd.log 2>&1 &
+  # Its own session (setsid -f): when the stack crashes and is restarted, dockerd must not go down
+  # with the WSL session that started it.
+  setsid -f dockerd >/var/log/dockerd.log 2>&1
   touch /run/frc190-started-dockerd
 fi
 i=0
