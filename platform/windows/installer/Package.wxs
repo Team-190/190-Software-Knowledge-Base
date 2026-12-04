@@ -5,7 +5,8 @@
   BinDir must hold frc190-training.exe, frc190-wsl.tar and env.example (platform/windows/build.sh).
 
   Installing copies the files, then runs `frc190-training.exe setup` (creates the frc190svc account
-  and the startup task). Removing runs `frc190-training.exe uninstall` first.
+  and the startup task) and, on a first install with the normal UI, opens the setup page
+  (`frc190-training.exe setup-page`). Removing runs `frc190-training.exe uninstall` first.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="FRC 190 Training Server"
@@ -37,6 +38,7 @@
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="MenuFolder" Name="FRC 190 Training Server">
         <Component Id="MenuShortcuts" Guid="*">
+          <Shortcut Id="SetupShortcut" Icon="AppIcon.ico" Name="Set up training server" Target="[#LauncherExe]" Arguments="setup-page" WorkingDirectory="INSTALLFOLDER" />
           <Shortcut Id="StartShortcut" Icon="AppIcon.ico" Name="Start training server" Target="[#LauncherExe]" Arguments="start" WorkingDirectory="INSTALLFOLDER" />
           <Shortcut Id="StopShortcut" Icon="AppIcon.ico" Name="Stop training server" Target="[#LauncherExe]" Arguments="stop" WorkingDirectory="INSTALLFOLDER" />
           <Shortcut Id="DisableShortcut" Icon="AppIcon.ico" Name="Don't start at boot (events)" Target="[#LauncherExe]" Arguments="disable" WorkingDirectory="INSTALLFOLDER" />
@@ -64,7 +66,11 @@
     <CustomAction Id="RunUninstall" FileRef="LauncherExe" ExeCommand="uninstall" Execute="deferred" Impersonate="no" Return="ignore" />
     <!-- When a newer version replaces this one: just stop the server so its files can be replaced. -->
     <CustomAction Id="RunStopForUpgrade" FileRef="LauncherExe" ExeCommand="stop-wait" Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- After a first install (not an upgrade, not a quiet install): open the setup page as the
+         person installing. It asks for admin itself and waits while the server starts. -->
+    <CustomAction Id="OpenSetupPage" FileRef="LauncherExe" ExeCommand="setup-page" Execute="immediate" Return="asyncNoWait" />
     <InstallExecuteSequence>
+      <Custom Action="OpenSetupPage" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND UILevel &gt;= 4" />
       <Custom Action="RunSetup" After="InstallFiles" Condition="NOT REMOVE" />
       <Custom Action="RunUninstall" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="RunStopForUpgrade" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND UPGRADINGPRODUCTCODE" />

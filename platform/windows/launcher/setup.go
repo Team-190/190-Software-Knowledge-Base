@@ -58,7 +58,7 @@ func setup(args []string) (err error) {
 	}
 
 	// 2. Folders and the default config.
-	for _, d := range []string{dataDir, logDir, controlDir, wslDir} {
+	for _, d := range []string{dataDir, stateDir, logDir, controlDir, wslDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
 		}
@@ -72,7 +72,7 @@ func setup(args []string) (err error) {
 		if err := os.WriteFile(envPath, example, 0o600); err != nil {
 			return err
 		}
-		logger.Printf("wrote %s: fill it in", envPath)
+		logger.Printf("wrote %s (optional overrides)", envPath)
 	}
 
 	// 3. The account the server runs as: local, not an admin, hidden from the sign-in screen, with
@@ -92,7 +92,8 @@ func setup(args []string) (err error) {
 		return fmt.Errorf("granting 'log on as a batch job': %w", err)
 	}
 
-	// 4. Who can read what. The top folder holds the GitHub App key: admins and the server only.
+	// 4. Who can read what. state\ (under the top folder) holds the GitHub App key and the tunnel
+	//    token: admins and the server only.
 	//    Everyone may drop a stop request in control\ and read the logs.
 	acls := [][]string{
 		{dataDir, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*" + sid.String() + ":(OI)(CI)M"},
@@ -111,7 +112,7 @@ func setup(args []string) (err error) {
 	}
 	logger.Printf("startup task %q registered", taskName)
 
-	// 6. Start now. It waits for .env and github-app.pem if they aren't filled in yet.
+	// 6. Start now. Until it's set up it serves only the setup page, which the installer opens.
 	if out, err := schtasks("/Run", "/TN", taskName); err != nil {
 		logger.Printf("could not start the task now (it will start at boot): %v: %s", err, out)
 	}

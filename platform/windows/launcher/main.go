@@ -16,7 +16,9 @@
 //	stop       stop the server (any user: it drops a stop request the running server picks up)
 //	enable     start automatically at boot (asks for admin)
 //	disable    don't start at boot, and stop it now; for events (asks for admin)
-//	status     show whether it is running and whether it starts at boot
+//	status     show whether it is running, whether it's set up and whether it starts at boot
+//	setup-page open the setup page (connect GitHub, paste the tunnel token) in the browser (asks for
+//	           admin: the link holds the setup code). The installer runs it when it finishes.
 //	setup      installer: create the account and the startup task (admin). --skip-wsl skips
 //	           checking/installing WSL (CI runners have none; or install WSL later)
 //	uninstall  installer: stop, then remove the task, the account and the distro (admin)
@@ -37,9 +39,11 @@ const (
 )
 
 // Folders under C:\ProgramData\FRC190Training. Only admins and frc190svc can read the top folder
-// (it holds the GitHub App key); everyone can write control\ (the stop request).
+// (state\ holds what the setup page saved: the GitHub App key and the tunnel token); everyone can
+// write control\ (the stop request).
 var (
 	dataDir    = filepath.Join(os.Getenv("ProgramData"), "FRC190Training")
+	stateDir   = filepath.Join(dataDir, "state")
 	logDir     = filepath.Join(dataDir, "logs")
 	controlDir = filepath.Join(dataDir, "control")
 	wslDir     = filepath.Join(dataDir, "wsl")
@@ -79,6 +83,8 @@ func main() {
 		})
 	case "status":
 		err = status()
+	case "setup-page":
+		err = withAdmin(cmd, args, openSetupPage)
 	case "stop-wait":
 		err = withAdmin(cmd, args, stopAndWait)
 	case "setup":
@@ -100,11 +106,12 @@ func main() {
 func usage() {
 	fmt.Fprintln(os.Stderr, strings.TrimSpace(`
 usage: frc190-training.exe <command>
+  setup-page open the setup page (connect GitHub, paste the tunnel token)
   start      start the server now
   stop       stop the server
   enable     start automatically when the computer boots
   disable    don't start at boot (for events), and stop it now
-  status     is it running? does it start at boot?
+  status     is it running? is it set up? does it start at boot?
   run        (used by the startup task)
   setup, uninstall  (used by the installer)`))
 }

@@ -11,6 +11,7 @@ import { noreplyEmail, type GitHub } from './github.js';
 import { PathError } from './paths.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
+import { setupRoutes, type SetupDeps } from './setup.js';
 import { Workspace } from './workspace.js';
 
 declare module 'fastify' {
@@ -25,10 +26,30 @@ export type GitHubLike = Pick<
   'webhooks' | 'authedUrl' | 'userFromOAuthCode' | 'isOrgMember' | 'isMentor' | 'ensureStudentRepo' | 'listStudentRepos'
 >;
 
-export type Deps = { config: Config; github: GitHubLike; runner: Runner };
+/** `setup`: serve the setup page too (not in DEV_MODE). */
+export type Deps = { config: Config; github: GitHubLike; runner: Runner; setup?: SetupDeps };
 
-export async function buildServer({ config, github, runner }: Deps) {
-  const app = Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 2 * 1024 * 1024 });
+const newApp = () => Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 2 * 1024 * 1024 });
+
+/**
+ * Before GitHub is set up: only the setup page and /healthz. Everything else answers 503, so the
+ * site's IDE shows "not set up yet" instead of failing in odd ways.
+ */
+export async function buildSetupServer(setup: SetupDeps) {
+  const app = newApp();
+  await app.register(cookie);
+  await setupRoutes(app, setup);
+  app.get('/healthz', async () => ({ ok: true, setup: 'needed', instance: setup.instance }));
+  app.setNotFoundHandler((req, reply) =>
+    req.url.startsWith('/setup')
+      ? reply.code(404).send()
+      : reply.code(503).send({ error: 'The training server is not set up yet (frc190-training setup).' }),
+  );
+  return app;
+}
+
+export async function buildServer({ config, github, runner, setup }: Deps) {
+  const app = newApp();
   const courses = loadCourses(config.TRAINING_DIR);
   const workspaces = new Map<string, Workspace>();
   const repoToWorkspace = new Map<string, Workspace>();
@@ -36,6 +57,8 @@ export async function buildServer({ config, github, runner }: Deps) {
   await app.register(cookie);
   await app.register(cors, { origin: config.SITE_ORIGIN, credentials: true });
   await app.register(websocket);
+
+  if (setup) await setupRoutes(app, setup);
 
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => {
@@ -114,10 +137,9 @@ export async function buildServer({ config, github, runner }: Deps) {
     const state = Buffer.from(JSON.stringify({ r: returnTo ?? '/ide', n: Math.random() })).toString('base64url');
     reply.setCookie('frc190_oauth_state', state, { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth', maxAge: 600 });
     const url = new URL('https://github.com/login/oauth/authorize');
-    url.searchParams.set('client_id', config.GITHUB_OAUTH_CLIENT_ID);
+    url.searchParams.set('client_id', config.GITHUB_CLIENT_ID ?? '');
     url.searchParams.set('redirect_uri', `${config.API_ORIGIN}/auth/callback`);
     url.searchParams.set('state', state);
-    url.searchParams.set('scope', 'read:user');
     return reply.redirect(url.toString());
   });
 
@@ -376,7 +398,7 @@ export async function buildServer({ config, github, runner }: Deps) {
     return { repos: await github.listStudentRepos([...courses.values()].map((c) => c.studentRepoPrefix)) };
   });
 
-  app.get('/healthz', async () => ({ ok: true }));
+  app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));
 
   app.addHook('onClose', async () => {
     for (const w of workspaces.values()) w.dispose();

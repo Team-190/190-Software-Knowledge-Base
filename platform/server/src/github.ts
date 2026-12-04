@@ -6,24 +6,38 @@ import type { Config } from './config.js';
 export type GitHubUser = { id: number; login: string; name: string | null };
 
 /**
- * Talks to GitHub as the "FRC 190 Training" GitHub App installed on the Team-190 org.
- * App permissions needed: Administration (write, to create repos), Contents (write),
- * Members (read). Subscribe the App to the "push" webhook event.
+ * Talks to GitHub as the "FRC 190 Training" GitHub App installed on the Team-190 org. The setup
+ * page creates the App (setup.ts has its permissions and webhook). The same App signs students in.
  */
 export class GitHub {
   private readonly app: App;
   private cachedToken?: { token: string; expiresAt: number };
+  private installationId?: number;
 
   constructor(private readonly config: Config) {
-    const key = config.GITHUB_APP_PRIVATE_KEY.includes('BEGIN')
-      ? config.GITHUB_APP_PRIVATE_KEY
-      : fs.readFileSync(config.GITHUB_APP_PRIVATE_KEY, 'utf8');
+    const raw = config.GITHUB_APP_PRIVATE_KEY ?? '';
+    const key = raw.includes('BEGIN') ? raw : fs.readFileSync(raw, 'utf8');
     this.app = new App({
-      appId: config.GITHUB_APP_ID,
+      appId: config.GITHUB_APP_ID ?? '',
       privateKey: key,
-      webhooks: { secret: config.GITHUB_WEBHOOK_SECRET },
+      webhooks: { secret: config.GITHUB_WEBHOOK_SECRET ?? '' },
       Octokit: Octokit.defaults({ userAgent: 'frc190-training-server' }),
     });
+    this.installationId = config.GITHUB_APP_INSTALLATION_ID;
+  }
+
+  /**
+   * The App's installation on GITHUB_ORG, or undefined if it hasn't been installed there yet.
+   * Looked up (and remembered) so nobody has to copy the id from GitHub.
+   */
+  async findInstallation(): Promise<number | undefined> {
+    if (this.installationId) return this.installationId;
+    // An org-only App has a handful of installations at most: one page is plenty.
+    const { data } = await this.app.octokit.request('GET /app/installations', { per_page: 100 });
+    const org = this.config.GITHUB_ORG.toLowerCase();
+    const mine = data.find((i) => (i.account as { login?: string } | null)?.login?.toLowerCase() === org);
+    this.installationId = mine?.id;
+    return this.installationId;
   }
 
   get webhooks() {
@@ -35,10 +49,13 @@ export class GitHub {
     if (this.cachedToken && this.cachedToken.expiresAt - Date.now() > 5 * 60_000) {
       return this.cachedToken.token;
     }
-    const { data } = await this.app.octokit.request(
-      'POST /app/installations/{installation_id}/access_tokens',
-      { installation_id: this.config.GITHUB_APP_INSTALLATION_ID },
-    );
+    const installation_id = await this.findInstallation();
+    if (!installation_id) {
+      throw new Error(`The GitHub App isn't installed on ${this.config.GITHUB_ORG} yet: finish the setup page.`);
+    }
+    const { data } = await this.app.octokit.request('POST /app/installations/{installation_id}/access_tokens', {
+      installation_id,
+    });
     this.cachedToken = { token: data.token, expiresAt: Date.parse(data.expires_at) };
     return data.token;
   }
@@ -52,14 +69,17 @@ export class GitHub {
     return `https://x-access-token:${await this.installationToken()}@github.com/${fullName}.git`;
   }
 
-  /** Exchanges an OAuth code for the user's identity. The user token is discarded afterward. */
+  /**
+   * Exchanges a login code for the user's identity. The login goes through the GitHub App (its
+   * client id/secret); the user token is discarded afterward.
+   */
   async userFromOAuthCode(code: string): Promise<GitHubUser> {
     const res = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        client_id: this.config.GITHUB_OAUTH_CLIENT_ID,
-        client_secret: this.config.GITHUB_OAUTH_CLIENT_SECRET,
+        client_id: this.config.GITHUB_CLIENT_ID,
+        client_secret: this.config.GITHUB_CLIENT_SECRET,
         code,
       }),
     });

@@ -28,22 +28,9 @@ func run() error {
 		return nil
 	}
 
-	// A fresh install has no config yet: wait for it instead of failing over and over.
-	for warned := false; ; {
-		_, e1 := os.Stat(filepath.Join(dataDir, ".env"))
-		_, e2 := os.Stat(filepath.Join(dataDir, "github-app.pem"))
-		if e1 == nil && e2 == nil && readEnv(filepath.Join(dataDir, ".env"))["SESSION_SECRET"] != "" {
-			break
-		}
-		if !warned {
-			logger.Printf("waiting for .env (with SESSION_SECRET filled in) and github-app.pem in %s", dataDir)
-			warned = true
-		}
-		if _, err := os.Stat(stopFlag); err == nil {
-			_ = os.Remove(stopFlag)
-			return nil
-		}
-		time.Sleep(10 * time.Second)
+	// Nothing to wait for: until the setup page has been used, the server serves only that page.
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return err
 	}
 
 	if err := writeWSLConfig(logger); err != nil {
@@ -54,7 +41,7 @@ func run() error {
 		return err
 	}
 
-	cfg := linuxPath(dataDir)
+	cfg, state := linuxPath(dataDir), linuxPath(stateDir)
 	backoff := 10 * time.Second
 	for {
 		serverLog, err := openLog("server.log")
@@ -62,7 +49,7 @@ func run() error {
 			return err
 		}
 		logger.Printf("starting the server stack")
-		cmd := wsl("-d", distroName, "-u", "root", "--", "/opt/frc190/platform/start.sh", cfg)
+		cmd := wsl("-d", distroName, "-u", "root", "--", "/opt/frc190/platform/start.sh", cfg, state)
 		cmd.Stdout, cmd.Stderr = serverLog, serverLog
 		if err := cmd.Start(); err != nil {
 			serverLog.Close()
@@ -100,7 +87,7 @@ func run() error {
 			logger.Printf("stopped")
 			return nil
 		}
-		// Crashed: restart, backing off if it keeps dying quickly (e.g. a missing .env).
+		// Crashed: restart, backing off if it keeps dying quickly.
 		if time.Since(started) > 5*time.Minute {
 			backoff = 10 * time.Second
 		} else if backoff < 5*time.Minute {

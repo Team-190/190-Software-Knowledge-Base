@@ -4,22 +4,25 @@
 #   - the Windows installer: frc190-training.exe runs it in the FRC190Training WSL distro with
 #     `start.sh /mnt/c/ProgramData/FRC190Training`
 # Runs as root from the folder it's installed in (next to docker-compose.yml).
-#   start.sh <config folder holding .env and github-app.pem>
+#   start.sh <config folder> <state folder>
+# The config folder may hold a .env with overrides (none are needed). The state folder is where the
+# setup page saves the GitHub App and tunnel token; until it has them, the server serves only the
+# setup page (`frc190-training setup` prints its link).
 set -eu
 cfg="$1"
+state="$2"
 cd "$(dirname "$0")"
 
-if [ ! -f "$cfg/.env" ] || [ ! -f "$cfg/github-app.pem" ]; then
-  echo "Put .env and github-app.pem in the config folder first (see the README)." >&2
-  exit 2
-fi
 # Notepad saves CRLF line endings; compose wants LF.
-tr -d '\r' < "$cfg/.env" > .env
-cp "$cfg/github-app.pem" github-app.pem
+if [ -f "$cfg/.env" ]; then tr -d '\r' < "$cfg/.env" > .env; else : > .env; fi
 chmod 600 .env
-# The server container runs as uid 1000 and mounts the key read-only; only it may read it.
-chown 1000:1000 github-app.pem
-chmod 400 github-app.pem
+
+# The server and cloudflared both run as uid 1000. On Windows the state folder is on C: (drvfs),
+# where chown/chmod do nothing and the folder's Windows permissions apply instead.
+mkdir -p "$state/tunnel"
+chown 1000:1000 "$state" "$state/tunnel" 2>/dev/null || true
+chmod 700 "$state" "$state/tunnel" 2>/dev/null || true
+export FRC190_STATE_DIR="$state"
 
 # Student workspaces live on the distro's own disk (fast), owned by the runner image's user.
 mkdir -p /srv/frc190/workspaces

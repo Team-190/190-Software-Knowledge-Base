@@ -45,6 +45,8 @@ jobs:
             echo "::warning::APT_SIGNING_KEY is not set; frc190code.com/apt is not published"
             exit 0
           fi
+          # apt-ftparchive (make-apt-repo.sh) isn't on the hosted runner image.
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends apt-utils
           platform/linux/build-deb.sh "1.0.$(git rev-list --count HEAD)"
           rm -rf static/apt
           platform/linux/make-apt-repo.sh static/apt platform/linux/out/*.deb

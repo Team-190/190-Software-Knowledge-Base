@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import type { Settings } from './settings.js';
 
 const Env = z.object({
   PORT: z.coerce.number().default(8787),
@@ -13,16 +14,28 @@ const Env = z.object({
   COOKIE_DOMAIN: z.string().optional(),
   SESSION_SECRET: z.string().min(32),
 
+  /**
+   * Where the setup page saves what it sets up (settings.ts). The GitHub values below normally
+   * come from there; setting them in the environment overrides it (tests, local development).
+   */
+  STATE_DIR: z.string().default('/state'),
+
   GITHUB_ORG: z.string().default('Team-190'),
   /** Members of this team in GITHUB_ORG get the mentor view. */
   GITHUB_MENTOR_TEAM: z.string().default('mentors'),
-  GITHUB_OAUTH_CLIENT_ID: z.string(),
-  GITHUB_OAUTH_CLIENT_SECRET: z.string(),
-  GITHUB_APP_ID: z.string(),
+  /**
+   * The "FRC 190 Training" GitHub App, made by the setup page. It also signs students in (a GitHub
+   * App's client id/secret work for GitHub login), so there is no separate OAuth App.
+   */
+  GITHUB_APP_ID: z.string().optional(),
+  GITHUB_APP_SLUG: z.string().optional(),
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
   /** PEM contents, or a path to the PEM file. */
-  GITHUB_APP_PRIVATE_KEY: z.string(),
-  GITHUB_APP_INSTALLATION_ID: z.coerce.number(),
-  GITHUB_WEBHOOK_SECRET: z.string(),
+  GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+  /** Looked up from the App's installations on GITHUB_ORG when unset. */
+  GITHUB_APP_INSTALLATION_ID: z.coerce.number().optional(),
+  GITHUB_WEBHOOK_SECRET: z.string().optional(),
 
   /** Where student working copies live on disk. */
   WORKSPACES_DIR: z.string().default('/srv/frc190/workspaces'),
@@ -53,8 +66,8 @@ export type Config = z.infer<typeof Env>;
 
 const DEV_DEFAULTS = {
   SESSION_SECRET: 'dev-only-session-secret-not-for-production',
-  GITHUB_OAUTH_CLIENT_ID: 'dev',
-  GITHUB_OAUTH_CLIENT_SECRET: 'dev',
+  GITHUB_CLIENT_ID: 'dev',
+  GITHUB_CLIENT_SECRET: 'dev',
   GITHUB_APP_ID: 'dev',
   GITHUB_APP_PRIVATE_KEY: 'dev',
   GITHUB_APP_INSTALLATION_ID: '0',
@@ -64,13 +77,42 @@ const DEV_DEFAULTS = {
   API_ORIGIN: 'http://localhost:8787',
 };
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+/** Values from the setup page, used where the environment doesn't set them. */
+function fromSettings(settings: Settings): Record<string, string | undefined> {
+  const g = settings.github;
+  return {
+    SESSION_SECRET: settings.sessionSecret,
+    GITHUB_APP_ID: g?.appId,
+    GITHUB_APP_SLUG: g?.slug,
+    GITHUB_CLIENT_ID: g?.clientId,
+    GITHUB_CLIENT_SECRET: g?.clientSecret,
+    GITHUB_APP_PRIVATE_KEY: g?.privateKey,
+    GITHUB_WEBHOOK_SECRET: g?.webhookSecret,
+  };
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env, settings: Settings = {}): Config {
   const dev = ['1', 'true'].includes(String(env.DEV_MODE ?? '').toLowerCase());
-  const config = Env.parse(dev ? { ...DEV_DEFAULTS, ...env } : env);
+  const set = Object.fromEntries(Object.entries(fromSettings(settings)).filter(([, v]) => v));
+  // Empty values in .env (e.g. `GITHUB_APP_ID=`) mean "not set".
+  const given = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
+  const config = Env.parse(dev ? { ...DEV_DEFAULTS, ...set, ...given } : { ...set, ...given });
   config.WORKSPACES_DIR = path.resolve(config.WORKSPACES_DIR);
+  // api.frc190code.com and frc190code.com share the login cookie unless told otherwise.
+  if (config.COOKIE_DOMAIN === undefined && !dev) {
+    const site = new URL(config.SITE_ORIGIN).hostname;
+    if (site !== 'localhost' && new URL(config.API_ORIGIN).hostname.endsWith(`.${site}`)) config.COOKIE_DOMAIN = `.${site}`;
+  }
   config.TRAINING_DIR = path.resolve(config.TRAINING_DIR);
   if ((config.DEV_MODE || config.RUNNER_MODE === 'local') && config.API_ORIGIN.startsWith('https://')) {
     throw new Error('DEV_MODE / RUNNER_MODE=local are for localhost only');
   }
   return config;
+}
+
+/** True once the GitHub App exists: until then the server only serves the setup page. */
+export function githubConfigured(config: Config): boolean {
+  return Boolean(
+    config.GITHUB_APP_ID && config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET && config.GITHUB_APP_PRIVATE_KEY && config.GITHUB_WEBHOOK_SECRET,
+  );
 }

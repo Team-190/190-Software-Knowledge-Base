@@ -3,7 +3,7 @@
 #   /opt/frc190-training/                   the compose stack (start.sh, stop.sh, AdvantageScope Lite)
 #   /usr/lib/systemd/system/frc190-training.service
 #   /usr/bin/frc190-training                start / stop / enable / disable / status / logs / config
-#   /usr/share/frc190-training/env.example  postinst copies it to /etc/frc190-training/.env
+#   /usr/share/frc190-training/env.example  postinst copies it to /etc/frc190-training/.env (optional overrides)
 #   /usr/share/icons/hicolor/*/apps/frc190-training.png, /usr/share/applications/  the logo + menu entry
 # With APT_PUBLIC_KEY (path to the repo's public key) or APT_SIGNING_KEY (CI's secret), the package also adds the apt repo at
 # frc190code.com/apt, so `apt upgrade` updates it from then on.

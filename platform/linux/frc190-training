@@ -1,21 +1,22 @@
 #!/bin/sh
-# frc190-training: start, stop and configure the FRC 190 training server (the systemd service
+# frc190-training: start, stop and set up the FRC 190 training server (the systemd service
 # frc190-training.service). The same commands as frc190-training.exe on Windows.
 set -eu
 unit=frc190-training.service
 cfg=/etc/frc190-training
+state=/var/lib/frc190-training
 
 usage() {
   cat <<USAGE
 usage: frc190-training <command>
+  setup     print the link to the setup page (connect GitHub, paste the tunnel token)
   start     start the server now
   stop      stop the server
   enable    start automatically when the computer boots (the default)
   disable   don't start at boot (for events), and stop it now
-  status    is it running? does it start at boot?
+  status    is it running? is it set up? does it start at boot?
   logs      follow the server's output (Ctrl+C to quit)
-  config    edit $cfg/.env, then restart to apply
-Config folder: $cfg (.env and the GitHub App key, github-app.pem)
+  config    edit optional overrides ($cfg/.env), then restart to apply
 USAGE
 }
 
@@ -23,15 +24,45 @@ needs_root() {
   if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
 }
 
+setup_state() {  # prints: done | github | tunnel (the first thing still missing)
+  if ! grep -q '"github"' "$state/settings.json" 2>/dev/null; then echo github
+  elif [ ! -s "$state/tunnel/token" ]; then echo tunnel
+  else echo "done"; fi
+}
+
 cmd="${1:-}"
 case "$cmd" in
+  setup)
+    needs_root "$@"
+    if ! systemctl is-active --quiet "$unit"; then
+      echo "Starting the server first..."
+      systemctl start "$unit"
+    fi
+    # The server makes the code when it first starts; the first start also pulls the images.
+    i=0
+    until [ -s "$state/setup-code" ]; do
+      i=$((i + 1))
+      if [ "$i" -gt 600 ]; then echo "The server hasn't started after 10 minutes: frc190-training logs" >&2; exit 1; fi
+      [ "$i" -eq 5 ] && echo "Waiting for the server to start (the first start downloads it, a few minutes)..."
+      sleep 1
+    done
+    code="$(tr -d '\n' < "$state/setup-code")"
+    echo "Open the setup page in a browser:"
+    echo "  on this computer:       http://localhost:8787/setup?code=$code"
+    for ip in $(hostname -I 2>/dev/null); do
+      case "$ip" in *:*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) continue ;; esac  # skip IPv6 and Docker's networks
+      echo "  from another computer:  http://$ip:8787/setup?code=$code"
+    done
+    echo "Anyone with this link can change the setup: don't share it."
+    ;;
   start)
     needs_root "$@"
-    for f in .env github-app.pem; do
-      [ -f "$cfg/$f" ] || { echo "Missing $cfg/$f: fill in the config first (see frc190-training config)." >&2; exit 1; }
-    done
     systemctl start "$unit"
-    echo "Started. frc190-training logs shows its output."
+    if [ "$(setup_state)" = "done" ]; then
+      echo "Started. frc190-training logs shows its output."
+    else
+      echo "Started, but not set up yet: run frc190-training setup"
+    fi
     ;;
   stop)
     needs_root "$@"
@@ -51,10 +82,15 @@ case "$cmd" in
   status)
     if systemctl is-active --quiet "$unit"; then echo "Server:        running"; else echo "Server:        stopped"; fi
     echo "Start at boot: $(systemctl is-enabled "$unit" 2>/dev/null || true)"
-    echo "Config folder: $cfg"
-    for f in .env github-app.pem; do
-      if [ -e "$cfg/$f" ] || sudo -n test -e "$cfg/$f" 2>/dev/null; then echo "  $f: present"; else echo "  $f: missing (or run with sudo to check)"; fi
-    done
+    if [ "$(id -u)" -eq 0 ]; then
+      case "$(setup_state)" in
+        "done") echo "Setup:         done" ;;
+        github) echo "Setup:         GitHub not connected (frc190-training setup)" ;;
+        tunnel) echo "Setup:         tunnel token missing (frc190-training setup)" ;;
+      esac
+    else
+      echo "Setup:         run with sudo to check"
+    fi
     ;;
   logs)
     needs_root "$@"
