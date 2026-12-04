@@ -25,7 +25,7 @@ export type RunnerEvent =
   | { type: 'status'; state: 'building' | 'built' | 'build-failed' | 'sim-starting' | 'sim-running' | 'sim-stopped' }
   | { type: 'diagnostics'; diagnostics: Diagnostic[] };
 
-/** Limits how many Gradle builds run at once across all students (the Pi has 8 cores). */
+/** Limits how many Gradle builds run at once across all students (MAX_CONCURRENT_BUILDS; size it to the server's cores and RAM). */
 class Semaphore {
   private waiting: (() => void)[] = [];
   constructor(private available: number) {}
@@ -56,7 +56,7 @@ function run(cmd: string, args: string[]): Promise<{ code: number; out: string }
 
 /**
  * One sandboxed container per active student+course. It stays up while the student has the IDE
- * open so the Gradle daemon stays warm (builds on the Pi go from ~40 s cold to a few seconds), and
+ * open so the Gradle daemon stays warm (builds go from tens of seconds cold to a few seconds), and
  * is removed after SIM_IDLE_MINUTES with no activity.
  *
  * Sandbox: no internet (internal Docker network shared only with this server), memory/CPU/PID

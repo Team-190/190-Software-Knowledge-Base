@@ -92,7 +92,7 @@ jobs:
           done
 
   runner-image:
-    name: Build runner image (arm64)
+    name: Build runner image (amd64)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [lessons]
     runs-on: ubuntu-latest
@@ -114,7 +114,6 @@ jobs:
           java-version: ${{ steps.tc.outputs.java }}
       - run: npm run training -- gompeilib
       - run: npm run training -- build
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -125,7 +124,7 @@ jobs:
         with:
           context: .
           file: platform/runner-image/Dockerfile
-          platforms: linux/arm64
+          platforms: linux/amd64
           build-args: JDK_VERSION=${{ steps.tc.outputs.java }}
           push: true
           tags: |
@@ -133,3 +132,147 @@ jobs:
             ghcr.io/team-190/frc190-training-runner:wpilib-${{ steps.tc.outputs.wpilib }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  server-image:
+    # Windows runs the server from this image (Linux can still build it locally with `up --build`).
+    name: Build server image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [server]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: platform/server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/team-190/frc190-training-server:latest
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+
+  windows-bundle:
+    # On every push and PR: the installer's contents, and the WSL distro tested on Linux.
+    name: Windows installer files (exe + WSL distro), distro test
+    needs: [server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: platform/windows/launcher/go.mod
+          cache-dependency-path: platform/windows/launcher/go.sum
+      - name: Build the exe and the WSL distro
+        env:
+          VERSION: 1.0.${{ github.run_number }}  # same as the .msi
+        run: |
+          sudo apt-get install -y -q binutils-mingw-w64-x86-64  # windres: the exe's icon
+          platform/windows/build.sh
+      - name: Test the WSL distro (start.sh, /healthz, AdvantageScope, sandbox network, stop.sh)
+        run: platform/windows/rootfs/test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-bundle
+          path: platform/windows/out/
+          retention-days: 7
+
+  linux-package:
+    # The .deb, installed for real on the runner (systemd + Docker): service, config, the stack
+    # coming up, the off switch, crash restart, upgrade, remove and purge.
+    name: Linux package (.deb), install/upgrade/remove test
+    needs: [server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the version is the commit count
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Shellcheck the install scripts
+        run: shellcheck platform/linux/*.sh platform/linux/frc190-training platform/linux/debian/post* platform/linux/debian/prerm platform/stack/*.sh
+      - name: Build the .deb (and an older-versioned one to test upgrading from)
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          version="1.0.$(git rev-list --count HEAD)"
+          platform/linux/build-deb.sh 0.0.1
+          mv platform/linux/out/frc190-training_0.0.1_all.deb old-version-for-test.deb
+          platform/linux/build-deb.sh "$version"
+          echo "DEB=$(ls platform/linux/out/frc190-training_*_all.deb)" >> "$GITHUB_ENV"
+      - name: Install, start, stop, upgrade, remove, purge
+        run: sudo env "PATH=$PATH" platform/linux/test-deb.sh old-version-for-test.deb "$DEB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frc190-training-deb
+          path: platform/linux/out/*.deb
+          retention-days: 30
+
+  windows-launcher:
+    name: Windows launcher unit tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: platform/windows/launcher/go.mod
+          cache-dependency-path: platform/windows/launcher/go.sum
+      - name: go vet + go test
+        working-directory: platform/windows/launcher
+        run: |
+          go vet ./...
+          go test -v ./...
+
+  windows-installer:
+    # Builds the .msi, then installs it for real on a Windows runner: account, startup task,
+    # permissions, the off switch, an upgrade over an older version, and uninstall. Hosted runners
+    # can't run WSL2, so setup skips WSL and the test stops where WSL would start (see
+    # platform/windows/installer/test-installer.ps1).
+    name: Windows installer (.msi), install/upgrade/uninstall test
+    needs: [windows-bundle, windows-launcher]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-bundle
+          path: bundle
+      - name: Build the MSI (and an older-versioned copy to test upgrading from)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          # MSI versions are major.minor.build; the run number makes every build upgrade the last.
+          $version = "1.0.${{ github.run_number }}"
+          wix build platform/windows/installer/Package.wxs -arch x64 -d Version=$version -d BinDir=bundle -o "frc190-training-$version.msi"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          wix build platform/windows/installer/Package.wxs -arch x64 -d Version=0.0.1 -d BinDir=bundle -o old-version-for-test.msi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "MSI=frc190-training-$version.msi" >> $env:GITHUB_ENV
+      - name: Install, check, upgrade, uninstall
+        shell: pwsh
+        run: platform/windows/installer/test-installer.ps1 -OldMsi old-version-for-test.msi -Msi $env:MSI
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: frc190-training-msi
+          path: frc190-training-*.msi
+          retention-days: 30
+      - name: Upload the test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-test-logs
+          path: msi-logs/
+          retention-days: 14

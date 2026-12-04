@@ -24,3 +24,9 @@ yarn-error.log*
 training/.generated/
 static/maven/
 __pycache__/
+
+# Windows installer build output (platform/windows/build.sh)
+platform/windows/out/
+platform/linux/out/
+*.syso
+static/apt/

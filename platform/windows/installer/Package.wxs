@@ -1,0 +1,73 @@
+<!--
+  MSI for the FRC 190 training server on Windows. Built by CI (.github/workflows/training.yml,
+  job windows-installer) with WiX v5:
+    wix build Package.wxs -arch x64 -d Version=1.2.3 -d BinDir=<folder with the files> -o frc190-training.msi
+  BinDir must hold frc190-training.exe, frc190-wsl.tar and env.example (platform/windows/build.sh).
+
+  Installing copies the files, then runs `frc190-training.exe setup` (creates the frc190svc account
+  and the startup task). Removing runs `frc190-training.exe uninstall` first.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="FRC 190 Training Server"
+           Manufacturer="FRC Team 190"
+           Version="$(Version)"
+           UpgradeCode="6B2C1A7E-5F0D-4C1B-9B57-0E3A1D4F1901"
+           Scope="perMachine"
+           InstallerVersion="500">
+    <!-- The server logo (platform/branding): Programs and Features, and every shortcut. -->
+    <Icon Id="AppIcon.ico" SourceFile="$(sys.SOURCEFILEDIR)..\..\branding\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of the FRC 190 Training Server is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="FRC190Training">
+        <Component Id="Launcher" Guid="*">
+          <File Id="LauncherExe" Source="$(BinDir)\frc190-training.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="Distro" Guid="*">
+          <File Id="DistroTar" Source="$(BinDir)\frc190-wsl.tar" KeyPath="yes" />
+        </Component>
+        <Component Id="EnvExample" Guid="*">
+          <File Id="EnvExampleFile" Source="$(BinDir)\env.example" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuFolder" Name="FRC 190 Training Server">
+        <Component Id="MenuShortcuts" Guid="*">
+          <Shortcut Id="StartShortcut" Icon="AppIcon.ico" Name="Start training server" Target="[#LauncherExe]" Arguments="start" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="StopShortcut" Icon="AppIcon.ico" Name="Stop training server" Target="[#LauncherExe]" Arguments="stop" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="DisableShortcut" Icon="AppIcon.ico" Name="Don't start at boot (events)" Target="[#LauncherExe]" Arguments="disable" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="EnableShortcut" Icon="AppIcon.ico" Name="Start at boot" Target="[#LauncherExe]" Arguments="enable" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="StatusShortcut" Icon="AppIcon.ico" Name="Training server status" Target="[#LauncherExe]" Arguments="status" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="ConfigShortcut" Icon="AppIcon.ico" Name="Config folder" Target="[WindowsFolder]explorer.exe" Arguments="&quot;[CommonAppDataFolder]FRC190Training&quot;" />
+          <Shortcut Id="LogsShortcut" Icon="AppIcon.ico" Name="Logs" Target="[WindowsFolder]explorer.exe" Arguments="&quot;[CommonAppDataFolder]FRC190Training\logs&quot;" />
+          <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+          <RegistryValue Root="HKLM" Key="Software\FRC190\TrainingServer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentRef Id="Launcher" />
+      <ComponentRef Id="Distro" />
+      <ComponentRef Id="EnvExample" />
+      <ComponentRef Id="MenuShortcuts" />
+    </Feature>
+
+    <!-- Elevated (no impersonation), after the files are in place / before they are removed. -->
+    <!-- Extra arguments for `setup`: CI passes SETUPARGS with the skip-wsl flag (its runners have no WSL). -->
+    <Property Id="SETUPARGS" Secure="yes" />
+    <CustomAction Id="RunSetup" FileRef="LauncherExe" ExeCommand="setup [SETUPARGS]" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="RunUninstall" FileRef="LauncherExe" ExeCommand="uninstall" Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- When a newer version replaces this one: just stop the server so its files can be replaced. -->
+    <CustomAction Id="RunStopForUpgrade" FileRef="LauncherExe" ExeCommand="stop-wait" Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RunSetup" After="InstallFiles" Condition="NOT REMOVE" />
+      <Custom Action="RunUninstall" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RunStopForUpgrade" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

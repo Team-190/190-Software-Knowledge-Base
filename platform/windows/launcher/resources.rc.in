@@ -1,0 +1,30 @@
+// Windows resources for frc190-training.exe: the icon, and the version shown in
+// Properties > Details. build.sh fills in @VERSION@/@VERSION_COMMAS@ and compiles it with
+// windres (no C preprocessor, so constants are numeric: 0x40004 = VOS_NT_WINDOWS32,
+// 1 = VFT_APP) into rsrc_windows_amd64.syso, which `go build` links in.
+1 ICON "@ICON@"
+
+1 VERSIONINFO
+FILEVERSION     @VERSION_COMMAS@
+PRODUCTVERSION  @VERSION_COMMAS@
+FILEOS          0x40004
+FILETYPE        1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName",      "FRC Team 190"
+      VALUE "FileDescription",  "FRC 190 Training Server"
+      VALUE "ProductName",      "FRC 190 Training Server"
+      VALUE "OriginalFilename", "frc190-training.exe"
+      VALUE "LegalCopyright",   "FRC Team 190"
+      VALUE "FileVersion",      "@VERSION@"
+      VALUE "ProductVersion",   "@VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

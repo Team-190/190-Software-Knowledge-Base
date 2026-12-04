@@ -38,10 +38,12 @@ These apply to every track and are the main test when reviewing lesson content.
 | Decision | Choice | Why |
 | --- | --- | --- |
 | IDE | A custom Monaco IDE built into the Docusaurus site (`/ide` and the **Open in the IDE** buttons) | Fits into the lessons. No per-seat cost. |
-| Hosting | The team's Orange Pi 5, behind a Cloudflare Tunnel | Team-owned hardware. No port forwarding. |
+| Hosting | A dedicated x86-64 server owned by the team, behind a Cloudflare Tunnel | Team-owned hardware, and x86-64 is where everything is tested and where WPILib's desktop sim is best supported (the Orange Pi 5 was dropped). No port forwarding. |
+| Linux install | A `.deb` (`platform/linux/`) with a systemd service and a `frc190-training` command (start/stop/enable/disable/status/logs/config), also served as a signed apt repo at frc190code.com/apt | `apt upgrade` updates the server; the same off switch as Windows; installs pull the published server image instead of building from a checkout. |
+| Windows | The pit computer runs the same stack inside WSL2, installed by an `.msi` (`platform/windows/`): a startup task runs `frc190-training.exe` as a hidden non-admin account, with an off switch for events | WSL can't run as a Windows service account, so a startup task stands in for a service. Running inside WSL keeps the Docker sandbox for student code. |
 | Login | GitHub OAuth. Only Team-190 org members get in, and the `mentors` team gets the mentor view. | Students already need GitHub. |
 | Student code | `Team-190/<prefix><login>`, generated from a template repo. Autosave, commits as the student, pushes. | Git is the backup, and mentors can see history. |
-| XRP hardware | Runs from the student's laptop (WPILib VS Code, same repo) | WPILib Java runs on the host and talks UDP to the XRP. The Pi never talks to robots. |
+| XRP hardware | Runs from the student's laptop (WPILib VS Code, same repo) | WPILib Java runs on the host and talks UDP to the XRP. The server never talks to robots. |
 | Toolchain | WPILib 2027 (Java 25, `org.wpilib`, Commands v2). Every version lives in `training/toolchain.json`. | It's what the team will compete on. A bump is one PR. |
 | Robot code | One track **per robot**, on current GompeiLib (pinned in `toolchain.json`) | Students learn the library the team uses now. |
 | Lesson source | Robot tracks: complete code with `#student` blocks. XRP and Foundations: per-lesson overlays. | Starters are generated, so nothing is hand-maintained per lesson. |
@@ -54,7 +56,7 @@ Browser (frc190code.com, GitHub Pages)
  ├─ lesson pages (MDX) + IDE (Monaco, file tree, console, web Driver Station)
  └─ AdvantageScope Lite (iframe)
         │ HTTPS + WebSocket via Cloudflare Tunnel (api.frc190code.com)
-Orange Pi 5 — docker compose
+x86-64 server — docker compose
  ├─ server (Fastify/TS): auth, repo provisioning (GitHub App), workspace file API, autosave + git,
  │                       two-way sync (push webhook → pull --rebase; conflicts → web-autosave/* branch)
  ├─ one runner container per active student/course: no internet, memory/CPU/pid limits,
@@ -129,13 +131,14 @@ when the team's code changes, re-running the port picks the change up.
 | # | Work | Notes |
 | --- | --- | --- |
 | 1 | **Create the GitHub repos** | Templates: `xrp-training-template`, `frc-foundations-template`, `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-template`. Private solutions repos: `horse-`, `turnover-`, `doomspiral-`, `stackup-`, `redundancy-`, `poot-training-solutions`. Then the GitHub App and OAuth App (README § First-time setup). |
-| 2 | **arm64 validation on the Pi** | Everything so far is tested on x86 Linux. Build the runner image and `./gradlew run` on the RK3588, then load-test about 6 students building and simulating at once. |
+| 2 | **Load test on the server** | Build the runner image on the server, then load-test about 6 students building and simulating at once and tune `MAX_CONCURRENT_BUILDS`. |
 | 3 | ~~2025 tracks~~ | **Done** (see the table above). Ports: `training/tools/port-2k25-robot.sh <track>`; after editing a `final-src`, run `training/tools/regen-patch.sh <track>` (Poot first: Redundancy reuses Poot's rebuild and StackUp reuses Redundancy's). |
-| 4 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the arm64 desktop app over noVNC. If that fails, build a read-only path viewer. |
+| 4 | **PathPlanner in the browser** | A 1-week spike. Try `flutter build web` on a fork with file I/O redirected to the workspace API. If that fails, stream the desktop app over noVNC. If that fails, build a read-only path viewer. |
 | 5 | **Toolchain-update PRs** | After a WPILib bump, the GitHub App opens a PR on existing student repos that touches only `build.gradle`, `vendordeps/` and the wrapper. New repos are always current. |
 | 6 | **Track overview pages** | Add robot photos and CAD screenshots from the team. |
+| 7 | **Test the Windows installer on the pit computer** | CI installs, upgrades and uninstalls the real `.msi` on a Windows runner, and boots the WSL distro on Linux, but hosted runners can't run WSL2. Still needed on real hardware: the WSL import and the stack starting at boot. Also: create the `APT_SIGNING_KEY` secret so frc190code.com/apt is published (platform/README.md). |
 
-Suggested order: 1 → 2 (makes the existing tracks usable) → 4 → 5.
+Suggested order: 1 → 7 or 2 (makes the existing tracks usable, on the pit computer or a Linux server) → 4 → 5.
 
 ## Adding a robot track (checklist)
 
@@ -159,8 +162,7 @@ Suggested order: 1 → 2 (makes the existing tracks usable) → 4 → 5.
 | --- | --- |
 | WPILib 2027 is still alpha or beta and its APIs change | Use one manifest and compile every snapshot in CI, so a bump shows every break in one PR. |
 | 2027 `Rotation2d` wraps to (−180°, 180°] | Mechanisms that pass 180° use `Angle`: Turnover's turret and four-bar. Fixing the climber needs a GompeiLib `Arm` change (see below). |
-| Orange Pi capacity | One Gradle daemon per active student, reaped when idle, plus a global build queue and NVMe storage. Still needs a load test. |
-| Vendor natives on arm64 | Trainings simulate with WPILib physics sims only, so vendor natives are never loaded in sim. |
+| Server capacity | One Gradle daemon per active student, reaped when idle, plus a global build queue and SSD storage. Still needs a load test. |
 | Lessons drift from the team's code | Ports are reproducible, so re-run and fix the patch. |
 
 ## Known issues in the source robot code

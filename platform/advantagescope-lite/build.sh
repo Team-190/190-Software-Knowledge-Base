@@ -8,7 +8,7 @@
 # How: start from the official prebuilt Lite package for the tag (static assets, WebAssembly, docs,
 # field and robot models, and lite_server.py with its one Python dependency), then replace its JS
 # bundles with ones compiled from source plus one local patch. Building everything from source
-# would also need Emscripten and a docs build, which is slow on the Orange Pi.
+# would also need Emscripten and a docs build, which is slow and not needed.
 #
 # The patch (nt-url-override.patch) adds an `nt` query parameter, e.g.
 #   https://ascope.frc190code.com/?nt=wss://api.frc190code.com/api/workspaces/xrp/nt

@@ -1,0 +1,110 @@
+//go:build windows
+
+// frc190-training.exe runs the FRC 190 training server on Windows.
+//
+// WSL can't run as a Windows service account (SYSTEM), so instead of a service the installer
+// creates a hidden, non-admin local account (frc190svc) and a Scheduled Task that runs
+// `frc190-training.exe run` as that account at startup, whether or not anyone is logged in. `run`
+// starts the FRC190Training WSL2 distro, which runs the same docker-compose stack as the Linux
+// server (sandboxed student builds included).
+//
+// Commands:
+//
+//	run        what the startup task runs (as frc190svc): import the distro if needed, start the
+//	           stack, restart it if it dies, and stop cleanly when asked
+//	start      start the server now (asks for admin)
+//	stop       stop the server (any user: it drops a stop request the running server picks up)
+//	enable     start automatically at boot (asks for admin)
+//	disable    don't start at boot, and stop it now; for events (asks for admin)
+//	status     show whether it is running and whether it starts at boot
+//	setup      installer: create the account and the startup task (admin). --skip-wsl skips
+//	           checking/installing WSL (CI runners have none; or install WSL later)
+//	uninstall  installer: stop, then remove the task, the account and the distro (admin)
+//	stop-wait  installer (upgrades): stop and wait until it has stopped (admin)
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const (
+	taskName    = "FRC190 Training Server"
+	distroName  = "FRC190Training"
+	accountName = "frc190svc"
+)
+
+// Folders under C:\ProgramData\FRC190Training. Only admins and frc190svc can read the top folder
+// (it holds the GitHub App key); everyone can write control\ (the stop request).
+var (
+	dataDir    = filepath.Join(os.Getenv("ProgramData"), "FRC190Training")
+	logDir     = filepath.Join(dataDir, "logs")
+	controlDir = filepath.Join(dataDir, "control")
+	wslDir     = filepath.Join(dataDir, "wsl")
+	stopFlag   = filepath.Join(controlDir, "stop")
+)
+
+func installDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	return filepath.Dir(exe)
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	cmd, args := os.Args[1], os.Args[2:]
+	var err error
+	switch cmd {
+	case "run":
+		err = run()
+	case "start":
+		err = withAdmin(cmd, args, start)
+	case "stop":
+		err = stop()
+	case "enable":
+		err = withAdmin(cmd, args, func() error { return setAutostart(true) })
+	case "disable":
+		err = withAdmin(cmd, args, func() error {
+			if err := setAutostart(false); err != nil {
+				return err
+			}
+			return stop()
+		})
+	case "status":
+		err = status()
+	case "stop-wait":
+		err = withAdmin(cmd, args, stopAndWait)
+	case "setup":
+		err = withAdmin(cmd, args, func() error { return setup(args) })
+	case "uninstall":
+		err = withAdmin(cmd, args, uninstall)
+	default:
+		usage()
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		pauseIfDoubleClicked()
+		os.Exit(1)
+	}
+	pauseIfDoubleClicked()
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, strings.TrimSpace(`
+usage: frc190-training.exe <command>
+  start      start the server now
+  stop       stop the server
+  enable     start automatically when the computer boots
+  disable    don't start at boot (for events), and stop it now
+  status     is it running? does it start at boot?
+  run        (used by the startup task)
+  setup, uninstall  (used by the installer)`))
+}

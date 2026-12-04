@@ -1,0 +1,70 @@
+#!/bin/sh
+# frc190-training: start, stop and configure the FRC 190 training server (the systemd service
+# frc190-training.service). The same commands as frc190-training.exe on Windows.
+set -eu
+unit=frc190-training.service
+cfg=/etc/frc190-training
+
+usage() {
+  cat <<USAGE
+usage: frc190-training <command>
+  start     start the server now
+  stop      stop the server
+  enable    start automatically when the computer boots (the default)
+  disable   don't start at boot (for events), and stop it now
+  status    is it running? does it start at boot?
+  logs      follow the server's output (Ctrl+C to quit)
+  config    edit $cfg/.env, then restart to apply
+Config folder: $cfg (.env and the GitHub App key, github-app.pem)
+USAGE
+}
+
+needs_root() {
+  if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  start)
+    needs_root "$@"
+    for f in .env github-app.pem; do
+      [ -f "$cfg/$f" ] || { echo "Missing $cfg/$f: fill in the config first (see frc190-training config)." >&2; exit 1; }
+    done
+    systemctl start "$unit"
+    echo "Started. frc190-training logs shows its output."
+    ;;
+  stop)
+    needs_root "$@"
+    systemctl stop "$unit"
+    echo "Stopped. It will start again at boot unless you run: frc190-training disable"
+    ;;
+  enable)
+    needs_root "$@"
+    systemctl enable "$unit"
+    echo "It will start at boot. frc190-training start starts it now."
+    ;;
+  disable)
+    needs_root "$@"
+    systemctl disable --now "$unit"
+    echo "Stopped, and it won't start at boot. frc190-training enable undoes this."
+    ;;
+  status)
+    if systemctl is-active --quiet "$unit"; then echo "Server:        running"; else echo "Server:        stopped"; fi
+    echo "Start at boot: $(systemctl is-enabled "$unit" 2>/dev/null || true)"
+    echo "Config folder: $cfg"
+    for f in .env github-app.pem; do
+      if [ -e "$cfg/$f" ] || sudo -n test -e "$cfg/$f" 2>/dev/null; then echo "  $f: present"; else echo "  $f: missing (or run with sudo to check)"; fi
+    done
+    ;;
+  logs)
+    needs_root "$@"
+    exec journalctl -u "$unit" -f -n 100
+    ;;
+  config)
+    needs_root "$@"
+    "${EDITOR:-nano}" "$cfg/.env"
+    echo "Restart to apply: frc190-training stop && frc190-training start"
+    ;;
+  ""|-h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

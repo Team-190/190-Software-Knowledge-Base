@@ -1,0 +1,41 @@
+#!/bin/sh
+set -e
+cfg=/etc/frc190-training
+unit=frc190-training.service
+
+if [ "$1" = configure ]; then
+  install -d -m 700 "$cfg"
+  if [ ! -f "$cfg/.env" ]; then
+    # A fresh config, with the one value nobody should have to make up by hand.
+    secret="$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')"
+    sed "s/^SESSION_SECRET=\$/SESSION_SECRET=$secret/" /usr/share/frc190-training/env.example > "$cfg/.env"
+    chmod 600 "$cfg/.env"
+  fi
+  # Student workspaces, owned by the sandbox image's user (uid 1000).
+  install -d -o 1000 -g 1000 /srv/frc190/workspaces
+
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    # Enable at boot on a fresh install only: an upgrade keeps `frc190-training disable`.
+    if [ -z "${2:-}" ]; then
+      systemctl enable "$unit" >/dev/null 2>&1
+    fi
+    if systemctl is-enabled --quiet "$unit"; then
+      # Skipped by its ConditionPathExists until the key is in place.
+      systemctl restart "$unit" || true
+    fi
+  fi
+
+  if [ ! -f "$cfg/github-app.pem" ]; then
+    cat <<MSG
+
+FRC 190 training server installed. To finish:
+  1. sudo frc190-training config      (fill in the GitHub and Cloudflare values)
+  2. sudo cp <your key>.pem $cfg/github-app.pem
+  3. sudo frc190-training start
+It then starts at every boot. frc190-training help lists the commands.
+
+MSG
+  fi
+fi
+exit 0

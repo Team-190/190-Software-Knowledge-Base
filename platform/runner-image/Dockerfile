@@ -1,14 +1,15 @@
 # Sandbox image for building and simulating student robot code on the training server.
 # Build from the repo root after generating the lesson snapshots and GompeiLib:
 #   npm run training -- gompeilib && npm run training -- build
-#   docker buildx build --platform linux/arm64 -f platform/runner-image/Dockerfile -t ghcr.io/team-190/frc190-training-runner .
+#   docker build -f platform/runner-image/Dockerfile -t ghcr.io/team-190/frc190-training-runner .
 #
 # JDK_VERSION comes from training/toolchain.json (wpilib.java); CI passes it as a build arg.
 ARG JDK_VERSION=25
 FROM eclipse-temurin:${JDK_VERSION}-jdk-noble
 
+# git: the GompeiLib courses' build.gradle stamps the build with gversion, which runs git.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends procps ca-certificates \
+ && apt-get install -y --no-install-recommends procps ca-certificates git \
  && rm -rf /var/lib/apt/lists/*
 
 # Matches the owner of the workspace directories on the host (see platform/README.md).

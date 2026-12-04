@@ -1,9 +1,11 @@
-# Training platform on the Orange Pi 5. See platform/README.md for first-time setup.
+# Training platform on the team's dedicated x86-64 server, or inside WSL2 on Windows (platform/windows/). See platform/README.md for first-time setup.
 #   cd platform && docker compose up -d --build
 name: frc190-training
 
 services:
   server:
+    # Linux: built here with `up --build`. Windows: pulled (CI publishes it; see platform/windows/).
+    image: ${SERVER_IMAGE:-ghcr.io/team-190/frc190-training-server:latest}
     build:
       context: ..
       dockerfile: platform/server/Dockerfile

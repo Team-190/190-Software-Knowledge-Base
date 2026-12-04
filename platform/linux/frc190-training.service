@@ -1,0 +1,23 @@
+[Unit]
+Description=FRC 190 training server (IDE backend, student sandboxes, AdvantageScope Lite)
+Documentation=https://github.com/Team-190/190-Software-Knowledge-Base/tree/main/platform
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# Until the GitHub App key is in place there is nothing to run: skip quietly instead of failing.
+# `frc190-training start` (or the next boot) starts it once it's there.
+ConditionPathExists=/etc/frc190-training/.env
+ConditionPathExists=/etc/frc190-training/github-app.pem
+
+[Service]
+Type=simple
+ExecStart=/opt/frc190-training/start.sh /etc/frc190-training
+ExecStop=/opt/frc190-training/stop.sh
+Restart=on-failure
+RestartSec=10
+# start.sh exits 2 when the config is missing; restarting won't help.
+RestartPreventExitStatus=2
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target
