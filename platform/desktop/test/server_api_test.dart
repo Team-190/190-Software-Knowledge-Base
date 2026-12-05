@@ -5,41 +5,7 @@ import 'package:frc190_training/backend/server_api.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// A stand-in for the server's setup API (platform/server/src/setup.ts).
-MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', bool setupNeeded = true}) {
-  return MockClient((req) async {
-    seen.add(req);
-    final cookieOk = req.headers['cookie'] == 'frc190_setup=$code';
-    switch ((req.method, req.url.path)) {
-      case ('GET', '/healthz'):
-        return http.Response(jsonEncode({'ok': true, if (setupNeeded) 'setup': 'needed'}), 200);
-      case ('GET', '/setup') when req.url.queryParameters['code'] != null:
-        if (req.url.queryParameters['code'] != code) return http.Response('wrong', 403);
-        return http.Response('', 302, headers: {'set-cookie': 'frc190_setup=$code; Max-Age=43200; Path=/setup; HttpOnly; SameSite=Lax', 'location': '/setup'});
-      case ('GET', '/setup/status'):
-        if (!cookieOk) return http.Response('no', 403);
-        return http.Response(
-          jsonEncode({
-            'org': 'Team-190',
-            'siteOrigin': 'https://frc190code.com',
-            'apiOrigin': 'https://api.frc190code.com',
-            'github': {'slug': 'frc-190-training', 'installed': true},
-            'tunnel': {'saved': true, 'reach': 'this'},
-          }),
-          200,
-        );
-      case ('POST', '/setup/tunnel'):
-        if (!cookieOk) return http.Response('no', 403);
-        if (req.headers['origin'] != 'http://localhost:8787') return http.Response(jsonEncode({'error': 'origin not allowed'}), 403);
-        final token = (jsonDecode(req.body) as Map)['token'];
-        if (token == 'bad') return http.Response(jsonEncode({'error': "That isn't a tunnel token."}), 400);
-        return http.Response(jsonEncode({'ok': true}), 200);
-      case ('POST', '/setup/export'):
-        return http.Response(jsonEncode({'file': '{"format":"frc190-training-config"}'}), 200);
-    }
-    return http.Response('not found', 404);
-  });
-}
+import 'fakes.dart';
 
 void main() {
   test('health: setup needed, up, down', () async {

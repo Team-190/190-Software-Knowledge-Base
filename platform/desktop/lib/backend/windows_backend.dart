@@ -92,7 +92,7 @@ class WindowsBackend extends Backend {
   Future<void> writeEnv(String contents) async {
     // The elevated launcher can't read our stdin: hand it a file in our temp folder.
     final dir = await Directory.systemTemp.createTemp('frc190-env');
-    final f = File('${dir.path}\\.env');
+    final f = File('${dir.path}${Platform.pathSeparator}.env');
     try {
       await f.writeAsString(contents);
       await _app('env-set', args: ['--in', f.path]);
@@ -112,7 +112,7 @@ class WindowsBackend extends Backend {
       'Install' => 'setup.log',
       _ => 'server.log',
     };
-    final file = File('$dataDir\\logs\\$name');
+    final file = File([dataDir, 'logs', name].join(Platform.pathSeparator));
     final controller = StreamController<String>();
     var pos = 0;
     var partial = '';
@@ -158,7 +158,7 @@ class WindowsBackend extends Backend {
     timer = Timer.periodic(const Duration(seconds: 1), (_) => poll());
     return LogFollower(controller.stream, () async {
       timer?.cancel();
-      await controller.close();
+      unawaited(controller.close()); // its future waits for a listener that may be paused
     });
   }
 }

@@ -2,57 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frc190_training/app_model.dart';
 import 'package:frc190_training/backend/backend.dart';
+
+import 'fakes.dart';
 import 'package:frc190_training/main.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-
-class FakeBackend extends Backend {
-  ServerState state = ServerState.stopped;
-  bool autostart = true;
-  final calls = <String>[];
-
-  @override
-  String get platformName => 'Test';
-  @override
-  String get adminPrompt => 'admin';
-  @override
-  bool get installed => true;
-  @override
-  String get dataLocation => '/tmp';
-  @override
-  List<String> get logSources => const ['Server'];
-
-  @override
-  Future<ServiceStatus> status() async => ServiceStatus(state: state, autostart: autostart);
-  @override
-  Future<void> start() async {
-    calls.add('start');
-    state = ServerState.running;
-  }
-
-  @override
-  Future<void> stop() async {
-    calls.add('stop');
-    state = ServerState.stopped;
-  }
-
-  @override
-  Future<void> restart() async => calls.add('restart');
-  @override
-  Future<void> setAutostart(bool on) async {
-    calls.add('autostart $on');
-    autostart = on;
-  }
-
-  @override
-  Future<String> setupCode() async => 'c0de';
-  @override
-  Future<String> readEnv() async => '#MAX_CONCURRENT_BUILDS=4\n';
-  @override
-  Future<void> writeEnv(String contents) async => calls.add('env $contents');
-  @override
-  Future<LogFollower> followLogs(String source) async => LogFollower(const Stream.empty(), () async {});
-}
 
 void main() {
   testWidgets('start, then turn off start at boot', (tester) async {

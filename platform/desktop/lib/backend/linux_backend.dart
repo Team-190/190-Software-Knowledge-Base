@@ -8,9 +8,15 @@ import 'backend.dart';
 /// needs root runs the helper through pkexec; the polkit policy (org.frc190.training.manage)
 /// remembers the password for a few minutes, so a run of clicks asks once.
 class LinuxBackend extends Backend {
-  LinuxBackend({this.ctl = '/usr/lib/frc190-training/frc190-training-ctl'});
+  LinuxBackend({this.ctl = '/usr/lib/frc190-training/frc190-training-ctl', this.elevate = 'pkexec', this.journalGroups});
 
   final String ctl;
+
+  /// Runs a command as root (tests use a stand-in).
+  final String elevate;
+
+  /// The user's groups, for whether the journal is readable without root (null: ask `id -Gn`).
+  final List<String>? journalGroups;
 
   @override
   String get platformName => 'Linux';
@@ -37,7 +43,7 @@ class LinuxBackend extends Backend {
   /// Runs the helper (as root through pkexec when [admin]) and returns its output.
   Future<String> _run(List<String> args, {bool admin = true, String? stdin}) async {
     if (!installed) throw BackendException('The training server isn\'t installed on this computer.');
-    final exe = admin && !_isRoot ? 'pkexec' : ctl;
+    final exe = admin && !_isRoot ? elevate : ctl;
     final argv = admin && !_isRoot ? [ctl, ...args] : args;
     final p = await Process.start(exe, argv);
     if (stdin != null) p.stdin.write(stdin);
@@ -103,14 +109,14 @@ class LinuxBackend extends Backend {
   Future<LogFollower> followLogs(String source) async {
     if (!installed) throw BackendException('The training server isn\'t installed on this computer.');
     // Members of these groups can read the system journal without a password.
-    final groups = (await Process.run('id', ['-Gn'])).stdout.toString().split(RegExp(r'\s+'));
+    final groups = journalGroups ?? (await Process.run('id', ['-Gn'])).stdout.toString().split(RegExp(r'\s+'));
     final direct = _isRoot || groups.any((g) => g == 'systemd-journal' || g == 'adm' || g == 'wheel');
     final Process p;
     if (direct) {
       p = await Process.start('journalctl', ['-u', 'frc190-training.service', '-f', '-n', '200', '--no-pager', '-o', 'short-iso']);
     } else {
       // Runs as root: we can't signal it, so it stops when we close its stdin.
-      p = await Process.start('pkexec', [ctl, 'logs']);
+      p = await Process.start(elevate, [ctl, 'logs']);
     }
     final controller = StreamController<String>();
     var stopped = false;
