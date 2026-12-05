@@ -15,7 +15,7 @@ import { BundleError, exportBundle, importBundle, parseTunnelToken, type Setting
  *   2. Cloudflare Tunnel: paste the token once.
  *   3. Export / import: copy a finished setup to another machine (the pit computer).
  *
- * Who can use it: only someone with the setup code (`frc190-training setup` prints a link with it;
+ * Who can use it: only someone with the setup code (the FRC 190 Training Server app opens a link with it;
  * only admins can read it), and never through the tunnel: requests that came through Cloudflare
  * get a 404, so it only works on this computer or the local network.
  */
@@ -115,7 +115,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
       reply
         .code(403)
         .type('text/html')
-        .send(page('Setup code needed', `<p>Open the link that <code>frc190-training setup</code> prints (Windows: Start menu → FRC 190 Training Server → Set up). It has the setup code in it.</p>`));
+        .send(page('Setup code needed', `<p>Open this page from the FRC 190 Training Server app (Setup → Open the setup page in a browser). Its link has the setup code in it.</p>`));
       return false;
     }
     // Forms on this page are posted with fetch; another site can't make the browser do that with
@@ -148,17 +148,18 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     };
   }
 
-  // The link `frc190-training setup` prints: trade the code in the URL for a cookie, so it doesn't
+  // The link the app opens: trade the code in the URL for a cookie, so it doesn't
   // sit in the address bar or history.
   app.get('/setup', async (req, reply) => {
-    const q = z.object({ code: z.string().optional() }).parse(req.query);
+    const q = z.object({ code: z.string().optional(), next: z.enum(['github']).optional() }).parse(req.query);
     if (q.code !== undefined) {
       if (req.headers['cf-ray']) return reply.code(404).send();
-      if (!sameCode(q.code, code)) return reply.code(403).type('text/html').send(page('Wrong setup code', '<p>That link is out of date. Run <code>frc190-training setup</code> again.</p>'));
+      if (!sameCode(q.code, code)) return reply.code(403).type('text/html').send(page('Wrong setup code', '<p>That link is out of date. Open it again from the FRC 190 Training Server app (Setup).</p>'));
       // Lax, not Strict: GitHub sends the browser back here (after creating and installing the
       // App), and a Strict cookie isn't sent on that redirect. POSTs still need our Origin.
       reply.setCookie(SETUP_COOKIE, code, { httpOnly: true, sameSite: 'lax', path: '/setup', maxAge: 12 * 3600 });
-      return reply.redirect('/setup');
+      // The app's "Connect GitHub" button goes straight on to GitHub.
+      return reply.redirect(q.next === 'github' ? '/setup/github/start' : '/setup');
     }
     if (!guard(req, reply)) return;
     return reply.type('text/html').send(setupPage(await status()));

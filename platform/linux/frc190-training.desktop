@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=FRC 190 Training Server
-Comment=Is the training server running and set up? (frc190-training help for the other commands)
-Icon=frc190-training
-Exec=sh -c 'sudo frc190-training status; echo; sudo frc190-training setup; echo; echo "Press Enter to close."; read -r _'
-Terminal=true
-Categories=System;

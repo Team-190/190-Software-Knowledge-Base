@@ -1,0 +1,85 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frc190_training/app_model.dart';
+import 'package:frc190_training/backend/backend.dart';
+import 'package:frc190_training/main.dart';
+import 'package:http/http.dart' as http;
+
+import 'fakes.dart';
+
+void main() {
+  Future<void> settle(WidgetTester tester) async {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+  }
+
+  void bigWindow(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1400, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('Setup: unlock, see the steps, save a tunnel token', (tester) async {
+    bigWindow(tester);
+    final seen = <http.Request>[];
+    final model = AppModel(FakeBackend(), client: fakeServer(seen: seen));
+    await tester.pumpWidget(TrainingApp(model: model, startOnSetup: true));
+    expect(find.text('Unlock setup'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Unlock setup'));
+    await settle(tester);
+    expect(find.text('GitHub App: frc-190-training'), findsOneWidget);
+    expect(find.text('Installed on Team-190'), findsOneWidget);
+    expect(find.text('https://api.frc190code.com reaches this server.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'eyJ-token');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    final post = seen.lastWhere((r) => r.url.path == '/setup/tunnel');
+    expect(jsonDecode(post.body), {'token': 'eyJ-token'});
+    expect(post.headers['origin'], 'http://localhost:8787');
+    expect(find.textContaining('Saved.'), findsOneWidget);
+  });
+
+  testWidgets('Setup: a bad token shows the server\'s message', (tester) async {
+    bigWindow(tester);
+    final model = AppModel(FakeBackend(), client: fakeServer(seen: []));
+    await tester.pumpWidget(TrainingApp(model: model, startOnSetup: true));
+    await tester.tap(find.widgetWithText(FilledButton, 'Unlock setup'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'bad');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    expect(find.text("That isn't a tunnel token."), findsOneWidget);
+  });
+
+  testWidgets('Logs: starts following only when opened, and shows lines', (tester) async {
+    final backend = FakeBackend();
+    final model = AppModel(backend, client: fakeServer(seen: []));
+    await tester.pumpWidget(TrainingApp(model: model));
+    await settle(tester);
+    expect(backend.calls, isNot(contains('logs Server'))); // no password prompt at start-up
+
+    await tester.tap(find.text('Logs'));
+    await settle(tester);
+    expect(backend.calls, contains('logs Server'));
+    backend.logLines.add('server listening on :8787');
+    await settle(tester);
+    expect(find.text('server listening on :8787'), findsOneWidget);
+  });
+
+  testWidgets('Server: setup needed shows a way to Setup', (tester) async {
+    bigWindow(tester);
+    final backend = FakeBackend()..state = ServerState.running;
+    final model = AppModel(backend, client: fakeServer(seen: []));
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.runAsync(model.refresh);
+    await tester.pumpAndSettle();
+    expect(find.text('Running, not set up yet'), findsOneWidget);
+    await tester.tap(find.text('Go to Setup'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Unlock setup'), findsOneWidget);
+  });
+}

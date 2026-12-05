@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FRC 190 Training Server
+GenericName=Training server control
+Comment=Start, stop, set up and configure the FRC 190 training server
+Icon=frc190-training
+Exec=/opt/frc190-training/app/frc190-training-app
+Terminal=false
+StartupWMClass=frc190-training-app
+Categories=Development;Education;
+Keywords=FRC;robotics;training;server;

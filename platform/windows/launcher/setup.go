@@ -343,8 +343,6 @@ func command(name string, args ...string) *exec.Cmd {
 	return cmd
 }
 
-func unsafePointer[T any](p *T) unsafe.Pointer { return unsafe.Pointer(p) }
-
 // grantRight gives an account a user right (here "Log on as a batch job", which a scheduled task
 // that runs with a stored password needs) through the LSA API.
 func grantRight(sid *windows.SID, right string) error {

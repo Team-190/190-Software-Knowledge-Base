@@ -555,6 +555,7 @@ const sidebars: SidebarsConfig = {
                         'training/frc_foundations/IO_LAYERS',
                         'training/frc_foundations/COMMANDS_AND_TRIGGERS',
                         'training/frc_foundations/TUNING',
+                        'training/frc_foundations/READING_API_DOCS',
                     ],
                 },
                 {

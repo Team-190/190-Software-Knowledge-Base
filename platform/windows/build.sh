@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds what the Windows installer bundles, into platform/windows/out/:
-#   frc190-training.exe  the launcher (Go, cross-compiled)
+#   frc190-training.exe  the launcher (Go, cross-compiled; a GUI-subsystem exe, so the app can run it without a console window)
 #   frc190-wsl.tar       the WSL2 distro (Ubuntu + Docker + the compose stack), from rootfs/Dockerfile
 #   env.example          the config template (platform/.env.example)
 # The MSI itself is built on Windows by CI (installer/Package.wxs, WiX v5).
@@ -39,7 +39,7 @@ sed -e "s#@ICON@#$platform/branding/icon.ico#" -e "s/@VERSION@/$version/" \
 printf '#!/bin/sh\nfor a; do f="$a"; done; sed "/^[[:space:]]*\\/\\//d" "$f"\n' > "$stage/rcpp"
 chmod +x "$stage/rcpp"
 x86_64-w64-mingw32-windres --preprocessor="$stage/rcpp" -O coff -i "$rc" -o "$here/launcher/rsrc_windows_amd64.syso"
-(cd "$here/launcher" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$out/frc190-training.exe" .)
+(cd "$here/launcher" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H windowsgui" -o "$out/frc190-training.exe" .)
 
 cp "$platform/.env.example" "$out/env.example"
 ls -lh "$out"

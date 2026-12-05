@@ -1,0 +1,85 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'linux_backend.dart';
+import 'windows_backend.dart';
+
+/// What the server is doing, as far as this computer can tell.
+enum ServerState { running, starting, stopped, failed, unknown }
+
+/// What the operating system says about the server (the systemd unit on Linux, the startup task on
+/// Windows). Whether it answers on its port, and whether it's set up, come from [Health].
+class ServiceStatus {
+  const ServiceStatus({required this.state, this.autostart, this.notices = const []});
+
+  final ServerState state;
+
+  /// Starts when the computer boots. Null when it can't be read.
+  final bool? autostart;
+
+  /// Things to show at the top of the Server page (Windows: "restart to finish installing WSL").
+  final List<String> notices;
+}
+
+/// Thrown by a [Backend] when an action failed. [cancelled] is true when the admin prompt was
+/// dismissed, which needs no error message.
+class BackendException implements Exception {
+  BackendException(this.message, {this.cancelled = false});
+  final String message;
+  final bool cancelled;
+  @override
+  String toString() => message;
+}
+
+/// A running log follower.
+class LogFollower {
+  LogFollower(this.lines, this._stop);
+  final Stream<String> lines;
+  final Future<void> Function() _stop;
+  Future<void> stop() => _stop();
+}
+
+/// The operating-system side of the app: everything that needs the service manager or admin
+/// rights goes through here. Linux: the systemd unit, through
+/// /usr/lib/frc190-training/frc190-training-ctl (pkexec). Windows: frc190-training.exe, the
+/// launcher next to the app (UAC).
+abstract class Backend {
+  static Backend forThisPlatform() {
+    if (Platform.isWindows) return WindowsBackend();
+    if (Platform.isLinux) return LinuxBackend();
+    throw UnsupportedError('Only Windows and Linux are supported');
+  }
+
+  /// "Windows" or "Linux".
+  String get platformName;
+
+  /// What the OS calls an admin, for messages ("administrator", "an admin's password").
+  String get adminPrompt;
+
+  /// False when the server isn't installed here (the app was started from a build folder).
+  bool get installed;
+
+  Future<ServiceStatus> status();
+  Future<void> start();
+  Future<void> stop();
+  Future<void> restart();
+  Future<void> setAutostart(bool on);
+
+  /// The code that unlocks the setup page. Starts the server and waits for it if needed (the first
+  /// start downloads it: minutes). Needs admin.
+  Future<String> setupCode();
+
+  /// The overrides file (.env). Needs admin.
+  Future<String> readEnv();
+  Future<void> writeEnv(String contents);
+
+  /// Log sources to choose from (Windows has three files; Linux has the journal).
+  List<String> get logSources;
+  Future<LogFollower> followLogs(String source);
+
+  /// Where config and logs live, for the About section.
+  String get dataLocation;
+
+  /// Whether the Settings page shows the Windows-only WSL limits.
+  bool get hasWslSettings => Platform.isWindows;
+}

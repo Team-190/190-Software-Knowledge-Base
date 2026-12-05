@@ -27,10 +27,11 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 | `runner-image/` | Dockerfile for the student sandbox: JDK + a pre-warmed Gradle cache for every course. |
 | `advantagescope-lite/build.sh` | Builds AdvantageScope Lite at the tag in `training/toolchain.json`. |
 | `docker-compose.yml` | Server + AdvantageScope Lite + Cloudflare Tunnel. |
-| `linux/` | The Linux package (`.deb`): systemd service, the `frc190-training` command, the apt repo scripts. |
+| `desktop/` | **The FRC 190 Training Server app** (Flutter, Windows + Linux): start/stop, start at boot, setup, settings and logs. The only thing people open; the installers put it in the Start menu / applications menu and nothing on PATH. |
+| `linux/` | The Linux package (`.deb`): systemd service, the app's helper (`frc190-training-ctl`, run through pkexec), the apt repo scripts. |
 | `stack/` | `start.sh` / `stop.sh`: bring the compose stack up and down. Shared by the Linux package and the Windows WSL distro. |
 | `branding/` | The server logo and the icons made from it (`make-icons.sh`): the `.exe`, `.msi`, and `.deb` all use them. |
-| `windows/` | The Windows installer: `frc190-training.exe` (launcher, Go), the WSL2 distro (`rootfs/`), and the `.msi` (`installer/`). |
+| `windows/` | The Windows installer: `frc190-training.exe` (launcher, Go: the startup task and the app's helper), the WSL2 distro (`rootfs/`), and the `.msi` (`installer/`). |
 | `../training/` | Course projects, the WPILib version manifest, and the snapshot/publish tool. |
 
 ## First-time setup on the server
@@ -53,26 +54,26 @@ the Cloudflare Tunnel connects outward.
    ```
    or download the `.deb` (the `frc190-training-deb` artifact of a "Training platform" workflow
    run) and `sudo apt install ./frc190-training_*.deb`. A `.deb` built on main adds the apt repo
-   itself. The server starts right away (on at boot from now on) and serves its setup page.
-3. **Open the setup page:** `sudo frc190-training setup` prints its link (with a one-time code;
-   from another computer on the same network use the LAN address it prints). On it:
-   - **Create the GitHub App.** One click sends you to GitHub with everything filled in (permissions,
-     webhook, login callback); confirm, then install it on Team-190. You need to be an org owner.
-     The App also signs students in, so there's no separate OAuth App.
-   - **Paste the Cloudflare Tunnel token.** The tunnel (`frc190-training`, under Networking →
-     Tunnels in the Cloudflare dashboard) already exists with its two routes:
+   itself. The server starts right away (on at boot from now on).
+3. **Open the FRC 190 Training Server app** (applications menu) and go to **Setup** → **Unlock
+   setup** (asks for an admin's password once; it's remembered for a few minutes). Then:
+   - **Connect GitHub.** Opens your browser at GitHub with the App filled in (permissions, webhook,
+     login callback); confirm, then install it on Team-190. You need to be an org owner. The App
+     also signs students in, so there's no separate OAuth App.
+   - **Paste the Cloudflare Tunnel token** into the app. The tunnel (`frc190-training`, under
+     Networking → Tunnels in the Cloudflare dashboard) already exists with its two routes:
      `api.frc190code.com` → `http://server:8787` and `ascope.frc190code.com` → `http://ascope:5808`.
      Copy the **Tunnel token** from its page.
 
-   The page shows each step turning green; it's done when it says "All set".
+   Each step turns green; it's done when it says "All set up".
 
 That's it. Settings live in `/var/lib/frc190-training` (only root and the server can read it); nothing
-goes in a file by hand. `/etc/frc190-training/.env` holds optional overrides (`sudo frc190-training
-config`).
+goes in a file by hand. Optional overrides (`/etc/frc190-training/.env`) are on the app's
+**Settings** page.
 
-**A second machine** (the pit computer, or a replacement server): on the first one's setup page,
-**Export setup** with a passphrase; on the new one, install, open its setup page and **Import setup**.
-It reuses the same GitHub App and tunnel, so run only one at a time.
+**A second machine** (the pit computer, or a replacement server): in the first one's app, Setup →
+**Export…** with a passphrase; on the new one, install, then Setup → **Import…**. It reuses the same
+GitHub App and tunnel, so run only one at a time.
 
 **One-time, team-wide** (already done unless noted): the template and solutions repos exist in
 Team-190 (one per `templateRepo` / `solutionsRepo` in `training/*/course.json`; CI fills them, or
@@ -80,23 +81,34 @@ Team-190 (one per `templateRepo` / `solutionsRepo` in `training/*/course.json`; 
 `frc190-training-runner` packages must be **public** (GitHub → Team-190 → Packages → Package
 settings) so servers can pull them.
 
-| Command | Does |
+**The app** (FRC 190 Training Server, in the applications menu or the Windows Start menu) is how
+you run the server day to day:
+
+| Page | Does |
 | --- | --- |
-| `frc190-training stop` / `start` | Stop or start it now (a stop also removes every student sandbox). |
-| `frc190-training disable` / `enable` | Stop it and keep it off after reboots, or undo that. |
-| `frc190-training setup` | Print the setup page's link. |
-| `frc190-training status`, `logs`, `config` | Running? Set up? Starts at boot? Follow its output; edit the optional `.env`. |
+| Server | Running? Start / Stop / Restart (a stop also removes every student sandbox); **Start at boot** on or off (turn it off at events); the addresses it answers on. |
+| Setup | GitHub App, tunnel token, export/import of the setup. |
+| Settings | The optional overrides (`.env`) as a form; offers to restart to apply. |
+| Logs | The server's output, live. |
+
+Actions that change something ask for an admin's password (Linux: polkit, remembered for a few
+minutes) or UAC (Windows). Nothing is added to PATH. **A server with no screen** (over SSH): the
+app's helper does the same from a terminal, by its full path:
+`sudo /usr/lib/frc190-training/frc190-training-ctl help` (status, start, stop, restart, enable,
+disable, setup, logs, config).
 
 **Updating:** `sudo apt upgrade` (or install a newer `.deb`). It stops the service, replaces the
-files, and starts it again; a `disable` is kept. New server and runner images are pulled every time
+files (the app too), and starts it again; turning off start at boot is kept. New server and runner images are pulled every time
 it starts. **Removing:** `sudo apt remove frc190-training` keeps `/etc/frc190-training`;
 `sudo apt purge frc190-training` also deletes the setup (`/var/lib/frc190-training`) and the
 workspaces (student work is on GitHub; the GitHub App stays on GitHub too).
 
 CI tests the package on every push and pull request: it installs it on the runner and checks the
-service, the stack coming up (`/healthz`, AdvantageScope, the sandbox network), the off switch,
-restart after a crash, upgrading from an older version, remove and purge
-(`platform/linux/test-deb.sh`).
+app's files and menu entry (and that nothing lands on PATH), the helper the app uses (JSON status,
+settings), the service, the stack coming up (`/healthz`, AdvantageScope, the sandbox network), the
+off switch, restart after a crash, upgrading from an older version, remove and purge
+(`platform/linux/test-deb.sh`). The app itself: `flutter analyze` and `flutter test` in
+`platform/desktop` (CI job "Desktop app").
 
 **The apt repo** (frc190code.com/apt) is built and signed by the site deploy, once a signing key
 exists. One-time setup:
@@ -131,34 +143,27 @@ Uninstalling leaves WSL installed (other programs may use it).
 
 1. Run `frc190-training-setup.exe` (it asks for admin). If it says Windows must restart (it just
    turned on Virtual Machine Platform), restart: the server then starts by itself.
-2. Otherwise click **Launch** at the end to open the setup page (Start menu → FRC 190 Training
-   Server → **Set up training server** opens it any time). The first start imports the WSL distro
-   and pulls the images, so the page can take several minutes to appear.
-3. On the setup page, **Import setup** with the file exported from the Linux server (and its
-   passphrase), or do the two steps there (GitHub App, tunnel token) if this is the only server.
-   Only run one server at a time: they share the same tunnel and address.
+2. Otherwise click **Launch** at the end: it opens the **FRC 190 Training Server** app (Start menu)
+   on its Setup page. **Unlock setup** (UAC) waits for the server: the first start imports the WSL
+   distro and pulls the images, so it can take several minutes.
+3. **Import…** the file exported from the Linux server (and its passphrase), or do the two steps
+   (GitHub App, tunnel token) if this is the only server. Only run one server at a time: they share
+   the same tunnel and address.
 
 **How it runs.** WSL can't run as a Windows service account, so the installer creates a hidden,
 non-admin local account, `frc190svc`, and a Scheduled Task ("FRC190 Training Server") that runs
 `frc190-training.exe run` as that account at boot, whether or not anyone is signed in. That starts
 the `FRC190Training` WSL2 distro, which runs Docker and the same compose stack as Linux, so the
 student sandbox is unchanged. Only admins and `frc190svc` can read the config folder (its `state\`
-holds what the setup page saved: the GitHub App key and the tunnel token). The setup page reaches
-the server through WSL's localhost port forwarding (`http://localhost:8787`).
+holds what the setup page saved: the GitHub App key and the tunnel token). The app reaches the
+server through WSL's localhost port forwarding (`http://localhost:8787`).
 
-**Off switch (events).** Start menu → FRC 190 Training Server:
-
-| Shortcut | Does |
-| --- | --- |
-| Set up training server | Opens the setup page (admin). |
-| Stop training server | Stops it now. Anyone can do this. |
-| Don't start at boot (events) | Stops it and keeps it off after restarts. |
-| Start training server / Start at boot | Undo the above (admin). |
-| Training server status, Logs | What it's doing; `logs\server.log` has the stack's output. |
-
-The same commands work from a terminal: `"C:\Program Files\FRC190Training\frc190-training.exe" stop`.
-`WSL_MEMORY` and `WSL_PROCESSORS` in `.env` cap the whole VM (default 8 GB, 4 cores); lower them if
-the computer is busy with other work.
+**Off switch (events).** In the app's Server page: **Stop** (anyone can), and turn off **Start at
+boot** (UAC) so it stays off after restarts. The app runs `frc190-training.exe app <op>` for these
+(JSON answers, UAC when needed); the launcher isn't on PATH or in the Start menu, but still works
+from a terminal: `"C:\Program Files\FRC190Training\frc190-training.exe" status`. The Settings page has
+**Memory limit** and **Processor limit** (`WSL_MEMORY`, `WSL_PROCESSORS`), which cap the whole VM
+(default 8 GB, 4 cores); lower them if the computer is busy with other work.
 
 **Updating.** Install a newer `.msi` over the old one. It stops the server, replaces the WSL
 distro (the server re-clones student repos from GitHub; nothing is lost), and starts it again. New
@@ -168,8 +173,10 @@ server and runner images are pulled every time the server starts.
 `C:\ProgramData\FRC190Training`; delete that folder by hand to remove everything.
 
 Building the installer files yourself: `platform/windows/build.sh` (Linux, needs Docker and Go)
-writes `platform/windows/out/`; the `.msi` is then built on Windows with WiX v5 (see
-`platform/windows/installer/Package.wxs`).
+writes `platform/windows/out/`; the app is built on Windows (`flutter build windows` in
+`platform/desktop`, plus the MSVC runtime DLLs next to it), and the `.msi` with WiX v5 (see
+`platform/windows/installer/Package.wxs` and the windows-installer job in
+`.github/workflows/training.yml`).
 
 ## Updating WPILib
 
@@ -237,6 +244,37 @@ code a lesson teaches is wrapped in a student block:
 - Page text lives in `training/<course>/lessons.yml` (idea, steps, escalating hints, check, quiz).
   `npm run training -- pages <course>` writes the MDX pages and the overview's lesson table. Pages
   show only the starter view of the code (`<Todo>`), never the solution.
+- **One format, fading guidance** (a track is converted once its lessons list `skills`). Every
+  lesson page has the same layout: the idea, the task as numbered `steps`, hints, and how to check.
+  Each lesson lists the skills it uses from `training/shared/skills.yml` (title, concept,
+  knowledge-base `links`, `api` references). The first lesson to use a skill shows a short
+  "New: <skill>" note (`#skill-<id>`); later lessons link back to it ("You've done this before").
+  - `steps:` is a list of `{title?, do, why?, look?, checkpoint?}` (a plain string is shorthand for
+    `{do}`). Phrase steps as *find / decide / write*, never the answer line. `look` is an API
+    reference shown as a 📖 link.
+  - **Write less as the track goes on.** Early lessons: 4–6 small steps, with `why` and 📖 links.
+    Middle: 2–4 steps; `why` and links only for what's new. Late: 1–3 goal-level steps ("wire it the
+    way you wired the roller floor"). `pages --check` *warns* (doesn't fail) when a lesson whose
+    skills were all used 3+ times before has more than 3 steps or any `why`, when a lesson in the
+    last third has more than 4 steps, or when a step links a page already linked for the same skill.
+  - In any text, `<Api name="TalonFX#setControl" />` links into the docs. References are `Class`,
+    `Class#member`, `Class.member`, `Outer.Inner`, a fully qualified name, or `lib:Class`; a bare
+    member name picks the most general overload, and inherited members resolve. Point hints at the
+    docs instead of naming the method outright, except in the last hint.
+  - `npm run training -- skills <track>` prints steps per lesson and, per skill, where it's new (N)
+    and how many times it was used before. `pages --check` (run in CI) fails on a lesson with no
+    steps, an unknown skill, an API reference that no longer exists (e.g. after a version bump), a
+    broken `/api/how-to` demo, or a stale generated page.
+- **API docs**: `npm run training -- apidocs` javadocs every library students use, at the pinned
+  versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, delomboked GompeiLib), into
+  `training/.generated/apidocs` and `static/apidocs`, with one search index (`index.json`). Rerun
+  it after `bump`, `sync-vendordeps` or `bump-gompeilib` (they remind you). Students open them from the
+  **📖 API docs** button in the site header (or Ctrl/Cmd+Shift+D) on any page, from `<Api>` links,
+  at `/api`, and in the IDE's 📖 Docs tab (Ctrl/Cmd+Shift+D on a word). `/api/how-to` plays scripted
+  lookups in the real search and viewer; the scripts are `src/components/apidocs/demos.json`
+  (step types `think`, `search`, `pick`, `follow`, `point`, `read`; regions `title`, `declaration`,
+  `inheritance`, `description`, `nested`, `fields`, `constructors`, `methods`, `inherited`,
+  `details`, `search`, or a page `member` id). Keep demo examples to Foundations material.
 - The finished code goes only to the mentors' `solutionsRepo`.
 - Helpers for placing blocks: `training/tools/mark_student.py` (`mark`, `mark_body`, `mark_braced`,
   `mark_stmts`, `mark_parens`, `unmark`). After editing a ported robot's `final-src`, regenerate its

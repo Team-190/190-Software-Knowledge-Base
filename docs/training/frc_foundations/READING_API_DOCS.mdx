@@ -1,0 +1,163 @@
+---
+title: Reading API Docs
+---
+
+import { LessonHeader, Quiz, Api, FindIt } from '@site/src/components/training';
+
+# 📖 Reading API Docs
+
+<LessonHeader
+  course="FRC Foundations"
+  number={6}
+  total={6}
+  time="45 min"
+  objectives={[
+    'Find a class or method in the API docs by searching',
+    'Read a javadoc page: description, constructors, methods, inherited methods',
+    'Read a method signature: return type, parameter types, units, Optional, overloads',
+    'Recognize constructors, static factories and builders',
+    'Use the patterns the vendor libraries share: CTRE requests and signals, AdvantageKit, PathPlanner, GompeiLib',
+  ]}
+  prerequisites={[<a href="./TUNING">Tuning With AdvantageScope</a>]}
+/>
+
+Robot tracks won't tell you which method to call. They tell you **what** the robot has to do and
+**where to look**, and you find the method yourself, the same way you will on the real team. This
+lesson is how to look.
+
+Every library the training robots use is documented at the exact versions your projects build
+with: WPILib, CTRE Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, and GompeiLib. Open the docs
+any time with the **📖 API docs** button at the top of every page (or **Ctrl+Shift+D**, **⌘⇧D** on a
+Mac). In the IDE, put the cursor on a word and press the same keys to look that word up.
+
+## Watch a lookup first
+
+[**Watch how a lookup works →**](/api/how-to)
+
+That page plays a lookup in the real docs, step by step: what to type in the search, which result to
+pick, which part of the page to read, and how to read the line you find. Watch the first example
+(*Make a Rotation2d from degrees*), then come back and try one yourself:
+
+<FindIt start="Rotation2d" answers={['fromRotations']} hint="Same tab as fromDegrees in the demo: Static Methods.">
+  Now you have an angle in **rotations** (1 = a full turn). Which static method makes a `Rotation2d` from that?
+</FindIt>
+
+## Searching
+
+- You don't need the whole name: `Rot` finds `Rotation2d`, `Rotation3d`, ...
+- Capital letters work too: `VV` finds `VelocityVoltage`.
+- `Class.method` searches one class's methods, **including the ones it inherits**: `TalonFX.setC`.
+- The chips under the box limit the search to one library. The tag on each result says which
+  library it's from.
+
+## Reading a signature
+
+A method's line in the Method Summary tells you almost everything:
+
+```text
+static Optional<Pose2d>   getStartingHolonomicPose()
+^^^^^^ ^^^^^^^^^^^^^^^^   ^^^^^^^^^^^^^^^^^^^^^^^^ ^^
+static  what you get back  name                     what you pass in (nothing)
+```
+
+- **Return type.** `void` gives nothing back. `boolean` is a yes/no. A class name is an object you
+  can keep calling methods on.
+- **Parameter types, in order.** A method with three `double`s needs all three, in that order. The
+  Details section names each parameter and usually its **unit**.
+- **Units.** WPILib uses meters, radians and seconds unless the name says otherwise
+  (`getMaxLinearSpeedMetersPerSec`). Many methods take **Measures** like `Distance` or `Voltage`
+  instead of plain numbers, so the unit travels with the value.
+- **`Optional<T>`** means "maybe a T, maybe nothing". You must unwrap it (`.get()`, `.orElse(...)`,
+  `.isPresent()`) before you can use the T.
+- **Overloads.** Several methods can share a name with different parameters. Pick the one whose
+  parameters match what you have.
+
+<FindIt start="Pose2d" answers={['Rotation2d']} hint="Find getRotation in the Method Summary; the left column is what it returns.">
+  What type does `Pose2d.getRotation()` return?
+</FindIt>
+
+## Constructors, static factories, and builders
+
+There are three common ways a library lets you make an object:
+
+| Way | Looks like | Where on the page |
+| --- | --- | --- |
+| Constructor | `new Rotation2d(Math.PI)` | Constructor Summary |
+| Static factory | `Rotation2d.fromDegrees(90)`, `Commands.runOnce(...)` | Method Summary, Static Methods tab |
+| Builder | `Gains.builder().withKP(2.0).build()` | a static `builder()` method, then the builder class's own page |
+
+Factories have names that say what they make, so libraries use them when a constructor would be
+ambiguous (is that `double` degrees or radians?). Builders are for objects with many optional
+settings: you set what you need, by name, and finish with `build()`.
+
+<FindIt start="Gains.GainsBuilder" answers={['Gains']} hint="Find build() in the builder's Method Summary and read its return type.">
+  A builder chain ends with `build()`. What does `Gains.GainsBuilder`'s `build()` give you back?
+</FindIt>
+
+## Interfaces and inherited methods
+
+A class page's Method Summary only shows methods the class **declares**. Everything it gets from
+parent classes and interfaces is listed under **"Methods inherited from..."**, right below it. If a
+method you expect is missing, look there.
+
+Interfaces are contracts: `GyroIO` says what a gyro must be able to do, and its page lists **All
+Known Implementing Classes**, the real implementations (`GyroIOPigeon2`, ...). That's how you find
+the simulated or hardware version of an IO layer.
+
+<FindIt start="CoastOut" answers={['ControlRequest']} hint="It's in the declaration, after 'implements'.">
+  Which interface does Phoenix's `CoastOut` implement?
+</FindIt>
+
+## Vendor patterns
+
+The vendor libraries each have a style. Once you know it, their docs read quickly.
+
+- **CTRE Phoenix 6: requests.** You don't call `setSpeed`. You build a **control request** object
+  (<Api name="VelocityVoltage" />, <Api name="CoastOut" />, ...) and send it with
+  <Api name="TalonFX#setControl" />. Every request class implements `ControlRequest`.
+- **CTRE Phoenix 6: status signals.** Getters like `getVelocity()` return a `StatusSignal<...>`, not
+  a number. Signals are refreshed in batches (<Api name="BaseStatusSignal#refreshAll" />) and then
+  read.
+- **AdvantageKit.** <Api name="Logger" /> is all static methods: you never make a Logger. Inputs are
+  logged through IO classes, and anything else with `Logger.recordOutput(key, value)`.
+- **PathPlanner.** <Api name="AutoBuilder" /> turns paths into commands once it's configured;
+  <Api name="NamedCommands" /> lets paths trigger your commands by name.
+- **GompeiLib.** 190's own library: generic subsystems (`GenericRoller`, `GenericFlywheel`, ...),
+  IO layers for each, builders for constants, and utilities like <Api name="PhoenixUtil" />.
+
+<FindIt start="AutoBuilder#followPath" answers={['Command']} hint="Read the return type on the left of the method, or in its Details.">
+  What type does PathPlanner's `AutoBuilder.followPath(...)` return?
+</FindIt>
+
+## Check your understanding
+
+<Quiz
+  questions={[
+    {
+      question: 'A method you expect is not in a class\'s Method Summary. Where do you look next?',
+      options: ['Nowhere: it does not exist', 'The "Methods inherited from" lists below it', 'The package summary'],
+      answer: 1,
+    },
+    {
+      question: 'A method returns Optional<Pose2d>. What do you have to do before using the pose?',
+      options: ['Nothing', 'Unwrap it, e.g. with .get() or .orElse(...)', 'Cast it to Pose2d'],
+      answer: 1,
+    },
+    {
+      question: 'How do you make a GompeiLib Gains object?',
+      options: ['new Gains(kP, kD)', 'Gains.builder(), then with... calls, then build()', 'Gains.of(kP)'],
+      answer: 1,
+    },
+    {
+      question: 'How do you tell a CTRE TalonFX to run at a velocity?',
+      options: ['talon.setVelocity(v)', 'talon.setControl(a VelocityVoltage request)', 'talon.set(v)'],
+      answer: 1,
+    },
+  ]}
+/>
+
+## What's next
+
+Pick a robot track. From now on, when a lesson says "find the method that...", open the docs. Early
+lessons walk you through each step and link the page to read; later lessons give you fewer, bigger
+steps, because by then you know where to look.

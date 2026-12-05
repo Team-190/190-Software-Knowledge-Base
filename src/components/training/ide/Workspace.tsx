@@ -2,6 +2,9 @@ import Link from '@docusaurus/Link';
 import Editor, { type Monaco } from '@monaco-editor/react';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
+import ApiSearch from '@site/src/components/apidocs/ApiSearch';
+import ApiViewer from '@site/src/components/apidocs/ApiViewer';
 import { Api, ApiError, useApiBase, type CourseInfo, type Diagnostic, type TreeEntry, type User, type WorkspaceStatus } from './api';
 import DriverStation from './DriverStation';
 import styles from './ide.module.css';
@@ -75,12 +78,51 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [simRunning, setSimRunning] = useState(false);
   const [error, setError] = useState<string>();
   const [resetLesson, setResetLesson] = useState(lesson ?? '');
+  const [sideTab, setSideTab] = useState<'ds' | 'docs'>('ds');
+  const [docsQuery, setDocsQuery] = useState('');
+  const [docsUrl, setDocsUrl] = useState<string>();
+  const [docsSelected, setDocsSelected] = useState<string>();
+  const [lessonRefs, setLessonRefs] = useState<{ label: string; name: string }[]>([]);
 
   const monacoRef = useRef<Monaco | null>(null);
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const consoleRef = useRef<HTMLDivElement>(null);
 
   const courseInfo = courses.find((c) => c.id === course);
+
+  // ---- API docs -----------------------------------------------------------------------------
+  // This lesson's API references, written by `npm run training -- pages <course>`.
+  useEffect(() => {
+    if (!lesson) return;
+    fetch(`/apirefs/${course}.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((all: Record<string, string[]>) =>
+        setLessonRefs((all[lesson] ?? []).map((name) => ({ name, label: name.replace(/^\w+:/, '').replace('#', '.') }))),
+      )
+      .catch(() => undefined);
+  }, [course, lesson]);
+
+  const showDoc = useCallback((e: ApiEntry) => {
+    setDocsUrl(urlOf(e));
+    setDocsSelected(entryName(e));
+    setSideTab('docs');
+  }, []);
+
+  /** "Look up in API docs" on the identifier under the cursor (no language server needed). */
+  const lookUp = useCallback(
+    async (word: string, qualifier?: string) => {
+      setSideTab('docs');
+      const index = await loadApiIndex().catch(() => undefined);
+      const hit = index && ((qualifier && index.resolve(`${qualifier}.${word}`)) || (/^[A-Z]/.test(word) && index.resolve(word)));
+      if (hit) {
+        showDoc(hit);
+        setDocsQuery('');
+      } else setDocsQuery(qualifier ? `${qualifier}.${word}` : word);
+    },
+    [showDoc],
+  );
+  const lookUpRef = useRef(lookUp);
+  lookUpRef.current = lookUp;
   const log = useCallback((kind: ConsoleLine['kind'], text: string) => {
     setConsoleLines((lines) => [...lines, { kind, text }].slice(-MAX_CONSOLE_LINES));
   }, []);
@@ -379,7 +421,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         </div>
       )}
 
-      <div className={styles.body}>
+      <div className={clsx(styles.body, sideTab === 'docs' && styles.bodyDocs)}>
         <FileTree tree={tree} active={active} onOpen={openFile} />
         <section className={styles.editorCol}>
           <div className={styles.tabs} role="tablist">
@@ -409,8 +451,26 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 value={contents[active]}
                 language={active.endsWith('.java') ? 'java' : active.endsWith('.json') ? 'json' : active.endsWith('.gradle') ? 'groovy' : 'plaintext'}
                 theme="vs-dark"
-                onMount={(_, monaco) => {
+                onMount={(editor, monaco) => {
                   monacoRef.current = monaco;
+                  editor.addAction({
+                    id: 'frc190.lookUpApiDocs',
+                    label: 'Look up in API docs',
+                    keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyD],
+                    contextMenuGroupId: 'navigation',
+                    contextMenuOrder: 0,
+                    run: (ed) => {
+                      const model = ed.getModel();
+                      const pos = ed.getPosition();
+                      if (!model || !pos) return;
+                      const word = model.getWordAtPosition(pos);
+                      if (!word) return;
+                      // `Foo.bar` → look bar up on Foo when Foo looks like a class name.
+                      const before = model.getLineContent(pos.lineNumber).slice(0, word.startColumn - 1);
+                      const qualifier = /([A-Z]\w*)\.$/.exec(before)?.[1];
+                      void lookUpRef.current(word.word, qualifier);
+                    },
+                  });
                 }}
                 onChange={(v) => writable && onChange(active, v)}
                 options={{ readOnly: !writable, minimap: { enabled: false }, fontSize: 14, tabSize: 2, scrollBeyondLastLine: false, automaticLayout: true }}
@@ -432,13 +492,44 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
             ))}
           </div>
         </section>
-        <aside className={styles.side}>
-          <DriverStation
-            url={api.wsUrl(`/api/workspaces/${course}/halsim`)}
-            running={simRunning}
-            // The XRP's button and LED are DIO; on FRC robots DIO slots are unused noise.
-            hiddenTypes={course === 'xrp' ? [] : ['DIO']}
-          />
+        <aside className={clsx(styles.side, sideTab === 'docs' && styles.sideDocs)}>
+          <div className={styles.sideTabs} role="tablist">
+            <button type="button" role="tab" aria-selected={sideTab === 'ds'} className={clsx(sideTab === 'ds' && styles.sideTabActive)} onClick={() => setSideTab('ds')}>
+              🎮 Driver Station
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideTab === 'docs'}
+              className={clsx(sideTab === 'docs' && styles.sideTabActive)}
+              onClick={() => setSideTab('docs')}
+              title="API docs (Ctrl/Cmd+Shift+D on a word in the editor)">
+              📖 Docs
+            </button>
+          </div>
+          {/* Kept mounted while hidden so its connection to the simulator stays open. */}
+          <div hidden={sideTab !== 'ds'}>
+            <DriverStation
+              url={api.wsUrl(`/api/workspaces/${course}/halsim`)}
+              running={simRunning}
+              // The XRP's button and LED are DIO; on FRC robots DIO slots are unused noise.
+              hiddenTypes={course === 'xrp' ? [] : ['DIO']}
+            />
+          </div>
+          {sideTab === 'docs' && (
+            <div className={styles.docsPane}>
+              <div className={styles.docsSearch}>
+                <ApiSearch query={docsQuery} onPick={showDoc} selected={docsSelected} suggestions={lessonRefs} autoFocus={!docsUrl} />
+              </div>
+              <div className={styles.docsViewer}>
+                {docsUrl ? (
+                  <ApiViewer url={docsUrl} onNavigate={setDocsUrl} />
+                ) : (
+                  <p className={styles.muted}>Search, or put the cursor on a word in your code and press Ctrl/Cmd+Shift+D.</p>
+                )}
+              </div>
+            </div>
+          )}
           {lesson && courseInfo && (
             <p className={styles.muted}>
               <Link to={`/${courseInfo.lessons.find((l) => l.id === lesson)?.doc ?? ''}`}>← Back to the lesson</Link>

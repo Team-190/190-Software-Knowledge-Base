@@ -14,6 +14,7 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 cfg=/etc/frc190-training
 state=/var/lib/frc190-training
 unit=frc190-training.service
+ctl=/usr/lib/frc190-training/frc190-training-ctl  # the app's helper (not on PATH)
 compose=(docker compose -f /opt/frc190-training/docker-compose.yml --project-directory /opt/frc190-training)
 failures=0
 
@@ -56,11 +57,17 @@ section "install the older version"
 apt-get install -y -q "$old_deb" >/dev/null
 check "package installed" dpkg -s frc190-training
 for f in /opt/frc190-training/docker-compose.yml /opt/frc190-training/start.sh \
-         /opt/frc190-training/advantagescope-lite/dist/lite_server.py /usr/bin/frc190-training \
-         /usr/lib/systemd/system/frc190-training.service /usr/share/applications/frc190-training.desktop \
+         /opt/frc190-training/advantagescope-lite/dist/lite_server.py "$ctl" \
+         /opt/frc190-training/app/frc190-training-app /opt/frc190-training/app/lib/libapp.so \
+         /usr/share/polkit-1/actions/org.frc190.training.policy \
+         /usr/lib/systemd/system/frc190-training.service /usr/share/applications/org.frc190.training.desktop \
          /usr/share/icons/hicolor/256x256/apps/frc190-training.png; do
   check "installed $f" test -e "$f"
 done
+check "nothing added to PATH" bash -c '! dpkg -L frc190-training | grep -qE "^/usr/(local/)?s?bin/"'
+check "the app's libraries resolve" bash -c '! ldd /opt/frc190-training/app/frc190-training-app | grep -q "not found"'
+check "one menu entry, the app" bash -c 'grep -q "^Exec=/opt/frc190-training/app/frc190-training-app$" /usr/share/applications/org.frc190.training.desktop && grep -q "^Terminal=false" /usr/share/applications/org.frc190.training.desktop'
+check "helper's JSON status" bash -c "\"$ctl\" status --json | python3 -c 'import json,sys; json.load(sys.stdin)'"
 check "compose file has no build section (pulls images)" bash -c '! grep -q "build:" /opt/frc190-training/docker-compose.yml'
 check "compose file is valid" bash -c "touch /opt/frc190-training/.env && ${compose[*]} config -q; rm -f /opt/frc190-training/.env"
 
@@ -73,19 +80,29 @@ check "workspaces folder owned by uid 1000" test "$(stat -c %u /srv/frc190/works
 section "starts in setup mode, with nothing filled in"
 check "enabled at boot" systemctl is-enabled --quiet "$unit"
 # Point it at the image under test (the install already started it with the published one).
-frc190-training stop >/dev/null
+"$ctl" stop >/dev/null
 sed -i 's#^\#\?RUNNER_IMAGE=.*#RUNNER_IMAGE=frc190-test/no-such-runner:latest#' "$cfg/.env"
 echo "SERVER_IMAGE=$server_image" >> "$cfg/.env"
-frc190-training start >/dev/null
+"$ctl" start >/dev/null
 check "service active" systemctl is-active --quiet "$unit"
 check "server answers /healthz in setup mode (up to 5 min)" wait_for 300 setup_mode
-check "setup prints the link" bash -c 'frc190-training setup | grep -q "http://localhost:8787/setup?code="'
+check "setup prints the link" bash -c "\"$ctl\" setup | grep -q 'http://localhost:8787/setup?code='"
+check "setup-code prints the code the app uses" test "$("$ctl" setup-code)" = "$(tr -d '\n' < $state/setup-code)"
 code="$(tr -d '\n' < $state/setup-code)"
 check "setup code readable only by the server's user" test "$(stat -c '%u %a' $state/setup-code)" = "1000 600"
 check "setup page opens with the code" test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8787/setup?code=$code")" = 302
 check "setup page refuses without it" test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/setup)" = 403
 check "setup page refuses through the tunnel" test "$(curl -s -o /dev/null -w '%{http_code}' -H 'cf-ray: 1' "http://localhost:8787/setup?code=$code")" = 404
-check "status says GitHub isn't connected" bash -c 'frc190-training status | grep -q "GitHub not connected"'
+check "status says GitHub isn't connected" bash -c "\"$ctl\" status | grep -q 'GitHub not connected'"
+check "JSON status says GitHub isn't connected" bash -c "\"$ctl\" status --json | grep -q '\"setup\":\"github\"'"
+
+section "settings (what the app's Settings page does)"
+env_before="$("$ctl" env-get)"
+check "env-get prints .env" test -n "$env_before"
+printf '%s\nMAX_CONCURRENT_BUILDS=3\n' "$env_before" | "$ctl" env-set
+check "env-set saves it" grep -q '^MAX_CONCURRENT_BUILDS=3$' "$cfg/.env"
+check "env-set keeps .env mode 600" test "$(mode_of $cfg/.env)" = 600
+printf '%s\n' "$env_before" | "$ctl" env-set
 
 section "set up (what the setup page saves)"
 key="$(node -e "const c=require('crypto');process.stdout.write(c.generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs1',format:'pem'}))")"
@@ -93,32 +110,34 @@ KEY="$key" node -e 'const fs=require("fs");const s=JSON.parse(fs.readFileSync(pr
 echo "eyJhIjoiYSIsInQiOiJ0IiwicyI6InMifQ==" > "$state/tunnel/token"
 chown -R 1000:1000 "$state"
 settings_sum="$(sha256sum "$state/settings.json")"
-frc190-training stop >/dev/null
-frc190-training start >/dev/null
+"$ctl" stop >/dev/null
+"$ctl" start >/dev/null
 check "service active" systemctl is-active --quiet "$unit"
 check "server answers /healthz, set up (up to 5 min)" wait_for 300 healthy
 check "AdvantageScope Lite serves its page" wait_for 60 ascope_ok
 check "student-sandbox network is internal" test "$(docker network inspect frc190-runner -f '{{.Internal}}')" = true
 check "the tunnel reads the saved token" bash -c "docker inspect \$(${compose[*]} ps -aq tunnel) -f '{{.Config.Cmd}}' | grep -q token-file"
-check "status says set up" bash -c 'frc190-training status | grep -q "Setup: *done"'
-check "status says running" bash -c 'frc190-training status | grep -q "Server: *running"'
+check "status says set up" bash -c "\"$ctl\" status | grep -q 'Setup: *done'"
+check "status says running" bash -c "\"$ctl\" status --json | grep -q '\"active\":\"active\"'"
+check "restart" "$ctl" restart
+check "running again after restart" wait_for 300 healthy
 
 section "off switch: stop"
 docker run -d --label frc190.runner=1 --network frc190-runner "$server_image" sleep 600 >/dev/null
-frc190-training stop >/dev/null
+"$ctl" stop >/dev/null
 check "service inactive" bash -c "! systemctl is-active --quiet $unit"
 check "stack containers gone" stack_down
 check "student sandboxes gone" test -z "$(docker ps -aq --filter label=frc190.runner=1)"
 check "Docker itself still running (systemd owns it on Linux)" systemctl is-active --quiet docker
 
 section "off switch: don't start at boot"
-frc190-training disable >/dev/null
+"$ctl" disable >/dev/null
 check "disabled" bash -c "! systemctl is-enabled --quiet $unit"
-frc190-training enable >/dev/null
+"$ctl" enable >/dev/null
 check "enabled again" systemctl is-enabled --quiet "$unit"
 
 section "restarts after a crash"
-frc190-training start >/dev/null
+"$ctl" start >/dev/null
 wait_for 300 healthy || true
 pid="$(systemctl show -p MainPID --value "$unit")"
 kill -9 "$pid"
@@ -132,7 +151,7 @@ check "setup kept" test "$(sha256sum "$state/settings.json")" = "$settings_sum"
 check "running again after the upgrade" wait_for 300 healthy
 
 section "upgrade keeps 'disable'"
-frc190-training disable >/dev/null
+"$ctl" disable >/dev/null
 apt-get install -y -q --reinstall "$new_deb" >/dev/null
 check "still disabled" bash -c "! systemctl is-enabled --quiet $unit"
 check "and not running" bash -c "! systemctl is-active --quiet $unit"

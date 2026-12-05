@@ -1,0 +1,92 @@
+/* Added to every generated javadoc page by `npm run training -- apidocs` (--add-stylesheet).
+   Matches frc190code.com's dark theme. Only overrides the JDK stylesheet's variables. */
+:root {
+  --body-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+  --block-font-family: var(--body-font-family);
+  --code-font-family: 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  --body-text-color: #e3e3e3;
+  --block-text-color: #e3e3e3;
+  --body-background-color: #1b1b1d;
+  --detail-background-color: #1b1b1d;
+  --code-background-color: #2b2b2e;
+  --mark-background-color: #2b2b2e;
+  --detail-block-color: #242526;
+
+  --navbar-background-color: #242526;
+  --navbar-text-color: #e3e3e3;
+  --subnav-background-color: #2b2b2e;
+  --subnav-link-color: #f0a29b;
+  --member-heading-background-color: #2b2b2e;
+
+  --selected-background-color: #a01b11;
+  --selected-text-color: #ffffff;
+  --selected-link-color: #ffffff;
+
+  --table-header-color: #2b2b2e;
+  --even-row-color: #1b1b1d;
+  --odd-row-color: #222224;
+
+  --title-color: #ffffff;
+  --link-color: #f0a29b;
+  --link-color-active: #ffcfc9;
+
+  --toc-background-color: #1f1f21;
+  --toc-highlight-color: #3a2a29;
+  --toc-hover-color: #2b2b2e;
+
+  --snippet-background-color: #2b2b2e;
+  --snippet-highlight-color: #6b3b11;
+  --border-color: #3a3a3d;
+  --table-border-color: #3a3a3d;
+
+  --search-input-background-color: #2b2b2e;
+  --search-input-text-color: #e3e3e3;
+  --search-input-placeholder-color: #8b8b8b;
+  --search-tag-highlight-color: #6b5b11;
+  --button-border-color: #4a4a4d;
+
+  --invalid-tag-background-color: #4a1f1f;
+  --invalid-tag-text-color: #ffffff;
+
+  color-scheme: dark;
+}
+
+/* Highlights drawn by bridge.js when a lesson points at part of a page. */
+.frc190-highlight {
+  outline: 3px solid #f5b342 !important;
+  outline-offset: 4px;
+  border-radius: 4px;
+  background-color: rgba(245, 179, 66, 0.08) !important;
+  transition: outline-color 0.3s;
+}
+
+.frc190-callout {
+  position: absolute;
+  z-index: 50;
+  max-width: 340px;
+  padding: 8px 12px 8px 40px;
+  border-radius: 8px;
+  background: #3b2a10;
+  border: 2px solid #f5b342;
+  color: #fff;
+  font-family: var(--body-font-family);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.frc190-callout::before {
+  content: attr(data-n);
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f5b342;
+  color: #1b1b1d;
+  font-weight: 700;
+  text-align: center;
+  line-height: 22px;
+}

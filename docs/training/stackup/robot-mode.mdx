@@ -16,6 +16,7 @@ import Code0 from '!!raw-loader!@site/training/stackup/final-src/src/main/java/f
   total={42}
   time="15 min"
   objectives={['Explain REAL, SIM and REPLAY', 'Write a switch over an enum']}
+  prerequisites={[<a href="../frc_foundations/READING_API_DOCS">Reading API Docs</a>]}
 />
 
 ## The idea
@@ -30,21 +31,23 @@ hardware; if it isn't, the only way that code runs on a laptop is replay.
 GompeiLib needs this answer too: `Robot`'s constructor passes it to `GompeiLib.init(...)` before any
 constants class loads.
 
-## Where you'll work
+## Your task
 
 <Todo code={Code0} lesson="reef-robot-mode" file="Constants.java" />
 
 <Exercise title="Which robot is this?" course="stackup" lesson="reef-robot-mode" file="src/main/java/first/robot/Constants.java">
 
 1. Open `Constants.java` and find the TODO in `getMode()`.
+
 2. Real entry: REAL on hardware, REPLAY otherwise. `_SIM` entry: SIM.
+
 3. Keep a `default` so the method always returns something.
 
 </Exercise>
 
 ## Stuck?
 
-Try each hint only after you've tried the one before it.
+Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 

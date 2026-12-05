@@ -23,6 +23,7 @@ yarn-error.log*
 # Generated training lesson snapshots (npm run training -- build)
 training/.generated/
 static/maven/
+static/apidocs/
 __pycache__/
 
 # Windows installer build output (platform/windows/build.sh)

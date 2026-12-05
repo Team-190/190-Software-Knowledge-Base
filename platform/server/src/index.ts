@@ -26,7 +26,7 @@ async function start(): Promise<void> {
   if (!config.DEV_MODE && !githubConfigured(config)) {
     app = await buildSetupServer({ config, store, reload, instance });
     await app.listen({ host, port: config.PORT });
-    app.log.warn('Not set up yet: only the setup page is running. Get its link with `frc190-training setup` (Windows: Start menu → FRC 190 Training Server → Set up).');
+    app.log.warn('Not set up yet: only the setup page is running. Open the FRC 190 Training Server app → Setup.');
     return;
   }
 

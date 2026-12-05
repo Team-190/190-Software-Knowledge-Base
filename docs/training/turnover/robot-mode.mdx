@@ -16,6 +16,7 @@ import Code0 from '!!raw-loader!@site/training/turnover/final-src/src/main/java/
   total={97}
   time="15 min"
   objectives={['Explain REAL, SIM, and REPLAY modes', 'Write a switch over an enum']}
+  prerequisites={[<a href="../frc_foundations/READING_API_DOCS">Reading API Docs</a>]}
 />
 
 ## The idea
@@ -27,22 +28,25 @@ happening.
 It decides from `RobotConfig.ROBOT` (each robot has a real entry and a `_SIM` entry, like
 `V2_TURNOVER` and `V2_TURNOVER_SIM`) and from whether WPILib says it is on real hardware.
 
-## Where you'll work
+## Your task
 
 <Todo code={Code0} lesson="shared-robot-mode" file="Constants.java" />
 
 <Exercise title="Which robot is this?" course="turnover" lesson="shared-robot-mode" file="src/main/java/first/robot/Constants.java">
 
 1. Open `Constants.java` and find the TODO in `getMode()`.
+
 2. Real robot entries: REAL on hardware; on a laptop the only way that code runs is replay.
+
 3. `_SIM` entries: always SIM.
+
 4. Keep a `default` so the method always returns something.
 
 </Exercise>
 
 ## Stuck?
 
-Try each hint only after you've tried the one before it.
+Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 

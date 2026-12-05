@@ -1,4 +1,6 @@
+export { default as Api } from './Api';
 export { default as Exercise } from './Exercise';
+export { default as FindIt } from './FindIt';
 export { default as Hint } from './Hint';
 export { default as LessonHeader } from './LessonHeader';
 export { default as Quiz } from './Quiz';

@@ -35,8 +35,27 @@ jobs:
         run: |
           npm run training -- gompeilib
           rm -rf static/maven && cp -r training/.generated/maven static/maven
+      # Pinned, self-hosted API docs at frc190code.com/apidocs (the /api page, lesson links, the
+      # IDE's Docs tab). Writes static/apidocs.
+      - name: Build API docs
+        run: npm run training -- apidocs
       # The Linux package as an apt repo at frc190code.com/apt (see platform/README.md). Needs the
       # APT_SIGNING_KEY secret (an armored GPG private key); skipped until it exists.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.9  # the desktop app's Flutter; same as training.yml
+          cache: true
+      - name: Build the app for the Linux package
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [ -z "$APT_SIGNING_KEY" ]; then exit 0; fi
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev
+          version="1.0.$(git rev-list --count HEAD)"
+          cd platform/desktop
+          flutter build linux --release --build-name="$version" --dart-define=APP_VERSION="$version"
+          echo "APP_BUNDLE=$PWD/build/linux/x64/release/bundle" >> "$GITHUB_ENV"
       - name: Build the apt repo
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
@@ -46,7 +65,7 @@ jobs:
             exit 0
           fi
           # apt-ftparchive (make-apt-repo.sh) isn't on the hosted runner image.
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends apt-utils
+          sudo apt-get install -y -q --no-install-recommends apt-utils
           platform/linux/build-deb.sh "1.0.$(git rev-list --count HEAD)"
           rm -rf static/apt
           platform/linux/make-apt-repo.sh static/apt platform/linux/out/*.deb

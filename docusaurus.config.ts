@@ -93,6 +93,11 @@ const config: Config = {
           position: 'left',
         },
         {
+          // "📖 API docs" button: opens the docs drawer on any page (src/theme/NavbarItem/ComponentTypes.tsx).
+          type: 'custom-apiDocs',
+          position: 'right',
+        },
+        {
           href: 'https://www.frc190.com',
           label: 'FRC 190',
           position: 'right',

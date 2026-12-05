@@ -21,6 +21,9 @@ import (
 var (
 	noAutostart = filepath.Join(dataDir, "no-autostart")
 	startOnce   = filepath.Join(controlDir, "start-once")
+	// A copy of the setting that every user can read (the app shows it without admin rights).
+	// Only no-autostart counts.
+	autostartOffMirror = filepath.Join(controlDir, "autostart-off")
 )
 
 func start() error {
@@ -54,12 +57,15 @@ func setAutostart(on bool) error {
 		if err := os.Remove(noAutostart); err != nil && !os.IsNotExist(err) {
 			return err
 		}
+		_ = os.Remove(autostartOffMirror)
 		fmt.Println("The server will start automatically when the computer boots.")
 		return nil
 	}
 	if err := os.WriteFile(noAutostart, nil, 0o644); err != nil {
 		return err
 	}
+	_ = os.MkdirAll(controlDir, 0o755)
+	_ = os.WriteFile(autostartOffMirror, nil, 0o644)
 	fmt.Println("The server will no longer start at boot. Use Start to run it by hand, Enable to undo.")
 	return nil
 }
@@ -75,17 +81,14 @@ func autostartAllowed() bool {
 }
 
 func status() error {
-	out, err := schtasks("/Query", "/TN", taskName, "/FO", "LIST")
-	state := "unknown (run as admin to see)"
-	if err == nil {
-		for _, line := range strings.Split(out, "\n") {
-			if k, v, ok := strings.Cut(line, ":"); ok && strings.TrimSpace(k) == "Status" {
-				state = strings.TrimSpace(v)
-			}
-		}
+	state := taskState()
+	if state == "" {
+		state = "unknown (run as admin to see)"
 	}
-	auto := "yes"
-	if _, err := os.Stat(noAutostart); err == nil {
+	auto := "unknown"
+	if a := autostartSetting(); a != nil && *a {
+		auto = "yes"
+	} else if a != nil {
 		auto = "no (disabled)"
 	}
 	fmt.Printf("Server task:     %s\nStarts at boot:  %s\nSetup:           %s\nConfig folder:   %s\nLogs:            %s\n", state, auto, setupState(), dataDir, logDir)
@@ -99,24 +102,22 @@ func setupState() string {
 		return "run as admin to see"
 	}
 	if !strings.Contains(string(settings), `"github"`) {
-		return "GitHub not connected (Start menu: Set up training server)"
+		return "GitHub not connected (FRC 190 Training Server app: Setup)"
 	}
 	if st, err := os.Stat(filepath.Join(stateDir, "tunnel", "token")); err != nil || st.Size() == 0 {
-		return "tunnel token missing (Start menu: Set up training server)"
+		return "tunnel token missing (FRC 190 Training Server app: Setup)"
 	}
 	return "done"
 }
 
-// openSetupPage opens http://localhost:8787/setup with the setup code, which the server writes the
-// first time it starts. WSL forwards the port to this computer's localhost.
-func openSetupPage() error {
+// waitForSetupCode returns the setup code, which the server writes the first time it starts:
+// starts the server if needed and waits for it (the first start downloads it: minutes).
+func waitForSetupCode() (string, error) {
 	if restartPending() {
-		fmt.Println("Windows needs to restart before the training server can start (WSL was just set up).")
-		fmt.Println("Restart, wait a few minutes, then open Start menu: FRC 190 Training Server > Set up training server.")
-		return nil
+		return "", fmt.Errorf("Windows needs to restart before the training server can start (WSL was just set up). Restart, wait a few minutes, then try again")
 	}
 	if !wslInstalled() {
-		return fmt.Errorf("WSL isn't installed: run frc190-training-setup.exe (it includes WSL), then try again")
+		return "", fmt.Errorf("WSL isn't installed: run frc190-training-setup.exe (it includes WSL), then try again")
 	}
 	codeFile := filepath.Join(stateDir, "setup-code")
 	readCode := func() string {
@@ -124,22 +125,20 @@ func openSetupPage() error {
 		return strings.TrimSpace(string(b))
 	}
 	if readCode() == "" {
-		if out, err := schtasks("/Query", "/TN", taskName, "/FO", "LIST"); err == nil && !strings.Contains(out, "Running") {
+		if !taskRunning() {
 			if err := start(); err != nil {
-				return err
+				return "", err
 			}
 		}
 		fmt.Println("Waiting for the server to start. The first start after installing downloads it: a few minutes.")
-		fmt.Println("(If the installer said Windows must restart for WSL, restart first, then use Start menu: Set up training server.)")
 		deadline := time.Now().Add(15 * time.Minute)
 		for readCode() == "" {
 			if time.Now().After(deadline) {
-				return fmt.Errorf("the server hasn't started after 15 minutes; see %s", logDir)
+				return "", fmt.Errorf("the server hasn't started after 15 minutes; see %s", logDir)
 			}
 			time.Sleep(3 * time.Second)
 		}
 	}
-	url := "http://localhost:8787/setup?code=" + readCode()
 	// The page itself may still be a few seconds behind the code.
 	for i := 0; i < 60; i++ {
 		if res, err := httpGet("http://localhost:8787/healthz"); err == nil && res {
@@ -147,6 +146,17 @@ func openSetupPage() error {
 		}
 		time.Sleep(2 * time.Second)
 	}
+	return readCode(), nil
+}
+
+// openSetupPage opens http://localhost:8787/setup with the setup code in the browser. WSL
+// forwards the port to this computer's localhost. (The app does this from its Setup page.)
+func openSetupPage() error {
+	code, err := waitForSetupCode()
+	if err != nil {
+		return err
+	}
+	url := "http://localhost:8787/setup?code=" + code
 	// explorer.exe hands the link to the signed-in user's browser, not an elevated one.
 	if err := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), url).Start(); err != nil {
 		return err
@@ -197,21 +207,4 @@ func withAdmin(cmd string, args []string, f func() error) error {
 
 func hideWindow(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
-}
-
-// pauseIfDoubleClicked keeps the window open when started from a Start-menu shortcut (the console
-// was created just for this process), so the message can be read.
-func pauseIfDoubleClicked() {
-	proc := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleProcessList")
-	var ids [2]uint32
-	n, _, _ := proc.Call(uintptr(unsafePointer(&ids[0])), 2)
-	if n == 1 && len(os.Args) > 1 && os.Args[1] != "run" && os.Args[1] != "setup" && os.Args[1] != "uninstall" && os.Args[1] != "wsl-prereqs" {
-		fmt.Print("\nPress Enter to close.")
-		done := make(chan struct{})
-		go func() { var b [1]byte; _, _ = os.Stdin.Read(b[:]); close(done) }()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Minute):
-		}
-	}
 }

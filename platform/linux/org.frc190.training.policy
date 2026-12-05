@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Lets the FRC 190 Training Server app run its helper as root through pkexec. An admin's
+     password is asked once, then remembered for a few minutes (auth_admin_keep). -->
+<policyconfig>
+  <vendor>FRC Team 190</vendor>
+  <vendor_url>https://frc190code.com</vendor_url>
+  <icon_name>frc190-training</icon_name>
+  <action id="org.frc190.training.manage">
+    <description>Manage the FRC 190 training server</description>
+    <message>Authentication is required to manage the FRC 190 training server</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/frc190-training/frc190-training-ctl</annotate>
+  </action>
+</policyconfig>

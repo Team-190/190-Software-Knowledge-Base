@@ -316,3 +316,57 @@
   border: none;
   color: #9cdcfe;
 }
+
+/* ---- side pane tabs + API docs ------------------------------------------------------------- */
+.bodyDocs {
+  grid-template-columns: 200px minmax(0, 1fr) minmax(420px, 45%);
+}
+
+.sideDocs {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.5rem;
+}
+
+.sideTabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #333;
+}
+
+.sideTabs button {
+  border: 0;
+  background: transparent;
+  color: #9a9a9a;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.sideTabs .sideTabActive {
+  color: #fff;
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+.docsPane {
+  flex: 1;
+  display: grid;
+  grid-template-rows: minmax(160px, 35%) 1fr;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.docsSearch,
+.docsViewer {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.docsViewer {
+  border: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+}
