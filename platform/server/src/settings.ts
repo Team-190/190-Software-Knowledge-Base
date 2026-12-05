@@ -9,7 +9,7 @@ import { z } from 'zod';
  *
  *   settings.json   GitHub App credentials and the session secret
  *   tunnel/token    the Cloudflare Tunnel token (the tunnel container mounts only tunnel/)
- *   setup-code      the code that unlocks /setup (`frc190-training setup` prints the link)
+ *   setup-code      the code that unlocks /setup (the FRC 190 Training Server app opens the link)
  */
 const GitHubAppSettings = z.object({
   appId: z.string(),

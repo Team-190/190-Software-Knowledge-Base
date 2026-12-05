@@ -1,0 +1,26 @@
+name: frc190_training
+description: "FRC 190 Training Server: start, stop, set up and configure the training server."
+publish_to: 'none'
+
+# CI passes the package version with --build-name.
+version: 1.0.0
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  file_selector: ^1.0.3
+  http: ^1.2.2
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png

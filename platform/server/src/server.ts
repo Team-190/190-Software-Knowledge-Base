@@ -43,7 +43,7 @@ export async function buildSetupServer(setup: SetupDeps) {
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/setup')
       ? reply.code(404).send()
-      : reply.code(503).send({ error: 'The training server is not set up yet (frc190-training setup).' }),
+      : reply.code(503).send({ error: 'The training server is not set up yet (open the FRC 190 Training Server app → Setup).' }),
   );
   return app;
 }

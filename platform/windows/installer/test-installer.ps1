@@ -30,7 +30,16 @@ $installDir = Join-Path $env:ProgramFiles 'FRC190Training'
 $exe = Join-Path $installDir 'frc190-training.exe'
 $dataDir = Join-Path $env:ProgramData 'FRC190Training'
 $launcherLog = Join-Path $dataDir 'logs\launcher.log'
-$menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\FRC 190 Training Server'
+$appExe = Join-Path $installDir 'app\frc190-training-app.exe'
+$programs = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
+$shortcut = Join-Path $programs 'FRC 190 Training Server.lnk'
+$oldMenu = Join-Path $programs 'FRC 190 Training Server'   # the 8 shortcuts before the app
+
+# `frc190-training.exe app <op>`: what the app runs. One line of JSON.
+function App([string[]] $op) {
+  $out = & $exe app @op | Out-String
+  try { return ($out.Trim() -split "`n")[-1] | ConvertFrom-Json } catch { return [pscustomobject]@{ ok = $false; error = "not JSON: $out" } }
+}
 
 function LogText { if (Test-Path $launcherLog) { Get-Content $launcherLog -Raw } else { '' } }
 function TaskState { (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue).State }
@@ -66,19 +75,25 @@ Section 'files and shortcuts'
 foreach ($f in 'frc190-training.exe', 'frc190-wsl.tar', 'env.example') {
   Check "installed $f" (Test-Path (Join-Path $installDir $f))
 }
-$shortcuts = @(Get-ChildItem $menu -Filter *.lnk -ErrorAction SilentlyContinue)
-Check 'eight Start-menu shortcuts' ($shortcuts.Count -eq 8) "(found $($shortcuts.Count))"
+Check 'installed the app' (Test-Path $appExe)
+foreach ($f in 'flutter_windows.dll', 'data\app.so', 'data\icudtl.dat', 'data\flutter_assets\assets\logo.png', 'vcruntime140.dll', 'msvcp140.dll') {
+  Check "installed app\$f" (Test-Path (Join-Path $installDir "app\$f"))
+}
+$appVer = (Get-Item $appExe -ErrorAction SilentlyContinue).VersionInfo
+Check 'app has its version info' ($appVer.ProductName -eq 'FRC 190 Training Server') "($($appVer.ProductName))"
 $shell = New-Object -ComObject WScript.Shell
-$stop = $shortcuts | Where-Object Name -like 'Stop*'
-$iconless = @($shortcuts | Where-Object { $shell.CreateShortcut($_.FullName).IconLocation -notmatch 'AppIcon|frc190' })
-Check 'every shortcut has the server logo' ($iconless.Count -eq 0) ($iconless.Name -join ', ')
+Check 'one Start-menu entry, the app' ((Test-Path $shortcut) -and $shell.CreateShortcut($shortcut).TargetPath -eq $appExe) "($($shell.CreateShortcut($shortcut).TargetPath))"
+Check 'no Start-menu folder of commands' (-not (Test-Path $oldMenu))
+Check 'the shortcut has the server logo' ($shell.CreateShortcut($shortcut).IconLocation -match 'AppIcon|frc190')
+$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+Check 'nothing added to PATH' ($machinePath -notmatch 'FRC190Training') $machinePath
 # MSI keeps ARPPRODUCTICON with the product's Installer entry, not in the Uninstall key.
 $product = Get-ChildItem 'HKLM:\SOFTWARE\Classes\Installer\Products' |
   ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.ProductName -eq 'FRC 190 Training Server' }
 Check 'Programs and Features shows the logo' ($product -and $product.ProductIcon -match 'AppIcon') "($($product.ProductIcon))"
 $ver = (Get-Item $exe).VersionInfo
 Check 'exe has its version info' ($ver.ProductName -eq 'FRC 190 Training Server') "($($ver.ProductName))"
-Check 'Stop shortcut runs "frc190-training.exe stop"' ($stop -and $shell.CreateShortcut($stop.FullName).Arguments -eq 'stop')
+Check 'launcher is a GUI program (no console window when the app runs it)' ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($exe), [BitConverter]::ToInt32([IO.File]::ReadAllBytes($exe), 0x3C) + 0x5C) -eq 2)
 
 Section 'service account'
 $user = Get-LocalUser -Name $account -ErrorAction SilentlyContinue
@@ -127,7 +142,26 @@ Section 'starts with nothing filled in (setup mode)'
 Check 'setup started the task, which goes straight on to WSL' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
 $hasWSL = (LogText) -match 'starting the server stack'
 Check 'state folder for the setup page' (Test-Path (Join-Path $dataDir 'state'))
-Check 'Set up shortcut' (Test-Path (Join-Path $menu 'Set up training server.lnk'))
+
+Section "the app's interface (frc190-training.exe app ...)"
+$st = App 'status'
+Check 'status answers in JSON' ($st.ok -and $null -ne $st.status) ($st | ConvertTo-Json -Compress)
+Check 'status: starts at boot' ($st.status.autostart -eq $true) ($st | ConvertTo-Json -Compress)
+$r = App 'disable'
+Check 'disable' ($r.ok -and (Test-Path (Join-Path $dataDir 'no-autostart'))) ($r | ConvertTo-Json -Compress)
+Check 'status: not at boot' ((App 'status').status.autostart -eq $false)
+Check 'every user can read the setting (control\autostart-off)' (Test-Path (Join-Path $dataDir 'control\autostart-off'))
+$r = App 'enable'
+Check 'enable' ($r.ok -and -not (Test-Path (Join-Path $dataDir 'no-autostart')) -and -not (Test-Path (Join-Path $dataDir 'control\autostart-off'))) ($r | ConvertTo-Json -Compress)
+$env0 = (App 'env-get').output
+Check 'env-get returns .env' ($env0 -eq (Get-Content (Join-Path $dataDir '.env') -Raw)) "($env0)"
+$tmp = Join-Path $env:TEMP 'frc190-test.env'
+Set-Content $tmp -NoNewline -Value ($env0 + "`r`n# from the app test`r`n")
+$r = App @('env-set', '--in', $tmp)
+Check 'env-set saves .env' ($r.ok -and ((Get-Content (Join-Path $dataDir '.env') -Raw) -match 'from the app test')) ($r | ConvertTo-Json -Compress)
+Remove-Item $tmp
+$r = App 'nope'
+Check 'unknown op is an error, in JSON' (-not $r.ok -and $r.error -match 'unknown') ($r | ConvertTo-Json -Compress)
 
 Section 'off switch: stop'
 & $exe stop | Out-Null
@@ -192,7 +226,8 @@ Check 'msiexec succeeded' ($p.ExitCode -in 0, 3010) "(got $($p.ExitCode))"
 Check 'task removed' ($null -eq (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
 Check 'account removed' ($null -eq (Get-LocalUser -Name $account -ErrorAction SilentlyContinue))
 Check 'program files removed' (-not (Test-Path $exe))
-Check 'shortcuts removed' (-not (Test-Path $menu))
+Check 'Start-menu entry removed' (-not (Test-Path $shortcut))
+Check 'app removed' (-not (Test-Path (Join-Path $installDir 'app')))
 Check 'WSL folder removed' (-not (Test-Path (Join-Path $dataDir 'wsl')))
 Check 'config kept for a reinstall' (Test-Path (Join-Path $dataDir '.env'))
 Check 'nothing left in Programs and Features' (@(Installed).Count -eq 0)

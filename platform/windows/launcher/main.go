@@ -18,7 +18,13 @@
 //	disable    don't start at boot, and stop it now; for events (asks for admin)
 //	status     show whether it is running, whether it's set up and whether it starts at boot
 //	setup-page open the setup page (connect GitHub, paste the tunnel token) in the browser (asks for
-//	           admin: the link holds the setup code). The installer runs it when it finishes.
+//	           admin: the link holds the setup code)
+//	app        the FRC 190 Training Server app's interface (app.go): JSON answers, UAC when needed
+//
+// People use the app (platform/desktop, in the Start menu), not these commands: this exe isn't on
+// PATH or in the Start menu. It's a GUI-subsystem program so the app can run it without a console
+// window flashing up; run from cmd or PowerShell it still prints there.
+//
 //	setup      installer: create the account and the startup task (admin). --skip-wsl skips
 //	           checking/installing WSL (CI runners have none; or install WSL later)
 //	wsl-prereqs setup .exe: turn on Virtual Machine Platform (admin); exits 3010 if Windows must
@@ -61,6 +67,7 @@ func installDir() string {
 }
 
 func main() {
+	ensureStdio()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -68,6 +75,8 @@ func main() {
 	cmd, args := os.Args[1], os.Args[2:]
 	var err error
 	switch cmd {
+	case "app":
+		os.Exit(appMain(args))
 	case "run":
 		err = run()
 	case "start":
@@ -101,15 +110,14 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
-		pauseIfDoubleClicked()
 		os.Exit(1)
 	}
-	pauseIfDoubleClicked()
 }
 
 func usage() {
 	fmt.Fprintln(os.Stderr, strings.TrimSpace(`
 usage: frc190-training.exe <command>
+  (The FRC 190 Training Server app in the Start menu does all of these.)
   setup-page open the setup page (connect GitHub, paste the tunnel token)
   start      start the server now
   stop       stop the server

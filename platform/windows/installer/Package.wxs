@@ -1,12 +1,17 @@
 <!--
   MSI for the FRC 190 training server on Windows. Built by CI (.github/workflows/training.yml,
   job windows-installer) with WiX v5:
-    wix build Package.wxs -arch x64 -d Version=1.2.3 -d BinDir=<folder with the files> -o frc190-training.msi
+    wix build Package.wxs -arch x64 -d Version=1.2.3 -d BinDir=<folder with the files> -d AppDir=<the app> -o frc190-training.msi
   BinDir must hold frc190-training.exe, frc190-wsl.tar and env.example (platform/windows/build.sh).
+  AppDir is the FRC 190 Training Server app: `flutter build windows` output
+  (platform/desktop/build/windows/x64/runner/Release, plus the MSVC runtime DLLs).
+
+  The app is the only thing in the Start menu; nothing goes on PATH. frc190-training.exe (the
+  launcher) is what the startup task and the app run.
 
   Installing copies the files, then runs `frc190-training.exe setup` (creates the frc190svc account
-  and the startup task) and, on a first install with the normal UI, opens the setup page
-  (`frc190-training.exe setup-page`). Removing runs `frc190-training.exe uninstall` first.
+  and the startup task) and, on a first install with the normal UI, opens the app on its Setup page.
+  Removing runs `frc190-training.exe uninstall` first.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="FRC 190 Training Server"
@@ -32,31 +37,37 @@
         <Component Id="EnvExample" Guid="*">
           <File Id="EnvExampleFile" Source="$(BinDir)\env.example" KeyPath="yes" />
         </Component>
+        <!-- The FRC 190 Training Server app (Flutter): its exe here, the rest harvested below. -->
+        <Directory Id="APPFOLDER" Name="app">
+          <Component Id="AppExeComponent" Guid="*">
+            <File Id="AppExe" Source="$(AppDir)\frc190-training-app.exe" KeyPath="yes" />
+          </Component>
+        </Directory>
       </Directory>
     </StandardDirectory>
 
+    <ComponentGroup Id="AppFiles" Directory="APPFOLDER">
+      <Files Include="$(AppDir)\**">
+        <Exclude Files="$(AppDir)\frc190-training-app.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <!-- One Start-menu entry: the app. -->
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="MenuFolder" Name="FRC 190 Training Server">
-        <Component Id="MenuShortcuts" Guid="*">
-          <Shortcut Id="SetupShortcut" Icon="AppIcon.ico" Name="Set up training server" Target="[#LauncherExe]" Arguments="setup-page" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="StartShortcut" Icon="AppIcon.ico" Name="Start training server" Target="[#LauncherExe]" Arguments="start" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="StopShortcut" Icon="AppIcon.ico" Name="Stop training server" Target="[#LauncherExe]" Arguments="stop" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="DisableShortcut" Icon="AppIcon.ico" Name="Don't start at boot (events)" Target="[#LauncherExe]" Arguments="disable" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="EnableShortcut" Icon="AppIcon.ico" Name="Start at boot" Target="[#LauncherExe]" Arguments="enable" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="StatusShortcut" Icon="AppIcon.ico" Name="Training server status" Target="[#LauncherExe]" Arguments="status" WorkingDirectory="INSTALLFOLDER" />
-          <Shortcut Id="ConfigShortcut" Icon="AppIcon.ico" Name="Config folder" Target="[WindowsFolder]explorer.exe" Arguments="&quot;[CommonAppDataFolder]FRC190Training&quot;" />
-          <Shortcut Id="LogsShortcut" Icon="AppIcon.ico" Name="Logs" Target="[WindowsFolder]explorer.exe" Arguments="&quot;[CommonAppDataFolder]FRC190Training\logs&quot;" />
-          <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
-          <RegistryValue Root="HKLM" Key="Software\FRC190\TrainingServer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
-        </Component>
-      </Directory>
+      <Component Id="MenuShortcut" Guid="*">
+        <Shortcut Id="AppShortcut" Icon="AppIcon.ico" Name="FRC 190 Training Server" Description="Start, stop, set up and configure the FRC 190 training server"
+                  Target="[#AppExe]" WorkingDirectory="APPFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\FRC190\TrainingServer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
     </StandardDirectory>
 
     <Feature Id="Main">
       <ComponentRef Id="Launcher" />
       <ComponentRef Id="Distro" />
       <ComponentRef Id="EnvExample" />
-      <ComponentRef Id="MenuShortcuts" />
+      <ComponentRef Id="AppExeComponent" />
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="MenuShortcut" />
     </Feature>
 
     <!-- Elevated (no impersonation), after the files are in place / before they are removed. -->
@@ -66,11 +77,11 @@
     <CustomAction Id="RunUninstall" FileRef="LauncherExe" ExeCommand="uninstall" Execute="deferred" Impersonate="no" Return="ignore" />
     <!-- When a newer version replaces this one: just stop the server so its files can be replaced. -->
     <CustomAction Id="RunStopForUpgrade" FileRef="LauncherExe" ExeCommand="stop-wait" Execute="deferred" Impersonate="no" Return="ignore" />
-    <!-- After a first install (not an upgrade, not a quiet install): open the setup page as the
-         person installing. It asks for admin itself and waits while the server starts. -->
-    <CustomAction Id="OpenSetupPage" FileRef="LauncherExe" ExeCommand="setup-page" Execute="immediate" Return="asyncNoWait" />
+    <!-- After a first install (not an upgrade, not a quiet install): open the app on its Setup page,
+         as the person installing. -->
+    <CustomAction Id="OpenApp" FileRef="AppExe" ExeCommand="--setup" Execute="immediate" Return="asyncNoWait" />
     <InstallExecuteSequence>
-      <Custom Action="OpenSetupPage" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND UILevel &gt;= 4" />
+      <Custom Action="OpenApp" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND UILevel &gt;= 4" />
       <Custom Action="RunSetup" After="InstallFiles" Condition="NOT REMOVE" />
       <Custom Action="RunUninstall" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="RunStopForUpgrade" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND UPGRADINGPRODUCTCODE" />

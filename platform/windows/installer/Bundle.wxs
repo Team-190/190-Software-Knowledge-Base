@@ -6,8 +6,8 @@
     2. WSL itself, from Microsoft's own package (pinned in platform/windows/wsl.json). Skipped when
        the same or a newer WSL is already installed. Never removed again: other programs may use it.
     3. The training server (.msi, Package.wxs)
-  When it's done it offers to open the setup page (or to restart first, when step 1 needs it; the
-  server then starts by itself at boot).
+  When it's done it offers to open the FRC 190 Training Server app on its Setup page (or to restart
+  first, when step 1 needs it; the server then starts by itself at boot).
 
   Built by CI (.github/workflows/training.yml, job windows-installer) with WiX v5:
     wix build Bundle.wxs -ext <WixToolset.Bal.wixext 5.0.2 nupkg>/wixext5/WixToolset.BootstrapperApplications.wixext.dll -arch x64 -d Version=1.2.3
@@ -21,13 +21,13 @@
           UpgradeCode="6E51BB8F-DDBD-4F88-972D-8B66B9BF4AC1"
           IconSourceFile="$(sys.SOURCEFILEDIR)..\..\branding\icon.ico">
     <BootstrapperApplication>
-      <!-- No license page (an empty LicenseUrl hides it). "Launch" opens the setup page. -->
+      <!-- No license page (an empty LicenseUrl hides it). "Launch" opens the app on its Setup page. -->
       <bal:WixStandardBootstrapperApplication
           Theme="hyperlinkLicense"
           LicenseUrl=""
           ShowVersion="yes"
-          LaunchTarget="[ProgramFiles64Folder]FRC190Training\frc190-training.exe"
-          LaunchArguments="setup-page" />
+          LaunchTarget="[ProgramFiles64Folder]FRC190Training\app\frc190-training-app.exe"
+          LaunchArguments="--setup" />
     </BootstrapperApplication>
 
     <Chain>

@@ -46,6 +46,13 @@ describe('setup page', () => {
     expect(page.body).toContain('Create the GitHub App');
   });
 
+  it("goes straight on to GitHub from the app's Connect GitHub button", async () => {
+    const res = await app.inject({ url: `/setup?code=${store.setupCode()}&next=github`, headers: { host: 'localhost:8787' } });
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe('/setup/github/start');
+    expect((await app.inject({ url: `/setup?code=${store.setupCode()}&next=https://evil.example` })).statusCode).not.toBe(302);
+  });
+
   it('is invisible through the Cloudflare tunnel', async () => {
     const cookies = await signIn();
     expect((await app.inject({ url: '/setup', cookies, headers: { 'cf-ray': '1' } })).statusCode).toBe(404);

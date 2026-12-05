@@ -30,9 +30,10 @@ if [ "$1" = configure ]; then
   if ! grep -q '"github"' "$state/settings.json" 2>/dev/null; then
     cat <<MSG
 
-FRC 190 training server installed and starting. To finish, open the setup page:
-  sudo frc190-training setup      (prints its link)
-It connects GitHub and the Cloudflare Tunnel in a few clicks. After that it starts at every boot.
+FRC 190 training server installed and starting. To finish, open the
+"FRC 190 Training Server" app from the applications menu and go to Setup:
+it connects GitHub and the Cloudflare Tunnel in a few clicks. After that it starts at every boot.
+(No screen? sudo /usr/lib/frc190-training/frc190-training-ctl setup prints the setup page's link.)
 
 MSG
   fi

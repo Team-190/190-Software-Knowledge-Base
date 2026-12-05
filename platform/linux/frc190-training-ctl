@@ -1,0 +1,141 @@
+#!/bin/sh
+# frc190-training-ctl: the helper behind the FRC 190 Training Server app. The app runs it through
+# pkexec (polkit action org.frc190.training.manage) for anything that needs root.
+#
+# It lives in /usr/lib/frc190-training/, not on PATH: use the app. On a server without a screen
+# (over SSH), run it by its full path:
+#   sudo /usr/lib/frc190-training/frc190-training-ctl status
+set -eu
+unit=frc190-training.service
+cfg=/etc/frc190-training
+state=/var/lib/frc190-training
+self=/usr/lib/frc190-training/frc190-training-ctl
+
+usage() {
+  cat <<USAGE
+usage: $self <command>
+  status [--json]   is it running? does it start at boot? is it set up? (setup needs root)
+  start             start the server now
+  stop              stop the server
+  restart           stop, then start (applies config changes)
+  enable            start automatically when the computer boots (the default)
+  disable           don't start at boot (for events), and stop it now
+  setup             print the link to the setup page (connect GitHub, paste the tunnel token)
+  setup-code        print the setup code only, starting the server and waiting for it if needed
+  logs              follow the server's output (until Ctrl+C, or until stdin closes)
+  config            edit optional overrides ($cfg/.env) in \$EDITOR, then restart to apply
+  env-get           print $cfg/.env
+  env-set           replace $cfg/.env with stdin (then restart to apply)
+Most of these are buttons in the FRC 190 Training Server app.
+USAGE
+}
+
+needs_root() {
+  if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
+}
+
+setup_state() {  # prints: done | github | tunnel (the first thing still missing)
+  if ! grep -q '"github"' "$state/settings.json" 2>/dev/null; then echo github
+  elif [ ! -s "$state/tunnel/token" ]; then echo tunnel
+  else echo "done"; fi
+}
+
+# Waits for the setup code, which the server makes when it first starts (the first start also
+# pulls the images, a few minutes).
+wait_for_code() {
+  if ! systemctl is-active --quiet "$unit"; then systemctl start "$unit"; fi
+  i=0
+  until [ -s "$state/setup-code" ]; do
+    i=$((i + 1))
+    if [ "$i" -gt 600 ]; then echo "The server hasn't started after 10 minutes: see its logs." >&2; exit 1; fi
+    [ "$i" -eq 5 ] && echo "Waiting for the server to start (the first start downloads it, a few minutes)..." >&2
+    sleep 1
+  done
+  tr -d '\n' < "$state/setup-code"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  status)
+    active="$(systemctl is-active "$unit" 2>/dev/null || true)"
+    enabled="$(systemctl is-enabled "$unit" 2>/dev/null || true)"
+    setup=unknown
+    if [ "$(id -u)" -eq 0 ]; then setup="$(setup_state)"; fi
+    if [ "${2:-}" = "--json" ]; then
+      printf '{"active":"%s","enabled":"%s","setup":"%s"}\n' "$active" "$enabled" "$setup"
+      exit 0
+    fi
+    echo "Server:        $active"
+    echo "Start at boot: $enabled"
+    case "$setup" in
+      "done") echo "Setup:         done" ;;
+      github) echo "Setup:         GitHub not connected" ;;
+      tunnel) echo "Setup:         tunnel token missing" ;;
+      *) echo "Setup:         run with sudo to check" ;;
+    esac
+    ;;
+  start)
+    needs_root "$@"
+    systemctl start "$unit"
+    ;;
+  stop)
+    needs_root "$@"
+    systemctl stop "$unit"
+    ;;
+  restart)
+    needs_root "$@"
+    systemctl restart "$unit"
+    ;;
+  enable)
+    needs_root "$@"
+    systemctl enable --quiet "$unit"
+    ;;
+  disable)
+    needs_root "$@"
+    systemctl disable --quiet --now "$unit"
+    ;;
+  setup)
+    needs_root "$@"
+    code="$(wait_for_code)"
+    echo "Open the setup page in a browser:"
+    echo "  on this computer:       http://localhost:8787/setup?code=$code"
+    for ip in $(hostname -I 2>/dev/null); do
+      case "$ip" in *:*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) continue ;; esac  # skip IPv6 and Docker's networks
+      echo "  from another computer:  http://$ip:8787/setup?code=$code"
+    done
+    echo "Anyone with this link can change the setup: don't share it."
+    ;;
+  setup-code)
+    needs_root "$@"
+    wait_for_code
+    echo
+    ;;
+  logs)
+    needs_root "$@"
+    if [ -t 0 ]; then exec journalctl -u "$unit" -f -n 200 --no-pager; fi
+    # From the app: follow until it closes our stdin (it can't signal a root process).
+    journalctl -u "$unit" -f -n 200 --no-pager -o short-iso &
+    pid=$!
+    cat >/dev/null || true
+    kill "$pid" 2>/dev/null || true
+    ;;
+  config)
+    needs_root "$@"
+    "${EDITOR:-nano}" "$cfg/.env"
+    echo "Restart to apply: $self restart"
+    ;;
+  env-get)
+    needs_root "$@"
+    cat "$cfg/.env" 2>/dev/null || true
+    ;;
+  env-set)
+    needs_root "$@"
+    install -d -m 700 "$cfg"
+    tmp="$(mktemp "$cfg/.env.XXXXXX")"
+    cat > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$cfg/.env"
+    ;;
+  ""|-h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac
