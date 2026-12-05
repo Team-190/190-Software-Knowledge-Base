@@ -50,7 +50,10 @@ services:
     # then cloudflared exits (no token) and Docker keeps retrying. Same uid as the server, which
     # owns the file; only that folder is mounted.
     user: "1000:1000"
-    command: tunnel --no-autoupdate run --token-file /tunnel/token
+    # HTTP/2 over TCP 443, not QUIC (UDP 7844): school and event networks often block that UDP port,
+    # and cloudflared then keeps retrying QUIC instead of connecting. TUNNEL_PROTOCOL=quic in .env
+    # switches back.
+    command: tunnel --no-autoupdate --protocol ${TUNNEL_PROTOCOL:-http2} run --token-file /tunnel/token
     volumes:
       - ${FRC190_STATE_DIR:-./state}/tunnel:/tunnel:ro
     networks: [edge]
