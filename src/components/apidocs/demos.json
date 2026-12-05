@@ -1,0 +1,190 @@
+{
+  "$comment": "Scripts for /api/how-to (LookupDemo.tsx). Step types: think {say} | search {text, say} | pick {ref, say} | follow {ref, say} | point {region or member, label?, say} | read {signature, parts: [{text, label}], say}. `ref`s, `member`s and `region`s are checked by `npm run training -- pages --check`. Keep examples to Foundations material: show how to read the docs, never a robot lesson's answer.",
+  "demos": [
+    {
+      "id": "rotation-from-degrees",
+      "title": "Make a Rotation2d from degrees",
+      "question": "I have an angle in degrees. How do I turn it into a Rotation2d?",
+      "steps": [
+        {
+          "type": "think",
+          "say": "Start from what you want to end up with: a **Rotation2d**. Its class page lists every way to make one, so that's where to look."
+        },
+        {
+          "type": "search",
+          "text": "Rotation2d",
+          "say": "Type the class name into the search. A few letters is usually enough; the list updates as you type."
+        },
+        {
+          "type": "pick",
+          "ref": "wpilib:Rotation2d",
+          "say": "Pick the class. The tag on the right says which library it's from: **WPILib**."
+        },
+        {
+          "type": "point",
+          "region": "description",
+          "label": "Read this first",
+          "say": "Read the description first, every time. It says what the class is for, and often what units it uses."
+        },
+        {
+          "type": "point",
+          "member": "<init>(double)",
+          "label": "Constructor: radians",
+          "say": "The constructor that takes one `double` wants **radians**. We have degrees, so this isn't the one."
+        },
+        {
+          "type": "point",
+          "member": "method-summary-table-tab1",
+          "label": "Static Methods",
+          "say": "Libraries often add **static factory methods** with names that say what they take. The **Static Methods** tab of the Method Summary lists only those."
+        },
+        {
+          "type": "point",
+          "member": "fromDegrees(double)",
+          "label": "fromDegrees",
+          "say": "`fromDegrees` sounds right. Click its name in the summary to jump to its details, and read them to be sure."
+        },
+        {
+          "type": "read",
+          "signature": "public static Rotation2d fromDegrees(double degrees)",
+          "parts": [
+            { "text": "public", "label": "anyone can call it" },
+            { "text": "static", "label": "call it on the class name, without new" },
+            { "text": "Rotation2d", "label": "what you get back" },
+            { "text": "fromDegrees", "label": "the method's name" },
+            { "text": "(double degrees)", "label": "one number, in degrees" }
+          ],
+          "say": "So you call it on the class itself (`Rotation2d.fromDegrees(...)`), give it one number of degrees, and get a `Rotation2d` back."
+        }
+      ]
+    },
+    {
+      "id": "optional-return",
+      "title": "Read an Optional return type",
+      "question": "What does PathPlannerPath.getStartingHolonomicPose() give back, and can I use it right away?",
+      "steps": [
+        {
+          "type": "think",
+          "say": "You know the class and the method's name. Search for `Class.method` to jump straight to it."
+        },
+        {
+          "type": "search",
+          "text": "PathPlannerPath.getStart",
+          "say": "Type the class, a dot, then the start of the method. Only that class's methods are listed."
+        },
+        {
+          "type": "pick",
+          "ref": "PathPlannerPath#getStartingHolonomicPose",
+          "say": "Pick it. The docs open on the method's details, highlighted."
+        },
+        {
+          "type": "read",
+          "signature": "public Optional<Pose2d> getStartingHolonomicPose()",
+          "parts": [
+            { "text": "public", "label": "anyone can call it" },
+            { "text": "Optional<Pose2d>", "label": "maybe a Pose2d, maybe nothing" },
+            { "text": "getStartingHolonomicPose", "label": "the method's name" },
+            { "text": "()", "label": "you pass nothing in" }
+          ],
+          "say": "No `static`, so you call it on a path object. It returns an **Optional**: the description says it's empty when the path has no ideal starting state. Check or unwrap it (`isPresent()`, `orElse(...)`) before you use the pose."
+        }
+      ]
+    },
+    {
+      "id": "inherited-method",
+      "title": "Find a method the class inherits",
+      "question": "I want a TalonFX's velocity, but getVelocity isn't in TalonFX's Method Summary. Where is it?",
+      "steps": [
+        {
+          "type": "search",
+          "text": "TalonFX",
+          "say": "Open the class you have: search for **TalonFX**."
+        },
+        {
+          "type": "pick",
+          "ref": "phoenix6:TalonFX",
+          "say": "Pick the Phoenix 6 class."
+        },
+        {
+          "type": "point",
+          "region": "methods",
+          "label": "Only its own methods",
+          "say": "The Method Summary only lists methods **TalonFX declares itself**. There's no `getVelocity` here."
+        },
+        {
+          "type": "point",
+          "member": "methods-inherited-from-class-com.ctre.phoenix6.hardware.core.CoreTalonFX",
+          "label": "Inherited from CoreTalonFX",
+          "say": "Right below it: **Methods inherited from class CoreTalonFX**. TalonFX gets all of these too, and `getVelocity` is one of them."
+        },
+        {
+          "type": "follow",
+          "ref": "CoreTalonFX#getVelocity()",
+          "say": "Clicking it opens the parent class's page at that method. (The search finds inherited methods too: try `TalonFX.getVel`.)"
+        },
+        {
+          "type": "read",
+          "signature": "public final StatusSignal<AngularVelocity> getVelocity()",
+          "parts": [
+            { "text": "public final", "label": "anyone can call it; subclasses can't change it" },
+            { "text": "StatusSignal<AngularVelocity>", "label": "a signal that holds an angular velocity, not a plain number" },
+            { "text": "getVelocity", "label": "the method's name" },
+            { "text": "()", "label": "you pass nothing in" }
+          ],
+          "say": "You get a **StatusSignal**, not a number. The details say the unit: rotations per second. A StatusSignal's own page shows how to read the value out of it."
+        }
+      ]
+    },
+    {
+      "id": "builder",
+      "title": "Use a builder",
+      "question": "GompeiLib's Gains has lots of settings. How do I make one?",
+      "steps": [
+        {
+          "type": "search",
+          "text": "Gains",
+          "say": "Search for the class you want to make."
+        },
+        {
+          "type": "pick",
+          "ref": "gompeilib:Gains",
+          "say": "Pick GompeiLib's `Gains`."
+        },
+        {
+          "type": "point",
+          "member": "method-summary-table-tab1",
+          "label": "Static Methods",
+          "say": "No friendly constructor here, so look for a static method that makes one. There's a `builder()`."
+        },
+        {
+          "type": "point",
+          "member": "builder()",
+          "label": "builder()",
+          "say": "`builder()` returns a `Gains.GainsBuilder`. That return type is a link: the builder has its own page."
+        },
+        {
+          "type": "follow",
+          "ref": "Gains.GainsBuilder",
+          "say": "Following the link opens the builder's page."
+        },
+        {
+          "type": "point",
+          "region": "methods",
+          "label": "One with… per setting",
+          "say": "Its Method Summary has one `with...` method per setting, and a `build()` at the end."
+        },
+        {
+          "type": "read",
+          "signature": "public Gains.GainsBuilder withKP(double kP)",
+          "parts": [
+            { "text": "public", "label": "anyone can call it" },
+            { "text": "Gains.GainsBuilder", "label": "returns the builder again, so calls can chain" },
+            { "text": "withKP", "label": "sets one value, by name" },
+            { "text": "(double kP)", "label": "the value to set" }
+          ],
+          "say": "Each `with...` hands the builder back, so you chain them: start with `builder()`, call the `with...` methods for the values you have, and finish with `build()`."
+        }
+      ]
+    }
+  ]
+}

@@ -30,21 +30,23 @@ Something always goes wrong, so add **feedback**: a PID controller per axis push
 is toward where the sample says it should be. The 2025 robots use the reef localizer's pose, because
 auto paths end at the reef. The result is field-relative; convert it with the sample's heading.
 
-## Where you'll work
+## Your task
 
 <Todo code={Code0} lesson="reef-choreo-follow" file="subsystems/shared/drive/Drive.java" />
 
 <Exercise title="Following a Choreo path" course="poot" lesson="reef-choreo-follow" file="src/main/java/first/robot/subsystems/shared/drive/Drive.java">
 
 1. Read the robot pose.
+
 2. Add each axis' PID output to the sample's velocity.
+
 3. Convert to robot-relative and run it.
 
 </Exercise>
 
 ## Stuck?
 
-Try each hint only after you've tried the one before it.
+Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 

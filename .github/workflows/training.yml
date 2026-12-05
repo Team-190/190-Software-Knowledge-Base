@@ -20,6 +20,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Read toolchain
+        id: tc
+        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-apidocs-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+      # The API docs index lets `pages --check` verify every <Api> reference, and the build serve /apidocs.
+      - run: npm run training -- gompeilib
+      - run: npm run training -- apidocs
+      # Lesson pages are generated: fail if lessons.yml/skills.yml are invalid (missing guide or brief,
+      # unknown skill, an API reference that no longer exists after a version bump) or a page is stale.
+      - run: npm run training -- pages --check
       - run: npm run build
       - name: Lesson code must not use pre-2027 WPILib packages
         run: |

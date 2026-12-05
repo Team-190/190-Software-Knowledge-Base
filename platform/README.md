@@ -244,6 +244,37 @@ code a lesson teaches is wrapped in a student block:
 - Page text lives in `training/<course>/lessons.yml` (idea, steps, escalating hints, check, quiz).
   `npm run training -- pages <course>` writes the MDX pages and the overview's lesson table. Pages
   show only the starter view of the code (`<Todo>`), never the solution.
+- **One format, fading guidance** (a track is converted once its lessons list `skills`). Every
+  lesson page has the same layout: the idea, the task as numbered `steps`, hints, and how to check.
+  Each lesson lists the skills it uses from `training/shared/skills.yml` (title, concept,
+  knowledge-base `links`, `api` references). The first lesson to use a skill shows a short
+  "New: <skill>" note (`#skill-<id>`); later lessons link back to it ("You've done this before").
+  - `steps:` is a list of `{title?, do, why?, look?, checkpoint?}` (a plain string is shorthand for
+    `{do}`). Phrase steps as *find / decide / write*, never the answer line. `look` is an API
+    reference shown as a 📖 link.
+  - **Write less as the track goes on.** Early lessons: 4–6 small steps, with `why` and 📖 links.
+    Middle: 2–4 steps; `why` and links only for what's new. Late: 1–3 goal-level steps ("wire it the
+    way you wired the roller floor"). `pages --check` *warns* (doesn't fail) when a lesson whose
+    skills were all used 3+ times before has more than 3 steps or any `why`, when a lesson in the
+    last third has more than 4 steps, or when a step links a page already linked for the same skill.
+  - In any text, `<Api name="TalonFX#setControl" />` links into the docs. References are `Class`,
+    `Class#member`, `Class.member`, `Outer.Inner`, a fully qualified name, or `lib:Class`; a bare
+    member name picks the most general overload, and inherited members resolve. Point hints at the
+    docs instead of naming the method outright, except in the last hint.
+  - `npm run training -- skills <track>` prints steps per lesson and, per skill, where it's new (N)
+    and how many times it was used before. `pages --check` (run in CI) fails on a lesson with no
+    steps, an unknown skill, an API reference that no longer exists (e.g. after a version bump), a
+    broken `/api/how-to` demo, or a stale generated page.
+- **API docs**: `npm run training -- apidocs` javadocs every library students use, at the pinned
+  versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, delomboked GompeiLib), into
+  `training/.generated/apidocs` and `static/apidocs`, with one search index (`index.json`). Rerun
+  it after `bump`, `sync-vendordeps` or `bump-gompeilib` (they remind you). Students open them from the
+  **📖 API docs** button in the site header (or Ctrl/Cmd+Shift+D) on any page, from `<Api>` links,
+  at `/api`, and in the IDE's 📖 Docs tab (Ctrl/Cmd+Shift+D on a word). `/api/how-to` plays scripted
+  lookups in the real search and viewer; the scripts are `src/components/apidocs/demos.json`
+  (step types `think`, `search`, `pick`, `follow`, `point`, `read`; regions `title`, `declaration`,
+  `inheritance`, `description`, `nested`, `fields`, `constructors`, `methods`, `inherited`,
+  `details`, `search`, or a page `member` id). Keep demo examples to Foundations material.
 - The finished code goes only to the mentors' `solutionsRepo`.
 - Helpers for placing blocks: `training/tools/mark_student.py` (`mark`, `mark_body`, `mark_braced`,
   `mark_stmts`, `mark_parens`, `unmark`). After editing a ported robot's `final-src`, regenerate its

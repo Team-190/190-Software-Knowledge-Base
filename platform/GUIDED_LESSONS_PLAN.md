@@ -1,5 +1,17 @@
 # Guided-first lessons + built-in API docs
 
+> **Revised 2026-12-05 after review.** The first version was too busy for students, and splitting
+> lessons into walkthroughs and assignments felt disjointed. Changes:
+> - **One lesson format.** `guide`, `brief` and `mode` are gone; every lesson has `steps`. Guidance
+>   fades because later lessons have fewer, broader steps, with `pages --check` warnings as
+>   guardrails. No checkboxes, progress bars, refresher boxes or "Docs you'll need" lists.
+> - **Docs from anywhere.** A **📖 API docs** button in the site header (and Ctrl/Cmd+Shift+D) opens
+>   the drawer on every page. Lessons no longer embed docs tours (`<DocsTour>` was removed).
+> - **`/api/how-to`** plays scripted lookups in the real search and viewer (search → pick → find the
+>   member → how to read its signature), from `src/components/apidocs/demos.json`.
+>
+> The sections below describe the original plan; where they disagree, the revision wins.
+
 ## Context
 Robot-track lessons (`training/<track>/lessons.yml` → `docs/training/<track>/*.mdx`) assume students already know how to find their way around the WPILib and vendor APIs. Hints name classes in backticks (`PhoenixUtil`, `AutoBuilder.followPath`), but no lesson links to an API doc. The web IDE has no hover or javadoc support, so "use your IDE's parameter hints" goes nowhere. Late lessons shrink to "Fill in the TODO in X" plus one hint.
 

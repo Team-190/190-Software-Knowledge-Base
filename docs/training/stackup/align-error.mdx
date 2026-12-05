@@ -29,20 +29,21 @@ tuned separately.
 Rotating a vector (x, y) by −θ (θ = the setpoint's rotation):
 x′ = x·cos θ + y·sin θ, y′ = −x·sin θ + y·cos θ.
 
-## Where you'll work
+## Your task
 
 <Todo code={Code0} lesson="reef-align-error" file="commands/DriveCommands.java" />
 
 <Exercise title="Error in the post\'s frame" course="stackup" lesson="reef-align-error" file="src/main/java/first/robot/commands/DriveCommands.java">
 
 1. Compute `ex`, `ey` from `RobotState.getReefAlignData().coralSetpoint()` and the reef pose.
+
 2. Rotate them into `ex_prime`, `ey_prime`.
 
 </Exercise>
 
 ## Stuck?
 
-Try each hint only after you've tried the one before it.
+Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 

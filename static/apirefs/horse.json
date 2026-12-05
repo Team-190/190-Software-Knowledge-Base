@@ -1,0 +1,301 @@
+{
+  "01-robot-mode": [
+    "RobotBase#isReal",
+    "RobotBase"
+  ],
+  "02-logging": [
+    "Logger",
+    "Logger#addDataReceiver",
+    "Logger#setReplaySource",
+    "LogFileUtil",
+    "WPILOGWriter",
+    "NT4Publisher",
+    "LogFileUtil#findReplayLog",
+    "WPILOGReader",
+    "LogFileUtil#addPathSuffix"
+  ],
+  "03-robot-periodic": [
+    "CommandScheduler",
+    "PhoenixUtil",
+    "VirtualSubsystem",
+    "CommandScheduler#getInstance",
+    "CommandScheduler#run"
+  ],
+  "04-auto-and-teleop": [
+    "CommandScheduler#schedule",
+    "Command#cancel",
+    "Command"
+  ],
+  "05-drive-gains": [
+    "Gains#builder",
+    "Gains.GainsBuilder",
+    "Gains"
+  ],
+  "06-bumpers": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "07-odometry": [
+    "Localization",
+    "Timer#getTimestamp",
+    "Timer"
+  ],
+  "08-sim-drive": [
+    "SwerveDrive",
+    "GenericRollerIOSim",
+    "Commands#runOnce",
+    "GyroIO",
+    "SwerveModuleIOSim"
+  ],
+  "09-real-drive": [
+    "SwerveModuleIOTalonFX",
+    "GyroIOPigeon2"
+  ],
+  "10-deadband": [
+    "MathUtil#applyDeadband",
+    "Rotation2d",
+    "Translation2d"
+  ],
+  "11-field-velocities": [
+    "Rotation2d",
+    "Translation2d",
+    "Rotation2d#getCos",
+    "Rotation2d#getSin",
+    "SwerveDrive#getMaxLinearSpeedMetersPerSec"
+  ],
+  "12-robot-relative": [
+    "ChassisVelocities",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "13-default-command": [
+    "SubsystemBase#setDefaultCommand",
+    "CommandNiDsXboxController",
+    "Command#withName",
+    "Commands#runOnce",
+    "CommandNiDsXboxController#rightBumper"
+  ],
+  "14-drive-overrides": [
+    "Pair"
+  ],
+  "15-align-calculate": [
+    "ProfiledPIDController",
+    "ProfiledPIDController#reset",
+    "ProfiledPIDController#atSetpoint"
+  ],
+  "16-point-at-hub": [
+    "ProfiledPIDController",
+    "ProfiledPIDController#reset",
+    "Commands#runOnce",
+    "Timer#getTimestamp",
+    "SwerveDrive#getMeasuredChassisVelocities"
+  ],
+  "17-rollerfloor-hardware": [
+    "Gains#builder",
+    "Gains.GainsBuilder",
+    "GenericRollerConstants"
+  ],
+  "18-rollerfloor-states": [
+    "GenericRoller",
+    "Extension"
+  ],
+  "19-rollerfloor-command": [
+    "Commands#runOnce"
+  ],
+  "20-rollerfloor-wiring": [
+    "SwerveDrive",
+    "GenericRollerIOSim",
+    "SwerveModuleIOTalonFX",
+    "GyroIOPigeon2",
+    "GenericRollerIOTalonFX"
+  ],
+  "21-intake-roller-voltages": [
+    "Setpoint"
+  ],
+  "22-intake-extension-positions": [
+    "Setpoint",
+    "org.wpilib.units.Units",
+    "Measure"
+  ],
+  "23-intake-roller-goals": [
+    "Setpoint",
+    "GenericRoller",
+    "Extension",
+    "GenericRoller#setVoltageGoal"
+  ],
+  "24-intake-extension-states": [
+    "GenericRoller",
+    "Extension",
+    "org.wpilib.units.Units",
+    "Measure",
+    "Extension#setPositionGoal",
+    "Setpoint#setSetpoint"
+  ],
+  "25-intake-commands": [
+    "Commands#runOnce"
+  ],
+  "26-intake-wiring": [
+    "SwerveDrive",
+    "GenericRollerIOSim",
+    "SwerveModuleIOTalonFX",
+    "GyroIOPigeon2",
+    "Commands#runOnce",
+    "ExtensionIOSim"
+  ],
+  "27-intake-manual-extend": [
+    "Measure#in",
+    "org.wpilib.units.Units",
+    "Measure"
+  ],
+  "28-shot-table": [
+    "InterpolatingTreeMap",
+    "org.wpilib.units.Units",
+    "Measure",
+    "Rotation2d#fromDegrees",
+    "InterpolatingTreeMap#put"
+  ],
+  "29-distance-to-hub": [
+    "Rotation2d",
+    "Translation2d",
+    "ChassisVelocities",
+    "ChassisVelocities#toRobotRelative",
+    "org.wpilib.units.Units",
+    "Measure",
+    "Translation2d#minus",
+    "Translation2d#getNorm",
+    "Translation3d#toTranslation2d"
+  ],
+  "30-shot-lookup": [
+    "InterpolatingTreeMap",
+    "InterpolatingTreeMap#get"
+  ],
+  "31-shooter-stop-states": [
+    "GenericRoller",
+    "Extension",
+    "GenericFlywheel#stop",
+    "GenericHood#setPositionGoal"
+  ],
+  "32-shooter-score-states": [
+    "GenericRoller",
+    "Extension",
+    "org.wpilib.units.Units",
+    "Measure",
+    "GenericFlywheel#setVelocityGoal"
+  ],
+  "33-hopper-feedforward": [
+    "GenericFlywheel",
+    "Measure#lt",
+    "org.wpilib.units.Units",
+    "Measure"
+  ],
+  "34-shooter-at-goal": [
+    "Trigger"
+  ],
+  "35-shooter-wiring": [
+    "SwerveDrive",
+    "GenericRollerIOSim",
+    "SwerveModuleIOTalonFX",
+    "GyroIOPigeon2",
+    "Commands#runOnce",
+    "GenericFlywheelIOTalonFXSim",
+    "GenericHoodIOSim",
+    "GenericFlywheelIOTalonFX",
+    "GenericHoodIOTalonFX"
+  ],
+  "36-intake-composites": [
+    "Commands#parallel"
+  ],
+  "37-intake-spit": [
+    "Commands#parallel",
+    "org.wpilib.units.Units",
+    "Measure",
+    "Commands#runOnce",
+    "Measure#times"
+  ],
+  "38-aimed-for-shot": [
+    "Trigger"
+  ],
+  "39-score-or-feed": [
+    "Commands#sequence",
+    "Commands#waitUntil",
+    "Commands#waitSeconds"
+  ],
+  "40-stop-shooter": [
+    "Commands#parallel"
+  ],
+  "41-fixed-shot": [
+    "Commands#sequence",
+    "Commands#waitUntil",
+    "Commands#waitSeconds"
+  ],
+  "42-auto-score": [
+    "Commands#race",
+    "Commands#waitSeconds"
+  ],
+  "43-driver-intake-bindings": [
+    "Trigger",
+    "CommandNiDsXboxController",
+    "Trigger#whileTrue",
+    "Trigger#onTrue",
+    "Trigger#onFalse"
+  ],
+  "44-driver-shoot-binding": [
+    "Trigger",
+    "CommandNiDsXboxController"
+  ],
+  "45-reset-heading": [
+    "Trigger",
+    "CommandNiDsXboxController",
+    "Commands#runOnce",
+    "CommandNiDsXboxController#getHID"
+  ],
+  "46-fixed-shot-bindings": [
+    "Trigger",
+    "CommandNiDsXboxController"
+  ],
+  "47-operator-intake-bindings": [
+    "Trigger",
+    "CommandNiDsXboxController"
+  ],
+  "48-operator-tuning-bindings": [
+    "Trigger",
+    "CommandNiDsXboxController",
+    "Commands#sequence",
+    "Commands#waitUntil",
+    "Commands#waitSeconds",
+    "Commands#runOnce",
+    "Command#andThen"
+  ],
+  "49-vision-wiring": [
+    "Vision",
+    "CameraStaticLimelight",
+    "CameraIOLimelight"
+  ],
+  "50-vision-measurements": [
+    "Localization",
+    "Timer#getTimestamp",
+    "org.wpilib.math.util.Units",
+    "Units#degreesToRadians"
+  ],
+  "51-auto-backup-shoot": [
+    "AutoBuilder#followPath",
+    "PathPlannerPath#getStartingHolonomicPose",
+    "Commands#sequence",
+    "Commands#waitUntil",
+    "Commands#waitSeconds",
+    "ChassisVelocities",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "52-auto-double-dip": [
+    "AutoBuilder#followPath",
+    "PathPlannerPath#getStartingHolonomicPose",
+    "Commands#sequence",
+    "Commands#waitUntil",
+    "Commands#waitSeconds"
+  ],
+  "53-auto-chooser": [
+    "NamedCommands#registerCommand",
+    "LoggedNetworkChooser",
+    "LoggedNetworkChooser#add",
+    "LoggedNetworkChooser#addDefault"
+  ]
+}

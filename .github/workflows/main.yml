@@ -35,6 +35,10 @@ jobs:
         run: |
           npm run training -- gompeilib
           rm -rf static/maven && cp -r training/.generated/maven static/maven
+      # Pinned, self-hosted API docs at frc190code.com/apidocs (the /api page, lesson links, the
+      # IDE's Docs tab). Writes static/apidocs.
+      - name: Build API docs
+        run: npm run training -- apidocs
       # The Linux package as an apt repo at frc190code.com/apt (see platform/README.md). Needs the
       # APT_SIGNING_KEY secret (an armored GPG private key); skipped until it exists.
       - uses: subosito/flutter-action@v2

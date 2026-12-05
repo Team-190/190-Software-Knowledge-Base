@@ -1,0 +1,366 @@
+# Reusable skills for the robot tracks. A lesson lists the skills it uses (`skills:` in
+# training/<track>/lessons.yml). The first lesson in a track that uses a skill explains it (a short
+# "New: <title>" note); later lessons link back there, and spell out less each time. See
+# platform/README.md ("Writing lessons").
+#
+#   title:   what the student learns to do, as a short phrase
+#   concept: the idea in a few sentences (markdown). Teach the idea; never the answer line.
+#   links:   knowledge-base pages, as paths under docs/
+#   api:     API docs references (checked against the docs index by `pages --check`)
+#   howto:   notes for authors: generic steps for working it out from the docs (not shown to students)
+skills:
+  robot-mode-switch:
+    title: Choosing what to do by robot mode
+    concept: |
+      The same code runs on the robot, in the simulator, and in log replay. A `switch` over an enum
+      picks the right behavior for each case, and WPILib can tell you whether you're on real hardware.
+    links: [training/frc_foundations/PROJECT_ANATOMY.mdx, java/CONTROL_FLOW.md]
+    api: [RobotBase#isReal]
+    howto:
+      - List every value the enum can have, and decide what each one should do.
+      - Look for a static method on `RobotBase` that answers your yes/no question.
+      - Make sure every path through the `switch` returns something (a `default`).
+
+  akit-logger-setup:
+    title: Setting up AdvantageKit logging
+    concept: |
+      AdvantageKit's `Logger` sends every input and output to **data receivers**: a file writer, a
+      live NetworkTables publisher, or both. In replay it also reads a **replay source**. All of this
+      is set up once, before `Logger.start()`.
+    links: [robot_code/LOGGING.md]
+    api: [Logger, Logger#addDataReceiver, Logger#setReplaySource, LogFileUtil]
+    howto:
+      - Open `Logger` in the docs and read the methods that add receivers and sources.
+      - "For each receiver, open its class: what does its constructor need?"
+      - Check the order rules in the method descriptions (what must happen before `start()`).
+
+  robot-loop:
+    title: The 20 ms robot loop
+    concept: |
+      `robotPeriodic()` runs every loop in every mode. Order matters: refresh sensors first, then the
+      code that reads them, then the scheduler that runs commands.
+    links: [robot_code/ROBOT_CODE_LIFECYCLE.md]
+    api: [CommandScheduler, PhoenixUtil, VirtualSubsystem]
+    howto:
+      - For each job the loop has to do, find the class responsible and look for a static method that does it for everything at once.
+      - "Singletons: look for a `getInstance()` method, then the method you need on the instance."
+
+  schedule-commands:
+    title: Starting and stopping commands
+    concept: |
+      A command only runs once it's **scheduled**. Scheduling and canceling are how robot modes hand
+      control to and from autonomous.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [CommandScheduler#schedule, Command#cancel]
+    howto:
+      - Find the scheduler's method that starts a command, and the method on `Command` that stops one.
+      - Guard against `null` before calling methods on something that might not exist.
+
+  constants-builders:
+    title: Filling in constants with a builder
+    concept: |
+      GompeiLib's config objects (`Gains`, motor constants, ...) are made with a **builder**: start
+      with `builder()`, call one `with...` method per value, and finish with `build()`. Each `with...`
+      returns the builder, so the calls chain.
+    links: [java/OOP.md]
+    api: [Gains#builder, Gains.GainsBuilder]
+    howto:
+      - Open the class in the docs and find its static `builder()` method.
+      - Click through to the builder class. Its Method Summary lists every `with...` you can call.
+      - Read each `with...` method's parameter type so you pass the right kind of value.
+
+  unit-conversion:
+    title: Converting units
+    concept: |
+      Robot code works in SI units: meters, radians, seconds. Measurements from people (inches,
+      degrees) get converted with WPILib's `Units` helpers, never by hand-typed constants.
+    links: [robot_code/GEOMETRY_CONCEPTS.md]
+    api: [org.wpilib.math.util.Units]
+    howto:
+      - "Open `Units` and scan the Method Summary for `<from>To<to>` names."
+
+  odometry:
+    title: Feeding the pose estimator
+    concept: |
+      GompeiLib's `Localization` keeps the robot's pose estimate. Odometry (wheels + gyro) and vision
+      both add **observations** to it, each stamped with the time it was measured.
+    links: [vision_localization/ODOMETRY.md, vision_localization/SENSOR_FUSION.md]
+    api: [Localization, Timer#getTimestamp]
+    howto:
+      - Open `Localization` and find the methods that add observations. Read their parameter lists.
+      - Match each parameter to a variable you already have.
+
+  io-sim-construct:
+    title: Building a subsystem with simulated IO
+    concept: |
+      A subsystem talks to an **IO interface**, not to motors. In simulation you hand it the
+      physics-model implementation (`...IOSim`); everything above the IO layer stays the same.
+    links: [training/frc_foundations/IO_LAYERS.mdx, robot_code/HARDWARE_ABSTRACTION.md]
+    api: [SwerveDrive, GenericRollerIOSim]
+    howto:
+      - Open the subsystem's class and read its constructor's parameter list, in order.
+      - "For each IO parameter, find the `...IOSim` class that implements that interface (the interface's page lists \"All Known Implementing Classes\")."
+      - Open each IO class's constructor to see which constants it needs.
+
+  io-real-construct:
+    title: Swapping in hardware IO
+    concept: |
+      On the real robot the same subsystem gets the hardware implementations of its IO interfaces
+      (TalonFX, Pigeon 2, Limelight). It's the same constructor; only the IO objects change.
+    links: [training/frc_foundations/IO_LAYERS.mdx]
+    api: [SwerveModuleIOTalonFX, GyroIOPigeon2]
+    howto:
+      - Start from the simulation version you already wrote.
+      - "On each IO interface's page, find the hardware implementation under \"All Known Implementing Classes\"."
+      - Compare its constructor to the sim one; anything extra (callbacks, configs) is listed there.
+
+  method-references:
+    title: Passing a method as a value
+    concept: |
+      Some parameters want *a way to get* a value, not the value itself: a `Supplier`, `Consumer`,
+      `BooleanSupplier`... You can pass an existing method with `Class::method`, or write a lambda
+      `() -> ...`.
+    links: [java/ADVANCED_CONCEPTS.md]
+    api: [Commands#runOnce]
+    howto:
+      - "Read the parameter's type in the docs: `Supplier<Pose2d>` means \"something I can call to get a Pose2d\"."
+      - Find a method with a matching shape (no arguments, returns a Pose2d) and pass it with `::`.
+
+  joystick-shaping:
+    title: Shaping joystick input
+    concept: |
+      Raw stick values drift near zero and feel twitchy. A **deadband** zeroes small values, and
+      squaring the magnitude gives fine control at low speed without losing top speed.
+    links: [controls/INTRODUCTION_TO_CONTROLS.md]
+    api: [MathUtil#applyDeadband]
+    howto:
+      - Find WPILib's helper for deadbands in `MathUtil`.
+      - Decide which value gets the deadband (the vector's length, not x and y separately).
+
+  geometry:
+    title: Angles and vectors with WPILib geometry
+    concept: |
+      WPILib's geometry classes (`Rotation2d`, `Translation2d`, `Pose2d`) do the trigonometry for you:
+      build a rotation from a direction, take its cosine and sine, subtract positions, and measure
+      lengths.
+    links: [robot_code/GEOMETRY_CONCEPTS.md]
+    api: [Rotation2d, Translation2d]
+    howto:
+      - Check the class's constructors for one that takes what you have (x and y, or radians).
+      - Scan the Method Summary for the operation you need (`getCos`, `minus`, `getNorm`, ...).
+
+  field-relative:
+    title: Field-relative driving
+    concept: |
+      Drivers think in field directions; the modules need robot directions. Rotating the velocity by
+      the robot's heading converts between them. On the red alliance the field is mirrored, so the
+      heading is flipped first.
+    links: [vision_localization/COORDINATE_FRAMES.md]
+    api: [ChassisVelocities, ChassisVelocities#toRobotRelative]
+    howto:
+      - Open `ChassisVelocities` and find a conversion method that takes a heading.
+      - Read whether it returns a new object (it does) or changes this one.
+
+  default-command:
+    title: Default commands and controller mapping
+    concept: |
+      A **default command** runs whenever nothing else is using a subsystem. For a drivetrain it's
+      joystick driving. Controller axes have their own sign conventions, so map them carefully.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx, vision_localization/COORDINATE_FRAMES.md]
+    api: [SubsystemBase#setDefaultCommand, CommandNiDsXboxController, Command#withName]
+    howto:
+      - Find `setDefaultCommand` and check what it takes.
+      - Read the target method's parameter list one argument at a time, matching each to an input.
+      - "Check the controller's axis docs for which direction is positive."
+
+  java-streams:
+    title: Searching lists with streams
+    concept: |
+      A **stream** processes a list as a pipeline: `filter` keeps some items, `map` turns each into
+      something else, `findFirst` takes the first one left, and `orElse` gives a fallback.
+    links: [java/DATA_STRUCTURES.md, java/ADVANCED_CONCEPTS.md]
+    api: [Pair]
+    howto:
+      - Write the pipeline in words first ("keep the pairs whose condition is true, take the value").
+      - "`stream`, `filter`, `map`, `findFirst` and `orElse` are part of Java itself (java.util.stream), not these docs."
+      - Look up what each element type gives you (`Pair` has a getter for each half).
+
+  profiled-pid:
+    title: Profiled PID control
+    concept: |
+      A `ProfiledPIDController` plans a smooth motion to the goal and follows it with PID. When the
+      plan is stale (the goal jumped, or the feature was off for a while), **reset** it to where the
+      mechanism really is.
+    links: [controls/INTRODUCTION_TO_CONTROLS.md]
+    api: [ProfiledPIDController, ProfiledPIDController#reset]
+    howto:
+      - Read the controller's Method Summary for the "is it done?", "compute output" and "start over" methods.
+      - Pick the `calculate` and `reset` overloads whose parameters match what you have.
+
+  state-machine-periodic:
+    title: Turning a goal state into motor goals
+    concept: |
+      190 subsystems keep a **goal state** (an enum). Commands only change the state; `periodic()`
+      turns the current state into motor goals every loop with a `switch`. One `case` can cover several
+      states, and some states deliberately do nothing.
+    links: [robot_code/SUBSYSTEM_STATE_MANAGEMENT.md]
+    api: [GenericRoller, Extension]
+    howto:
+      - List the enum's values and write down what each should do before writing any code.
+      - Find the methods on each mechanism that set its goal.
+
+  command-factory:
+    title: Commands that change a state
+    concept: |
+      Since `periodic()` does the work, a command often just sets the goal state once and finishes.
+      `Commands.runOnce` turns a short lambda into exactly that command.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [Commands#runOnce]
+    howto:
+      - Open `Commands` and read the static factory methods' descriptions; pick the one that runs once.
+
+  setpoint-maps:
+    title: Maps from state to setpoint
+    concept: |
+      Instead of a long `switch`, constants can hold a **Map** from each state to its `Setpoint`: a
+      goal value the operator can nudge in steps, kept between a min and a max.
+    links: [java/DATA_STRUCTURES.md]
+    api: [Setpoint]
+    howto:
+      - "Read `Setpoint`'s constructor: what do the four parameters mean, and in what order?"
+      - Java's own `Map.of(key1, value1, key2, value2, ...)` builds a small, fixed map (it's part of Java, not these docs).
+
+  measures:
+    title: Typed units (Measures)
+    concept: |
+      WPILib's **Measures** (`Distance`, `Voltage`, `AngularVelocity`, ...) carry their unit with
+      them, so meters can't be mixed up with inches. Make them with unit constants (`Meters.of(...)`),
+      compare them with `lt`/`gt`, do math with `times`/`minus`, and get a number back with `in(unit)`.
+    links: [robot_code/GEOMETRY_CONCEPTS.md]
+    api: [org.wpilib.units.Units, Measure]
+    howto:
+      - "Find the unit constant in `org.wpilib.units.Units` (`Meters`, `Volts`, `RadiansPerSecond`...) and its `of` method."
+      - "On `Measure`, find the method for the operation you want: comparing, scaling, converting."
+
+  latching:
+    title: Remembering across loops (latching)
+    concept: |
+      Some behavior depends on what happened *before*, not just now. A boolean field that keeps its
+      value between loops lets the code remember that a condition was reached.
+    links: [robot_code/SUBSYSTEM_STATE_MANAGEMENT.md]
+    api: [Measure#in]
+    howto:
+      - Write the rule as three plain-English sentences, then turn each into one statement.
+      - Decide when the memory should reset, not just when it's set.
+
+  interpolating-table:
+    title: Lookup tables that interpolate
+    concept: |
+      Measured data points (distance → hood angle, distance → speed) go in an
+      `InterpolatingTreeMap`. Asking for a key between two points returns a value in between.
+    links: [controls/INTRODUCTION_TO_CONTROLS.md]
+    api: [InterpolatingTreeMap]
+    howto:
+      - Read `InterpolatingTreeMap`'s Method Summary for adding and reading entries.
+      - Check the key and value types the map was declared with, and build matching Measures.
+
+  feedforward:
+    title: Feedforward
+    concept: |
+      PID reacts *after* an error appears. **Feedforward** adds output before the error grows, from
+      what you know is about to happen (fuel going through the shooter slows it down).
+    links: [controls/INTRODUCTION_TO_CONTROLS.md]
+    api: [GenericFlywheel, Measure#lt]
+    howto:
+      - Write the condition for extra help in words, then find the getters that give each piece.
+      - Use Measure comparisons, not `.in(...)` on everything.
+
+  readiness-checks:
+    title: Readiness checks
+    concept: |
+      Before acting (feeding fuel, shooting) the robot checks that everything is ready. A readiness
+      check combines conditions with `&&`, `||` and `? :`, and reuses helpers that already exist.
+    links: [java/CONTROL_FLOW.md]
+    api: [Trigger]
+    howto:
+      - List every condition that must be true, and where each one comes from.
+      - Search the existing code for helpers before writing new math.
+
+  parallel-commands:
+    title: Running commands together
+    concept: |
+      `Commands.parallel(...)` runs several commands at the same time and finishes when all of them
+      have. Composites like this coordinate several states or subsystems in one button.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [Commands#parallel]
+    howto:
+      - List what must happen at the same time, one command each.
+      - Find the existing small commands on the subsystems that do each part.
+
+  sequence-wait:
+    title: Commands in order, waiting for conditions
+    concept: |
+      `Commands.sequence(...)` runs commands one after another. `waitUntil` and `waitSeconds` pause a
+      sequence until something is true or some time has passed. Sequences and parallels nest.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [Commands#sequence, Commands#waitUntil, Commands#waitSeconds]
+    howto:
+      - Write the steps as a numbered list; things that happen together become a parallel group.
+      - Open `Commands` to find the wait you need and what it takes.
+
+  command-race:
+    title: Time limits with a race
+    concept: |
+      `Commands.race(...)` runs commands together and stops *all* of them as soon as the first one
+      finishes. Racing against a wait command is a time limit.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [Commands#race]
+    howto:
+      - Compare `race`, `deadline` and `parallel` in the docs; pick the one whose end rule you want.
+
+  trigger-binding:
+    title: Binding commands to buttons
+    concept: |
+      A controller button is a `Trigger`. `whileTrue` runs a command while held (and cancels it on
+      release), `onTrue`/`onFalse` run one once on press/release. The D-pad is reached through the
+      controller's underlying HID object.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [Trigger, CommandNiDsXboxController]
+    howto:
+      - Find the controller method for the button (`leftBumper()`, `b()`, `rightTrigger(threshold)`...).
+      - Open `Trigger` and pick the binding method whose description matches "held" or "pressed".
+      - Name each command with `withName` so logs show what pressed it.
+
+  vision-io:
+    title: Wiring cameras into localization
+    concept: |
+      Cameras see AprilTags and estimate the robot's pose. GompeiLib's `Vision` subsystem takes one
+      object per camera; each camera passes its measurements on to whoever should use them.
+    links: [vision_localization/VISION_LOCALIZATION_INTRODUCTION.md, vision_localization/POSE_ESTIMATION.md]
+    api: [Vision, CameraStaticLimelight, CameraIOLimelight]
+    howto:
+      - Read `Vision`'s and the camera class's constructors, one parameter at a time.
+      - For each callback parameter, find a method on RobotState or the drive with the same shape.
+
+  pathplanner-follow:
+    title: Following a PathPlanner path
+    concept: |
+      Paths are drawn in PathPlanner and loaded as `PathPlannerPath`s. `AutoBuilder` turns a path into
+      a command that drives it. The robot must know where it starts, so reset its pose to the path's
+      start (flipped for red) first.
+    links: [vision_localization/COORDINATE_FRAMES.md]
+    api: [AutoBuilder#followPath, PathPlannerPath#getStartingHolonomicPose]
+    howto:
+      - Find the `AutoBuilder` method that makes a command from one path.
+      - "Read what `getStartingHolonomicPose` returns: an `Optional` needs unwrapping."
+
+  auto-chooser:
+    title: Named commands and the auto chooser
+    concept: |
+      PathPlanner paths can call **named commands** at points along the path; they must be registered
+      before the paths load. The drive team picks an auto from a chooser published to the dashboard.
+    links: [training/frc_foundations/COMMANDS_AND_TRIGGERS.mdx]
+    api: [NamedCommands#registerCommand, LoggedNetworkChooser]
+    howto:
+      - Open `NamedCommands` and find how to register one.
+      - "Open the chooser's class: one method adds an option, another adds the default."

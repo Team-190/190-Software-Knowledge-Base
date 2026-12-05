@@ -27,20 +27,21 @@ reach their setpoint). It's the same rotation as the error, applied to `drive.ge
 The team's code has a copy-paste bug here: it rotates by the wrong setpoint's angle. Write the rotation
 the way it *should* be, and find what the original did differently (look at the algae align below it).
 
-## Where you'll work
+## Your task
 
 <Todo code={Code0} lesson="reef-align-bug" file="commands/DriveCommands.java" />
 
 <Exercise title="Find the bug: the robot\'s speed" course="poot" lesson="reef-align-bug" file="src/main/java/first/robot/commands/DriveCommands.java">
 
 1. Compute `vx_prime` and `vy_prime` from `measuredSpeeds`.
+
 2. Use the coral setpoint's angle, which is the one the error used.
 
 </Exercise>
 
 ## Stuck?
 
-Try each hint only after you've tried the one before it.
+Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
