@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Weekly, with no code changes: rebuild the server and runner images and the Windows release from
+  # scratch, so Ubuntu/Docker/Node/Java security fixes reach the servers (they pull new images on
+  # every start; the app's Update button installs the release). Also runnable by hand.
+  schedule:
+    - cron: '0 7 * * 1'  # Mondays 07:00 UTC
+  workflow_dispatch:
 
 env:
   # The desktop app's Flutter (platform/desktop). Also in main.yml.
@@ -123,7 +129,7 @@ jobs:
 
   runner-image:
     name: Build runner image (amd64)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [lessons]
     runs-on: ubuntu-latest
     permissions:
@@ -160,13 +166,15 @@ jobs:
           tags: |
             ghcr.io/team-190/frc190-training-runner:latest
             ghcr.io/team-190/frc190-training-runner:wpilib-${{ steps.tc.outputs.wpilib }}
+          pull: true  # the newest base image, not a cached copy
+          no-cache: ${{ github.event_name == 'schedule' }}  # weekly: re-run apt-get etc.
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   server-image:
     # Windows runs the server from this image (Linux can still build it locally with `up --build`).
     name: Build server image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [server]
     runs-on: ubuntu-latest
     permissions:
@@ -187,6 +195,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ghcr.io/team-190/frc190-training-server:latest
+          pull: true  # the newest base image, not a cached copy
+          no-cache: ${{ github.event_name == 'schedule' }}  # weekly: re-run apt-get etc.
           cache-from: type=gha,scope=server
           cache-to: type=gha,scope=server,mode=max
 
@@ -386,3 +396,37 @@ jobs:
           name: windows-installer-test-logs
           path: msi-logs/
           retention-days: 14
+
+  windows-release:
+    # Publishes each main build as the GitHub Release "windows-v1.0.<run>", holding only
+    # frc190-training-setup.exe: the download for new computers, and what the app's Update button
+    # installs (platform/windows/launcher/update.go, checked against the SHA-256 GitHub lists for
+    # it). Not the bare .msi: installed over a setup install it adds a second entry to Installed
+    # apps. Keeps the newest 10 (each is ~540 MB).
+    name: Publish Windows release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [windows-installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frc190-training-setup
+          path: dist
+      - name: Create the release, drop old ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: windows-v1.0.${{ github.run_number }}
+        run: |
+          ls -l dist
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$TAG already exists (a re-run); leaving it"
+          else
+            gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Training server for Windows ${TAG#windows-v}" \
+              --notes "Built from $GITHUB_SHA. New computer: download and run frc190-training-setup.exe. Already installed: open the FRC 190 Training Server app, Server page, Updates."
+          fi
+          gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("windows-v"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag; done

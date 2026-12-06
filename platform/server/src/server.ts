@@ -72,7 +72,9 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500) return reply.code(status).send({ error: (err as Error).message });
     app.log.error(err);
-    return reply.code(500).send({ error: 'internal error' });
+    // The reason goes to the browser too: the server is often on another computer than the one
+    // whose IDE shows the error, and "internal error" alone leaves nobody anything to go on.
+    return reply.code(500).send({ error: `internal error: ${redactSecrets((err as Error).message ?? String(err))}` });
   });
 
   const requireUser = (req: FastifyRequest, reply: FastifyReply): Session | undefined => {
@@ -416,4 +418,16 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   });
 
   return app;
+}
+
+/**
+ * Strips credentials from an error message before it leaves the server: git puts the
+ * authenticated clone URL (https://x-access-token:<token>@github.com/...) in its errors.
+ */
+export function redactSecrets(message: string): string {
+  return message
+    .replace(/(https?:\/\/)[^/\s@]+@/g, '$1***@')
+    .replace(/\bgh[opsu]_[A-Za-z0-9]{20,}\b/g, '***')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '***')
+    .slice(0, 500);
 }

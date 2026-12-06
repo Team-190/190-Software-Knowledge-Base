@@ -31,6 +31,14 @@ class BackendException implements Exception {
   String toString() => message;
 }
 
+/// What the installed version is and whether a newer one has been published.
+class UpdateInfo {
+  const UpdateInfo({required this.current, required this.latest, required this.available});
+  final String current;
+  final String latest;
+  final bool available;
+}
+
 /// A running log follower.
 class LogFollower {
   LogFollower(this.lines, this._stop);
@@ -79,6 +87,16 @@ abstract class Backend {
 
   /// Where config and logs live, for the About section.
   String get dataLocation;
+
+  /// Whether the app can update the server itself (Windows, from the repo's GitHub Releases).
+  /// On Linux, updates come with `apt upgrade`.
+  bool get canUpdate => false;
+
+  Future<UpdateInfo> checkForUpdate() => throw UnsupportedError('Updates come with the package manager here.');
+
+  /// Downloads the newest version and starts installing it (admin). Returns that version. The
+  /// installer waits for this app to quit (it replaces the app's files), then reopens it.
+  Future<String> installUpdate() => throw UnsupportedError('Updates come with the package manager here.');
 
   /// Whether the Settings page shows the Windows-only WSL limits.
   bool get hasWslSettings => Platform.isWindows;

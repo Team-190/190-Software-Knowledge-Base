@@ -55,4 +55,9 @@ void main() {
       expect(j['output'], 'abc');
     });
   });
+  test('Windows update check: reads the launcher\'s update-check answer', () {
+    final j = WindowsBackend.parseAppReply('{"ok":true,"update":{"current":"1.0.300","latest":"1.0.305","available":true}}', 0, '');
+    final u = WindowsBackend.parseUpdate(j);
+    expect((u.current, u.latest, u.available), ('1.0.300', '1.0.305', true));
+  });
 }

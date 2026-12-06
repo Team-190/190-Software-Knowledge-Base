@@ -139,6 +139,7 @@ class _ServerScreenState extends State<ServerScreen> {
             ),
           ],
         ),
+        _UpdateSection(model: m),
         Section(
           title: 'About',
           children: [
@@ -180,6 +181,82 @@ class _Address extends StatelessWidget {
           IconButton(tooltip: 'Open in browser', icon: const Icon(Icons.open_in_new, size: 18), onPressed: () => launchUrl(Uri.parse(url))),
         ],
       ),
+    );
+  }
+}
+
+/// Windows: check for and install a newer version (the app, the launcher and the WSL distro, all in
+/// one .msi). Linux: apt does it.
+class _UpdateSection extends StatelessWidget {
+  const _UpdateSection({required this.model});
+  final AppModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = model;
+    final cs = Theme.of(context).colorScheme;
+    if (!m.backend.canUpdate) {
+      return const Section(
+        title: 'Updates',
+        children: [
+          Text(
+            'Updates for the app and the server come with the system\'s updates (sudo apt update && sudo apt upgrade). '
+            'The server\'s own code updates every time it starts.',
+          ),
+        ],
+      );
+    }
+    final u = m.update;
+    final busy = m.busy != null;
+    final String line;
+    if (m.installingVersion != null) {
+      line =
+          'Installing ${m.installingVersion}: this app closes now, and a progress bar shows the install. '
+          'The server stops for a few minutes and starts again by itself; the setup is kept. The app opens again when it\'s done.';
+    } else if (m.checkingUpdate) {
+      line = 'Checking for updates…';
+    } else if (m.updateError != null) {
+      line = 'Couldn\'t check for updates: ${m.updateError}';
+    } else if (u == null) {
+      line = '';
+    } else if (u.available) {
+      line = 'Version ${u.latest} is available (this computer has ${u.current}).';
+    } else {
+      line = 'Up to date (version ${u.current}).';
+    }
+    return Section(
+      title: 'Updates',
+      children: [
+        if (line.isNotEmpty) Text(line, style: TextStyle(color: m.updateError != null ? cs.error : null)),
+        const SizedBox(height: 4),
+        Text(
+          'Updating installs everything new at once: this app, the server and its system. The server\'s own code also updates every time it starts.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            if (u?.available == true)
+              FilledButton.icon(
+                onPressed: busy || m.installingVersion != null
+                    ? null
+                    : () async {
+                        final err = await m.installUpdate();
+                        if (context.mounted) showResult(context, err);
+                      },
+                icon: const Icon(Icons.system_update_alt),
+                label: Text('Update to ${u!.latest}'),
+              ),
+            OutlinedButton.icon(
+              onPressed: m.checkingUpdate || m.installingVersion != null ? null : m.checkForUpdate,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Check for updates'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

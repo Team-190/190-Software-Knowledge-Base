@@ -54,4 +54,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(backend.calls, contains('env MAX_CONCURRENT_BUILDS=6\n'));
   });
+
+  testWidgets('update: offers a newer version, installs it, then closes the app', (tester) async {
+    final backend = FakeBackend()..updateInfo = const UpdateInfo(current: '1.0.300', latest: '1.0.305', available: true);
+    var quit = 0;
+    final model = AppModel(backend, client: MockClient((_) async => http.Response('down', 502)), quit: () => quit++);
+    tester.view.physicalSize = const Size(1400, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.runAsync(model.checkForUpdate);
+    await tester.pump();
+    expect(find.textContaining('Version 1.0.305 is available'), findsOneWidget);
+
+    await tester.tap(find.text('Update to 1.0.305'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(backend.calls, ['update-check', 'update']);
+    expect(find.textContaining('Installing 1.0.305'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(quit, 1);
+  });
+
+  testWidgets('update: Linux points to apt instead', (tester) async {
+    final model = AppModel(FakeBackend(), client: MockClient((_) async => http.Response('down', 502)));
+    tester.view.physicalSize = const Size(1400, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TrainingApp(model: model));
+    expect(find.textContaining('sudo apt update && sudo apt upgrade'), findsOneWidget);
+    expect(find.text('Check for updates'), findsNothing);
+  });
 }
