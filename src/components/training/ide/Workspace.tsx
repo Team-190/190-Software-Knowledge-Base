@@ -476,7 +476,9 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 options={{ readOnly: !writable, minimap: { enabled: false }, fontSize: 14, tabSize: 2, scrollBeyondLastLine: false, automaticLayout: true }}
               />
             ) : (
-              <div className={styles.center}>{repo ? 'Pick a file on the left.' : 'Opening workspace…'}</div>
+              <div className={styles.center}>
+                {repo ? 'Pick a file on the left.' : error ? <p className={styles.warn}>{error} Ask a mentor.</p> : 'Opening workspace…'}
+              </div>
             )}
           </div>
           <div className={styles.statusBar}>

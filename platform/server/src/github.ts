@@ -136,13 +136,17 @@ export class GitHub {
         description: `${login}'s training code (managed by frc190code.com)`,
       });
       // Template generation is async on GitHub's side; wait for the default branch to exist.
-      for (let i = 0; i < 20; i++) {
-        try {
-          await gh.rest.repos.getBranch({ owner: org, repo, branch: 'main' });
-          break;
-        } catch {
-          await new Promise((r) => setTimeout(r, 1000));
-        }
+      let ready = false;
+      for (let i = 0; i < 20 && !ready; i++) {
+        ready = await gh.rest.repos
+          .getBranch({ owner: org, repo, branch: 'main' })
+          .then(() => true)
+          .catch(() => new Promise<boolean>((r) => setTimeout(() => r(false), 1000)));
+      }
+      if (!ready) {
+        // Usually an empty template: CI's publish-templates job hasn't filled it yet.
+        await gh.rest.repos.delete({ owner: org, repo }).catch(() => undefined);
+        throw new Error(`${templateFullName} has no main branch yet (has CI published the lesson templates?)`);
       }
     }
     await gh.rest.repos.addCollaborator({ owner: org, repo, username: login, permission: 'push' });
