@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import type { GitHubLike as GitHub } from '../src/server.js';
 import type { Runner } from '../src/runner.js';
-import { buildServer } from '../src/server.js';
+import { buildServer, redactSecrets } from '../src/server.js';
 import { SESSION_COOKIE, encodeSession } from '../src/session.js';
 
 const ROBOT = 'src/main/java/first/robot/Robot.java';
@@ -134,6 +134,14 @@ describe('server', () => {
       payload: '<x/>',
     });
     expect(bad.statusCode).toBe(415);
+  });
+
+  it('shows the reason for a 500 without leaking tokens', () => {
+    const msg = redactSecrets(
+      "Command failed: git clone https://x-access-token:ghs_abcdefghijklmnopqrstuvwxyz0123@github.com/Team-190/xrp-a.git: fatal: x",
+    );
+    expect(msg).toBe('Command failed: git clone https://***@github.com/Team-190/xrp-a.git: fatal: x');
+    expect(redactSecrets('token ghs_abcdefghijklmnopqrstuvwxyz0123 bad')).toBe('token *** bad');
   });
 
   it("keeps students in their own workspace and repo", async () => {

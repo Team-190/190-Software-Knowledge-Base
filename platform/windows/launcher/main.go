@@ -31,6 +31,8 @@
 //	           restart
 //	uninstall  installer: stop, then remove the task, the account and the distro (admin)
 //	stop-wait  installer (upgrades): stop and wait until it has stopped (admin)
+//	install-update  `app update` (update_windows.go): install a downloaded .msi once the app has
+//	           closed, then reopen the app (admin)
 package main
 
 import (
@@ -104,6 +106,8 @@ func main() {
 		err = withAdmin(cmd, args, func() error { return setup(args) })
 	case "uninstall":
 		err = withAdmin(cmd, args, uninstall)
+	case "install-update":
+		err = installUpdate(args)
 	default:
 		usage()
 		os.Exit(2)

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -25,11 +26,12 @@ import (
 // a file (--result) because it can't share our stdout.
 
 type appReply struct {
-	OK        bool       `json:"ok"`
-	Error     string     `json:"error,omitempty"`
-	Cancelled bool       `json:"cancelled,omitempty"`
-	Output    string     `json:"output,omitempty"`
-	Status    *appStatus `json:"status,omitempty"`
+	OK        bool        `json:"ok"`
+	Error     string      `json:"error,omitempty"`
+	Cancelled bool        `json:"cancelled,omitempty"`
+	Output    string      `json:"output,omitempty"`
+	Status    *appStatus  `json:"status,omitempty"`
+	Update    *updateInfo `json:"update,omitempty"`
 }
 
 type appStatus struct {
@@ -44,6 +46,9 @@ type appOp struct {
 	admin bool
 	run   func(in string) (appReply, error)
 }
+
+// appPID is --pid: the app's process, which `update` waits for to close before installing.
+var appPID int
 
 var appOps = map[string]appOp{
 	"status": {false, func(string) (appReply, error) { s := appStatusNow(); return appReply{Status: &s}, nil }},
@@ -73,6 +78,14 @@ var appOps = map[string]appOp{
 		}
 		return appReply{Output: string(b)}, err
 	}},
+	"update-check": {false, func(string) (appReply, error) {
+		info, err := checkForUpdate()
+		return appReply{Update: &info}, err
+	}},
+	"update": {true, func(string) (appReply, error) {
+		v, err := beginUpdate(appPID)
+		return appReply{Output: v}, err
+	}},
 	"env-set": {true, func(in string) (appReply, error) {
 		if in == "" {
 			return appReply{}, errors.New("env-set needs --in <file>")
@@ -92,6 +105,9 @@ func appMain(args []string) int {
 		case args[i] == "--result" && i+1 < len(args):
 			i++
 			result = args[i]
+		case args[i] == "--pid" && i+1 < len(args):
+			i++
+			appPID, _ = strconv.Atoi(args[i])
 		case op == "":
 			op = args[i]
 		}
@@ -202,6 +218,9 @@ func runElevated(op, in string) appReply {
 	args := []string{"app", op, "--result", result}
 	if in != "" {
 		args = append(args, "--in", in)
+	}
+	if appPID > 0 {
+		args = append(args, "--pid", strconv.Itoa(appPID))
 	}
 	quoted := make([]string, len(args))
 	for i, a := range args {

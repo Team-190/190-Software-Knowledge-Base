@@ -57,6 +57,22 @@ class FakeBackend extends Backend {
   }
 
   final logLines = StreamController<String>.broadcast();
+
+  /// Set to make this a backend that can update itself (Windows).
+  UpdateInfo? updateInfo;
+  @override
+  bool get canUpdate => updateInfo != null;
+  @override
+  Future<UpdateInfo> checkForUpdate() async {
+    calls.add('update-check');
+    return updateInfo!;
+  }
+
+  @override
+  Future<String> installUpdate() async {
+    calls.add('update');
+    return updateInfo!.latest;
+  }
 }
 
 /// A stand-in for the server's setup API (platform/server/src/setup.ts).

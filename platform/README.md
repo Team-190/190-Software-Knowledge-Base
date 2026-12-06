@@ -126,11 +126,12 @@ This builds the server from your checkout; the setup is saved in `platform/state
 
 ## Windows (the pit computer)
 
-The same stack runs on Windows inside WSL2. **Install it with `frc190-training-setup.exe`** (the
-`frc190-training-setup` artifact of a "Training platform" workflow run, kept 30 days). That one file
+The same stack runs on Windows inside WSL2. **Install it with `frc190-training-setup.exe`**, from
+the newest `windows-v…` release on this repo's Releases page. That one file
 turns on Windows' Virtual Machine Platform feature, installs WSL (Microsoft's own package, pinned in
-`windows/wsl.json`; skipped if the same or newer is there), then installs the server's `.msi`. The
-`.msi` on its own (`frc190-training-msi`) is for machines that already have WSL.
+`windows/wsl.json`; skipped if the same or newer is there), then installs the server's `.msi`. Always
+use the setup, also for updates: the bare `.msi` (CI artifact `frc190-training-msi`, for testing)
+registers as a separate entry in Installed apps.
 
 What CI tests: the launcher's unit tests; the WSL distro, booted on Linux the way WSL runs it (start,
 `/healthz`, AdvantageScope, the sandbox network, stop); and the real `.msi` on a Windows runner
@@ -165,9 +166,18 @@ from a terminal: `"C:\Program Files\FRC190Training\frc190-training.exe" status`.
 **Memory limit** and **Processor limit** (`WSL_MEMORY`, `WSL_PROCESSORS`), which cap the whole VM
 (default 8 GB, 4 cores); lower them if the computer is busy with other work.
 
-**Updating.** Install a newer `.msi` over the old one. It stops the server, replaces the WSL
-distro (the server re-clones student repos from GitHub; nothing is lost), and starts it again. New
-server and runner images are pulled every time the server starts.
+**Updating.** In the app: Server page → **Updates** → **Update to …** (UAC). It downloads the
+newest `frc190-training-setup.exe` from this repo's GitHub Releases (CI publishes every main build
+as `windows-v1.0.<run>`, job `windows-release`), checks it against the SHA-256 GitHub lists for it,
+closes the app, updates WSL itself (`wsl --update`; nothing else does), installs it with a progress
+bar, then reopens the app (log: `logs\update.log`). It stops the server, replaces the app, the launcher
+and the WSL distro (the server re-clones student repos from GitHub; nothing is lost), and starts it
+again. Running a newer setup `.exe` by hand does the same. Don't install a bare `.msi` over a
+setup install: it upgrades the files but adds a second "FRC 190 Training Server" to Installed apps.
+New server and runner images are also pulled every time the server starts, so server-only changes
+need just a restart. New computers: the release's `frc190-training-setup.exe`.
+CI also rebuilds everything from scratch every Monday (and on demand: Actions → Training platform →
+Run workflow), so Ubuntu, Docker, Node and Java fixes arrive even when nothing in the repo changed.
 
 **Uninstalling** removes the task, the account and the distro, but leaves the setup and `.env` in
 `C:\ProgramData\FRC190Training`; delete that folder by hand to remove everything.

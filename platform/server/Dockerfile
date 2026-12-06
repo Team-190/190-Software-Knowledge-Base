@@ -2,8 +2,12 @@
 #   docker build -f platform/server/Dockerfile -t frc190-training-server .
 FROM node:22-bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git docker.io ca-certificates \
+ && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+# The docker CLI only (the host's daemon runs the containers). Not Debian's docker.io: bookworm
+# ships 20.10, whose API 1.41 current daemons refuse ("client version 1.41 is too old"; the
+# Windows distro's Ubuntu dockerd does). A current CLI negotiates down to older daemons.
+COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app/platform/server
 COPY platform/server/package.json platform/server/package-lock.json ./
 RUN npm ci

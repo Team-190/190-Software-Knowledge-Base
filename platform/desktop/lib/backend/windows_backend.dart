@@ -83,6 +83,22 @@ class WindowsBackend extends Backend {
   Future<void> setAutostart(bool on) => _app(on ? 'enable' : 'disable');
 
   @override
+  bool get canUpdate => installed;
+
+  @override
+  Future<UpdateInfo> checkForUpdate() async => parseUpdate(await _app('update-check'));
+
+  static UpdateInfo parseUpdate(Map<String, dynamic> j) {
+    final u = (j['update'] as Map<String, dynamic>?) ?? const {};
+    return UpdateInfo(current: (u['current'] as String?) ?? '', latest: (u['latest'] as String?) ?? '', available: u['available'] == true);
+  }
+
+  /// The launcher downloads and checks the .msi itself (it takes no file from us), then starts the
+  /// install in the background, waiting for this process ([pid]) to quit.
+  @override
+  Future<String> installUpdate() async => ((await _app('update', args: ['--pid', '$pid']))['output'] as String?) ?? '';
+
+  @override
   Future<String> setupCode() async => ((await _app('setup-code'))['output'] as String).trim();
 
   @override
