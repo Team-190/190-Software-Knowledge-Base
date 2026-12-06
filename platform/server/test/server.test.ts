@@ -117,6 +117,25 @@ describe('server', () => {
     );
   });
 
+  it('accepts body-less POSTs forwarded as chunked with no Content-Type (Cloudflare Tunnel)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/workspaces/xrp/open',
+      cookies: cookieFor('carol', 3),
+      headers: { 'transfer-encoding': 'chunked' },
+      payload: '',
+    });
+    expect(res.statusCode).toBe(200);
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/workspaces/xrp/open',
+      cookies: cookieFor('carol', 3),
+      headers: { 'content-type': 'application/xml' },
+      payload: '<x/>',
+    });
+    expect(bad.statusCode).toBe(415);
+  });
+
   it("keeps students in their own workspace and repo", async () => {
     await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor('alice', 1) });
     await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies: cookieFor('alice', 1), payload: { path: ROBOT, content: 'alice secret\n' } });

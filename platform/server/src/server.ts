@@ -68,6 +68,9 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof PathError) return reply.code(err.status).send({ error: err.message });
     if (err instanceof z.ZodError) return reply.code(400).send({ error: 'bad request', issues: err.issues });
+    // Fastify's own 4xx errors (bad media type, body too large, ...) are the client's to see.
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status && status >= 400 && status < 500) return reply.code(status).send({ error: (err as Error).message });
     app.log.error(err);
     return reply.code(500).send({ error: 'internal error' });
   });
@@ -366,6 +369,13 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     } catch (err) {
       done(err as Error, undefined);
     }
+  });
+  // Body-less POSTs (open, build, sim/start, ...) arrive through Cloudflare as chunked requests with
+  // no Content-Type, which Fastify would otherwise reject with 415. Accept them as an empty body.
+  app.addContentTypeParser('*', { parseAs: 'string' }, (_req, body, done) => {
+    if (!body) return done(null, undefined);
+    const err = Object.assign(new Error('Unsupported Media Type'), { statusCode: 415 });
+    done(err, undefined);
   });
 
   github.webhooks.on('push', async ({ payload }) => {
