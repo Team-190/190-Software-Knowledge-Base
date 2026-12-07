@@ -54,8 +54,8 @@ the Cloudflare Tunnel connects outward.
      | sudo tee /etc/apt/sources.list.d/frc190-training.list
    sudo apt update && sudo apt install frc190-training
    ```
-   or download the `.deb` (the `frc190-training-deb` artifact of a "Training platform" workflow
-   run) and `sudo apt install ./frc190-training_*.deb`. A `.deb` built on main adds the apt repo
+   or download the `.deb` from the newest release on this repo's Releases page (each main build
+   publishes one release with both the Windows setup and the Linux `.deb`) and `sudo apt install ./frc190-training_*.deb`. A `.deb` built on main adds the apt repo
    itself. The server starts right away (on at boot from now on).
 3. **Open the FRC 190 Training Server app** (applications menu) and go to **Setup** → **Unlock
    setup** (asks for an admin's password once; it's remembered for a few minutes). Then:
@@ -129,7 +129,8 @@ This builds the server from your checkout; the setup is saved in `platform/state
 ## Windows (the pit computer)
 
 The same stack runs on Windows inside WSL2. **Install it with `frc190-training-setup.exe`**, from
-the newest `windows-v…` release on this repo's Releases page. That one file
+the newest release on this repo's Releases page (tagged `windows-v…`, which the Windows app's
+updater looks for; the same release also holds the Linux `.deb`). That one file
 turns on Windows' Virtual Machine Platform feature, installs WSL (Microsoft's own package, pinned in
 `windows/wsl.json`; skipped if the same or newer is there), then installs the server's `.msi`. Always
 use the setup, also for updates: the bare `.msi` (CI artifact `frc190-training-msi`, for testing)

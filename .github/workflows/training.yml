@@ -400,14 +400,18 @@ jobs:
           retention-days: 14
 
   windows-release:
-    # Publishes each main build as the GitHub Release "windows-v1.0.<run>", holding only
-    # frc190-training-setup.exe: the download for new computers, and what the app's Update button
-    # installs (platform/windows/launcher/update.go, checked against the SHA-256 GitHub lists for
-    # it). Not the bare .msi: installed over a setup install it adds a second entry to Installed
-    # apps. Keeps the newest 10 (each is ~540 MB).
-    name: Publish Windows release
+    # Publishes each main build as one GitHub Release, "windows-v1.0.<run>", holding both installers:
+    #  - frc190-training-setup.exe: the Windows download for new computers, and what the Windows
+    #    app's Update button installs (platform/windows/launcher/update.go, checked against the
+    #    SHA-256 GitHub lists for it). Not the bare .msi: installed over a setup install it adds a
+    #    second entry to Installed apps.
+    #  - frc190-training_<version>_amd64.deb: the Linux package, for installing without the apt repo
+    #    (frc190code.com/apt is still the way to get updates).
+    # The tag keeps its "windows-v" prefix because installed Windows apps look for exactly that.
+    # Keeps the newest 10 (each is ~540 MB).
+    name: Publish release (Windows + Linux)
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [windows-installer]
+    needs: [windows-installer, linux-package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -415,6 +419,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: frc190-training-setup
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: frc190-training-deb
           path: dist
       - name: Create the release, drop old ones
         env:
@@ -426,8 +434,12 @@ jobs:
             echo "$TAG already exists (a re-run); leaving it"
           else
             gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "Training server for Windows ${TAG#windows-v}" \
-              --notes "Built from $GITHUB_SHA. New computer: download and run frc190-training-setup.exe. Already installed: open the FRC 190 Training Server app, Server page, Updates."
+              --title "Training server ${TAG#windows-v} (Windows + Linux)" \
+              --notes "Built from $GITHUB_SHA.
+
+          **Windows:** download and run frc190-training-setup.exe. Already installed: open the FRC 190 Training Server app, Server page, Updates.
+
+          **Linux (Debian/Ubuntu, amd64):** add the apt repo at https://frc190code.com/apt (see platform/README.md) so apt upgrade keeps it current, or install this .deb directly: sudo apt install ./$(cd dist && ls *.deb)"
           fi
           gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
             -q '[.[] | select(.tagName | startswith("windows-v"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
