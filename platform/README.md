@@ -5,8 +5,9 @@ team's dedicated x86-64 server and does four things:
 
 1. **GitHub login.** Only members of the Team-190 org get in; members of the `mentors` team get the
    mentor view.
-2. **Per-student repos.** It creates `Team-190/<course-prefix><login>` from the course's template
-   repo, keeps a working copy on the server, autosaves, commits as the student, and pushes.
+2. **Per-student repos.** It creates a private `Team-190/<course-prefix><login>` from the course's
+   template repo, keeps a working copy on the server, autosaves, commits as the student, and pushes.
+   Only that student (and mentors and owners) can see it: see [Student privacy](#student-privacy).
 3. **Sandboxed builds and simulation.** One Docker container per active student per course, with
    no internet access and limited memory, CPU, and process count.
 4. **WebSocket proxies** from the browser to that container: console output, the Driver Station
@@ -229,6 +230,60 @@ with an `https` API_ORIGIN.
   the working copy is reset to `main`, and the IDE shows a banner. `main` is never force-pushed.
 - Students can only write under `src/`. `build.gradle`, `vendordeps/`, and the gradle wrapper are
   read-only in the IDE, so the toolchain stays under the manifest's control.
+
+## Student privacy
+
+Each student sees only their own training repos. Templates and solutions are mentors-only:
+
+| Repo | Who can read it |
+|---|---|
+| `*-training-template`, `frc-foundations-template`, `*-training-solutions` | Owners, `mentors` team |
+| `xrp-<login>` (any course) | That student (direct collaborator, write), `mentors` team (maintain), owners |
+| The team's other repos | Whichever teams you give them to |
+
+Students sign in as Team-190 members, so this depends on the org's settings. The setup page
+warns while they're wrong. In **Organization settings → Member privileges**:
+
+1. **Base permissions: No permission.** With the default (Read), every member, students included,
+   reads every private repo, including other students' work and the solutions.
+   ⚠️ This applies to the whole org. **Before switching**, give a team with every member (e.g.
+   `everyone`) Read or Write on the repos members should still see (robot code and so on), and
+   not on the training repos.
+2. **Repository forking:** turn off forking of private repositories (a fork escapes the repo's
+   access).
+3. Give the **`mentors`** team Read on the template and solutions repos. The server already gives
+   it maintain on each student repo. Make sure no team with students on it has access to the
+   templates or solutions.
+
+The server also enforces this on every open: each student repo records its student's GitHub user
+id in its description (a login can be renamed and reused, and the new owner of a login doesn't get
+the old one's repo: the IDE refuses with "belongs to a different GitHub account"). Anyone else
+added to a student repo directly, or invited, is removed.
+
+### Finding training repos
+
+GitHub has no folders for repos, so training repos are grouped by topic. Filter the org's repo
+list with these:
+
+- [`topic:training-student`](https://github.com/orgs/Team-190/repositories?q=topic%3Atraining-student):
+  students' repos. The server tags these itself.
+- [`topic:training-template`](https://github.com/orgs/Team-190/repositories?q=topic%3Atraining-template):
+  lesson templates.
+- [`topic:training-solution`](https://github.com/orgs/Team-190/repositories?q=topic%3Atraining-solution):
+  finished solutions.
+- [`topic:training`](https://github.com/orgs/Team-190/repositories?q=topic%3Atraining): all of
+  the above.
+
+Tag the template and solutions repos once, and again for a new course's repos:
+
+```bash
+for r in $(gh repo list Team-190 --limit 500 --json name -q '.[].name | select(endswith("-template"))'); do
+  gh repo edit "Team-190/$r" --add-topic training --add-topic training-template
+done
+for r in $(gh repo list Team-190 --limit 500 --json name -q '.[].name | select(endswith("-training-solutions"))'); do
+  gh repo edit "Team-190/$r" --add-topic training --add-topic training-solution
+done
+```
 
 ## Writing lessons
 

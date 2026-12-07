@@ -82,10 +82,11 @@ export class DevGitHub {
     return `${this.config.GITHUB_ORG}/${repo}`;
   }
 
-  async listStudentRepos(prefixes: string[]) {
+  /** Local bare repos have no topics: every repo that isn't a template is a student's. */
+  async listStudentRepos() {
     return fs
       .readdirSync(this.root)
-      .filter((d) => d.endsWith('.git') && prefixes.some((p) => d.startsWith(p)) && !d.includes('-template'))
+      .filter((d) => d.endsWith('.git') && !d.includes('-template'))
       .map((d) => ({ name: d.replace(/\.git$/, ''), pushedAt: null, url: path.join(this.root, d) }));
   }
 }

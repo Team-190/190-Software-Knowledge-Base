@@ -98,7 +98,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const key = workspaceKey(user.login, course.id);
     let ws = workspaces.get(key);
     if (!ws) {
-      const repo = await github.ensureStudentRepo(course.templateRepo, studentRepoName(course, user.login), user.login);
+      const repo = await github.ensureStudentRepo(course.templateRepo, studentRepoName(course, user.login), user);
       ws = new Workspace({
         root: path.join(config.WORKSPACES_DIR, user.login.toLowerCase(), course.id),
         remoteUrl: () => github.authedUrl(repo),
@@ -407,7 +407,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const user = requireUser(req, reply);
     if (!user) return;
     if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
-    return { repos: await github.listStudentRepos([...courses.values()].map((c) => c.studentRepoPrefix)) };
+    return { repos: await github.listStudentRepos() };
   });
 
   app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));

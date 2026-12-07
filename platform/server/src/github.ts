@@ -116,63 +116,165 @@ export class GitHub {
   }
 
   /**
-   * Creates Team-190/<repo> from the course's template (idempotent) and gives the student write
-   * access. Mentors see it through the org's base permissions / mentor team.
+   * Creates <org>/<repo> from the course's template (idempotent) and makes it the student's alone:
+   * see ensureStudentRepoWith.
    */
-  async ensureStudentRepo(templateFullName: string, repo: string, login: string): Promise<string> {
-    const gh = await this.octokit();
-    const org = this.config.GITHUB_ORG;
-    try {
-      await gh.rest.repos.get({ owner: org, repo });
-    } catch (err) {
-      if ((err as { status?: number }).status !== 404) throw err;
-      const [templateOwner, templateRepo] = templateFullName.split('/');
-      await gh.rest.repos.createUsingTemplate({
-        template_owner: templateOwner,
-        template_repo: templateRepo,
-        owner: org,
-        name: repo,
-        private: true,
-        description: `${login}'s training code (managed by frc190code.com)`,
-      });
-      // Template generation is async on GitHub's side; wait for the default branch to exist.
-      let ready = false;
-      for (let i = 0; i < 20 && !ready; i++) {
-        ready = await gh.rest.repos
-          .getBranch({ owner: org, repo, branch: 'main' })
-          .then(() => true)
-          .catch(() => new Promise<boolean>((r) => setTimeout(() => r(false), 1000)));
-      }
-      if (!ready) {
-        // Usually an empty template: CI's publish-templates job hasn't filled it yet.
-        await gh.rest.repos.delete({ owner: org, repo }).catch(() => undefined);
-        throw new Error(`${templateFullName} has no main branch yet (has CI published the lesson templates?)`);
-      }
-    }
-    await gh.rest.repos.addCollaborator({ owner: org, repo, username: login, permission: 'push' });
-    if (this.config.GITHUB_MENTOR_TEAM) {
-      await gh.rest.teams
-        .addOrUpdateRepoPermissionsInOrg({
-          org,
-          team_slug: this.config.GITHUB_MENTOR_TEAM,
-          owner: org,
-          repo,
-          permission: 'maintain',
-        })
-        .catch(() => undefined);
-    }
-    return `${org}/${repo}`;
+  async ensureStudentRepo(templateFullName: string, repo: string, user: { id: number; login: string }): Promise<string> {
+    return ensureStudentRepoWith(await this.octokit(), {
+      org: this.config.GITHUB_ORG,
+      mentorTeam: this.config.GITHUB_MENTOR_TEAM,
+      template: templateFullName,
+      repo,
+      user,
+    });
   }
 
-  /** Lists training repos (for the mentor dashboard). */
-  async listStudentRepos(prefixes: string[]): Promise<{ name: string; pushedAt: string | null; url: string }[]> {
+  /** Lists students' training repos (topic training-student), most recently pushed first. */
+  async listStudentRepos(): Promise<{ name: string; pushedAt: string | null; url: string }[]> {
     const gh = await this.octokit();
     const repos = await gh.paginate(gh.rest.repos.listForOrg, { org: this.config.GITHUB_ORG, per_page: 100 });
     return repos
-      .filter((r) => prefixes.some((p) => r.name.startsWith(p)) && !r.is_template)
+      .filter((r) => r.topics?.includes(TRAINING_TOPICS.student))
       .map((r) => ({ name: r.name, pushedAt: r.pushed_at ?? null, url: r.html_url }))
       .sort((a, b) => (b.pushedAt ?? '').localeCompare(a.pushedAt ?? ''));
   }
+
+  /**
+   * What's loose in the org's settings for student privacy (empty when fine). Needs the App's
+   * organization_administration: read; throws without it.
+   */
+  async orgPrivacyWarnings(): Promise<string[]> {
+    const gh = await this.octokit();
+    const { data } = await gh.rest.orgs.get({ org: this.config.GITHUB_ORG });
+    return orgPrivacyWarnings(data);
+  }
+}
+
+/**
+ * Topics on the training repos: GitHub has no folders for repos, so these group them in the org's
+ * repo list (github.com/orgs/<org>/repositories?q=topic:training-student). The server sets the
+ * student ones; the template and solutions repos are tagged once by hand (platform/README.md).
+ */
+export const TRAINING_TOPICS = {
+  all: 'training',
+  student: 'training-student',
+  template: 'training-template',
+  solution: 'training-solution',
+} as const;
+
+export function studentRepoDescription(login: string, id: number): string {
+  return `${login}'s training code (managed by frc190code.com, GitHub user #${id})`;
+}
+
+/** The GitHub user id a student repo belongs to, from its description; undefined if not stamped. */
+export function ownerIdFromDescription(description: string | null | undefined): number | undefined {
+  const m = /GitHub user #(\d+)\)?\s*$/.exec(description ?? '');
+  return m ? Number(m[1]) : undefined;
+}
+
+/** Everyone but the student: they shouldn't be on the student's repo directly. */
+export function strayCollaborators(logins: string[], student: string): string[] {
+  return logins.filter((l) => l.toLowerCase() !== student.toLowerCase());
+}
+
+export function orgPrivacyWarnings(org: {
+  default_repository_permission?: string | null;
+  members_can_fork_private_repositories?: boolean | null;
+}): string[] {
+  const warnings: string[] = [];
+  const base = org.default_repository_permission;
+  if (base && base !== 'none') {
+    warnings.push(
+      `Members' base permission is "${base}": every member, students included, can see every student's repo and the lesson solutions. Set it to "No permission".`,
+    );
+  }
+  if (org.members_can_fork_private_repositories) {
+    warnings.push('Members can fork private repositories: a fork escapes the repo\'s access. Turn that off.');
+  }
+  return warnings;
+}
+
+type StudentRepoOpts = {
+  org: string;
+  mentorTeam?: string;
+  template: string;
+  repo: string;
+  user: { id: number; login: string };
+};
+
+/**
+ * Gets or creates a student's private repo and keeps it theirs alone:
+ *  - It belongs to one GitHub account, by id (stamped in the description): logins can be renamed
+ *    and taken by someone else, who must not get the old owner's repo. A repo stamped with another
+ *    id is refused; an unstamped one (from before stamping) is stamped now.
+ *  - Nobody but the student is on it directly: other collaborators and invitations are removed
+ *    (mentors see it through their team, owners always do).
+ *  - It has the training topics, so it's easy to find in the org.
+ * Who else in the org can read it is the org's base permission, which must be "No permission"
+ * (the setup page warns otherwise).
+ */
+export async function ensureStudentRepoWith(gh: Octokit, o: StudentRepoOpts): Promise<string> {
+  const { org, repo, user } = o;
+  let description: string | null | undefined;
+  try {
+    description = (await gh.rest.repos.get({ owner: org, repo })).data.description;
+  } catch (err) {
+    if ((err as { status?: number }).status !== 404) throw err;
+    const [templateOwner, templateRepo] = o.template.split('/');
+    description = studentRepoDescription(user.login, user.id);
+    await gh.rest.repos.createUsingTemplate({
+      template_owner: templateOwner,
+      template_repo: templateRepo,
+      owner: org,
+      name: repo,
+      private: true,
+      description,
+    });
+    // Template generation is async on GitHub's side; wait for the default branch to exist.
+    let ready = false;
+    for (let i = 0; i < 20 && !ready; i++) {
+      ready = await gh.rest.repos
+        .getBranch({ owner: org, repo, branch: 'main' })
+        .then(() => true)
+        .catch(() => new Promise<boolean>((r) => setTimeout(() => r(false), 1000)));
+    }
+    if (!ready) {
+      // Usually an empty template: CI's publish-templates job hasn't filled it yet.
+      await gh.rest.repos.delete({ owner: org, repo }).catch(() => undefined);
+      throw new Error(`${o.template} has no main branch yet (has CI published the lesson templates?)`);
+    }
+  }
+
+  const owner = ownerIdFromDescription(description);
+  if (owner !== undefined && owner !== user.id) {
+    throw Object.assign(
+      new Error(`${org}/${repo} belongs to a different GitHub account (a renamed login?). Ask a mentor.`),
+      { statusCode: 409 },
+    );
+  }
+  if (owner === undefined) {
+    await gh.rest.repos.update({ owner: org, repo, description: studentRepoDescription(user.login, user.id) });
+  }
+
+  const collaborators = await gh.paginate(gh.rest.repos.listCollaborators, { owner: org, repo, affiliation: 'direct', per_page: 100 });
+  for (const login of strayCollaborators(collaborators.map((c) => c.login), user.login)) {
+    await gh.rest.repos.removeCollaborator({ owner: org, repo, username: login });
+  }
+  const invitations = await gh.paginate(gh.rest.repos.listInvitations, { owner: org, repo, per_page: 100 });
+  for (const inv of invitations) {
+    if (!inv.invitee || strayCollaborators([inv.invitee.login], user.login).length) {
+      await gh.rest.repos.deleteInvitation({ owner: org, repo, invitation_id: inv.id });
+    }
+  }
+
+  await gh.rest.repos.addCollaborator({ owner: org, repo, username: user.login, permission: 'push' });
+  if (o.mentorTeam) {
+    await gh.rest.teams
+      .addOrUpdateRepoPermissionsInOrg({ org, team_slug: o.mentorTeam, owner: org, repo, permission: 'maintain' })
+      .catch(() => undefined);
+  }
+  await gh.rest.repos.replaceAllTopics({ owner: org, repo, names: [TRAINING_TOPICS.all, TRAINING_TOPICS.student] });
+  return `${org}/${repo}`;
 }
 
 /** GitHub's no-reply address, so commits link to the student without exposing their email. */

@@ -1046,8 +1046,9 @@ function publish(courseId, remote, dryRun) {
         '-c', 'user.email=training@frc190code.com',
         'commit', '--quiet', '-m', `${course.title}: ${snap.name}`,
       );
-      // Students can read the template repo, so it never gets the finished solution: that goes to
-      // the course's mentors-only solutionsRepo (if set). Each lesson's start includes only the
+      // The template never gets the finished solution, even though students can't read it (only the
+      // server and mentors can; platform/README.md, "Student privacy"): it seeds every student's
+      // repo. The solution goes to the course's mentors-only solutionsRepo (if set). Each lesson's start includes only the
       // solutions to lessons before it.
       const isSolution = snap.name === 'final';
       const target = isSolution
