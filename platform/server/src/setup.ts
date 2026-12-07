@@ -24,7 +24,7 @@ export type SetupDeps = {
   config: Config;
   store: SettingsStore;
   /** The App client, when GitHub is set up. */
-  github?: Pick<GitHub, 'findInstallation'>;
+  github?: Pick<GitHub, 'findInstallation' | 'orgPrivacyWarnings'>;
   /** Restart with the new settings (GitHub changed). */
   reload: () => void;
   /** Random per process; /healthz returns it, so the page can tell whether the tunnel reaches us. */
@@ -34,8 +34,17 @@ export type SetupDeps = {
 const SETUP_COOKIE = 'frc190_setup';
 const STATE_COOKIE = 'frc190_setup_state';
 
-/** GitHub App permissions the server needs. */
-export const APP_PERMISSIONS = { administration: 'write', contents: 'write', members: 'read', metadata: 'read' } as const;
+/**
+ * GitHub App permissions the server needs. organization_administration: read is only for the setup
+ * page's privacy check (the org's base permission); an App made before it asks the owner to accept it.
+ */
+export const APP_PERMISSIONS = {
+  administration: 'write',
+  contents: 'write',
+  members: 'read',
+  metadata: 'read',
+  organization_administration: 'read',
+} as const;
 
 export function appManifest(opts: { name: string; config: Config; setupOrigin: string }) {
   const { config, setupOrigin } = opts;
@@ -131,11 +140,19 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     const s = store.read();
     let installed: boolean | undefined;
     let githubError: string | undefined;
+    let privacy: string[] | undefined;
     if (s.github && deps.github) {
       try {
         installed = Boolean(await deps.github.findInstallation());
       } catch (err) {
         githubError = (err as Error).message;
+      }
+      if (installed) {
+        try {
+          privacy = await deps.github.orgPrivacyWarnings();
+        } catch {
+          privacy = undefined; // the App's organization_administration permission isn't accepted yet
+        }
       }
     }
     const tokenSaved = Boolean(store.tunnelToken());
@@ -143,7 +160,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
       org: config.GITHUB_ORG,
       siteOrigin: config.SITE_ORIGIN,
       apiOrigin: config.API_ORIGIN,
-      github: s.github ? { slug: s.github.slug, installed, error: githubError } : undefined,
+      github: s.github ? { slug: s.github.slug, installed, error: githubError, privacy } : undefined,
       tunnel: { saved: tokenSaved, reach: tokenSaved ? await tunnelReach(config, deps.instance) : ('down' as Reach) },
     };
   }
@@ -276,7 +293,7 @@ type Status = {
   org: string;
   siteOrigin: string;
   apiOrigin: string;
-  github?: { slug: string; installed?: boolean; error?: string };
+  github?: { slug: string; installed?: boolean; error?: string; privacy?: string[] };
   tunnel: { saved: boolean; reach: Reach };
 };
 
@@ -300,6 +317,16 @@ form{display:grid;gap:.5rem;margin:.5rem 0}.row{display:flex;gap:.5rem;flex-wrap
 </style></head><body><main>${body}</main></body></html>`;
 }
 
+/** Student privacy: whether the org lets members see each other's training repos. */
+export function privacyNote(org: string, slug: string, warnings: string[] | undefined): string {
+  const settings = `https://github.com/organizations/${encodeURIComponent(org)}/settings/member_privileges`;
+  if (warnings === undefined) {
+    return `<p class="muted">Can't check whether students' repos are private: accept the App's new "Organization administration: read" permission (<a href="https://github.com/organizations/${encodeURIComponent(org)}/settings/installations">installations</a> → ${esc(slug)} → Review request).</p>`;
+  }
+  if (!warnings.length) return `<p class="ok">Students' repos are private: each student sees only their own.</p>`;
+  return `<p class="warn"><b>Students can see each other's work.</b></p><ul class="warn">${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><p>Fix it in <a href="${settings}">${esc(org)} → Member privileges</a> (see "Student privacy" in platform/README.md first: it changes access to the org's other repos too).</p>`;
+}
+
 function setupPage(s: Status): string {
   const gh = s.github;
   const githubDone = Boolean(gh?.installed);
@@ -311,7 +338,7 @@ function setupPage(s: Status): string {
 <form method="get" action="/setup/github/start"><label>App name (must be unique on GitHub)<input type="text" name="name" value="FRC 190 Training" maxlength="34"></label>
 <div><button>Create the GitHub App</button></div></form>`
     : gh.installed
-      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>`
+      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>${privacyNote(s.org, gh.slug, gh.privacy)}`
       : `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App exists but isn't installed on ${esc(s.org)} yet.${gh.error ? ` <span class="warn">(${esc(gh.error)})</span>` : ''}</p>
 <p><a class="button" href="https://github.com/apps/${esc(gh.slug)}/installations/new">Install it on ${esc(s.org)}</a></p>`;
 
