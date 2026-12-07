@@ -1,4 +1,6 @@
 import Editor, { type Monaco } from '@monaco-editor/react';
+import { useHistory } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import clsx from 'clsx';
 import type { editor as MonacoEditor } from 'monaco-editor';
@@ -7,11 +9,13 @@ import '@vscode/codicons/dist/codicon.css';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
 import ApiSearch from '@site/src/components/apidocs/ApiSearch';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
-import { Api, ApiError, useApiBase, type CourseInfo, type Diagnostic, type TreeEntry, type User, type WorkspaceStatus } from './api';
+import { Api, ApiError, useApiBase, type CourseInfo, type Diagnostic, type ProjectInfo, type TreeEntry, type User, type WorkspaceStatus } from './api';
 import DriverStation from './DriverStation';
 import PathPlannerPane from './PathPlannerPane';
 import styles from './ide.module.css';
+import { DARK_MODERN_RULES, JAVA_LANG, registerJavaSyntax } from './javaSyntax';
 import { useLayout, DEFAULT_LAYOUT, type SideView } from './layout';
+import { JavaLsp, libraryLabel, modelPath, relPath, type LiveDiagnostic, type LspStatus } from './lsp';
 import Explorer, { defaultExpanded, fileIcon } from './shell/Explorer';
 import QuickInput, { type QuickItem } from './shell/QuickInput';
 import Sash from './shell/Sash';
@@ -51,28 +55,43 @@ function timeAgo(iso?: string): string {
 }
 
 function languageOf(path: string): string {
-  if (path.endsWith('.java')) return 'java';
+  if (path.endsWith('.java') || path.startsWith('jdt://')) return JAVA_LANG;
   if (path.endsWith('.json') || path.endsWith('.path') || path.endsWith('.auto') || path.endsWith('.traj') || path.endsWith('.chor')) return 'json';
   if (path.endsWith('.gradle')) return 'groovy';
   if (path.endsWith('.md')) return 'markdown';
   return 'plaintext';
 }
 
-/** WPILib's "W", as on the extension's editor-title button. */
-function WpilibLogo({ size = 16 }: { size?: number }): JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={styles.wLogo}>
-      <path d="M1 3h2.6l1.6 6.4L7 3h2l1.8 6.4L12.4 3H15l-3.1 10H9.6L8 7.6 6.4 13H4.1z" fill="currentColor" />
-    </svg>
-  );
+/** A library class opened from go-to-definition (read-only, not in the workspace). */
+const isLibrary = (path: string) => path.startsWith('jdt://');
+
+/** File name shown on a tab. */
+function tabName(path: string): string {
+  return isLibrary(path) ? libraryLabel(path).name : path.slice(path.lastIndexOf('/') + 1);
+}
+
+/**
+ * WPILib's real icons, copied from the 2026 WPILib VS Code extension (BSD-3-Clause, see
+ * static/img/training/wpilib/LICENSE-wpilib.md). `color` is the editor-title button's icon
+ * (resources/wpilib-icon.svg); `mono` is drawn the way VS Code draws an extension's activity-bar
+ * icon: the shape as a mask, filled with the current text color.
+ */
+function WpilibLogo({ size = 16, mono = false }: { size?: number; mono?: boolean }): JSX.Element {
+  const base = useBaseUrl('/img/training/wpilib/');
+  if (mono) {
+    const mask = `url(${base}wpilib-activity.png) center / contain no-repeat`;
+    return <span aria-hidden className={clsx(styles.wLogo, styles.wLogoMono)} style={{ width: size, height: size, WebkitMask: mask, mask }} />;
+  }
+  return <img src={`${base}wpilib-icon.svg`} width={size} height={size} alt="" aria-hidden className={styles.wLogo} />;
 }
 
 /** Dark Modern, VS Code's default theme, on top of Monaco's vs-dark. */
 function defineTheme(monaco: Monaco) {
+  registerJavaSyntax(monaco);
   monaco.editor.defineTheme('dark-modern', {
     base: 'vs-dark',
     inherit: true,
-    rules: [],
+    rules: DARK_MODERN_RULES,
     colors: {
       'editor.background': '#1F1F1F',
       'editor.foreground': '#CCCCCC',
@@ -120,6 +139,13 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [lessonRefs, setLessonRefs] = useState<{ label: string; name: string }[]>([]);
   const [ascopeSeen, setAscopeSeen] = useState(false);
   const [ascopeKey, setAscopeKey] = useState(0);
+  const [projects, setProjects] = useState<ProjectInfo[]>([]);
+  /** What the server said when the project opened: a course or a team repo, its branch, IntelliSense. */
+  const [opened, setOpened] = useState<{ kind: 'course' | 'team'; branch: string; title?: string; lsp: boolean }>();
+  const [monacoReady, setMonacoReady] = useState(false);
+  const [lspStatus, setLspStatus] = useState<LspStatus>();
+  const [liveDiagnostics, setLiveDiagnostics] = useState<LiveDiagnostic[]>([]);
+  const history = useHistory();
 
   const monacoRef = useRef<Monaco | null>(null);
   const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
@@ -129,8 +155,14 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const groupsRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<{ a: number; b: number; px: number; side: number; panel: number }>({ a: 0, b: 0, px: 0, side: 0, panel: 0 });
   const searchCache = useRef<Record<string, string> | null>(null);
+  const lspRef = useRef<JavaLsp | null>(null);
+  const treeRef = useRef<TreeEntry[]>([]);
+  const contentsRef = useRef<Record<string, string>>({});
 
   const courseInfo = courses.find((c) => c.id === course);
+  const isTeam = opened?.kind === 'team';
+  treeRef.current = tree;
+  contentsRef.current = contents;
   const { tabs, active } = layout;
   const writable = tree.find((e) => e.path === active)?.writable ?? false;
   const toolCtx: ToolContext = { hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')), pathPlannerUrl };
@@ -239,6 +271,10 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     api.courses().then(setCourses).catch(() => undefined);
   }, [api]);
 
+  useEffect(() => {
+    if (user) api.projects().then(setProjects).catch(() => undefined);
+  }, [api, user]);
+
   const openFile = useCallback(
     async (path: string, line?: number, column?: number) => {
       update((l) => ({ tabs: l.tabs.includes(path) ? l.tabs : [...l.tabs, path], active: path }));
@@ -248,7 +284,10 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       }
       if (line) pendingReveal.current = { path, line, column: column ?? 1 };
       if (contents[path] === undefined) {
-        const { content } = await api.read(course, path);
+        // A library class: the language server already made its (decompiled/attached) source.
+        const content = isLibrary(path)
+          ? (monacoRef.current?.editor.getModel(monacoRef.current.Uri.parse(path))?.getValue() ?? '')
+          : (await api.read(course, path)).content;
         setContents((c) => ({ ...c, [path]: content }));
       } else if (line && editorRef.current && active === path) {
         editorRef.current.revealLineInCenter(line);
@@ -278,7 +317,13 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         setRepo(r.repo);
         setTree(r.tree);
         setStatus(r.status);
-        log('info', `Ready. Your code lives in github.com/${r.repo}`);
+        setOpened({ kind: r.kind ?? 'course', branch: r.branch ?? 'main', title: r.title, lsp: r.lsp ?? false });
+        log(
+          'info',
+          r.kind === 'team'
+            ? `Ready. You're on your own branch ${r.branch} of github.com/${r.repo}; main is never changed.`
+            : `Ready. Your code lives in github.com/${r.repo}`,
+        );
         const exists = (p?: string) => Boolean(p && r.tree.some((e) => e.path === p));
         // Restore the saved tabs (dropping files that are gone), or start on Robot.java.
         update((l) => {
@@ -321,7 +366,10 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
             log('info', 'Pulled new commits from GitHub. Reloading files…');
             setContents({});
             searchCache.current = null;
-            api.tree(course).then((r) => setTree(r.tree));
+            api.tree(course).then((r) => {
+              setTree(r.tree);
+              lspRef.current?.filesChanged(r.tree.filter((e) => e.path.endsWith('.java')).map((e) => ({ path: e.path, type: 'changed' as const })));
+            });
           }
           if (msg.event === 'conflict') log('err', `Your edits conflicted with a push; they were saved on branch ${msg.detail}.`);
           api.status(course).then(setStatus).catch(() => undefined);
@@ -371,7 +419,8 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     const monaco = monacoRef.current;
     if (!monaco) return;
     for (const model of monaco.editor.getModels()) {
-      const path = model.uri.path.replace(/^\//, '');
+      const path = relPath(model.uri.toString(true));
+      if (!path) continue;
       monaco.editor.setModelMarkers(
         model,
         'javac',
@@ -399,10 +448,40 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     saveTimers.current[path] = setTimeout(() => {
       api
         .write(course, path, value)
-        .then(() => setSaveState('saved'))
+        .then(() => {
+          setSaveState('saved');
+          lspRef.current?.didSave(path);
+        })
         .catch(() => setSaveState('error'));
     }, SAVE_DEBOUNCE_MS);
   };
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const openFileRef = useRef(openFile);
+  openFileRef.current = openFile;
+
+  // ---- Java IntelliSense (JDT LS on the server, lsp.ts) --------------------------------------
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    if (!repo || !monacoReady || !monaco || !opened?.lsp) return undefined;
+    const lsp = new JavaLsp(api.wsUrl(`/api/workspaces/${course}/lsp`), monaco, {
+      onStatus: setLspStatus,
+      onDiagnostics: setLiveDiagnostics,
+      open: ({ path, line, column }) => void openFileRef.current(path, line, column),
+      readFile: async (path) => contentsRef.current[path] ?? (await api.read(course, path).then((r) => r.content).catch(() => undefined)),
+      onEdited: (path, text) => onChangeRef.current(path, text),
+      isWritable: (path) => treeRef.current.find((e) => e.path === path)?.writable ?? false,
+    });
+    lspRef.current = lsp;
+    lsp.start();
+    return () => {
+      lsp.dispose();
+      lspRef.current = null;
+      setLspStatus(undefined);
+      setLiveDiagnostics([]);
+    };
+  }, [api, course, repo, monacoReady, opened?.lsp]);
 
   const flushSaves = async () => {
     for (const [path, t] of Object.entries(saveTimers.current)) {
@@ -514,6 +593,24 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       items: active && writable ? (courseInfo?.lessons ?? []).map((l) => ({ id: l.id, label: l.id.replace(/-/g, ' '), icon: 'mortar-board', run: () => void resetFile(l.id) })) : [],
     });
 
+  /** Switches to another project (File → Open Recent): its own repo, layout and tabs. */
+  const switchProject = async (id: string | null) => {
+    await flushSaves().catch(() => undefined);
+    history.push(id ? `/ide?course=${encodeURIComponent(id)}` : '/ide');
+  };
+  const projectItems = (): QuickItem[] =>
+    [...projects]
+      .filter((p) => p.id !== course)
+      .sort((a, b) => Number(b.opened) - Number(a.opened))
+      .map((p) => ({
+        id: p.id,
+        label: p.title,
+        detail: [p.opened ? 'recent' : '', p.kind === 'team' ? `${p.repo} · your branch ${p.branch}` : `training · ${p.lessons ?? 0} lessons`].filter(Boolean).join(' · '),
+        icon: p.kind === 'team' ? 'repo' : 'mortar-board',
+        run: () => void switchProject(p.id),
+      }));
+  const openProjectPick = () => setQuick({ kind: 'pick', placeholder: 'Select a project to open (training tracks and the team\'s robot code)', items: projectItems() });
+
   const commands: QuickItem[] = [
     { id: 'build', label: 'WPILib: Build Robot Code', icon: 'tools', run: () => void run('build') },
     simRunning
@@ -522,20 +619,23 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     { id: 'tool', label: 'WPILib: Start Tool', icon: 'tools', run: startToolPick },
     ...TOOLS.filter((t) => t.available(toolCtx)).map((t) => ({ id: `tool-${t.id}`, label: `WPILib: Open ${t.title}`, icon: t.icon, run: () => openTool(t.id) })),
     { id: 'lookup', label: 'WPILib: Look Up in API Docs', icon: 'book', keybinding: `${MOD}Shift+D`, run: () => void lookUpAtCursor() },
-    { id: 'reset', label: 'WPILib: Reset File to Lesson Start…', icon: 'discard', run: resetPick },
+    ...(isTeam ? [] : [{ id: 'reset', label: 'WPILib: Reset File to Lesson Start…', icon: 'discard', run: resetPick }]),
+    { id: 'open-recent', label: 'File: Open Recent…', icon: 'history', keybinding: `${MOD}R`, run: openProjectPick },
+    { id: 'open-folder', label: 'File: Open Folder…', icon: 'folder-opened', run: openProjectPick },
+    { id: 'close-folder', label: 'File: Close Folder', icon: 'close', run: () => void switchProject(null) },
     { id: 'commit', label: 'Git: Commit (Save Checkpoint)', icon: 'git-commit', run: checkpoint },
     ...(status?.toolchainUpdate ? [{ id: 'toolchain', label: 'WPILib: Apply Toolchain Update', icon: 'cloud-download', run: () => void applyToolchainUpdate() }] : []),
     { id: 'files', label: 'Go to File…', icon: 'go-to-file', keybinding: `${MOD}P`, run: () => setQuick({ kind: 'files' }) },
     { id: 'explorer', label: 'View: Show Explorer', icon: 'files', keybinding: `${MOD}Shift+E`, run: () => update({ sideView: 'explorer' }) },
     { id: 'search', label: 'View: Show Search', icon: 'search', keybinding: `${MOD}Shift+F`, run: () => update({ sideView: 'search' }) },
     { id: 'wpilib', label: 'View: Show WPILib', icon: 'tools', run: () => update({ sideView: 'wpilib' }) },
-    { id: 'lessons', label: 'View: Show Lessons', icon: 'mortar-board', run: () => update({ sideView: 'lessons' }) },
+    ...(isTeam ? [] : [{ id: 'lessons', label: 'View: Show Lessons', icon: 'mortar-board', run: () => update({ sideView: 'lessons' as SideView }) }]),
     { id: 'sidebar', label: 'View: Toggle Primary Side Bar Visibility', icon: 'layout-sidebar-left', keybinding: `${MOD}B`, run: () => update((l) => ({ sideView: l.sideView ? null : 'explorer' })) },
     { id: 'panel', label: 'View: Toggle Panel Visibility', icon: 'layout-panel', keybinding: `${MOD}J`, run: () => update((l) => ({ panelOpen: !l.panelOpen })) },
     { id: 'problems', label: 'View: Focus Problems', icon: 'warning', keybinding: `${MOD}Shift+M`, run: () => showPanel('problems') },
     { id: 'output', label: 'View: Focus Output', icon: 'output', run: () => showPanel('output') },
     { id: 'layout', label: 'View: Reset Layout', icon: 'layout', run: () => update({ ...DEFAULT_LAYOUT, tabs: layout.tabs, active: layout.active, expanded: layout.expanded }) },
-    ...(lesson && courseInfo
+    ...(lesson && courseInfo && !isTeam
       ? [{ id: 'lesson', label: 'Help: Open This Lesson', icon: 'mortar-board', run: () => window.open(`/${courseInfo.lessons.find((l) => l.id === lesson)?.doc ?? ''}`, '_blank') }]
       : []),
     ...(repo ? [{ id: 'github', label: 'Git: Open Repository on GitHub', icon: 'github', run: () => window.open(`https://github.com/${repo}`, '_blank', 'noopener') }] : []),
@@ -580,6 +680,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     };
     if (e.key === 'F1' || (mod && e.shiftKey && k === 'p')) take(() => setQuick({ kind: 'commands' }));
     else if (mod && !e.shiftKey && k === 'p') take(() => setQuick({ kind: 'files' }));
+    else if (mod && !e.shiftKey && k === 'r') take(openProjectPick);
     else if (mod && !e.shiftKey && k === 'b') take(() => update((l) => ({ sideView: l.sideView ? null : 'explorer' })));
     else if (mod && !e.shiftKey && k === 'j') take(() => update((l) => ({ panelOpen: !l.panelOpen })));
     else if (mod && e.shiftKey && k === 'e') take(() => update({ sideView: 'explorer' }));
@@ -670,8 +771,15 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     update((l) => ({ weights: { ...l.weights, [left]: na, [right]: a + b - na } }));
   };
 
-  const errors = diagnostics.filter((d) => d.severity === 'error').length;
-  const warnings = diagnostics.length - errors;
+  // Live problems from the language server, plus build (javac) errors it doesn't already show.
+  const problems: (Diagnostic & { source: string })[] = [
+    ...liveDiagnostics.map((d) => ({ ...d, source: 'Java' })),
+    ...diagnostics
+      .filter((d) => !liveDiagnostics.some((l) => l.file === d.file && l.line === d.line && l.severity === d.severity))
+      .map((d) => ({ ...d, source: 'javac' })),
+  ];
+  const errors = problems.filter((d) => d.severity === 'error').length;
+  const warnings = problems.length - errors;
   const saveLabel =
     saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved: check your connection' : status?.lastCommit ? `Committed ${timeAgo(status.lastCommit.date)}` : 'Saved';
 
@@ -735,19 +843,42 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   };
 
   const activeTab = active && contents[active] !== undefined ? active : undefined;
-  const crumbs = active ? active.split('/') : [];
+  const crumbs = !active ? [] : isLibrary(active) ? (({ jar, pkg, name }) => [jar, ...pkg.split('/').filter(Boolean), name])(libraryLabel(active)) : active.split('/');
+  const folderName = repo?.split('/')[1] ?? course;
+  const readOnlyWhy = active && isLibrary(active)
+    ? 'Library source (read-only).'
+    : isTeam
+      ? "This file is part of the robot's build setup (read-only in the browser)."
+      : 'This file is managed by the course (read-only).';
 
   return (
     <div className={clsx(styles.ide, simRunning && styles.ideDebugging)}>
       {/* ---- title bar ---- */}
       <header className={styles.titleBar}>
-        <button type="button" className={styles.titleIcon} title="Application menu (all commands)" aria-label="Application menu" onClick={() => setQuick({ kind: 'commands' })}>
+        <button
+          type="button"
+          className={styles.titleIcon}
+          title="Application Menu"
+          aria-label="Application menu"
+          onClick={() =>
+            setQuick({
+              kind: 'pick',
+              placeholder: 'Application menu',
+              items: [
+                { id: 'm-open', label: 'File: Open Recent…', detail: 'switch to another training track or the team\'s robot code', icon: 'history', keybinding: `${MOD}R`, run: openProjectPick },
+                { id: 'm-close', label: 'File: Close Folder', icon: 'close', run: () => void switchProject(null) },
+                { id: 'm-palette', label: 'View: Command Palette…', icon: 'terminal', keybinding: `${MOD}Shift+P`, run: () => setQuick({ kind: 'commands' }) },
+                { id: 'm-file', label: 'Go to File…', icon: 'go-to-file', keybinding: `${MOD}P`, run: () => setQuick({ kind: 'files' }) },
+                { id: 'm-site', label: 'Help: Back to frc190code.com', icon: 'home', run: () => (window.location.href = '/') },
+              ],
+            })
+          }>
           <i className="codicon codicon-menu" />
         </button>
         <span className={styles.titleSpacer} />
         <button type="button" className={styles.commandCenter} onClick={() => setQuick({ kind: 'files' })} title={`Search files (${MOD}P), commands (${MOD}Shift+P)`}>
           <i className="codicon codicon-search" />
-          <span>{repo ? repo.split('/')[1] : (courseInfo?.title ?? course)}</span>
+          <span>{repo ? folderName : (courseInfo?.title ?? course)}</span>
         </button>
         <span className={styles.titleSpacer} />
         <span className={styles.titleActions}>
@@ -770,7 +901,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
               ['wpilib', null, 'WPILib'],
               ['lessons', 'mortar-board', 'Lessons'],
             ] as [SideView, string | null, string][]
-          ).map(([view, icon, title]) => (
+          ).filter(([view]) => !(isTeam && view === 'lessons')).map(([view, icon, title]) => (
             <button
               key={view}
               type="button"
@@ -779,7 +910,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
               aria-pressed={layout.sideView === view}
               className={clsx(styles.activityItem, layout.sideView === view && styles.activityActive)}
               onClick={() => setSideView(view)}>
-              {icon ? <i className={`codicon codicon-${icon}`} /> : <WpilibLogo size={24} />}
+              {icon ? <i className={`codicon codicon-${icon}`} /> : <WpilibLogo size={24} mono />}
               {view === 'explorer' && errors > 0 && <span className={styles.activityBadge}>{errors}</span>}
             </button>
           ))}
@@ -810,11 +941,12 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
             <aside className={styles.sideBar} style={{ width: layout.sideWidth }}>
               {layout.sideView === 'explorer' && (
                 <Explorer
-                  title={repo?.split('/')[1] ?? course}
+                  title={folderName}
                   tree={tree}
                   active={active}
                   expanded={layout.expanded}
-                  diagnostics={diagnostics}
+                  diagnostics={problems}
+                  onTitleClick={openProjectPick}
                   onToggle={(dir) => update((l) => ({ expanded: l.expanded.includes(dir) ? l.expanded.filter((d) => d !== dir && !d.startsWith(`${dir}/`)) : [...l.expanded, dir] }))}
                   onOpen={(p) => void openFile(p)}
                   onCollapseAll={() => update({ expanded: [] })}
@@ -835,7 +967,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                   onPalette={() => setQuick({ kind: 'commands' })}
                 />
               )}
-              {layout.sideView === 'lessons' && <LessonsView course={courseInfo} lesson={lesson} activeFile={active} activeWritable={writable} onReset={(id) => void resetFile(id)} />}
+              {layout.sideView === 'lessons' && !isTeam && <LessonsView course={courseInfo} lesson={lesson} activeFile={active} activeWritable={writable} onReset={(id) => void resetFile(id)} />}
             </aside>
             <Sash
               direction="vertical"
@@ -855,7 +987,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                     <div className={styles.tabBar} role="tablist">
                       <div className={styles.tabScroll}>
                         {tabs.map((t) => {
-                          const errs = diagnostics.filter((d) => d.file === t && d.severity === 'error').length;
+                          const errs = problems.filter((d) => d.file === t && d.severity === 'error').length;
                           const ro = !tree.find((e) => e.path === t)?.writable;
                           return (
                             <div
@@ -864,14 +996,14 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                               aria-selected={t === active}
                               className={clsx(styles.tab, t === active && styles.tabActive, errs > 0 && styles.tabError)}
                               onMouseDown={(e) => e.button === 1 && closeTab(t)}
-                              title={t}>
+                              title={isLibrary(t) ? (({ jar, pkg, name }) => `${pkg}/${name} (${jar}, read-only)`)(libraryLabel(t)) : t}>
                               <button type="button" className={styles.tabLabel} onClick={() => update({ active: t })}>
-                                <i className={`codicon codicon-${fileIcon(t).icon}`} style={{ color: fileIcon(t).color }} />
-                                {t.slice(t.lastIndexOf('/') + 1)}
+                                <i className={`codicon codicon-${fileIcon(tabName(t)).icon}`} style={{ color: fileIcon(tabName(t)).color }} />
+                                {tabName(t)}
                                 {ro && <i className={clsx('codicon codicon-lock', styles.tabLock)} />}
                                 {errs > 0 && <span className={styles.tabErrCount}>{errs}</span>}
                               </button>
-                              <button type="button" className={styles.tabClose} aria-label={`Close ${t}`} onClick={() => closeTab(t)}>
+                              <button type="button" className={styles.tabClose} aria-label={`Close ${tabName(t)}`} onClick={() => closeTab(t)}>
                                 <i className="codicon codicon-close" />
                               </button>
                             </div>
@@ -879,15 +1011,6 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                         })}
                       </div>
                       <div className={styles.tabActions}>
-                        {simRunning ? (
-                          <button type="button" title="Stop Simulation (Shift+F5)" aria-label="Stop simulation" onClick={() => void stopSim()}>
-                            <i className="codicon codicon-debug-stop" style={{ color: '#f48771' }} />
-                          </button>
-                        ) : (
-                          <button type="button" title="Simulate Robot Code (F5)" aria-label="Simulate robot code" disabled={!!busy || !repo} onClick={() => void run('sim')}>
-                            <i className={clsx('codicon', busy === 'sim' ? 'codicon-loading codicon-modifier-spin' : 'codicon-debug-start')} style={{ color: '#89d185' }} />
-                          </button>
-                        )}
                         <button type="button" title="WPILib Command Palette" aria-label="WPILib commands" onClick={() => setQuick({ kind: 'pick', placeholder: 'WPILib commands', items: wpilibItems })}>
                           <WpilibLogo />
                         </button>
@@ -907,7 +1030,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                     <div className={styles.editor}>
                       {activeTab ? (
                         <Editor
-                          path={activeTab}
+                          path={modelPath(activeTab)}
                           value={contents[activeTab]}
                           language={languageOf(activeTab)}
                           theme="dark-modern"
@@ -915,6 +1038,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                           onMount={(ed, monaco) => {
                             monacoRef.current = monaco;
                             editorRef.current = ed;
+                            setMonacoReady(true);
                             ed.onDidChangeCursorPosition((e) => setCursor({ line: e.position.lineNumber, column: e.position.column }));
                             ed.addAction({
                               id: 'frc190.lookUpApiDocs',
@@ -924,10 +1048,19 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                               run: () => void lookUpAtCursor(),
                             });
                           }}
-                          onChange={(v) => writable && onChange(activeTab, v)}
+                          // The file is whatever model the editor shows *now*, never this render's activeTab:
+                          // switching to a read-only tab calls setValue(), which fires the previous
+                          // render's onChange, and that wrote the new tab's text into the old file.
+                          onChange={(v) => {
+                            const p = relPath(editorRef.current?.getModel()?.uri.toString(true) ?? '');
+                            if (!p || v === undefined || v === contentsRef.current[p]) return;
+                            if (!treeRef.current.find((e) => e.path === p)?.writable) return;
+                            onChange(p, v);
+                          }}
                           options={{
                             readOnly: !writable,
-                            readOnlyMessage: { value: 'This file is managed by the course (read-only).' },
+                            readOnlyMessage: { value: readOnlyWhy },
+                            'semanticHighlighting.enabled': true,
                             minimap: { enabled: true },
                             fontSize: 14,
                             fontFamily: "Consolas, 'Courier New', monospace",
@@ -946,11 +1079,15 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                             <p>Opening workspace…</p>
                           ) : (
                             <>
-                              <WpilibLogo size={120} />
+                              <WpilibLogo size={120} mono />
                               <dl>
                                 <dt>Show All Commands</dt>
                                 <dd>
                                   <kbd>{MOD}Shift+P</kbd>
+                                </dd>
+                                <dt>Open Recent</dt>
+                                <dd>
+                                  <kbd>{MOD}R</kbd>
                                 </dd>
                                 <dt>Go to File</dt>
                                 <dd>
@@ -1039,7 +1176,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
               <div className={styles.panel} style={{ height: layout.panelHeight }}>
                 <div className={styles.panelTabs} role="tablist">
                   <button type="button" role="tab" aria-selected={layout.panelTab === 'problems'} className={clsx(layout.panelTab === 'problems' && styles.panelTabActive)} onClick={() => update({ panelTab: 'problems' })}>
-                    Problems {diagnostics.length > 0 && <span className={styles.panelBadge}>{diagnostics.length}</span>}
+                    Problems {problems.length > 0 && <span className={styles.panelBadge}>{problems.length}</span>}
                   </button>
                   <button type="button" role="tab" aria-selected={layout.panelTab === 'output'} className={clsx(layout.panelTab === 'output' && styles.panelTabActive)} onClick={() => update({ panelTab: 'output' })}>
                     Output
@@ -1056,23 +1193,23 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 </div>
                 {layout.panelTab === 'problems' ? (
                   <div className={styles.problems}>
-                    {diagnostics.length === 0 && <p className={styles.muted}>No problems have been detected in the workspace.</p>}
-                    {[...new Set(diagnostics.map((d) => d.file))].map((f) => (
+                    {problems.length === 0 && <p className={styles.muted}>No problems have been detected in the workspace.</p>}
+                    {[...new Set(problems.map((d) => d.file))].map((f) => (
                       <div key={f}>
                         <div className={styles.problemFile}>
                           <i className="codicon codicon-chevron-down" />
                           <i className={`codicon codicon-${fileIcon(f).icon}`} style={{ color: fileIcon(f).color }} />
                           {f.slice(f.lastIndexOf('/') + 1)} <span className={styles.muted}>{f.slice(0, f.lastIndexOf('/'))}</span>
-                          <span className={styles.treeCount}>{diagnostics.filter((d) => d.file === f).length}</span>
+                          <span className={styles.treeCount}>{problems.filter((d) => d.file === f).length}</span>
                         </div>
-                        {diagnostics
+                        {problems
                           .filter((d) => d.file === f)
                           .map((d, j) => (
                             <button key={j} type="button" className={styles.problem} onClick={() => void openFile(d.file, d.line, d.column)}>
                               <i className={`codicon codicon-${d.severity}`} style={{ color: d.severity === 'error' ? '#f14c4c' : '#cca700' }} />
                               <span>{d.message}</span>
                               <span className={styles.muted}>
-                                javac [Ln {d.line}, Col {d.column}]
+                                {d.source} [Ln {d.line}, Col {d.column}]
                               </span>
                             </button>
                           ))}
@@ -1097,10 +1234,10 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       {/* ---- status bar ---- */}
       <footer className={styles.statusBar}>
         <span className={styles.statusRemote} title="FRC 190 training server">
-          <WpilibLogo size={14} />
+          <WpilibLogo size={14} mono />
         </span>
         <span className={styles.statusItem} title={repo ? `github.com/${repo}` : undefined}>
-          <i className="codicon codicon-git-branch" /> main
+          <i className="codicon codicon-git-branch" /> {opened?.branch ?? 'main'}
           {saveState === 'saving' && <i className="codicon codicon-sync codicon-modifier-spin" />}
         </span>
         <button type="button" className={styles.statusItem} title="Problems" onClick={() => showPanel('problems')}>
@@ -1125,9 +1262,16 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         )}
         {activeTab && <span className={styles.statusItem}>Spaces: 2</span>}
         {activeTab && <span className={styles.statusItem}>UTF-8</span>}
-        {activeTab && <span className={styles.statusItem}>{languageOf(activeTab) === 'java' ? 'Java' : languageOf(activeTab).toUpperCase()}</span>}
+        {activeTab && <span className={styles.statusItem}>{languageOf(activeTab) === JAVA_LANG ? 'Java' : languageOf(activeTab).toUpperCase()}</span>}
+        {lspStatus && (
+          <span
+            className={clsx(styles.statusItem, lspStatus.state === 'error' && styles.statusError)}
+            title={lspStatus.state === 'starting' ? 'The Java language server is loading your project (the first time takes about a minute).' : 'Java language server (IntelliSense)'}>
+            <i className={clsx('codicon', lspStatus.state === 'starting' ? 'codicon-sync codicon-modifier-spin' : lspStatus.state === 'ready' ? 'codicon-coffee' : 'codicon-warning')} /> {lspStatus.message}
+          </span>
+        )}
         {activeTab && !writable && (
-          <span className={styles.statusItem} title="Managed by the course">
+          <span className={styles.statusItem} title={readOnlyWhy}>
             <i className="codicon codicon-lock" /> Read-only
           </span>
         )}

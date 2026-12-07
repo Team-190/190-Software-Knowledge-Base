@@ -39,8 +39,10 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 ## First-time setup on the server
 
 Use a dedicated x86-64 machine with Ubuntu 24.04 on an **SSD**: Gradle is I/O heavy. RAM is the main
-limit: each active student's sandbox runs a Gradle daemon and the sim, so plan on roughly 1.5–2 GB per
-student building or simulating at once (16 GB for about 6–8, 32 GB for more), and set
+limit: each active student's sandbox runs a Gradle daemon, the sim and the Java language server
+(IntelliSense, about 700 MB of it), so plan on roughly 2–2.5 GB per student with the IDE open
+(16 GB for about 6, 32 GB for about 12; `RUNNER_MEMORY` caps each sandbox, `LSP_ENABLED=false`
+turns IntelliSense off to save the 700 MB), and set
 `MAX_CONCURRENT_BUILDS` to about the number of CPU cores. It needs internet access but no open ports:
 the Cloudflare Tunnel connects outward.
 
@@ -236,6 +238,10 @@ cd platform/server && npm ci && npm run dev:local
 TRAINING_API_URL=http://localhost:8787 npm start
 ```
 
+For IntelliSense in local dev, unpack a JDT LS release (the version in `training/toolchain.json`)
+and start the server with `LOCAL_JDTLS_HOME=<that dir>`; for team repos on WPILib 2025/2026 also
+`LOCAL_JDK17_HOME=<a JDK 17>`. Team repos are cloned from GitHub once into the fake GitHub.
+
 Open http://localhost:3000/ide and click **Sign in**: dev mode logs you in as `student`, or use
 `http://localhost:8787/auth/dev-login?login=<name>` (names starting with `mentor` are mentors).
 `RUNNER_MODE=local` runs Gradle directly on your machine **without a sandbox**. It refuses to start
@@ -251,6 +257,33 @@ with an `https` API_ORIGIN.
   the working copy is reset to `main`, and the IDE shows a banner. `main` is never force-pushed.
 - Students can only write under `src/`. `build.gradle`, `vendordeps/`, and the gradle wrapper are
   read-only in the IDE, so the toolchain stays under the manifest's control.
+- **Team robot code** (`training/team-repos.json`): students can also open the team's real robot
+  repos (File → Open Recent, or the Welcome page at `/ide`). Each student works on their own branch
+  `students/<login>` of the real repo, made from its default branch the first time; the server only
+  ever pushes that branch (conflicts go to `web-autosave/<login>/<timestamp>`), never `main`.
+  Everything is editable except the build (`build.gradle`, `settings.gradle`, wrapper, `vendordeps/`,
+  `.wpilib/`) and `.github/`. Those repos are public, so students' branches (and their names on the
+  commits) are too. The sandbox has no internet, so the runner image warms each repo's dependencies
+  when it's built (weekly in CI): a branch that adds a new dependency won't build until the next
+  image. To simulate, set the robot type to a sim one in the code (e.g. `RobotConfig.ROBOT`), as in
+  WPILib VS Code; the server makes the sim headless with halsim_ws
+  (`training/shared/gradle/platform-sim.init.gradle`). Adding a repo: add it to
+  `team-repos.json` (with its JDK: 17 for WPILib 2025/2026, 25 for 2027, and simulate task) and
+  rebuild the runner image. The setup page warns if the App can't see a listed repo.
+
+## Java IntelliSense
+
+The IDE runs Eclipse JDT LS (the language server inside VS Code's Java extension) next to each open
+project, in the student's sandbox (`runner-image/jdtls-launch.sh`, pinned in
+`training/toolchain.json` → `jdtls`). The browser talks LSP to it over
+`/api/workspaces/<project>/lsp` (`server/src/lsp.ts` bridges the socket to its stdio;
+`src/components/training/ide/lsp.ts` maps it onto Monaco): completion with auto-import, hover
+docs, signature help, go to definition (library classes open read-only, decompiled), references,
+rename, quick fixes, formatting, live errors in Problems, and semantic highlighting. The first
+open of a project imports its Gradle build (offline) and takes about 30–60 s ("Java: Starting…" in
+the status bar); the import is cached per student and project next to their working copy
+(`<WORKSPACES_DIR>/<login>/.jdtls/`). One server runs per open project; leaving the page, or a
+browser that stops answering pings for 30 s, stops it.
 
 ## Student privacy
 

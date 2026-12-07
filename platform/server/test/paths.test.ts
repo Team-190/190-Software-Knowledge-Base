@@ -39,3 +39,22 @@ describe('relative workspace roots', () => {
     expect(resolveInWorkspace('rel/ws', 'src/A.java', 'read')).toBe(`${process.cwd()}/rel/ws/src/A.java`);
   });
 });
+
+describe('team repo policy', () => {
+  const root = '/srv/ws/alice/team-2k26-robot-code';
+  it('lets students edit code and deploy files anywhere but the build', () => {
+    expect(resolveInWorkspace(root, 'src/main/java/frc/robot/Robot.java', 'write', 'team')).toContain('Robot.java');
+    expect(resolveInWorkspace(root, 'src/main/deploy/pathplanner/paths/a.path', 'write', 'team')).toContain('a.path');
+    expect(resolveInWorkspace(root, 'README.md', 'write', 'team')).toContain('README.md');
+  });
+  it('keeps the build, dependencies, wrapper and CI read-only', () => {
+    for (const f of ['build.gradle', 'settings.gradle', 'gradlew', 'vendordeps/Phoenix6.json', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ci.yml']) {
+      expect(resolveInWorkspace(root, f, 'read', 'team')).toContain(f.split('/').pop()!);
+      expect(() => resolveInWorkspace(root, f, 'write', 'team')).toThrow(/not allowed/);
+    }
+  });
+  it('still hides git internals and build output', () => {
+    expect(() => resolveInWorkspace(root, '.git/config', 'read', 'team')).toThrow(PathError);
+    expect(() => resolveInWorkspace(root, 'build/libs/x.jar', 'read', 'team')).toThrow(PathError);
+  });
+});

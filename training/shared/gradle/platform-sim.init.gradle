@@ -1,0 +1,20 @@
+// Applied to every build on the training server (runner image ~/.gradle/init.d, and -I in local
+// dev). When the server starts a simulation it sets FRC190_PLATFORM_SIM: the robot program must run
+// headless and serve halsim_ws, which the browser Driver Station connects to. The course templates
+// already do this themselves (templates/*.build.gradle); the team's real robot repos
+// (team-repos.json) don't know about it, so this does the same for them. Works with GradleRIO
+// 2025-2027 (the `wpi.sim` API is the same; only the plugin id/package changed).
+if (System.getenv("FRC190_PLATFORM_SIM") != null) {
+    allprojects { p ->
+        p.afterEvaluate {
+            def wpi = p.extensions.findByName("wpi")
+            if (wpi == null) return
+            def exts = wpi.sim.halExtensions
+            exts.each { e ->
+                if (e.name == "Sim GUI" || e.name == "Use Real DriverStation") e.defaultEnabled.set(false)
+            }
+            def ws = exts.findByName("Sim Websockets Server") ?: wpi.sim.addWebsocketsServer()
+            ws.defaultEnabled.set(true)
+        }
+    }
+}

@@ -8,8 +8,11 @@ import { z } from 'zod';
 import type { Config } from './config.js';
 import { loadCourses, snapshotBranch, studentRepoName, type Course } from './courses.js';
 import { noreplyEmail, type GitHub } from './github.js';
+import { bridgeLsp } from './lsp.js';
 import { PathError } from './paths.js';
+import { loadProjects, loadTeamRepos, teamBranch, type Project } from './projects.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
+import fs from 'node:fs';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
 import { setupRoutes, type SetupDeps } from './setup.js';
 import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type UpdatePr } from './toolchain-updates.js';
@@ -21,6 +24,9 @@ declare module 'fastify' {
   }
 }
 
+/** How often the language-server socket is pinged; a browser that misses one ping is dropped. */
+const LSP_HEARTBEAT_MS = 30_000;
+
 /** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
 export type GitHubLike = Pick<
   GitHub,
@@ -30,6 +36,7 @@ export type GitHubLike = Pick<
   | 'isOrgMember'
   | 'isMentor'
   | 'ensureStudentRepo'
+  | 'ensureTeamBranch'
   | 'listStudentRepos'
   | 'toolchainHost'
 >;
@@ -59,8 +66,11 @@ export async function buildSetupServer(setup: SetupDeps) {
 export async function buildServer({ config, github, runner, setup }: Deps) {
   const app = newApp();
   const courses = loadCourses(config.TRAINING_DIR);
+  const teamRepos = loadTeamRepos(config.TRAINING_DIR);
+  const projects = loadProjects(config.TRAINING_DIR, courses, teamRepos);
   const workspaces = new Map<string, Workspace>();
-  const repoToWorkspace = new Map<string, Workspace>();
+  /** Open workspaces per GitHub repo (lowercase full name). A team repo has one per student. */
+  const repoToWorkspaces = new Map<string, Set<Workspace>>();
   /** Open toolchain-update PR per student repo name (lowercase), shown in the IDE. */
   const pendingUpdates = new Map<string, UpdatePr>();
   /** The last toolchain-update run per course, for mentors. */
@@ -126,26 +136,51 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     return c;
   };
 
+  const getProject = (id: string): Project => {
+    const p = projects.get(id);
+    if (!p) throw new PathError(`unknown project ${id}`, 404);
+    return p;
+  };
+
+  /** The GitHub repo (owner/name) a student's workspace for this project lives in. */
+  const repoOf = (project: Project, login: string): string =>
+    project.kind === 'course' ? `${config.GITHUB_ORG}/${studentRepoName(project.course, login)}` : project.team.repo;
+
   const workspaceKey = (login: string, course: string) => `${login.toLowerCase()}/${course}`;
 
-  /** Gets (creating on first use) the student's repo, working copy, and runner container. */
-  async function openWorkspace(user: Session, course: Course): Promise<Workspace> {
-    const key = workspaceKey(user.login, course.id);
+  const workspaceRoot = (login: string, projectId: string) => path.join(config.WORKSPACES_DIR, login.toLowerCase(), projectId);
+
+  /**
+   * Gets (creating on first use) the student's repo, working copy, and runner container. A course
+   * gets the student's own repo made from its template; a team repo gets the student's own branch.
+   */
+  async function openWorkspace(user: Session, project: Project): Promise<Workspace> {
+    const key = workspaceKey(user.login, project.id);
     let ws = workspaces.get(key);
     if (!ws) {
-      const repo = await github.ensureStudentRepo(course.templateRepo, studentRepoName(course, user.login), user);
+      const team = project.kind === 'team';
+      const branch = team ? teamBranch(teamRepos, user.login) : 'main';
+      const repo = team
+        ? await github.ensureTeamBranch(project.team.repo, branch)
+        : await github.ensureStudentRepo(project.course.templateRepo, studentRepoName(project.course, user.login), user);
       ws = new Workspace({
-        root: path.join(config.WORKSPACES_DIR, user.login.toLowerCase(), course.id),
+        root: workspaceRoot(user.login, project.id),
         remoteUrl: () => github.authedUrl(repo),
         author: { name: user.name || user.login, email: noreplyEmail({ id: user.id, login: user.login, name: user.name }) },
+        branch,
+        policy: project.policy,
+        // Conflict side branches can't live under students/<login>/ (that's a branch already).
+        parkPrefix: team ? `web-autosave/${user.login.toLowerCase()}/` : undefined,
         autosaveMs: config.AUTOSAVE_COMMIT_SECONDS * 1000,
-        onEvent: (e) => broadcast(user.login, course.id, { type: 'git', event: e.type, detail: e.detail }),
+        onEvent: (e) => broadcast(user.login, project.id, { type: 'git', event: e.type, detail: e.detail }),
       });
       workspaces.set(key, ws);
-      repoToWorkspace.set(repo.toLowerCase(), ws);
+      const set = repoToWorkspaces.get(repo.toLowerCase()) ?? new Set();
+      set.add(ws);
+      repoToWorkspaces.set(repo.toLowerCase(), set);
     }
     await ws.open();
-    void refreshPendingUpdate(studentRepoName(course, user.login));
+    if (project.kind === 'course') void refreshPendingUpdate(studentRepoName(project.course, user.login));
     return ws;
   }
 
@@ -159,11 +194,11 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     }
   }
   const wiredSessions = new WeakSet<object>();
-  async function runnerFor(user: Session, course: Course, ws: Workspace) {
-    const s = await runner.session(user.login, course.id, ws.root);
+  async function runnerFor(user: Session, project: Project, ws: Workspace) {
+    const s = await runner.session(user.login, project.id, ws.root, { mainClass: project.mainClass, simTask: project.simTask, java: project.java });
     if (!wiredSessions.has(s)) {
       wiredSessions.add(s);
-      s.on('event', (e: RunnerEvent) => broadcast(user.login, course.id, e));
+      s.on('event', (e: RunnerEvent) => broadcast(user.login, project.id, e));
     }
     return s;
   }
@@ -230,6 +265,25 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     [...courses.values()].map((c) => ({ id: c.id, title: c.title, lessons: c.lessons })),
   );
 
+  /**
+   * Everything the IDE can open (File → Open Recent / Open Folder): the training tracks and the
+   * team's robot repos. `opened` = this student already has a working copy of it on the server.
+   */
+  app.get('/api/projects', async (req) => {
+    const login = req.user?.login;
+    return [...projects.values()].map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      title: p.title,
+      description: p.kind === 'team' ? p.team.description : undefined,
+      repo: p.kind === 'team' ? p.team.repo : undefined,
+      branch: p.kind === 'team' && login ? teamBranch(teamRepos, login) : undefined,
+      lessons: p.kind === 'course' ? p.course.lessons.length : undefined,
+      opened: login ? fs.existsSync(path.join(workspaceRoot(login, p.id), '.git')) : false,
+      lsp: config.LSP_ENABLED,
+    }));
+  });
+
   // ---- workspace -----------------------------------------------------------------------------
 
   const CourseParams = z.object({ course: z.string().regex(/^[a-z0-9-]+$/) });
@@ -237,11 +291,15 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   app.post('/api/workspaces/:course/open', async (req, reply) => {
     const user = requireUser(req, reply);
     if (!user) return;
-    const course = getCourse(CourseParams.parse(req.params).course);
-    const ws = await openWorkspace(user, course);
-    await runnerFor(user, course, ws);
+    const project = getProject(CourseParams.parse(req.params).course);
+    const ws = await openWorkspace(user, project);
+    await runnerFor(user, project, ws);
     return {
-      repo: `${config.GITHUB_ORG}/${studentRepoName(course, user.login)}`,
+      repo: repoOf(project, user.login),
+      branch: ws.branch,
+      kind: project.kind,
+      title: project.title,
+      lsp: config.LSP_ENABLED,
       tree: await ws.tree(),
       status: await ws.status(),
     };
@@ -250,14 +308,19 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   const ws = async (req: FastifyRequest, reply: FastifyReply) => {
     const user = requireUser(req, reply);
     if (!user) return undefined;
-    const course = getCourse(CourseParams.parse(req.params).course);
-    const w = workspaces.get(workspaceKey(user.login, course.id));
+    const project = getProject(CourseParams.parse(req.params).course);
+    const w = workspaces.get(workspaceKey(user.login, project.id));
     if (!w) {
       reply.code(409).send({ error: 'workspace not open' });
       return undefined;
     }
-    runner.get(user.login, course.id)?.touch();
-    return { user, course, w };
+    runner.get(user.login, project.id)?.touch();
+    /** The course, for lesson-only endpoints (404 for a team repo). */
+    const course = (): Course => {
+      if (project.kind !== 'course') throw new PathError('not a training course', 404);
+      return project.course;
+    };
+    return { user, project, course, w };
   };
 
   app.get('/api/workspaces/:course/tree', async (req, reply) => {
@@ -299,16 +362,17 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const c = await ws(req, reply);
     if (!c) return;
     const { path: rel, lesson } = z.object({ path: z.string(), lesson: z.string() }).parse(req.body);
-    if (!c.course.lessons.some((l) => l.id === lesson)) throw new PathError('unknown lesson', 404);
-    const content = await c.w.resetFile(rel, await github.authedUrl(c.course.templateRepo), snapshotBranch(lesson));
+    const course = c.course();
+    if (!course.lessons.some((l) => l.id === lesson)) throw new PathError('unknown lesson', 404);
+    const content = await c.w.resetFile(rel, await github.authedUrl(course.templateRepo), snapshotBranch(lesson));
     return { path: rel, content };
   });
 
   app.get('/api/workspaces/:course/status', async (req, reply) => {
     const c = await ws(req, reply);
     if (!c) return;
-    const s = runner.get(c.user.login, c.course.id);
-    const update = pendingUpdates.get(studentRepoName(c.course, c.user.login).toLowerCase());
+    const s = runner.get(c.user.login, c.project.id);
+    const update = c.project.kind === 'course' ? pendingUpdates.get(studentRepoName(c.project.course, c.user.login).toLowerCase()) : undefined;
     return {
       ...(await c.w.status()),
       simRunning: s?.simRunning ?? false,
@@ -320,7 +384,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   app.post('/api/workspaces/:course/toolchain-update/apply', async (req, reply) => {
     const c = await ws(req, reply);
     if (!c) return;
-    const name = studentRepoName(c.course, c.user.login);
+    const name = studentRepoName(c.course(), c.user.login);
     const pr = pendingUpdates.get(name.toLowerCase());
     if (!pr) return reply.code(404).send({ error: 'no toolchain update waiting' });
     // Save first, so the student's latest edits are on main before the merge; the push webhook
@@ -347,20 +411,20 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const c = await ws(req, reply);
     if (!c) return;
     await c.w.commit().catch(() => undefined); // "on Run": save first
-    return (await runnerFor(c.user, c.course, c.w)).build();
+    return (await runnerFor(c.user, c.project, c.w)).build();
   });
 
   app.post('/api/workspaces/:course/sim/start', async (req, reply) => {
     const c = await ws(req, reply);
     if (!c) return;
     await c.w.commit().catch(() => undefined);
-    return (await runnerFor(c.user, c.course, c.w)).startSim();
+    return (await runnerFor(c.user, c.project, c.w)).startSim();
   });
 
   app.post('/api/workspaces/:course/sim/stop', async (req, reply) => {
     const c = await ws(req, reply);
     if (!c) return;
-    await runner.get(c.user.login, c.course.id)?.stopSim();
+    await runner.get(c.user.login, c.project.id)?.stopSim();
     return { ok: true };
   });
 
@@ -414,6 +478,54 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     };
   }
 
+  /**
+   * Java IntelliSense: the browser's LSP client <-> Eclipse JDT LS inside the student's container.
+   * One per project; opening the project in another tab takes it over.
+   */
+  app.get('/api/workspaces/:course/lsp', { websocket: true }, (client, req) => {
+    if (!originAllowed(req, siteOrigins)) return client.close(4403, 'origin not allowed');
+    if (!req.user) return client.close(4401, 'not signed in');
+    if (!config.LSP_ENABLED) return client.close(4404, 'language server disabled');
+    const { course } = CourseParams.parse(req.params);
+    const s = runner.get(req.user.login, course);
+    if (!s) return client.close(4409, 'workspace not open');
+    let proc;
+    try {
+      proc = s.startLsp();
+    } catch (err) {
+      return client.close(1011, String((err as Error).message).slice(0, 120));
+    }
+    const localGradleArgs =
+      config.RUNNER_MODE === 'local'
+        ? `-I ${path.join(config.TRAINING_DIR, 'shared', 'gradle', 'local-maven.init.gradle')}`
+        : undefined;
+    bridgeLsp(client, proc, {
+      serverRoot: s.lspRoot,
+      runtimes: s.lspRuntimes(),
+      gradleJavaHome: s.lspGradleJavaHome,
+      gradleArguments: localGradleArgs,
+      onActivity: () => s.touch(),
+    });
+    const who = { login: req.user.login, project: course, pid: proc.pid };
+    app.log.info(who, 'language server started');
+    proc.on('close', (code) => app.log.info({ ...who, code }, 'language server exited'));
+    // A laptop that sleeps or drops off Wi-Fi never closes its socket: ping, and give up on a
+    // browser that stops answering, so its language server (hundreds of MB) doesn't linger.
+    let alive = true;
+    client.on('pong', () => (alive = true));
+    const heartbeat = setInterval(() => {
+      if (!alive) return client.terminate();
+      alive = false;
+      client.ping();
+    }, LSP_HEARTBEAT_MS);
+    // Only stops it if this socket's server is still the current one (not taken over).
+    client.on('close', () => {
+      clearInterval(heartbeat);
+      app.log.info(who, 'language server socket closed');
+      s.stopLsp(proc);
+    });
+  });
+
   // Browser Driver Station / sim panel <-> halsim_ws_server.
   app.get('/api/workspaces/:course/halsim', { websocket: true }, proxyToRunner(HALSIM_PORT, siteOrigins, () => HALSIM_PATH));
   // AdvantageScope <-> NT4 server in the robot program. NT4 clients connect to /nt/<client-name>.
@@ -449,8 +561,8 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
       void runToolchainUpdates(course).catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'toolchain updates failed'));
       return;
     }
-    const w = repoToWorkspace.get(full);
-    if (w && payload.ref === `refs/heads/${w.branch}`) {
+    for (const w of repoToWorkspaces.get(full) ?? []) {
+      if (payload.ref !== `refs/heads/${w.branch}`) continue;
       await w.sync();
       // A mentor may have merged the update PR on GitHub.
       if (pendingUpdates.has(payload.repository.name.toLowerCase())) await refreshPendingUpdate(payload.repository.name);

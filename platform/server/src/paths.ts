@@ -5,7 +5,17 @@ const WRITABLE_PREFIXES = ['src/'];
 /** Paths the IDE may read but not write (so students can see, but not break, the toolchain). */
 const READABLE_FILES = ['build.gradle', 'settings.gradle', '.wpilib/wpilib_preferences.json'];
 const READABLE_PREFIXES = [...WRITABLE_PREFIXES, 'vendordeps/'];
-const HIDDEN_SEGMENTS = new Set(['.git', 'build', 'bin', '.gradle', 'node_modules']);
+export const HIDDEN_SEGMENTS = new Set(['.git', 'build', 'bin', '.gradle', 'node_modules']);
+
+/**
+ * Which rules apply: `course` = a training repo (only src/ is the student's; the course owns the
+ * rest). `team` = one of the team's real robot repos (team-repos.json): everything is editable
+ * except the build and its dependencies, which the offline sandbox couldn't download anyway, and
+ * CI workflows (pushing those needs a permission the App doesn't have).
+ */
+export type PathPolicy = 'course' | 'team';
+const TEAM_READONLY_FILES = ['build.gradle', 'settings.gradle', 'gradlew', 'gradlew.bat', 'gradle.properties'];
+const TEAM_READONLY_PREFIXES = ['vendordeps/', 'gradle/', '.wpilib/', '.github/'];
 
 export class PathError extends Error {
   constructor(
@@ -33,19 +43,21 @@ export function normalizeRelative(rel: string): string {
   return normalized;
 }
 
-export function isReadable(rel: string): boolean {
+export function isReadable(rel: string, policy: PathPolicy = 'course'): boolean {
+  if (policy === 'team') return true; // hidden segments were already refused
   return READABLE_FILES.includes(rel) || READABLE_PREFIXES.some((p) => rel.startsWith(p));
 }
 
-export function isWritable(rel: string): boolean {
+export function isWritable(rel: string, policy: PathPolicy = 'course'): boolean {
+  if (policy === 'team') return !TEAM_READONLY_FILES.includes(rel) && !TEAM_READONLY_PREFIXES.some((p) => rel.startsWith(p));
   return WRITABLE_PREFIXES.some((p) => rel.startsWith(p));
 }
 
 /** Resolves a client path inside root for the given access, or throws PathError. */
-export function resolveInWorkspace(rootIn: string, rel: string, access: 'read' | 'write'): string {
+export function resolveInWorkspace(rootIn: string, rel: string, access: 'read' | 'write', policy: PathPolicy = 'course'): string {
   const root = path.resolve(rootIn);
   const normalized = normalizeRelative(rel);
-  if (access === 'write' ? !isWritable(normalized) : !isReadable(normalized)) {
+  if (access === 'write' ? !isWritable(normalized, policy) : !isReadable(normalized, policy)) {
     throw new PathError(`${access} not allowed for ${normalized}`, 403);
   }
   const abs = path.resolve(root, normalized);

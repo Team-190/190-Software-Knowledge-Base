@@ -19,6 +19,30 @@ export type WorkspaceStatus = {
   toolchainUpdate?: { url: string; title: string };
 };
 export type CourseInfo = { id: string; title: string; lessons: { id: string; doc: string }[] };
+/** Something the IDE can open: a training track, or one of the team's robot repos. */
+export type ProjectInfo = {
+  id: string;
+  kind: 'course' | 'team';
+  title: string;
+  description?: string;
+  /** Team repos: owner/name and the student's own branch in it. */
+  repo?: string;
+  branch?: string;
+  lessons?: number;
+  /** The student already has a working copy on the server. */
+  opened: boolean;
+  /** Java IntelliSense is on for this server. */
+  lsp: boolean;
+};
+export type OpenResult = {
+  repo: string;
+  branch?: string;
+  kind?: 'course' | 'team';
+  title?: string;
+  lsp?: boolean;
+  tree: TreeEntry[];
+  status: WorkspaceStatus;
+};
 
 export function useApiBase(): { api: string; ascope: string } {
   const { siteConfig } = useDocusaurusContext();
@@ -60,9 +84,9 @@ export class Api {
   me = () => this.req<{ user: User | null }>('GET', '/api/me');
   logout = () => this.req('POST', '/auth/logout');
   courses = () => this.req<CourseInfo[]>('GET', '/api/courses');
+  projects = () => this.req<ProjectInfo[]>('GET', '/api/projects');
 
-  open = (course: string) =>
-    this.req<{ repo: string; tree: TreeEntry[]; status: WorkspaceStatus }>('POST', `/api/workspaces/${course}/open`);
+  open = (course: string) => this.req<OpenResult>('POST', `/api/workspaces/${course}/open`);
   tree = (course: string) => this.req<{ tree: TreeEntry[] }>('GET', `/api/workspaces/${course}/tree`);
   read = (course: string, path: string) =>
     this.req<{ content: string }>('GET', `/api/workspaces/${course}/file?path=${encodeURIComponent(path)}`);
