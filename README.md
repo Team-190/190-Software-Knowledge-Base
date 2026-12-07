@@ -28,12 +28,12 @@ Content lives under `docs/`, organized into sections that build on each other:
 
 The repository also holds:
 
-| Path | What |
-| --- | --- |
-| `docs/training/` | Lesson pages. Robot-track pages are generated from `training/<track>/lessons.yml`. |
-| `training/` | Lesson code (Gradle projects), the WPILib version manifest (`toolchain.json`), and the snapshot / check / publish tool (`npm run training -- <command>`). |
-| `platform/` | The IDE backend that runs on the team's dedicated x86-64 server. See [`platform/README.md`](platform/README.md) for setup and lesson authoring, and [`platform/PLAN.md`](platform/PLAN.md) for the plan and status. |
-| `src/components/training/`, `src/pages/ide.tsx` | The lesson components and the in-browser IDE. |
+| Path                                            | What                                                                                                                                                                                                                |
+|-------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `docs/training/`                                | Lesson pages. Robot-track pages are generated from `training/<track>/lessons.yml`.                                                                                                                                  |
+| `training/`                                     | Lesson code (Gradle projects), the WPILib version manifest (`toolchain.json`), and the snapshot / check / publish tool (`npm run training -- <command>`).                                                           |
+| `platform/`                                     | The IDE backend that runs on the team's dedicated x86-64 server. See [`platform/README.md`](platform/README.md) for setup and lesson authoring, and [`platform/PLAN.md`](platform/PLAN.md) for the plan and status. |
+| `src/components/training/`, `src/pages/ide.tsx` | The lesson components and the in-browser IDE.                                                                                                                                                                       |
 
 Sidebar ordering and grouping is defined in `sidebars.ts`; it's the source of truth for how pages
 relate to each other, not just the folder layout under `docs/`.
@@ -72,3 +72,9 @@ $ npm run training -- check
 
 To run the IDE locally against a dev server with no GitHub or Docker, see
 [`platform/README.md` § Local development](platform/README.md#local-development-no-github-no-docker).
+
+## AI Disclosure Statement
+
+AI platforms such as Claude Code and Google Gemini were used to aid in the creation of this document. As the AI Policy
+was written after most of this document had been published, in lieu of PR based AI disclosure statements, this will
+serve as the universal disclosure statement for this repository.
