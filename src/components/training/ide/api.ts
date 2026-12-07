@@ -15,6 +15,8 @@ export type WorkspaceStatus = {
   conflictBranch?: string;
   simRunning?: boolean;
   queuedBuilds?: number;
+  /** An open PR that moves the student's repo to the course's current toolchain. */
+  toolchainUpdate?: { url: string; title: string };
 };
 export type CourseInfo = { id: string; title: string; lessons: { id: string; doc: string }[] };
 
@@ -78,6 +80,7 @@ export class Api {
   startSim = (course: string) =>
     this.req<{ ok: boolean; diagnostics: Diagnostic[] }>('POST', `/api/workspaces/${course}/sim/start`);
   stopSim = (course: string) => this.req('POST', `/api/workspaces/${course}/sim/stop`);
+  applyToolchainUpdate = (course: string) => this.req('POST', `/api/workspaces/${course}/toolchain-update/apply`);
 
   wsUrl(path: string): string {
     return this.base.replace(/^http/, 'ws') + path;

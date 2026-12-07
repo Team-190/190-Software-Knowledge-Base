@@ -72,6 +72,7 @@ beforeEach(async () => {
     GITHUB_WEBHOOK_SECRET: 'x',
     WORKSPACES_DIR: path.join(tmp, 'workspaces'),
     AUTOSAVE_COMMIT_SECONDS: '3600',
+    TOOLCHAIN_UPDATES_ON_START: 'false',
   });
   app = await buildServer({ config, github: fakeGitHub(), runner: fakeRunner });
 });
@@ -85,6 +86,17 @@ describe('server', () => {
   it('lists courses from training/*/course.json', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/courses' });
     expect(res.json().map((c: { id: string }) => c.id)).toContain('xrp');
+  });
+
+  it('lets the site (another origin) save and delete files: CORS allows PUT and DELETE', async () => {
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/workspaces/xrp/file',
+      headers: { origin: 'https://frc190code.com', 'access-control-request-method': 'PUT' },
+    });
+    const allowed = String(res.headers['access-control-allow-methods']);
+    expect(allowed).toContain('PUT');
+    expect(allowed).toContain('DELETE');
   });
 
   it('requires sign-in for workspaces', async () => {

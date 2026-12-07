@@ -52,6 +52,11 @@ const Env = z.object({
   SIM_IDLE_MINUTES: z.coerce.number().default(15),
   /** Commit + push after this long without edits. */
   AUTOSAVE_COMMIT_SECONDS: z.coerce.number().default(60),
+  /**
+   * 30 s after start, check every student repo against its course's toolchain and open update PRs
+   * (also done whenever CI republishes a template). Off for tests.
+   */
+  TOOLCHAIN_UPDATES_ON_START: z.stringbool().default(true),
 
   /**
    * Local development only. DEV_MODE=1 replaces GitHub with local bare repos and adds

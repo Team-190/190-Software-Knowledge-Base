@@ -49,7 +49,10 @@
     "$comment": "Plain Maven libraries a course opts into with course.json \"libraries\": [\"<name>\"].",
     "jgrapht": {
       "version": "1.5.1",
-      "artifacts": ["org.jgrapht:jgrapht-core", "org.jgrapht:jgrapht-io"],
+      "artifacts": [
+        "org.jgrapht:jgrapht-core",
+        "org.jgrapht:jgrapht-io"
+      ],
       "$comment": "The 2025 robots' superstructure state graph."
     }
   },
@@ -62,5 +65,10 @@
   },
   "advantagescope": {
     "tag": "v27.0.0-beta-1"
+  },
+  "pathplanner": {
+    "$comment": "PathPlanner GUI for the IDE's browser build (platform/pathplanner-web/build.sh). The 2027 branch, matching PathplannerLib 2027.0.0-alpha-4.1; bump with the vendordep.",
+    "repo": "mjansen4857/pathplanner",
+    "commit": "7fbd7980c5f81874d56a5b64c39fb8d8c3037352"
   }
 }

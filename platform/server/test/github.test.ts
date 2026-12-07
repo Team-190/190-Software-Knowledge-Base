@@ -7,7 +7,7 @@ import {
   strayCollaborators,
   studentRepoDescription,
 } from '../src/github.js';
-import { privacyNote } from '../src/setup.js';
+import { missingPermissions, permissionsNote, privacyNote } from '../src/setup.js';
 
 type Call = [string, Record<string, unknown>];
 
@@ -97,3 +97,15 @@ describe('student repo privacy', () => {
     expect(privacyNote('Team-190', 'frc-190-training', undefined)).toContain("Can't check");
   });
 });
+
+describe('App permissions', () => {
+  it('lists permissions the installation lacks or has too low', () => {
+    const all = { administration: 'write', contents: 'write', members: 'read', metadata: 'read', organization_administration: 'read' };
+    expect(missingPermissions({ ...all, pull_requests: 'write' })).toEqual([]);
+    expect(missingPermissions(all)).toEqual(['pull_requests: write']);
+    expect(missingPermissions({ ...all, pull_requests: 'read', contents: 'admin' })).toEqual(['pull_requests: write']);
+    expect(permissionsNote('Team-190', 'app', [])).toBe('');
+    expect(permissionsNote('Team-190', 'app', ['pull_requests: write'])).toContain('settings/apps/app/permissions');
+  });
+});
+

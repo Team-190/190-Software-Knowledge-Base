@@ -1,0 +1,348 @@
+diff --git a/lib/main.dart b/lib/main.dart
+index db45efd..5af45bb 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -1,8 +1,12 @@
+ import 'dart:async';
+-import 'dart:io';
++import 'dart:io' hide Platform;
++
++import 'package:pathplanner/web/platform.dart';
+ 
+ import 'package:file/file.dart';
+ import 'package:file/local.dart';
++import 'package:flutter/foundation.dart';
++import 'package:pathplanner/web/workspace_bridge.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_animate/flutter_animate.dart';
+ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+@@ -27,6 +31,7 @@ void main() async {
+       zone.run(() async {
+         Log.error('Uncaught Error', error, stackTrace);
+ 
++        if (kIsWeb) return;
+         await windowManager.hide();
+ 
+         WindowOptions windowOptions = const WindowOptions(
+@@ -58,7 +63,7 @@ void main() async {
+   zone.run(() async {
+     WidgetsFlutterBinding.ensureInitialized();
+     await Log.init();
+-    await windowManager.ensureInitialized();
++    if (!kIsWeb) await windowManager.ensureInitialized();
+     PackageInfo packageInfo = await PackageInfo.fromPlatform();
+ 
+     FlutterError.onError = (FlutterErrorDetails details) {
+@@ -68,26 +73,36 @@ void main() async {
+ 
+     Animate.restartOnHotReload = true;
+ 
+-    await windowManager.hide();
+-    await windowManager.setMinimumSize(const Size(640, 360));
+-    await windowManager.setSize(const Size(1280, 720));
+-
+-    WindowOptions windowOptions = WindowOptions(
+-      size: const Size(1280, 720),
+-      minimumSize: const Size(640, 360),
+-      center: true,
+-      title: 'PathPlanner',
+-      titleBarStyle:
+-          Platform.isMacOS ? TitleBarStyle.normal : TitleBarStyle.hidden,
+-    );
+-
+-    windowManager.waitUntilReadyToShow(windowOptions, () async {
+-      await windowManager.show();
+-      await windowManager.focus();
+-    });
++    if (!kIsWeb) {
++      await windowManager.hide();
++      await windowManager.setMinimumSize(const Size(640, 360));
++      await windowManager.setSize(const Size(1280, 720));
++
++      WindowOptions windowOptions = WindowOptions(
++        size: const Size(1280, 720),
++        minimumSize: const Size(640, 360),
++        center: true,
++        title: 'PathPlanner',
++        titleBarStyle:
++            Platform.isMacOS ? TitleBarStyle.normal : TitleBarStyle.hidden,
++      );
++
++      windowManager.waitUntilReadyToShow(windowOptions, () async {
++        await windowManager.show();
++        await windowManager.focus();
++      });
++    }
+ 
+     SharedPreferences prefs = await SharedPreferences.getInstance();
+ 
++    // Web (FRC 190 training IDE): the project comes from the IDE, always at /project.
++    FileSystem fs = const LocalFileSystem();
++    if (kIsWeb) {
++      const projectDir = '/project';
++      fs = await openWorkspace(projectDir);
++      prefs.setString(PrefsKeys.currentProjectDir, projectDir);
++    }
++
+     // Ensure saved host is an IP
+     try {
+       String? hostIP = prefs.getString(PrefsKeys.ntServerAddress);
+@@ -110,6 +125,7 @@ void main() async {
+         PPLibTelemetry(serverBaseAddress: telemetryAddress);
+ 
+     runApp(PathPlanner(
++      fs: fs,
+       appVersion: packageInfo.version,
+       prefs: prefs,
+       undoStack: ChangeStack(),
+diff --git a/lib/pages/home_page.dart b/lib/pages/home_page.dart
+index edec3da..f096105 100644
+--- a/lib/pages/home_page.dart
++++ b/lib/pages/home_page.dart
+@@ -1,9 +1,12 @@
+ import 'dart:convert';
+-import 'dart:io';
++import 'dart:io' hide Platform;
++
++import 'package:pathplanner/web/platform.dart';
+ 
+ import 'package:file/file.dart';
+ import 'package:file/local.dart';
+ import 'package:file_selector/file_selector.dart';
++import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
+ import 'package:macos_secure_bookmarks/macos_secure_bookmarks.dart';
+ import 'package:path/path.dart';
+@@ -742,6 +745,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
+   }
+ 
+   Future<void> _loadFieldImages() async {
++    // Web: no app-support directory, so only the built-in fields (no custom field images).
++    if (kIsWeb) {
++
++      return;
++    }
+     Directory appDir =
+         fs.directory((await getApplicationSupportDirectory()).path);
+     Directory imagesDir = fs.directory(join(appDir.path, 'custom_fields'));
+diff --git a/lib/services/log.dart b/lib/services/log.dart
+index 639e3b6..3531944 100644
+--- a/lib/services/log.dart
++++ b/lib/services/log.dart
+@@ -9,6 +9,16 @@ class Log {
+   static Logger? logger;
+ 
+   static Future<void> init() async {
++    if (kIsWeb) {
++      // No app-support directory in a browser: log to the console only.
++      logger = Logger(
++        printer: SimplePrinter(),
++        output: ConsoleOutput(),
++        level: Level.info,
++        filter: ProductionFilter(),
++      );
++      return;
++    }
+     Directory logPath = await getApplicationSupportDirectory();
+     File logFile = File(join(logPath.path, 'log.txt'));
+ 
+diff --git a/lib/web/platform.dart b/lib/web/platform.dart
+new file mode 100644
+index 0000000..e2f30a3
+--- /dev/null
++++ b/lib/web/platform.dart
+@@ -0,0 +1,14 @@
++// FRC 190 web build: dart:io's Platform throws in a browser. Files that used it import this
++// instead (with `import 'dart:io' hide Platform;`), so the desktop app behaves exactly as before.
++import 'dart:io' as io;
++
++import 'package:flutter/foundation.dart';
++
++class Platform {
++  static bool get isMacOS => !kIsWeb && io.Platform.isMacOS;
++
++  /// Minimize/maximize/close buttons: desktop only (the browser has its own window).
++  static bool get hasWindowButtons => !kIsWeb && !io.Platform.isMacOS;
++
++  static String get pathSeparator => kIsWeb ? '/' : io.Platform.pathSeparator;
++}
+diff --git a/lib/web/workspace_bridge.dart b/lib/web/workspace_bridge.dart
+new file mode 100644
+index 0000000..8ae9685
+--- /dev/null
++++ b/lib/web/workspace_bridge.dart
+@@ -0,0 +1,4 @@
++// FRC 190 web build: the project lives in the training IDE (the parent page), not on a disk.
++// The IDE posts the robot project's PathPlanner files; this keeps them in an in-memory file system
++// and posts every change back, and the IDE saves it to the student's workspace (and git).
++export 'workspace_bridge_stub.dart' if (dart.library.js_interop) 'workspace_bridge_web.dart';
+diff --git a/lib/web/workspace_bridge_stub.dart b/lib/web/workspace_bridge_stub.dart
+new file mode 100644
+index 0000000..0f4367c
+--- /dev/null
++++ b/lib/web/workspace_bridge_stub.dart
+@@ -0,0 +1,5 @@
++import 'package:file/file.dart';
++
++/// Desktop: never used (main.dart only calls it when kIsWeb).
++Future<FileSystem> openWorkspace(String projectDir) =>
++    throw UnsupportedError('The workspace bridge only exists in the web build');
+diff --git a/lib/web/workspace_bridge_web.dart b/lib/web/workspace_bridge_web.dart
+new file mode 100644
+index 0000000..f3b3cfa
+--- /dev/null
++++ b/lib/web/workspace_bridge_web.dart
+@@ -0,0 +1,78 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:js_interop';
++import 'dart:js_interop_unsafe';
++
++import 'package:file/file.dart';
++import 'package:file/memory.dart';
++import 'package:path/path.dart' as p;
++
++@JS('window')
++external JSObject get _window;
++
++/// The only part of the project that syncs back: what PathPlanner edits.
++const _synced = 'src/main/deploy';
++
++void _post(Map<String, Object?> msg) {
++  final origin = (_window['location'] as JSObject)['origin'];
++  final parent = _window['parent'] as JSObject;
++  parent.callMethod('postMessage'.toJS, msg.jsify(), origin);
++}
++
++/// Asks the IDE for the project's files and waits for them. Returns an in-memory file system with
++/// the project at [projectDir]; changes under src/main/deploy are posted back once a second.
++Future<FileSystem> openWorkspace(String projectDir) async {
++  final fs = MemoryFileSystem(style: FileSystemStyle.posix);
++  final ready = Completer<void>();
++  final ownOrigin = ((_window['location'] as JSObject)['origin'] as JSString).toDart;
++
++  void onMessage(JSObject event) {
++    // Only the IDE that embeds us (same origin) may talk to us.
++    if ((event['origin'] as JSString?)?.toDart != ownOrigin) return;
++    final data = (event['data'] as JSAny?)?.dartify();
++    if (data is! Map || data['type'] != 'init' || ready.isCompleted) return;
++    final files = Map<String, Object?>.from(data['files'] as Map);
++    // build.gradle tells PathPlanner this is a robot project (paths in src/main/deploy/pathplanner).
++    fs.file(p.join(projectDir, 'build.gradle'))
++      ..createSync(recursive: true)
++      ..writeAsStringSync('');
++    for (final e in files.entries) {
++      fs.file(p.join(projectDir, e.key))
++        ..createSync(recursive: true)
++        ..writeAsStringSync(e.value as String);
++    }
++    fs.directory(p.join(projectDir, _synced, 'pathplanner')).createSync(recursive: true);
++    ready.complete();
++  }
++
++  _window.callMethod('addEventListener'.toJS, 'message'.toJS, onMessage.toJS);
++  _post({'type': 'pathplanner-ready'});
++  await ready.future;
++
++  var last = _snapshot(fs, projectDir);
++  Timer.periodic(const Duration(seconds: 1), (_) {
++    final now = _snapshot(fs, projectDir);
++    for (final e in now.entries) {
++      if (last[e.key] != e.value) _post({'type': 'write', 'path': e.key, 'content': e.value});
++    }
++    for (final path in last.keys) {
++      if (!now.containsKey(path)) _post({'type': 'delete', 'path': path});
++    }
++    last = now;
++  });
++  return fs;
++}
++
++Map<String, String> _snapshot(FileSystem fs, String projectDir) {
++  final dir = fs.directory(p.join(projectDir, _synced));
++  final out = <String, String>{};
++  if (!dir.existsSync()) return out;
++  for (final f in dir.listSync(recursive: true).whereType<File>()) {
++    try {
++      out[p.relative(f.path, from: projectDir)] = f.readAsStringSync(encoding: utf8);
++    } catch (_) {
++      // Not text (PathPlanner only writes JSON here); leave it alone.
++    }
++  }
++  return out;
++}
+diff --git a/lib/widgets/custom_appbar.dart b/lib/widgets/custom_appbar.dart
+index e3d3fc0..e9be509 100644
+--- a/lib/widgets/custom_appbar.dart
++++ b/lib/widgets/custom_appbar.dart
+@@ -1,5 +1,8 @@
+-import 'dart:io';
++import 'dart:io' hide Platform;
+ 
++import 'package:pathplanner/web/platform.dart';
++
++import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
+ import 'package:window_manager/window_manager.dart';
+ import 'package:pathplanner/widgets/window_buttons.dart';
+@@ -14,9 +17,9 @@ class CustomAppBar extends AppBar {
+     super.automaticallyImplyLeading,
+   }) : super(
+           actions: [
+-            if (!Platform.isMacOS) MinimizeWindowButton(),
+-            if (!Platform.isMacOS) MaximizeWindowButton(),
+-            if (!Platform.isMacOS) CloseWindowButton(),
++            if (Platform.hasWindowButtons) MinimizeWindowButton(),
++            if (Platform.hasWindowButtons) MaximizeWindowButton(),
++            if (Platform.hasWindowButtons) CloseWindowButton(),
+           ],
+           title: SizedBox(
+             height: 48,
+@@ -47,9 +50,10 @@ class _MoveWindowArea extends StatelessWidget {
+     return GestureDetector(
+       behavior: HitTestBehavior.translucent,
+       onPanStart: (details) {
+-        windowManager.startDragging();
++        if (!kIsWeb) windowManager.startDragging();
+       },
+       onDoubleTap: () async {
++        if (kIsWeb) return;
+         if (await windowManager.isMaximized()) {
+           windowManager.unmaximize();
+         } else {
+diff --git a/lib/widgets/dialogs/import_field_dialog.dart b/lib/widgets/dialogs/import_field_dialog.dart
+index 6351813..6999e10 100644
+--- a/lib/widgets/dialogs/import_field_dialog.dart
++++ b/lib/widgets/dialogs/import_field_dialog.dart
+@@ -1,4 +1,6 @@
+-import 'dart:io';
++import 'dart:io' hide Platform;
++
++import 'package:pathplanner/web/platform.dart';
+ 
+ import 'package:file_selector/file_selector.dart';
+ import 'package:flutter/material.dart';
+diff --git a/lib/widgets/field_image.dart b/lib/widgets/field_image.dart
+index 2d8ae52..d06bd43 100644
+--- a/lib/widgets/field_image.dart
++++ b/lib/widgets/field_image.dart
+@@ -1,4 +1,6 @@
+-import 'dart:io';
++import 'dart:io' hide Platform;
++
++import 'package:pathplanner/web/platform.dart';
+ import 'dart:ui' as ui;
+ 
+ import 'package:flutter/material.dart';
+diff --git a/lib/widgets/keyboard_shortcuts.dart b/lib/widgets/keyboard_shortcuts.dart
+index 8cbe8ed..215a5fd 100644
+--- a/lib/widgets/keyboard_shortcuts.dart
++++ b/lib/widgets/keyboard_shortcuts.dart
+@@ -1,4 +1,6 @@
+-import 'dart:io';
++import 'dart:io' hide Platform;
++
++import 'package:pathplanner/web/platform.dart';
+ 
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';

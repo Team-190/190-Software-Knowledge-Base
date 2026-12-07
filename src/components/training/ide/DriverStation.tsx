@@ -119,14 +119,14 @@ export default function DriverStation({
         <button
           type="button"
           disabled={!connected}
-          className={clsx('button button--sm', enabled ? 'button--secondary' : 'button--success')}
+          className={clsx(styles.dsButton, !enabled && styles.dsEnable)}
           onClick={() => setEnabled(true)}>
           Enable
         </button>
         <button
           type="button"
           disabled={!connected}
-          className={clsx('button button--sm', enabled ? 'button--danger' : 'button--secondary')}
+          className={clsx(styles.dsButton, enabled && styles.dsDisable)}
           onClick={() => setEnabled(false)}>
           Disable
         </button>
