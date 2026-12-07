@@ -60,6 +60,7 @@ export default function Explorer({
   onToggle,
   onOpen,
   onCollapseAll,
+  onTitleClick,
 }: {
   title: string;
   tree: TreeEntry[];
@@ -69,6 +70,8 @@ export default function Explorer({
   onToggle: (dir: string) => void;
   onOpen: (path: string) => void;
   onCollapseAll: () => void;
+  /** The folder header: opens the project picker (File → Open Recent). */
+  onTitleClick?: () => void;
 }): JSX.Element {
   const root = useMemo(() => build(tree), [tree]);
   const open = new Set(expanded);
@@ -126,10 +129,10 @@ export default function Explorer({
           </button>
         </span>
       </div>
-      <div className={styles.viewSection}>
+      <button type="button" className={clsx(styles.viewSection, styles.viewSectionButton)} onClick={onTitleClick} title="Open another project (File: Open Recent…)">
         <i className="codicon codicon-chevron-down" />
         {title}
-      </div>
+      </button>
       <nav className={styles.treeScroll} aria-label="Files">
         {rows}
       </nav>

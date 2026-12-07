@@ -142,3 +142,33 @@ describe('Workspace', () => {
     expect(await ws.readFile(ROBOT)).toBe('laptop version\n');
   });
 });
+
+describe('Workspace on a team repo', () => {
+  it('commits to the student branch only, including files outside src/, never build output', async () => {
+    git(remote, 'branch', 'students/alice', 'main');
+    const ws = new Workspace({
+      root: path.join(tmp, 'ws', 'alice', 'team-x'),
+      remoteUrl: async () => remote,
+      author,
+      branch: 'students/alice',
+      policy: 'team',
+      parkPrefix: 'web-autosave/alice/',
+      autosaveMs: 60_000,
+    });
+    await ws.open();
+    await ws.writeFile('README.md', 'notes\n');
+    await ws.writeFile(ROBOT, 'mine\n');
+    await expect(ws.writeFile('build.gradle', 'x')).rejects.toThrow(/not allowed/);
+    // Build output the robot program or language server leaves behind must not be committed.
+    fs.mkdirSync(path.join(ws.root, 'bin/main'), { recursive: true });
+    fs.writeFileSync(path.join(ws.root, 'bin/main/A.class'), 'x');
+    const result = await ws.commit();
+    ws.dispose();
+    expect(result).toMatchObject({ status: 'ok', committed: true });
+    expect(remoteFile('students/alice', 'README.md')).toBe('notes');
+    expect(remoteFile('students/alice', ROBOT)).toBe('mine');
+    expect(() => remoteFile('students/alice', 'bin/main/A.class')).toThrow();
+    expect(remoteFile('main', ROBOT)).toBe('line1\nline2\nline3');
+    expect((await ws.tree()).find((e) => e.path === 'build.gradle')).toEqual({ path: 'build.gradle', writable: false });
+  });
+});

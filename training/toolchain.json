@@ -6,6 +6,12 @@
     "java": 25,
     "gradle": "9.4.1"
   },
+  "jdtls": {
+    "$comment": "Eclipse JDT LS for the web IDE's Java IntelliSense (runner image). Releases: https://download.eclipse.org/jdtls/milestones/ ; sha256 from the .sha256 file next to the tarball.",
+    "version": "1.63.0",
+    "build": "202610191322",
+    "sha256": "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
+  },
   "vendordeps": {
     "XRPVendordep": {
       "source": "allwpilib",

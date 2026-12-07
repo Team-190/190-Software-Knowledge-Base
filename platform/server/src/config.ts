@@ -45,7 +45,19 @@ const Env = z.object({
   RUNNER_IMAGE: z.string().default('ghcr.io/team-190/frc190-training-runner:latest'),
   /** Docker network the runner containers join; the server must be on it too. */
   RUNNER_NETWORK: z.string().default('frc190-runner'),
-  RUNNER_MEMORY: z.string().default('1536m'),
+  /** Per student container: Gradle daemon + robot program + language server (LSP_MEMORY). */
+  RUNNER_MEMORY: z.string().default('2560m'),
+  /** The runner image's default JDK major version (training/toolchain.json wpilib.java). */
+  RUNNER_JAVA: z.coerce.number().default(25),
+  /**
+   * Java IntelliSense in the IDE: one Eclipse JDT LS per open project, inside the student's
+   * container, with this heap. LSP_ENABLED=false turns it off (the editor then only highlights).
+   */
+  LSP_ENABLED: z.stringbool().default(true),
+  LSP_MEMORY: z.string().regex(/^\d+[mg]$/).default('700m'),
+  /** RUNNER_MODE=local only: an unpacked JDT LS release, and a JDK 17 for WPILib 2025/2026 team repos. */
+  LOCAL_JDTLS_HOME: z.string().optional(),
+  LOCAL_JDK17_HOME: z.string().optional(),
   RUNNER_CPUS: z.string().default('1.5'),
   MAX_CONCURRENT_BUILDS: z.coerce.number().default(4),
   /** Stop a student's sim container after this long without a connected browser. */

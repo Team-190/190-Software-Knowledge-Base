@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import type { Config } from './config.js';
@@ -17,8 +18,26 @@ export const NT4_PORT = 5810;
  */
 /** This repo's training/ directory (dev runner only). */
 const TRAINING_ROOT = path.resolve(import.meta.dirname, '../../../training');
+/** Starts JDT LS on stdio (copied into the runner image as /opt/jdtls/launch.sh). */
+const JDTLS_LAUNCH_LOCAL = path.resolve(import.meta.dirname, '../../runner-image/jdtls-launch.sh');
+/** Where the student's language-server cache (one per project) is mounted in the container. */
+export const CONTAINER_JDTLS_DATA = '/home/runner/.jdtls';
+/** JDK 17 in the runner image, for team repos still on WPILib 2025/2026 (Gradle 8 can't run on 25). */
+export const CONTAINER_JDK17 = '/opt/jdk17';
+/** The image's default JDK (the toolchain's, from eclipse-temurin). */
+export const CONTAINER_JDK_DEFAULT = '/opt/java/openjdk';
 
-export const SIM_TASK = 'run';
+/** What differs between projects when building and simulating. */
+export type ProjectRuntime = {
+  /** Robot program main class: stopping the sim kills the JVM running it. */
+  mainClass: string;
+  /** GradleRIO's simulate task: `run` from 2027 on, `simulateJava` before. */
+  simTask: string;
+  /** JDK major version for Gradle, if not the image's default (only 17 is installed besides it). */
+  java?: number;
+};
+
+export const DEFAULT_RUNTIME: ProjectRuntime = { mainClass: 'first.Main', simTask: 'run' };
 
 export type RunnerEvent =
   | { type: 'output'; stream: 'stdout' | 'stderr'; text: string }
@@ -67,13 +86,27 @@ export class Session extends EventEmitter {
   private lastActive = Date.now();
   simRunning = false;
 
+  private lsp?: ChildProcess;
+
   constructor(
     readonly name: string,
     private readonly hostWorkspace: string,
     private readonly config: Config,
     private readonly builds: Semaphore,
+    readonly runtime: ProjectRuntime = DEFAULT_RUNTIME,
   ) {
     super();
+  }
+
+  /** Host directory holding this project's JDT LS workspace data, next to the working copy (not in it). */
+  get hostJdtlsData(): string {
+    return path.join(path.dirname(this.hostWorkspace), '.jdtls', path.basename(this.hostWorkspace));
+  }
+
+  /** JAVA_HOME for Gradle in this project, or undefined for the default JDK. */
+  private javaHome(): string | undefined {
+    if (this.runtime.java !== 17) return undefined;
+    return this.local ? this.config.LOCAL_JDK17_HOME : CONTAINER_JDK17;
   }
 
   touch(): void {
@@ -113,6 +146,7 @@ export class Session extends EventEmitter {
       '--security-opt', 'no-new-privileges',
       '--label', 'frc190.runner=1',
       '-v', `${this.hostWorkspace}:${CONTAINER_WORKSPACE}`,
+      '-v', `${this.hostJdtlsData}:${CONTAINER_JDTLS_DATA}`,
       '-w', CONTAINER_WORKSPACE,
       this.config.RUNNER_IMAGE,
       'sleep', 'infinity',
@@ -120,14 +154,22 @@ export class Session extends EventEmitter {
     if (code !== 0) throw new Error(`failed to start runner: ${out}`);
   }
 
-  private gradle(args: string[], env: Record<string, string> = {}): ChildProcess {
+  /** Makes the host directories the container mounts (docker would create them as root). */
+  async prepare(): Promise<void> {
+    await fs.mkdir(this.hostJdtlsData, { recursive: true });
+  }
+
+  private gradle(args: string[], extraEnv: Record<string, string> = {}): ChildProcess {
+    const javaHome = this.javaHome();
+    const env: Record<string, string> = { ...(javaHome ? { JAVA_HOME: javaHome } : {}), ...extraEnv };
     if (this.local) {
       // Dev only: no sandbox. detached so stopSim can kill the whole process group (Gradle + JVM).
       // The pinned GompeiLib comes from training/.generated/maven (`npm run training -- gompeilib`),
       // the same way the runner image provides it.
       const localMaven = path.join(TRAINING_ROOT, '.generated', 'maven');
       const initScript = path.join(TRAINING_ROOT, 'shared', 'gradle', 'local-maven.init.gradle');
-      return spawn('./gradlew', ['--offline', '--console=plain', '-I', initScript, ...args], {
+      const simScript = path.join(TRAINING_ROOT, 'shared', 'gradle', 'platform-sim.init.gradle');
+      return spawn('./gradlew', ['--offline', '--console=plain', '-I', initScript, '-I', simScript, ...args], {
         cwd: this.hostWorkspace,
         env: { FRC190_LOCAL_MAVEN: localMaven, ...process.env, ...env },
         detached: true,
@@ -170,7 +212,7 @@ export class Session extends EventEmitter {
     const built = await this.build();
     if (!built.ok) return built;
     this.emitEvent({ type: 'status', state: 'sim-starting' });
-    const p = this.gradle([SIM_TASK], { FRC190_PLATFORM_SIM: '1' });
+    const p = this.gradle([this.runtime.simTask], { FRC190_PLATFORM_SIM: '1' });
     this.sim = p;
     this.simRunning = true;
     const onData = (stream: 'stdout' | 'stderr') => (d: Buffer) => {
@@ -205,13 +247,79 @@ export class Session extends EventEmitter {
       return;
     }
     // Killing `docker exec` doesn't kill the process inside the container; stop the JVMs directly.
-    await run('docker', ['exec', this.name, 'pkill', '-f', 'first.Main']);
+    await run('docker', ['exec', this.name, 'pkill', '-f', this.runtime.mainClass]);
     this.sim.kill();
     this.sim = undefined;
     this.simRunning = false;
   }
 
+  /**
+   * Starts Eclipse JDT LS for this project, speaking LSP on stdin/stdout (lsp.ts bridges it to the
+   * browser). Only one runs per project: starting another stops the previous one, since two would
+   * fight over the same workspace data.
+   */
+  startLsp(): ChildProcess {
+    this.stopLsp();
+    this.touch();
+    const env = { LSP_MEMORY: this.config.LSP_MEMORY };
+    let p: ChildProcess;
+    if (this.local) {
+      if (!this.config.LOCAL_JDTLS_HOME) throw new Error('LOCAL_JDTLS_HOME is not set (RUNNER_MODE=local): no language server');
+      p = spawn('sh', [JDTLS_LAUNCH_LOCAL], {
+        env: { ...process.env, ...env, JDTLS_HOME: this.config.LOCAL_JDTLS_HOME, JDTLS_DATA: this.hostJdtlsData },
+        cwd: this.hostWorkspace,
+        detached: true,
+      });
+    } else {
+      const envArgs = Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]);
+      p = spawn('docker', ['exec', '-i', ...envArgs, '-e', `JDTLS_DATA=${CONTAINER_JDTLS_DATA}`, this.name, 'sh', '/opt/jdtls/launch.sh']);
+    }
+    this.lsp = p;
+    p.on('close', () => {
+      if (this.lsp === p) this.lsp = undefined;
+    });
+    return p;
+  }
+
+  /** Stops the language server (only `which`, if given: a newer one may have taken over). */
+  stopLsp(which?: ChildProcess): void {
+    const p = this.lsp;
+    if (!p || (which && which !== p)) return;
+    this.lsp = undefined;
+    if (this.local) {
+      try {
+        process.kill(-p.pid!, 'SIGTERM');
+      } catch {
+        // already exited
+      }
+    } else {
+      // Like the sim: killing `docker exec` leaves the JVM running inside.
+      void run('docker', ['exec', this.name, 'pkill', '-f', 'org.eclipse.jdt.ls.core']);
+      p.kill();
+    }
+  }
+
+  /** Paths as JDT LS sees them, for rewriting URIs between it and the browser (which always uses /workspace). */
+  get lspRoot(): string {
+    return this.local ? this.hostWorkspace : CONTAINER_WORKSPACE;
+  }
+
+  /** JDK installs the language server may compile against, as `java.configuration.runtimes`. */
+  lspRuntimes(): { name: string; path: string; default?: boolean }[] {
+    const jdk17 = this.local ? this.config.LOCAL_JDK17_HOME : CONTAINER_JDK17;
+    const list: { name: string; path: string; default?: boolean }[] = [];
+    if (jdk17) list.push({ name: 'JavaSE-17', path: jdk17, default: this.runtime.java === 17 });
+    if (!this.local) list.push({ name: `JavaSE-${this.config.RUNNER_JAVA}`, path: CONTAINER_JDK_DEFAULT, default: this.runtime.java !== 17 });
+    return list;
+  }
+
+  /** JAVA_HOME Gradle runs on for this project when the language server imports it. */
+  get lspGradleJavaHome(): string | undefined {
+    return this.javaHome();
+  }
+
   async destroy(): Promise<void> {
+    this.stopLsp();
     await this.stopSim().catch(() => undefined);
     if (this.local) return;
     await run('docker', ['rm', '-f', this.name]);
@@ -233,13 +341,14 @@ export class Runner {
     return `frc190-${login}-${course}`.toLowerCase().replace(/[^a-z0-9_.-]/g, '-');
   }
 
-  async session(login: string, course: string, hostWorkspace: string): Promise<Session> {
+  async session(login: string, course: string, hostWorkspace: string, runtime: ProjectRuntime = DEFAULT_RUNTIME): Promise<Session> {
     const name = Runner.containerName(login, course);
     let s = this.sessions.get(name);
     if (!s) {
-      s = new Session(name, hostWorkspace, this.config, this.builds);
+      s = new Session(name, hostWorkspace, this.config, this.builds, runtime);
       this.sessions.set(name, s);
     }
+    await s.prepare();
     await s.start();
     s.touch();
     return s;

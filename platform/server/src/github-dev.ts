@@ -35,6 +35,10 @@ export class DevGitHub {
     const repo = fullName.split('/')[1];
     const dir = path.join(this.root, `${repo}.git`);
     if (!fs.existsSync(dir) && repo.endsWith('-template')) this.seedTemplate(repo, dir);
+    if (!fs.existsSync(dir) && this.isTeamRepo(fullName)) {
+      // Team robot repos are public: mirror the real one once, then it's all local.
+      this.git(this.root, 'clone', '--quiet', '--bare', `https://github.com/${fullName}.git`, dir);
+    }
     return dir;
   }
 
@@ -51,6 +55,23 @@ export class DevGitHub {
     execFileSync('node', [path.join(this.config.TRAINING_DIR, 'scripts', 'training.mjs'), 'publish', course, '--remote', dir], {
       stdio: 'inherit',
     });
+  }
+
+  private isTeamRepo(fullName: string): boolean {
+    const f = path.join(this.config.TRAINING_DIR, 'team-repos.json');
+    if (!fs.existsSync(f)) return false;
+    const { repos } = JSON.parse(fs.readFileSync(f, 'utf8')) as { repos: { repo: string }[] };
+    return repos.some((r) => r.repo.toLowerCase() === fullName.toLowerCase());
+  }
+
+  async ensureTeamBranch(fullName: string, branch: string): Promise<string> {
+    const dir = await this.authedUrl(fullName);
+    try {
+      this.git(dir, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`);
+    } catch {
+      this.git(dir, 'branch', branch, 'HEAD');
+    }
+    return fullName;
   }
 
   async userFromOAuthCode(): Promise<GitHubUser> {

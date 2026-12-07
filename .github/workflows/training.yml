@@ -146,6 +146,9 @@ jobs:
         run: |
           echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
           echo "wpilib=$(node -p "require('./training/toolchain.json').wpilib.version")" >> "$GITHUB_OUTPUT"
+          echo "jdtls=$(node -p "require('./training/toolchain.json').jdtls.version")" >> "$GITHUB_OUTPUT"
+          echo "jdtls_build=$(node -p "require('./training/toolchain.json').jdtls.build")" >> "$GITHUB_OUTPUT"
+          echo "jdtls_sha=$(node -p "require('./training/toolchain.json').jdtls.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -163,7 +166,11 @@ jobs:
           context: .
           file: platform/runner-image/Dockerfile
           platforms: linux/amd64
-          build-args: JDK_VERSION=${{ steps.tc.outputs.java }}
+          build-args: |
+            JDK_VERSION=${{ steps.tc.outputs.java }}
+            JDTLS_VERSION=${{ steps.tc.outputs.jdtls }}
+            JDTLS_BUILD=${{ steps.tc.outputs.jdtls_build }}
+            JDTLS_SHA256=${{ steps.tc.outputs.jdtls_sha }}
           push: true
           tags: |
             ghcr.io/team-190/frc190-training-runner:latest

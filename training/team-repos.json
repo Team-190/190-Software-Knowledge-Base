@@ -1,0 +1,33 @@
+{
+  "$comment": "Team-190 robot repos students can open in the web IDE (outside the lessons). Each student works on their own branch <branchPrefix><login>; main is never pushed. The runner image warms each repo's Gradle cache at build time (platform/runner-image/Dockerfile), because the sandbox has no internet: adding a repo here needs an image rebuild. java = the JDK its Gradle and javac run on; simTask = GradleRIO's simulate task (2027 renamed simulateJava to run).",
+  "branchPrefix": "students/",
+  "repos": [
+    {
+      "id": "team-2k26-robot-code",
+      "repo": "Team-190/2k26-Robot-Code",
+      "title": "2026 Robot Code",
+      "description": "The real 2026 competition code (WPILib 2026)",
+      "mainClass": "frc.robot.Main",
+      "java": 17,
+      "simTask": "simulateJava"
+    },
+    {
+      "id": "team-2k26-systemcore-alpha",
+      "repo": "Team-190/2k26-SystemCore-Alpha",
+      "title": "2026 Robot on SystemCore",
+      "description": "The 2026 robot ported to WPILib 2027 (GompeiLib's home)",
+      "mainClass": "first.robot.Main",
+      "java": 25,
+      "simTask": "run"
+    },
+    {
+      "id": "team-2k25-robot-code",
+      "repo": "Team-190/2k25-Robot-Code",
+      "title": "2025 Robot Code",
+      "description": "The real 2025 competition code (WPILib 2025)",
+      "mainClass": "frc.robot.Main",
+      "java": 17,
+      "simTask": "simulateJava"
+    }
+  ]
+}

@@ -146,6 +146,49 @@ export class GitHub {
     });
   }
 
+  /** Which of these repos (owner/name) the App's installation can't see (setup page check). */
+  async unreachableRepos(fullNames: string[]): Promise<string[]> {
+    const gh = await this.octokit();
+    const out: string[] = [];
+    for (const full of fullNames) {
+      const [owner, repo] = full.split('/');
+      const ok = await gh.rest.repos.get({ owner, repo }).then(() => true).catch(() => false);
+      if (!ok) out.push(full);
+    }
+    return out;
+  }
+
+  /**
+   * Makes sure `branch` exists in a team robot repo (team-repos.json), starting it from the repo's
+   * default branch. Students only ever push to their own branch there, never to main.
+   */
+  async ensureTeamBranch(fullName: string, branch: string): Promise<string> {
+    const gh = await this.octokit();
+    const [owner, repo] = fullName.split('/');
+    let base: string;
+    try {
+      const { data } = await gh.rest.repos.get({ owner, repo });
+      base = data.default_branch;
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) {
+        throw Object.assign(new Error(`The training GitHub App can't see ${fullName}. Add it to the App's repository access (setup page).`), { statusCode: 409 });
+      }
+      throw err;
+    }
+    const exists = await gh.rest.git
+      .getRef({ owner, repo, ref: `heads/${branch}` })
+      .then(() => true)
+      .catch((err: { status?: number }) => {
+        if (err.status === 404) return false;
+        throw err;
+      });
+    if (!exists) {
+      const { data } = await gh.rest.git.getRef({ owner, repo, ref: `heads/${base}` });
+      await gh.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: data.object.sha });
+    }
+    return fullName;
+  }
+
   /** Reads template toolchains and opens/merges update PRs on student repos (toolchain-updates.ts). */
   async toolchainHost(): Promise<ToolchainHost> {
     return octokitToolchainHost(await this.octokit(), this.config.GITHUB_ORG);

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { simpleGit, type SimpleGit } from 'simple-git';
-import { resolveInWorkspace } from './paths.js';
+import { HIDDEN_SEGMENTS, resolveInWorkspace, type PathPolicy } from './paths.js';
 
 export type Author = { name: string; email: string };
 
@@ -24,6 +24,10 @@ type Options = {
   remoteUrl: () => Promise<string>;
   author: Author;
   branch?: string;
+  /** What the IDE may read/write (paths.ts). Default `course`. */
+  policy?: PathPolicy;
+  /** Prefix for side branches that hold conflicting browser edits. Default `web-autosave/`. */
+  parkPrefix?: string;
   autosaveMs: number;
   onEvent?: (event: { type: 'committed' | 'pulled' | 'conflict' | 'error'; detail?: string }) => void;
 };
@@ -39,11 +43,13 @@ export class Workspace {
   private dirty = false;
   private conflictBranch?: string;
   readonly branch: string;
+  readonly policy: PathPolicy;
 
   private readonly absRoot: string;
 
   constructor(private readonly opts: Options) {
     this.branch = opts.branch ?? 'main';
+    this.policy = opts.policy ?? 'course';
     // The path guard compares against absolute paths, and docker -v needs one too.
     this.absRoot = path.resolve(opts.root);
   }
@@ -88,17 +94,17 @@ export class Workspace {
       for (const e of await fs.readdir(dir, { withFileTypes: true })) {
         const r = rel ? `${rel}/${e.name}` : e.name;
         if (e.isDirectory()) {
-          if (['.git', 'build', 'bin', '.gradle', 'gradle'].includes(e.name)) continue;
+          if (HIDDEN_SEGMENTS.has(e.name) || (this.policy === 'course' && e.name === 'gradle')) continue;
           await walk(path.join(dir, e.name), r);
         } else {
           try {
-            resolveInWorkspace(this.root, r, 'read');
+            resolveInWorkspace(this.root, r, 'read', this.policy);
           } catch {
             continue;
           }
           let writable = true;
           try {
-            resolveInWorkspace(this.root, r, 'write');
+            resolveInWorkspace(this.root, r, 'write', this.policy);
           } catch {
             writable = false;
           }
@@ -111,12 +117,12 @@ export class Workspace {
   }
 
   async readFile(rel: string): Promise<string> {
-    return fs.readFile(resolveInWorkspace(this.root, rel, 'read'), 'utf8');
+    return fs.readFile(resolveInWorkspace(this.root, rel, 'read', this.policy), 'utf8');
   }
 
   /** Writes a file and (re)starts the autosave timer. */
   async writeFile(rel: string, content: string): Promise<void> {
-    const abs = resolveInWorkspace(this.root, rel, 'write');
+    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
     await this.serialize(async () => {
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, content);
@@ -125,9 +131,15 @@ export class Workspace {
   }
 
   async deleteFile(rel: string): Promise<void> {
-    const abs = resolveInWorkspace(this.root, rel, 'write');
+    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
     await this.serialize(() => fs.rm(abs, { force: true }));
     this.markDirty();
+  }
+
+  /** What a commit picks up: src/ for a course; for a team repo everything the IDE can write. */
+  private commitPaths(): string[] {
+    if (this.policy === 'course') return ['src'];
+    return ['.', ...[...HIDDEN_SEGMENTS].map((seg) => `:(exclude,glob)**/${seg}/**`)];
   }
 
   private markDirty(): void {
@@ -142,7 +154,7 @@ export class Workspace {
   commit(message?: string): Promise<SyncResult & { committed: boolean }> {
     clearTimeout(this.timer);
     return this.serialize(async () => {
-      await this.git.add(['-A', '--', 'src']);
+      await this.git.add(['-A', '--', ...this.commitPaths()]);
       const staged = (await this.git.diff(['--cached', '--name-only'])).trim();
       let committed = false;
       if (staged) {
@@ -214,7 +226,7 @@ export class Workspace {
 
   /** Saves local commits that conflict with the remote on a side branch, then matches the remote. */
   private async parkConflict(remote: string): Promise<string> {
-    const branch = `web-autosave/${new Date().toISOString().replace(/[:.]/g, '-')}`;
+    const branch = `${this.opts.parkPrefix ?? 'web-autosave/'}${new Date().toISOString().replace(/[:.]/g, '-')}`;
     await this.git.push('origin', `HEAD:refs/heads/${branch}`);
     await this.git.reset(['--hard', remote]);
     this.conflictBranch = branch;
@@ -224,10 +236,10 @@ export class Workspace {
 
   /** Same as parkConflict, for uncommitted edits that were stashed. */
   private async parkStash(remote: string): Promise<string> {
-    const branch = `web-autosave/${new Date().toISOString().replace(/[:.]/g, '-')}`;
+    const branch = `${this.opts.parkPrefix ?? 'web-autosave/'}${new Date().toISOString().replace(/[:.]/g, '-')}`;
     // Recreates the edits on a new branch at the commit they were made against, so they apply cleanly.
     await this.git.raw(['stash', 'branch', branch]);
-    await this.git.add(['-A', '--', 'src']);
+    await this.git.add(['-A', '--', ...this.commitPaths()]);
     await this.git.commit('Unsaved browser edits (conflicted with a push from another computer)', undefined, {
       '--author': `${this.opts.author.name} <${this.opts.author.email}>`,
     });
@@ -241,7 +253,7 @@ export class Workspace {
 
   /** Replaces one file with its content at the start of a lesson (from the template repo). */
   async resetFile(rel: string, templateUrl: string, snapshotRef: string): Promise<string> {
-    const abs = resolveInWorkspace(this.root, rel, 'write');
+    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
     const content = await this.serialize(async () => {
       await this.git.fetch(templateUrl, snapshotRef);
       const text = await this.git.show([`FETCH_HEAD:${rel}`]);

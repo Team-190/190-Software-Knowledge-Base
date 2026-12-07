@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from './config.js';
+import { loadTeamRepos } from './projects.js';
 import type { GitHub } from './github.js';
 import { BundleError, exportBundle, importBundle, parseTunnelToken, type SettingsStore } from './settings.js';
 
@@ -24,7 +25,7 @@ export type SetupDeps = {
   config: Config;
   store: SettingsStore;
   /** The App client, when GitHub is set up. */
-  github?: Pick<GitHub, 'findInstallation' | 'orgPrivacyWarnings' | 'installationPermissions'>;
+  github?: Pick<GitHub, 'findInstallation' | 'orgPrivacyWarnings' | 'installationPermissions'> & Partial<Pick<GitHub, 'unreachableRepos'>>;
   /** Restart with the new settings (GitHub changed). */
   reload: () => void;
   /** Random per process; /healthz returns it, so the page can tell whether the tunnel reaches us. */
@@ -145,6 +146,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     let githubError: string | undefined;
     let privacy: string[] | undefined;
     let missing: string[] | undefined;
+    let unreachable: string[] | undefined;
     if (s.github && deps.github) {
       try {
         installed = Boolean(await deps.github.findInstallation());
@@ -161,6 +163,9 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
           .installationPermissions()
           .then((granted) => missingPermissions(granted))
           .catch(() => undefined);
+        // The team robot repos students can open in the IDE (team-repos.json).
+        const teamRepos = [...loadTeamRepos(config.TRAINING_DIR).repos.values()].map((r) => r.repo);
+        unreachable = await deps.github.unreachableRepos?.(teamRepos).catch(() => undefined);
       }
     }
     const tokenSaved = Boolean(store.tunnelToken());
@@ -168,7 +173,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
       org: config.GITHUB_ORG,
       siteOrigin: config.SITE_ORIGIN,
       apiOrigin: config.API_ORIGIN,
-      github: s.github ? { slug: s.github.slug, installed, error: githubError, privacy, missing } : undefined,
+      github: s.github ? { slug: s.github.slug, installed, error: githubError, privacy, missing, unreachable } : undefined,
       tunnel: { saved: tokenSaved, reach: tokenSaved ? await tunnelReach(config, deps.instance) : ('down' as Reach) },
     };
   }
@@ -301,7 +306,7 @@ type Status = {
   org: string;
   siteOrigin: string;
   apiOrigin: string;
-  github?: { slug: string; installed?: boolean; error?: string; privacy?: string[]; missing?: string[] };
+  github?: { slug: string; installed?: boolean; error?: string; privacy?: string[]; missing?: string[]; unreachable?: string[] };
   tunnel: { saved: boolean; reach: Reach };
 };
 
@@ -342,6 +347,13 @@ export function permissionsNote(org: string, slug: string, missing: string[] | u
 }
 
 /** Student privacy: whether the org lets members see each other's training repos. */
+/** Team robot repos (team-repos.json) the App can't reach: students can't open them in the IDE. */
+export function teamReposNote(org: string, unreachable: string[] | undefined): string {
+  if (!unreachable?.length) return '';
+  const o = encodeURIComponent(org);
+  return `<p class="warn">Students can't open ${unreachable.map((r) => `<code>${esc(r)}</code>`).join(', ')} in the IDE: the App can't see ${unreachable.length > 1 ? 'them' : 'it'}. In <a href="https://github.com/organizations/${o}/settings/installations">installations</a> → the App → Repository access, choose <b>All repositories</b> (or check the name in training/team-repos.json).</p>`;
+}
+
 export function privacyNote(org: string, slug: string, warnings: string[] | undefined): string {
   const settings = `https://github.com/organizations/${encodeURIComponent(org)}/settings/member_privileges`;
   if (warnings === undefined) {
@@ -362,7 +374,7 @@ function setupPage(s: Status): string {
 <form method="get" action="/setup/github/start"><label>App name (must be unique on GitHub)<input type="text" name="name" value="FRC 190 Training" maxlength="34"></label>
 <div><button>Create the GitHub App</button></div></form>`
     : gh.installed
-      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>${privacyNote(s.org, gh.slug, gh.privacy)}${permissionsNote(s.org, gh.slug, gh.missing)}`
+      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>${privacyNote(s.org, gh.slug, gh.privacy)}${permissionsNote(s.org, gh.slug, gh.missing)}${teamReposNote(s.org, gh.unreachable)}`
       : `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App exists but isn't installed on ${esc(s.org)} yet.${gh.error ? ` <span class="warn">(${esc(gh.error)})</span>` : ''}</p>
 <p><a class="button" href="https://github.com/apps/${esc(gh.slug)}/installations/new">Install it on ${esc(s.org)}</a></p>`;
 
