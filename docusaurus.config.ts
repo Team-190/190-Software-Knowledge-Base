@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { themes as prismThemes } from 'prism-react-renderer';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
@@ -21,6 +22,9 @@ const config: Config = {
     //   TRAINING_API_URL=http://localhost:8787 npm start
     trainingApiUrl: process.env.TRAINING_API_URL ?? 'https://api.frc190code.com',
     advantageScopeUrl: process.env.ADVANTAGESCOPE_URL ?? 'https://ascope.frc190code.com',
+    // The browser build of PathPlanner (platform/pathplanner-web/build.sh, copied to
+    // static/pathplanner by CI). The IDE offers PathPlanner only when that build is there.
+    pathPlannerUrl: process.env.PATHPLANNER_URL ?? (existsSync('static/pathplanner/index.html') ? '/pathplanner/' : ''),
   },
 
   onBrokenLinks: 'throw',

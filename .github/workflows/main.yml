@@ -69,6 +69,12 @@ jobs:
           platform/linux/build-deb.sh "1.0.$(git rev-list --count HEAD)"
           rm -rf static/apt
           platform/linux/make-apt-repo.sh static/apt platform/linux/out/*.deb
+      # PathPlanner for the browser at frc190code.com/pathplanner (the IDE's PathPlanner pane;
+      # platform/pathplanner-web/build.sh). The site offers it when static/pathplanner exists.
+      - name: Build PathPlanner for the web
+        run: |
+          platform/pathplanner-web/build.sh
+          rm -rf static/pathplanner && cp -r platform/pathplanner-web/dist static/pathplanner
       - name: Build website
         run: npm run build
 

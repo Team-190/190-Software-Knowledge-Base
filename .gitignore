@@ -24,6 +24,7 @@ yarn-error.log*
 training/.generated/
 static/maven/
 static/apidocs/
+static/pathplanner/
 __pycache__/
 
 # Windows installer build output (platform/windows/build.sh)

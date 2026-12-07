@@ -112,6 +112,8 @@ jobs:
       # TRAINING_TEMPLATES_TOKEN: a fine-grained token with Contents: read and write on the
       # Team-190 *-training-template, frc-foundations-template and *-training-solutions repos.
       # Skipped (with a warning) until it exists.
+      # Each publish also pushes a `toolchain` branch (toolchain files + .frc190/toolchain.json): the
+      # training server's push webhook sees it and opens toolchain-update PRs on existing student repos.
       - name: Push snapshots to template repos, finished code to solutions repos
         env:
           TOKEN: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}

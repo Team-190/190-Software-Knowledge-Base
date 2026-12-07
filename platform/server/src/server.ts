@@ -12,6 +12,7 @@ import { PathError } from './paths.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
 import { setupRoutes, type SetupDeps } from './setup.js';
+import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type UpdatePr } from './toolchain-updates.js';
 import { Workspace } from './workspace.js';
 
 declare module 'fastify' {
@@ -23,7 +24,14 @@ declare module 'fastify' {
 /** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
 export type GitHubLike = Pick<
   GitHub,
-  'webhooks' | 'authedUrl' | 'userFromOAuthCode' | 'isOrgMember' | 'isMentor' | 'ensureStudentRepo' | 'listStudentRepos'
+  | 'webhooks'
+  | 'authedUrl'
+  | 'userFromOAuthCode'
+  | 'isOrgMember'
+  | 'isMentor'
+  | 'ensureStudentRepo'
+  | 'listStudentRepos'
+  | 'toolchainHost'
 >;
 
 /** `setup`: serve the setup page too (not in DEV_MODE). */
@@ -53,9 +61,36 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   const courses = loadCourses(config.TRAINING_DIR);
   const workspaces = new Map<string, Workspace>();
   const repoToWorkspace = new Map<string, Workspace>();
+  /** Open toolchain-update PR per student repo name (lowercase), shown in the IDE. */
+  const pendingUpdates = new Map<string, UpdatePr>();
+  /** The last toolchain-update run per course, for mentors. */
+  const toolchainRuns = new Map<string, CourseRun>();
+
+  async function refreshPendingUpdate(repoName: string): Promise<void> {
+    try {
+      const prs = await (await github.toolchainHost()).listUpdatePrs(repoName);
+      if (prs[0]) pendingUpdates.set(repoName.toLowerCase(), prs[0]);
+      else pendingUpdates.delete(repoName.toLowerCase());
+    } catch (err) {
+      app.log.warn({ err: redactSecrets(String(err)) }, `toolchain-update lookup failed for ${repoName}`);
+    }
+  }
+
+  async function runToolchainUpdates(course: Course, dryRun = false): Promise<CourseRun> {
+    const run = await updateCourse(await github.toolchainHost(), course, { dryRun });
+    if (!dryRun) {
+      toolchainRuns.set(course.id, run);
+      for (const r of run.results) if (r.status === 'opened') void refreshPendingUpdate(r.repo);
+    }
+    const counts = run.results.reduce<Record<string, number>>((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {});
+    app.log.info({ course: course.id, counts, note: run.note, dryRun }, 'toolchain updates');
+    return run;
+  }
 
   await app.register(cookie);
-  await app.register(cors, { origin: config.SITE_ORIGIN, credentials: true });
+  // methods: @fastify/cors only allows GET/HEAD/POST by default, which blocked the IDE's file saves
+  // (PUT) and deletes cross-origin (site and API are on different hosts).
+  await app.register(cors, { origin: config.SITE_ORIGIN, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'] });
   await app.register(websocket);
 
   if (setup) await setupRoutes(app, setup);
@@ -110,6 +145,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
       repoToWorkspace.set(repo.toLowerCase(), ws);
     }
     await ws.open();
+    void refreshPendingUpdate(studentRepoName(course, user.login));
     return ws;
   }
 
@@ -272,7 +308,32 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const c = await ws(req, reply);
     if (!c) return;
     const s = runner.get(c.user.login, c.course.id);
-    return { ...(await c.w.status()), simRunning: s?.simRunning ?? false, queuedBuilds: runner.queuedBuilds };
+    const update = pendingUpdates.get(studentRepoName(c.course, c.user.login).toLowerCase());
+    return {
+      ...(await c.w.status()),
+      simRunning: s?.simRunning ?? false,
+      queuedBuilds: runner.queuedBuilds,
+      toolchainUpdate: update && { url: update.url, title: update.title },
+    };
+  });
+
+  app.post('/api/workspaces/:course/toolchain-update/apply', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    const name = studentRepoName(c.course, c.user.login);
+    const pr = pendingUpdates.get(name.toLowerCase());
+    if (!pr) return reply.code(404).send({ error: 'no toolchain update waiting' });
+    // Save first, so the student's latest edits are on main before the merge; the push webhook
+    // then pulls the merge into the workspace (and sync() is called here too, for no-webhook setups).
+    await c.w.commit().catch(() => undefined);
+    try {
+      await (await github.toolchainHost()).mergeUpdatePr(name, pr);
+    } catch (err) {
+      return reply.code(502).send({ error: describeError(err) });
+    }
+    pendingUpdates.delete(name.toLowerCase());
+    await c.w.sync();
+    return { ok: true };
   });
 
   app.post('/api/workspaces/:course/conflict/dismiss', async (req, reply) => {
@@ -381,8 +442,19 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   });
 
   github.webhooks.on('push', async ({ payload }) => {
-    const w = repoToWorkspace.get(payload.repository.full_name.toLowerCase());
-    if (w && payload.ref === `refs/heads/${w.branch}`) await w.sync();
+    const full = payload.repository.full_name.toLowerCase();
+    // A course's toolchain was republished: open update PRs on its student repos.
+    const course = [...courses.values()].find((c) => c.templateRepo.toLowerCase() === full);
+    if (course && payload.ref === `refs/heads/${TOOLCHAIN_BRANCH}`) {
+      void runToolchainUpdates(course).catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'toolchain updates failed'));
+      return;
+    }
+    const w = repoToWorkspace.get(full);
+    if (w && payload.ref === `refs/heads/${w.branch}`) {
+      await w.sync();
+      // A mentor may have merged the update PR on GitHub.
+      if (pendingUpdates.has(payload.repository.name.toLowerCase())) await refreshPendingUpdate(payload.repository.name);
+    }
   });
 
   app.post('/webhooks/github', async (req, reply) => {
@@ -410,7 +482,40 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     return { repos: await github.listStudentRepos() };
   });
 
+  /** Runs toolchain updates now (all courses, or ?course=), or previews them with ?dryRun=1. */
+  app.post('/api/mentor/toolchain-updates', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    const q = z.object({ course: z.string().optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
+    const list = q.course ? [getCourse(q.course)] : [...courses.values()];
+    const dryRun = q.dryRun === '1' || q.dryRun === 'true';
+    const runs: CourseRun[] = [];
+    for (const c of list) runs.push(await runToolchainUpdates(c, dryRun));
+    return { dryRun, runs };
+  });
+
+  app.get('/api/mentor/toolchain-updates', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return;
+    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    return { runs: [...toolchainRuns.values()] };
+  });
+
   app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));
+
+  // Catch repos made from an older template, or a publish the server missed while it was off.
+  if (config.TOOLCHAIN_UPDATES_ON_START) {
+    const startup = setTimeout(() => {
+      void (async () => {
+        for (const c of courses.values()) {
+          await runToolchainUpdates(c).catch((err) => app.log.warn({ err: redactSecrets(String(err)) }, `toolchain updates for ${c.id} failed`));
+        }
+      })();
+    }, 30_000);
+    startup.unref();
+    app.addHook('onClose', async () => clearTimeout(startup));
+  }
 
   app.addHook('onClose', async () => {
     for (const w of workspaces.values()) w.dispose();

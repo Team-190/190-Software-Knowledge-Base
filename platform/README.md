@@ -27,6 +27,7 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 | `server/` | The Node/TypeScript server. `npm test` runs unit and integration tests (no GitHub or Docker needed). |
 | `runner-image/` | Dockerfile for the student sandbox: JDK + a pre-warmed Gradle cache for every course. |
 | `advantagescope-lite/build.sh` | Builds AdvantageScope Lite at the tag in `training/toolchain.json`. |
+| `pathplanner-web/build.sh` | Builds PathPlanner for the browser at the commit in `training/toolchain.json` (plus `web-workspace.patch`); CI copies it to `static/pathplanner/`, where the IDE's PathPlanner pane loads it. See [PATHPLANNER_SPIKE.md](./PATHPLANNER_SPIKE.md). |
 | `docker-compose.yml` | Server + AdvantageScope Lite + Cloudflare Tunnel. |
 | `desktop/` | **The FRC 190 Training Server app** (Flutter, Windows + Linux): start/stop, start at boot, setup, settings and logs. The only thing people open; the installers put it in the Start menu / applications menu and nothing on PATH. |
 | `linux/` | The Linux package (`.deb`): systemd service, the app's helper (`frc190-training-ctl`, run through pkexec), the apt repo scripts. |
@@ -201,8 +202,27 @@ Fix any compile errors the bump reveals in `training/<course>/`. The lesson page
 those same files, so they update too. Then open a PR. On merge, CI:
 
 1. compiles every lesson snapshot,
-2. force-pushes fresh snapshots to the template repos,
+2. force-pushes fresh snapshots to the template repos, plus a `toolchain` branch holding only the
+   toolchain files and `.frc190/toolchain.json` (a stamp with a fingerprint of those files),
 3. rebuilds the runner image with the new Gradle cache.
+
+New student repos start on the new toolchain. **Existing ones get a PR**: the `toolchain` push reaches
+the server's webhook, which compares each student repo's `.frc190/toolchain.json` with the template's
+and, where they differ, opens a PR (branch `toolchain-update/<fingerprint>`) that changes only
+`build.gradle`, `settings.gradle`, the Gradle wrapper, `vendordeps/` and `.wpilib/`. It closes an older
+update PR first, so each repo has at most one. Students see a notification in the IDE with **Apply**
+(the server saves their work, merges the PR and pulls it); mentors can also merge on GitHub. The
+server also checks every repo 30 s after it starts (`TOOLCHAIN_UPDATES_ON_START`).
+
+Mentors can run or preview it by hand (signed in to the site, from the browser console):
+
+```js
+await fetch('https://api.frc190code.com/api/mentor/toolchain-updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
+// drop dryRun=1 to open the PRs; add &course=horse for one course; GET shows the last run
+```
+
+This needs the App's **Pull requests: read and write** permission. An App created before it was added
+lacks it: the setup page says so and links to where to add and accept it.
 
 Then on the server: `docker pull ghcr.io/team-190/frc190-training-runner:latest`.
 
@@ -354,7 +374,7 @@ lesson's start applies its overlay with them stubbed.
 | Item | Status |
 | --- | --- |
 | **PathPlanner in the browser.** No official web build. Plan: try `flutter build web` on a fork with file I/O redirected to the workspace API; otherwise stream the desktop app over noVNC; otherwise a read-only path viewer. | 1-week spike, not started |
-| **Toolchain-update PRs to existing student repos** after a WPILib bump (the GitHub App opens a PR that touches only `build.gradle`, `vendordeps/`, and the wrapper). | Not started; new repos are always current |
+| **Toolchain-update PRs to existing student repos** after a WPILib bump (the GitHub App opens a PR that touches only the toolchain files; see "Updating WPILib"). | Done; not yet run against real GitHub |
 | **Robot tracks** (one per robot: Horse, Turnover, DoomSpiral, StackUp, Redundancy, Poot), on current GompeiLib (`toolchain.json` `gompeilib`). **Done: Horse** (53 lessons), **Turnover** (97), **DoomSpiral** (79), **StackUp** (42), **Redundancy** (55) and **Poot** (59), all in the student-block format below. Turnover and DoomSpiral are 2k26-Robot-Code ported to 2027 by `tools/port-2k26-robot.sh <track> <robot>` (`tools/port_2k26.py` + `<track>/port-fixes.patch`, reproducible). The 2025 tracks are 2k25-Robot-Code rebuilt on GompeiLib by `tools/port-2k25-robot.sh <track>` (`tools/port_2k25.py` + `<track>/port-fixes.patch`; refresh a patch with `tools/regen-patch.sh <track>`). The old single-mechanism practice courses are in `training/archive/`. | Done |
 | **Load test on the server.** Have about 6 students build and simulate at once and tune `MAX_CONCURRENT_BUILDS`. | Needs the hardware |
 

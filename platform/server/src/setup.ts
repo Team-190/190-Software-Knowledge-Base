@@ -24,7 +24,7 @@ export type SetupDeps = {
   config: Config;
   store: SettingsStore;
   /** The App client, when GitHub is set up. */
-  github?: Pick<GitHub, 'findInstallation' | 'orgPrivacyWarnings'>;
+  github?: Pick<GitHub, 'findInstallation' | 'orgPrivacyWarnings' | 'installationPermissions'>;
   /** Restart with the new settings (GitHub changed). */
   reload: () => void;
   /** Random per process; /healthz returns it, so the page can tell whether the tunnel reaches us. */
@@ -36,12 +36,15 @@ const STATE_COOKIE = 'frc190_setup_state';
 
 /**
  * GitHub App permissions the server needs. organization_administration: read is only for the setup
- * page's privacy check (the org's base permission); an App made before it asks the owner to accept it.
+ * page's privacy check (the org's base permission). An App made before a permission was added here
+ * lacks it: the setup page lists what's missing (missingPermissions) and links to where to add it.
  */
 export const APP_PERMISSIONS = {
   administration: 'write',
   contents: 'write',
   members: 'read',
+  // Toolchain-update PRs on student repos (toolchain-updates.ts).
+  pull_requests: 'write',
   metadata: 'read',
   organization_administration: 'read',
 } as const;
@@ -141,6 +144,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     let installed: boolean | undefined;
     let githubError: string | undefined;
     let privacy: string[] | undefined;
+    let missing: string[] | undefined;
     if (s.github && deps.github) {
       try {
         installed = Boolean(await deps.github.findInstallation());
@@ -153,6 +157,10 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
         } catch {
           privacy = undefined; // the App's organization_administration permission isn't accepted yet
         }
+        missing = await deps.github
+          .installationPermissions()
+          .then((granted) => missingPermissions(granted))
+          .catch(() => undefined);
       }
     }
     const tokenSaved = Boolean(store.tunnelToken());
@@ -160,7 +168,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
       org: config.GITHUB_ORG,
       siteOrigin: config.SITE_ORIGIN,
       apiOrigin: config.API_ORIGIN,
-      github: s.github ? { slug: s.github.slug, installed, error: githubError, privacy } : undefined,
+      github: s.github ? { slug: s.github.slug, installed, error: githubError, privacy, missing } : undefined,
       tunnel: { saved: tokenSaved, reach: tokenSaved ? await tunnelReach(config, deps.instance) : ('down' as Reach) },
     };
   }
@@ -293,7 +301,7 @@ type Status = {
   org: string;
   siteOrigin: string;
   apiOrigin: string;
-  github?: { slug: string; installed?: boolean; error?: string; privacy?: string[] };
+  github?: { slug: string; installed?: boolean; error?: string; privacy?: string[]; missing?: string[] };
   tunnel: { saved: boolean; reach: Reach };
 };
 
@@ -317,6 +325,22 @@ form{display:grid;gap:.5rem;margin:.5rem 0}.row{display:flex;gap:.5rem;flex-wrap
 </style></head><body><main>${body}</main></body></html>`;
 }
 
+const LEVEL = { read: 1, write: 2, admin: 3 } as Record<string, number>;
+
+/** APP_PERMISSIONS the installation doesn't have (or has at a lower level), e.g. "pull_requests: write". */
+export function missingPermissions(granted: Record<string, string | undefined>): string[] {
+  return Object.entries(APP_PERMISSIONS)
+    .filter(([name, level]) => (LEVEL[granted[name] ?? ''] ?? 0) < LEVEL[level])
+    .map(([name, level]) => `${name}: ${level}`);
+}
+
+/** An App made before a permission was added needs it added on the App, then accepted by the org. */
+export function permissionsNote(org: string, slug: string, missing: string[] | undefined): string {
+  if (!missing?.length) return '';
+  const o = encodeURIComponent(org);
+  return `<p class="warn">The App is missing ${missing.map((m) => `<code>${esc(m)}</code>`).join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} in <a href="https://github.com/organizations/${o}/settings/apps/${encodeURIComponent(slug)}/permissions">the App's permissions</a> (Save), then accept the request in <a href="https://github.com/organizations/${o}/settings/installations">installations</a> → ${esc(slug)} → Review request. Toolchain-update PRs need <code>pull_requests: write</code>.</p>`;
+}
+
 /** Student privacy: whether the org lets members see each other's training repos. */
 export function privacyNote(org: string, slug: string, warnings: string[] | undefined): string {
   const settings = `https://github.com/organizations/${encodeURIComponent(org)}/settings/member_privileges`;
@@ -338,7 +362,7 @@ function setupPage(s: Status): string {
 <form method="get" action="/setup/github/start"><label>App name (must be unique on GitHub)<input type="text" name="name" value="FRC 190 Training" maxlength="34"></label>
 <div><button>Create the GitHub App</button></div></form>`
     : gh.installed
-      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>${privacyNote(s.org, gh.slug, gh.privacy)}`
+      ? `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App is installed on ${esc(s.org)}.</p>${privacyNote(s.org, gh.slug, gh.privacy)}${permissionsNote(s.org, gh.slug, gh.missing)}`
       : `<p>The <a href="https://github.com/apps/${esc(gh.slug)}">${esc(gh.slug)}</a> App exists but isn't installed on ${esc(s.org)} yet.${gh.error ? ` <span class="warn">(${esc(gh.error)})</span>` : ''}</p>
 <p><a class="button" href="https://github.com/apps/${esc(gh.slug)}/installations/new">Install it on ${esc(s.org)}</a></p>`;
 

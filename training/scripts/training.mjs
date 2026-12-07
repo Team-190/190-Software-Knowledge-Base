@@ -23,6 +23,8 @@
 //                              main = first lesson's start, snapshots/<lesson>-start = each lesson.
 //                              The full solution goes only to course.json "solutionsRepo"
 //                              (mentors-only), never to the template repo students can read.
+//                              Branch `toolchain` = only the toolchain files + .frc190/toolchain.json,
+//                              which the server uses to open update PRs on existing student repos.
 //   list                       print courses and lessons
 //   gompeilib                  build the pinned GompeiLib (toolchain.json "gompeilib") into
 //                              training/.generated/maven and write shared/vendordeps/GompeiLib.json
@@ -36,6 +38,7 @@
 //                              training/.generated/apidocs, plus one search index (index.json)
 
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,7 +187,36 @@ function toolchainFiles(toolchain, course) {
     if (!fs.existsSync(src)) throw new Error(`Vendordep ${dep} missing; run \`npm run training -- sync-vendordeps\``);
     files[`vendordeps/${dep}.json`] = fs.readFileSync(src, 'utf8');
   }
+  files[STAMP_PATH] = JSON.stringify(toolchainStamp(files, toolchain), null, 2) + '\n';
   return files;
+}
+
+/** Where every snapshot (and so every student repo) records which toolchain it's on. */
+export const STAMP_PATH = '.frc190/toolchain.json';
+
+/**
+ * Which toolchain a set of toolchain files is: the training server compares a student repo's stamp
+ * with the template's `toolchain` branch and opens a PR when the fingerprints differ.
+ */
+export function toolchainStamp(files, toolchain) {
+  const hash = crypto.createHash('sha256');
+  for (const rel of Object.keys(files).filter((r) => r !== STAMP_PATH).sort()) {
+    hash.update(rel).update('\0').update(files[rel]).update('\0');
+  }
+  const vendordeps = {};
+  for (const [rel, content] of Object.entries(files)) {
+    const m = /^vendordeps\/(.+)\.json$/.exec(rel);
+    if (m) vendordeps[m[1]] = JSON.parse(String(content)).version ?? null;
+  }
+  return {
+    $comment: 'Written by the training tooling. The training server opens a PR on your repo when the course toolchain changes.',
+    fingerprint: hash.digest('hex'),
+    wpilib: toolchain.wpilib.version,
+    java: toolchain.wpilib.java,
+    gradle: toolchain.wpilib.gradle,
+    gompeilib: toolchain.gompeilib?.commit?.slice(0, 12) ?? null,
+    vendordeps: Object.fromEntries(Object.entries(vendordeps).sort()),
+  };
 }
 
 /**
@@ -1065,6 +1097,18 @@ function publish(courseId, remote, dryRun) {
         console.log(`pushed ${snap.name}${isSolution ? ` to ${course.solutionsRepo}` : ''}`);
       }
     }
+    // The toolchain files alone, for the server's toolchain-update PRs on existing student repos
+    // (platform/server/src/toolchain-updates.ts). Pushing it triggers the server's push webhook.
+    const tcDir = path.join(tmp, 'toolchain');
+    writeSnapshot(tcDir, new Map(Object.entries(toolchainFiles(readToolchain(), course))));
+    gitIn(tcDir, 'init', '--quiet', '--initial-branch=toolchain');
+    gitIn(tcDir, 'add', '-A');
+    gitIn(tcDir, '-c', 'user.name=FRC 190 Training', '-c', 'user.email=training@frc190code.com', 'commit', '--quiet', '-m', `${course.title}: toolchain`);
+    if (dryRun) console.log(`[dry-run] toolchain -> template toolchain (${walk(tcDir).filter((r) => !r.startsWith('.git/')).length} files)`);
+    else {
+      gitIn(tcDir, 'push', '--quiet', '--force', url, 'HEAD:refs/heads/toolchain');
+      console.log('pushed toolchain');
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -1125,7 +1169,7 @@ async function main() {
       }
       break;
     default:
-      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 37).join('\n'));
+      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 39).join('\n'));
       process.exit(cmd ? 1 : 0);
   }
 }
