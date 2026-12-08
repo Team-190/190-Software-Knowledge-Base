@@ -21,6 +21,7 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.units.DistanceUnit;
+import org.wpilib.units.VoltageUnit;
 import org.wpilib.units.measure.Distance;
 
 @ExtensionMethod(ExtensionMethods.class)
@@ -67,20 +68,22 @@ public class V3_HorseIntake extends SubsystemBase {
     rollerState = RollerState.STOP;
     this.triggerSupplier = triggerSupplier;
 
+    // Starting goals come from the state maps. getOrDefault keeps the robot running (rollers off,
+    // extension stowed) while a map is still missing a state, e.g. before it is filled in.
     leftIntakeRoller =
         new GenericRoller(
             leftIntakeRollerIO,
             this,
             V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS,
             "Left Intake Roller",
-            V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.get(rollerState));
+            V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.getOrDefault(rollerState, rollerOff()));
     rightIntakeRoller =
         new GenericRoller(
             rightIntakeRollerIO,
             this,
             V3_HorseIntakeConstants.RIGHT_INTAKE_ROLLER_CONSTANTS,
             "Right Intake Roller",
-            V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.get(rollerState));
+            V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.getOrDefault(rollerState, rollerOff()));
 
     kickerRoller =
         new GenericRoller(
@@ -88,7 +91,7 @@ public class V3_HorseIntake extends SubsystemBase {
             this,
             V3_HorseIntakeConstants.KICKER_ROLLER_CONSTANTS,
             "Kicker Roller",
-            V3_HorseIntakeConstants.KICKER_ROLLER_STATES.get(rollerState));
+            V3_HorseIntakeConstants.KICKER_ROLLER_STATES.getOrDefault(rollerState, rollerOff()));
 
     leftExtension =
         new Extension(
@@ -96,14 +99,14 @@ public class V3_HorseIntake extends SubsystemBase {
             this,
             0,
             leftExtensionIO,
-            V3_HorseIntakeConstants.LEFT_EXTENSION_STATES.get(extensionState));
+            V3_HorseIntakeConstants.LEFT_EXTENSION_STATES.getOrDefault(extensionState, extensionStowed()));
     rightExtension =
         new Extension(
             V3_HorseIntakeConstants.RIGHT_EXTENSION_CONSTANTS,
             this,
             1,
             rightExtensionIO,
-            V3_HorseIntakeConstants.RIGHT_EXTENSION_STATES.get(extensionState));
+            V3_HorseIntakeConstants.RIGHT_EXTENSION_STATES.getOrDefault(extensionState, extensionStowed()));
 
     leftManualPositionGoal =
         new Setpoint<>(
@@ -417,6 +420,20 @@ public class V3_HorseIntake extends SubsystemBase {
                 extensionState = ExtensionState.STOW;
               }
             });
+  }
+
+  /** Starting roller goal when a roller state map has no entry yet: 0 V. */
+  private static Setpoint<VoltageUnit> rollerOff() {
+    return new Setpoint<>(Volts.zero(), Volts.zero(), Volts.of(-12.0), Volts.of(12.0));
+  }
+
+  /** Starting extension goal when an extension state map has no entry yet: stowed. */
+  private static Setpoint<DistanceUnit> extensionStowed() {
+    return new Setpoint<>(
+        Meters.of(V3_HorseIntakeConstants.EXTENSION_STOW_POSITION),
+        Meters.zero(),
+        Meters.of(V3_HorseIntakeConstants.MIN_EXTENSION),
+        Meters.of(V3_HorseIntakeConstants.MAX_EXTENSION));
   }
 
   private boolean isNearStow(double tolerance) {

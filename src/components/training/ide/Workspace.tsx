@@ -42,6 +42,8 @@ type Toast = { id: string; kind: 'info' | 'warning' | 'error'; message: ReactNod
 const SAVE_DEBOUNCE_MS = 1000;
 const MAX_CONSOLE_LINES = 2000;
 const NARROW_PX = 1100;
+/** What WPILib prints when robot code throws out of the main loop, just before the program exits. */
+const ROBOT_CRASH = /The robot program quit unexpectedly|Unhandled exception/;
 const MIN_GROUP_PX = 220;
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Ctrl+';
@@ -126,6 +128,9 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const [busy, setBusy] = useState<'build' | 'sim' | null>(null);
   const [simRunning, setSimRunning] = useState(false);
+  /** How the last sim run ended, when it ended on its own: the tool panes say so instead of retrying forever. */
+  const [simEnded, setSimEnded] = useState<'crashed' | 'exited' | null>(null);
+  const simCrashSeen = useRef(false);
   const [error, setError] = useState<string>();
   const [quick, setQuick] = useState<Quick | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -353,13 +358,26 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       ws = new WebSocket(api.wsUrl(`/api/workspaces/${course}/console`));
       ws.onmessage = (ev) => {
         const msg = JSON.parse(String(ev.data));
-        if (msg.type === 'output') log(msg.stream === 'stderr' ? 'err' : 'out', msg.text);
-        else if (msg.type === 'diagnostics') setDiagnostics(msg.diagnostics);
+        if (msg.type === 'output') {
+          log(msg.stream === 'stderr' ? 'err' : 'out', msg.text);
+          if (ROBOT_CRASH.test(msg.text)) simCrashSeen.current = true;
+        } else if (msg.type === 'diagnostics') setDiagnostics(msg.diagnostics);
         else if (msg.type === 'status') {
+          if (msg.state === 'sim-starting') {
+            simCrashSeen.current = false;
+            setSimEnded(null);
+          }
           if (msg.state === 'sim-running' || msg.state === 'sim-starting') setSimRunning(true);
           if (msg.state === 'sim-stopped') {
             setSimRunning(false);
-            log('info', 'Simulation stopped.');
+            if (simCrashSeen.current) {
+              setSimEnded('crashed');
+              log('err', 'The robot program crashed, so the simulator stopped. Scroll up to the first "Unhandled exception": it names the line that failed.');
+              update({ panelOpen: true, panelTab: 'output' });
+            } else {
+              setSimEnded('exited');
+              log('info', 'Simulation stopped.');
+            }
           }
         } else if (msg.type === 'git') {
           if (msg.event === 'pulled') {
@@ -535,6 +553,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const stopSim = async () => {
     await api.stopSim(course).catch(() => undefined);
     setSimRunning(false);
+    setSimEnded(null);
   };
 
   const checkpoint = () =>
@@ -1155,6 +1174,20 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                     </div>
                   </div>
                   <div className={styles.toolBody}>
+                    {simEnded && !simRunning && (id === 'ascope' || id === 'ds') && (
+                      <div className={clsx(styles.simEndedBanner, simEnded === 'crashed' && styles.simEndedCrashed)} role="status">
+                        <i className={`codicon codicon-${simEnded === 'crashed' ? 'error' : 'debug-stop'}`} />
+                        <span>{simEnded === 'crashed' ? 'The robot program crashed. Nothing to connect to.' : 'The simulator stopped.'}</span>
+                        {simEnded === 'crashed' && (
+                          <button type="button" onClick={() => showPanel('output')}>
+                            Show error
+                          </button>
+                        )}
+                        <button type="button" disabled={!!busy || !repo} onClick={() => void run('sim')}>
+                          Simulate again
+                        </button>
+                      </div>
+                    )}
                     {renderTool(id)}
                     {dragging && <div className={styles.dragShield} />}
                   </div>
