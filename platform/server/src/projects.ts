@@ -44,7 +44,7 @@ export function teamBranch(teamRepos: TeamRepos, login: string): string {
 }
 
 /** Reads a course.json's runtime fields (Main class, sim task) that courses.ts doesn't keep. */
-function courseRuntime(trainingDir: string, id: string): { mainClass: string; simTask: string } {
+export function courseRuntime(trainingDir: string, id: string): { mainClass: string; simTask: string } {
   try {
     const raw = JSON.parse(fs.readFileSync(path.join(trainingDir, id, 'course.json'), 'utf8')) as { mainClass?: string };
     return { mainClass: raw.mainClass ?? 'first.Main', simTask: 'run' };

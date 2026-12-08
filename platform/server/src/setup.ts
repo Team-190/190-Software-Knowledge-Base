@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
+import path from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from './config.js';
@@ -15,6 +16,7 @@ import { BundleError, exportBundle, importBundle, parseTunnelToken, type Setting
  *      installs it on the org. The App also signs students in, so there is no OAuth App.
  *   2. Cloudflare Tunnel: paste the token once.
  *   3. Export / import: copy a finished setup to another machine (the pit computer).
+ *   4. Load test: act like several students at once (loadtest.ts) and suggest MAX_CONCURRENT_BUILDS.
  *
  * Who can use it: only someone with the setup code (the FRC 190 Training Server app opens a link with it;
  * only admins can read it), and never through the tunnel: requests that came through Cloudflare
@@ -200,6 +202,56 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     return status();
   });
 
+  // Load test (loadtest.ts), run as a child process; the page polls its output. One at a time.
+  let loadTest: { proc: ChildProcess; output: string; running: boolean } | undefined;
+  const LOAD_TEST_OUTPUT_MAX = 200_000;
+  app.addHook('onClose', async () => {
+    if (loadTest?.running) loadTest.proc.kill('SIGINT');
+  });
+
+  app.get('/setup/load-test', async (req, reply) => {
+    if (!guard(req, reply)) return;
+    return { running: loadTest?.running ?? false, output: loadTest?.output ?? '' };
+  });
+
+  app.post('/setup/load-test', async (req, reply) => {
+    if (!guard(req, reply, { post: true })) return;
+    if (loadTest?.running) return reply.code(409).send({ error: 'A load test is already running.' });
+    const parsed = z
+      .object({
+        students: z.coerce.number().int().min(1).max(40),
+        minutes: z.coerce.number().int().min(1).max(30),
+        builds: z.string().regex(/^\d{1,2}(,\d{1,2})*$/, 'Build limits: numbers separated by commas, e.g. 2,4,6'),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'bad request' });
+    const q = parsed.data;
+    // dist/loadtest.js in production; src/loadtest.ts under tsx (execArgv carries its loader).
+    const script = path.join(import.meta.dirname, `loadtest${path.extname(import.meta.filename)}`);
+    const proc = spawn(process.execPath, [...process.execArgv, script, '--students', String(q.students), '--minutes', String(q.minutes), '--builds', q.builds], {
+      env: process.env,
+    });
+    const lt = { proc, output: '', running: true };
+    loadTest = lt;
+    const append = (d: Buffer) => {
+      lt.output = (lt.output + d.toString()).slice(-LOAD_TEST_OUTPUT_MAX);
+    };
+    proc.stdout!.on('data', append);
+    proc.stderr!.on('data', append);
+    proc.on('close', (code) => {
+      lt.running = false;
+      if (code) lt.output += `\n(exited with code ${code})\n`;
+    });
+    return { ok: true };
+  });
+
+  app.post('/setup/load-test/stop', async (req, reply) => {
+    if (!guard(req, reply, { post: true })) return;
+    // The load test cleans up its containers on the first SIGINT.
+    if (loadTest?.running) loadTest.proc.kill('SIGINT');
+    return { ok: true };
+  });
+
   // Step 1: send the admin to GitHub with the App's manifest.
   app.get('/setup/github/start', async (req, reply) => {
     if (!guard(req, reply)) return;
@@ -326,7 +378,8 @@ input[type=text],input[type=password],textarea{font:inherit;width:100%;box-sizin
 button,.button{font:inherit;font-weight:600;padding:.45rem .9rem;border-radius:6px;border:0;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 button.secondary{background:transparent;color:var(--accent);border:1px solid var(--line)}
 form{display:grid;gap:.5rem;margin:.5rem 0}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.msg{min-height:1.5em}code{font-size:.9em}a{color:var(--accent)}
+.msg{min-height:1.5em}code{font-size:.9em}a{color:var(--accent)}[hidden]{display:none!important}
+#lt-form label{display:grid;gap:.2rem}#lt-form input{width:7rem}
 </style></head><body><main>${body}</main></body></html>`;
 }
 
@@ -401,6 +454,15 @@ ${gh ? `<form data-post="/setup/export" data-download="frc190-training-config.js
 <div class="row"><button class="secondary">Export setup</button><span class="msg"></span></div></form>` : ''}
 <form data-post="/setup/import" data-file><input type="file" name="file" accept=".json,application/json" required><input type="password" name="passphrase" placeholder="The passphrase it was exported with" required>
 <div class="row"><button class="secondary">Import setup</button><span class="msg"></span></div></form></section>
+<section><h2>Load test</h2>
+${githubDone
+    ? `<p>Acts like several students at once: each gets a real sandbox, builds, simulates with Driver Station and AdvantageScope connected, and keeps editing and rebuilding. One round per build limit, then it suggests <code>MAX_CONCURRENT_BUILDS</code> (set it in the app's Config). Run it when <b>no students are on</b>: it takes a few minutes per round and refuses to start while students' sandboxes are up.</p>
+<form id="lt-form"><div class="row"><label>Students <input type="text" name="students" value="6" size="3" inputmode="numeric"></label>
+<label>Minutes per round <input type="text" name="minutes" value="4" size="3" inputmode="numeric"></label>
+<label>Build limits to try <input type="text" name="builds" value="2,4,6" size="8"></label></div>
+<div class="row"><button>Start load test</button><button type="button" class="secondary" id="lt-stop" hidden>Stop</button><span class="msg"></span></div></form>
+<pre id="lt-out" hidden style="max-height:28rem;overflow:auto;font-size:.8rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.5rem"></pre>`
+    : '<p class="muted">Available once GitHub is connected (the students start from the training template repo).</p>'}</section>
 <script>
 for (const f of document.querySelectorAll('form[data-post]')) f.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -416,6 +478,29 @@ for (const f of document.querySelectorAll('form[data-post]')) f.addEventListener
   }
   msg.textContent = 'Saved.'; msg.className = 'msg ok'; f.reset(); setTimeout(() => location.reload(), 3000);
 });
+const ltForm = document.getElementById('lt-form');
+if (ltForm) {
+  const out = document.getElementById('lt-out'), stopBtn = document.getElementById('lt-stop'), msg = ltForm.querySelector('.msg'), startBtn = ltForm.querySelector('button:not([type])');
+  let timer;
+  const poll = async () => {
+    const r = await fetch('/setup/load-test'); if (!r.ok) return;
+    const s = await r.json();
+    if (s.output) { out.hidden = false; const end = out.scrollTop + out.clientHeight >= out.scrollHeight - 4; out.textContent = s.output; if (end) out.scrollTop = out.scrollHeight; }
+    stopBtn.hidden = !s.running; startBtn.disabled = s.running;
+    msg.textContent = s.running ? 'Running…' : ''; msg.className = 'msg muted';
+    clearTimeout(timer); if (s.running) timer = setTimeout(poll, 2000);
+  };
+  ltForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(ltForm));
+    const res = await fetch('/setup/load-test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const o = await res.json().catch(() => ({}));
+    if (!res.ok) { msg.textContent = o.error || (o.issues && o.issues[0] && o.issues[0].message) || 'Failed (' + res.status + ')'; msg.className = 'msg warn'; return; }
+    poll();
+  });
+  stopBtn.addEventListener('click', async () => { await fetch('/setup/load-test/stop', { method: 'POST' }); msg.textContent = 'Stopping (cleaning up the sandboxes)…'; });
+  poll();
+}
 ${done ? '' : "setInterval(async () => { const r = await fetch('/setup/status'); if (!r.ok) return; const s = await r.json(); if ((s.github && s.github.installed) !== " + JSON.stringify(githubDone) + " || (s.tunnel.reach === 'this') !== " + JSON.stringify(tunnelDone) + ") location.reload(); }, 5000);"}
 </script>`,
   );

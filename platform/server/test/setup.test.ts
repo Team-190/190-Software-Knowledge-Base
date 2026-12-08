@@ -90,6 +90,17 @@ describe('setup page', () => {
     expect(store.read().github).toBeUndefined();
   });
 
+  it('runs the load test only for this page', async () => {
+    expect((await app.inject({ url: '/setup/load-test' })).statusCode).toBe(403);
+    const cookies = await signIn();
+    expect((await app.inject({ url: '/setup/load-test', cookies })).json()).toEqual({ running: false, output: '' });
+    const post = (origin: string, payload: object) =>
+      app.inject({ method: 'POST', url: '/setup/load-test', cookies, headers: { host: 'localhost:8787', origin }, payload });
+    expect((await post('https://evil.example', { students: 2, minutes: 1, builds: '2' })).statusCode).toBe(403);
+    expect((await post('http://localhost:8787', { students: 2, minutes: 1, builds: '2; rm -rf /' })).statusCode).toBe(400);
+    expect((await post('http://localhost:8787', { students: 0, minutes: 1, builds: '2' })).statusCode).toBe(400);
+  });
+
   it('imports an exported setup and restarts', async () => {
     const cookies = await signIn();
     const github = { appId: '1', slug: 'frc-190-training', clientId: 'Iv1', clientSecret: 'cs', webhookSecret: 'wh', privateKey: '-----BEGIN' };

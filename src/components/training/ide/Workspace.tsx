@@ -510,6 +510,22 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     setSaveState('saved');
   };
 
+  // ---- back to the knowledge base --------------------------------------------------------------
+  /** The lesson page this IDE was opened for, or the site home. */
+  const lessonDoc = lesson && courseInfo && !isTeam ? courseInfo.lessons.find((l) => l.id === lesson)?.doc : undefined;
+  const backHref = lessonDoc ? `/${lessonDoc}` : '/';
+  const backLabel = lessonDoc ? 'Back to the lesson' : 'Back to frc190code.com';
+  /** Saves edits still waiting on the save debounce, then leaves. Stays put if saving fails. */
+  const goBack = async () => {
+    try {
+      await flushSaves();
+    } catch (e) {
+      toast({ kind: 'error', message: `Not saved, so staying here: ${(e as Error).message}` });
+      return;
+    }
+    window.location.href = backHref;
+  };
+
   const loadAllForSearch = useCallback(async () => {
     if (searchCache.current) return searchCache.current;
     const files = tree.filter((e) => e.path.startsWith('src/') && /\.(java|json|md|txt)$/.test(e.path) && !e.path.includes('/deploy/'));
@@ -658,7 +674,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       ? [{ id: 'lesson', label: 'Help: Open This Lesson', icon: 'mortar-board', run: () => window.open(`/${courseInfo.lessons.find((l) => l.id === lesson)?.doc ?? ''}`, '_blank') }]
       : []),
     ...(repo ? [{ id: 'github', label: 'Git: Open Repository on GitHub', icon: 'github', run: () => window.open(`https://github.com/${repo}`, '_blank', 'noopener') }] : []),
-    { id: 'site', label: 'Help: Back to frc190code.com', icon: 'home', run: () => (window.location.href = '/') },
+    { id: 'site', label: `Help: ${backLabel}`, icon: 'home', run: () => void goBack() },
     {
       id: 'about',
       label: 'Help: About',
@@ -888,12 +904,25 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 { id: 'm-close', label: 'File: Close Folder', icon: 'close', run: () => void switchProject(null) },
                 { id: 'm-palette', label: 'View: Command Palette…', icon: 'terminal', keybinding: `${MOD}Shift+P`, run: () => setQuick({ kind: 'commands' }) },
                 { id: 'm-file', label: 'Go to File…', icon: 'go-to-file', keybinding: `${MOD}P`, run: () => setQuick({ kind: 'files' }) },
-                { id: 'm-site', label: 'Help: Back to frc190code.com', icon: 'home', run: () => (window.location.href = '/') },
+                { id: 'm-site', label: `Help: ${backLabel}`, icon: 'home', run: () => void goBack() },
               ],
             })
           }>
           <i className="codicon codicon-menu" />
         </button>
+        <a
+          href={backHref}
+          className={styles.titleBack}
+          title={backLabel}
+          aria-label={backLabel}
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab/window: let the browser handle it
+            e.preventDefault();
+            void goBack();
+          }}>
+          <i className="codicon codicon-arrow-left" />
+          {!narrow && <span>Knowledge Base</span>}
+        </a>
         <span className={styles.titleSpacer} />
         <button type="button" className={styles.commandCenter} onClick={() => setQuick({ kind: 'files' })} title={`Search files (${MOD}P), commands (${MOD}Shift+P)`}>
           <i className="codicon codicon-search" />
@@ -945,7 +974,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 placeholder: `Signed in as ${user.login} (GitHub)`,
                 items: [
                   ...(repo ? [{ id: 'gh', label: 'Open My Repository on GitHub', detail: repo, icon: 'github', run: () => window.open(`https://github.com/${repo}`, '_blank', 'noopener') }] : []),
-                  { id: 'site', label: 'Back to frc190code.com', icon: 'home', run: () => (window.location.href = '/') },
+                  { id: 'site', label: backLabel, icon: 'home', run: () => void goBack() },
                   { id: 'out', label: 'Sign Out', icon: 'sign-out', run: () => void api.logout().then(() => window.location.reload()) },
                 ],
               })
