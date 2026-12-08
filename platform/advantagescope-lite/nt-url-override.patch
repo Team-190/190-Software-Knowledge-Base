@@ -68,3 +68,19 @@ index b88f28d..13d79a7 100644
        rttWs ? ["rtt.networktables.first.wpi.edu"] : ["v4.1.networktables.first.wpi.edu", "networktables.first.wpi.edu"]
      );
      if (rttWs) {
+diff --git a/src/main/lite/main.ts b/src/main/lite/main.ts
+index 25dccb7..71d72db 100644
+--- a/src/main/lite/main.ts
++++ b/src/main/lite/main.ts
+@@ -1669,7 +1669,10 @@ window.addEventListener("load", () => {
+ 
+   // Beta init
+   let allowLocalizationPopup = true;
+-  if (isBeta()) {
++  // FRC 190 training platform: embedded in the web IDE (the `nt` query parameter is set), skip the
++  // beta welcome and expiry prompts. Students see the pane, not a full-page acknowledgement dialog.
++  const frc190Embedded = new URLSearchParams(location.search).has("nt");
++  if (isBeta() && !frc190Embedded) {
+     if (isBetaExpired()) {
+       allowLocalizationPopup = false;
+       if (

@@ -13,7 +13,9 @@
 # The patch (nt-url-override.patch) adds an `nt` query parameter, e.g.
 #   https://ascope.frc190code.com/?nt=wss://api.frc190code.com/api/workspaces/xrp/nt
 # that points the live NT4 connection at the training server's per-student proxy instead of
-# ws://<this host>:5810. Only hosts under the page's parent domain are accepted.
+# ws://<this host>:5810. Only hosts under the page's parent domain are accepted. With `nt` set, the
+# patch also skips the beta welcome dialog and the beta-expired prompt (which would redirect the
+# page away), since the page is then a pane inside the training IDE.
 #
 # Needs: git, node/npm, curl, ar (binutils), tar.
 # Usage: platform/advantagescope-lite/build.sh

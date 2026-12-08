@@ -82,6 +82,40 @@ jobs:
         run: git diff --exit-code training/shared/vendordeps/GompeiLib.json
       - run: npm run training -- check
 
+  # A starter that compiles can still crash the moment it runs (e.g. a TODO placeholder that leaves a
+  # map empty), and then Driver Station and AdvantageScope have nothing to connect to. Run the
+  # snapshots students simulate (see `sim-check` in training/scripts/training.mjs) headless.
+  lessons-sim:
+    name: Simulate lesson snapshots (${{ matrix.course }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        course: [doomspiral, frc-foundations, horse, poot, redundancy, stackup, turnover, xrp]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # js-yaml, for reading lessons.yml
+      - run: npm ci
+      - name: Read toolchain
+        id: tc
+        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+      - run: npm run training -- gompeilib
+      - run: npm run training -- sim-check ${{ matrix.course }}
+
   server:
     name: Server typecheck + tests
     runs-on: ubuntu-latest
@@ -102,7 +136,7 @@ jobs:
   publish-templates:
     name: Publish lesson templates
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [site, lessons, server]
+    needs: [site, lessons, lessons-sim, server]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

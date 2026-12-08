@@ -15,6 +15,12 @@
 // Commands:
 //   build [course...]          generate snapshots into training/.generated/<course>/<NN-start|NN-end>/
 //   check [course...]          build, then compile every snapshot with Gradle
+//   sim-check [course...] [--all]
+//                              build, then run tools/sim-smoke.mjs on the snapshots students
+//                              simulate: the first lesson's start, the start of every lesson right
+//                              after one that says to simulate, and the finished code (overlay
+//                              courses: every snapshot after the first lesson; --all: every
+//                              snapshot). Fails if the robot program throws or quits.
 //   sync-vendordeps            download vendordep JSONs listed in toolchain.json
 //   bump <wpilibVersion> [--year <wpilibYear>]
 //                              update toolchain.json, re-sync vendordeps, then check
@@ -376,6 +382,62 @@ function check(courseIds) {
     process.exit(1);
   }
   console.log('\nall snapshots compile');
+}
+
+/** Lesson text that tells students to run the simulator. */
+const SIMULATE_WORDS = /\bsimulat(e|ion|or)\b/i;
+
+/**
+ * Which snapshots students run in the simulator: the first lesson's start, the start of each lesson
+ * that follows one telling them to simulate (that's the code they had when they did), and final.
+ */
+async function simSnapshots(course) {
+  const names = course.lessons.map((l) => `${l.id}-start`);
+  // Overlay courses (xrp, frc-foundations) are small and may start with no robot at all (XRP's first
+  // lesson writes Main.startRobot), so check the code after every lesson instead.
+  if (!course.source || !fs.existsSync(path.join(course.dir, 'lessons.yml'))) return [...names.slice(1), 'final'];
+  const spec = await loadLessonSpec(course);
+  const wanted = new Set([names[0], 'final']);
+  course.lessons.forEach((l, k) => {
+    const entry = spec.lessons[l.id] ?? spec.lessons[(l.blocks ?? [])[0]];
+    if (entry && SIMULATE_WORDS.test(JSON.stringify(entry))) wanted.add(names[k + 1] ?? 'final');
+  });
+  return [...names, 'final'].filter((n) => wanted.has(n));
+}
+
+async function simCheck(courseIds, { all = false } = {}) {
+  build(courseIds);
+  const failures = [];
+  for (const id of courseIds) {
+    const course = readCourse(id);
+    const snaps = all ? [...course.lessons.map((l) => `${l.id}-start`), 'final'] : await simSnapshots(course);
+    // Like check(): one Gradle workspace per course, swapping in each snapshot's src/.
+    const work = path.join(OUT_DIR, '.sim-check', id);
+    fs.rmSync(work, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(work), { recursive: true });
+    fs.cpSync(path.join(OUT_DIR, id, snaps[0]), work, { recursive: true });
+    for (const name of snaps) {
+      fs.rmSync(path.join(work, 'src'), { recursive: true, force: true });
+      fs.cpSync(path.join(OUT_DIR, id, name, 'src'), path.join(work, 'src'), { recursive: true });
+      process.stdout.write(`sim ${id}/${name} ... `);
+      try {
+        execFileSync('node', [path.join(TRAINING_DIR, 'tools', 'sim-smoke.mjs'), work, '--auto-seconds', '5', '--teleop-seconds', '8'], {
+          stdio: 'pipe',
+          timeout: 15 * 60 * 1000,
+        });
+        console.log('ok');
+      } catch (err) {
+        console.log('FAILED');
+        console.log(String(err.stdout ?? '') + String(err.stderr ?? ''));
+        failures.push(`${id}/${name}`);
+      }
+    }
+  }
+  if (failures.length) {
+    console.error(`\n${failures.length} snapshot(s) crashed in simulation:\n  ${failures.join('\n  ')}`);
+    process.exit(1);
+  }
+  console.log('\nall simulated snapshots run');
 }
 
 async function syncVendordeps() {
@@ -1124,6 +1186,9 @@ async function main() {
       break;
     case 'check':
       check(target);
+      break;
+    case 'sim-check':
+      await simCheck(target, { all: args.includes('--all') });
       break;
     case 'sync-vendordeps':
       await syncVendordeps();

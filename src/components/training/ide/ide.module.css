@@ -767,6 +767,45 @@
   opacity: 0.4;
 }
 
+/* Above Driver Station / AdvantageScope when the sim ended on its own, so they don't look stuck. */
+.simEndedBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vs-border);
+  background: var(--vs-widget);
+  color: var(--vs-fg);
+  font-size: 12px;
+}
+
+.simEndedBanner > span {
+  flex: 1 1 12em;
+}
+
+.simEndedBanner button {
+  padding: 2px 8px;
+  border: 1px solid var(--vs-border);
+  border-radius: 2px;
+  background: var(--vs-input);
+  color: var(--vs-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.simEndedBanner button:hover:not(:disabled) {
+  background: var(--vs-hover);
+}
+
+.simEndedCrashed {
+  border-left: 3px solid #f48771;
+}
+
+.simEndedCrashed > .codicon {
+  color: #f48771;
+}
+
 /* Covers iframes while a sash is dragged, so the drag doesn't stop over them. */
 .dragShield {
   position: absolute;
