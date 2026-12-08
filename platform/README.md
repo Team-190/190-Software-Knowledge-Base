@@ -229,6 +229,32 @@ lacks it: the setup page says so and links to where to add and accept it.
 
 Then on the server: `docker pull ghcr.io/team-190/frc190-training-runner:latest`.
 
+## Load test (sizing the server)
+
+Before a training session, find out how many students the server handles at once. Run it when **no
+students are on**: it refuses to start while students' sandboxes are up.
+
+- **Any server (Linux or the Windows pit computer):** the app's **Setup** (UAC) → **Load test** section
+  of the setup page. Pick the number of students, minutes per round and the build limits to try, then
+  **Start load test**. The output streams into the page; **Stop** cleans up.
+- **Linux over SSH:** `sudo /usr/lib/frc190-training/frc190-training-ctl load-test --students 6 --builds 2,4,6`
+  (`--help` lists the options: `--course`, `--lesson`, `--minutes`, `--no-lsp`, …).
+
+Each simulated student gets a real sandbox (same memory/CPU limits and build queue as a student) with
+a language server. Each one clones the course's starter code, builds, starts the sim, drives it from a
+Driver Station connection, reads AdvantageScope data over NT4, and edits and rebuilds every minute or
+so while the sim runs. It runs one round per build limit and reports, for each round:
+
+- build, queue-wait, sim-start and first-data times (p50 / p95 / max);
+- the robot's 20 ms loop overruns per minute (how smooth the sims are);
+- sandbox and host memory, and CPU.
+
+It then recommends a `MAX_CONCURRENT_BUILDS`: the highest one that kept host RAM above 10% free, sims
+under ~5 overruns/min and warm builds under 30 s. It also says if `RUNNER_MEMORY` is too tight. Set the
+values in the app's **Config** (`.env`: `MAX_CONCURRENT_BUILDS`, `RUNNER_MEMORY`, `RUNNER_CPUS`; on
+Windows the VM's own caps are **Memory limit** / **Processor limit**) and restart. The full numbers are
+saved as JSON under `<workspaces>/.loadtest/`.
+
 ## Local development (no GitHub, no Docker)
 
 ```bash
@@ -410,7 +436,7 @@ lesson's start applies its overlay with them stubbed.
 | **PathPlanner in the browser.** No official web build. Plan: try `flutter build web` on a fork with file I/O redirected to the workspace API; otherwise stream the desktop app over noVNC; otherwise a read-only path viewer. | 1-week spike, not started |
 | **Toolchain-update PRs to existing student repos** after a WPILib bump (the GitHub App opens a PR that touches only the toolchain files; see "Updating WPILib"). | Done; not yet run against real GitHub |
 | **Robot tracks** (one per robot: Horse, Turnover, DoomSpiral, StackUp, Redundancy, Poot), on current GompeiLib (`toolchain.json` `gompeilib`). **Done: Horse** (53 lessons), **Turnover** (97), **DoomSpiral** (79), **StackUp** (42), **Redundancy** (55) and **Poot** (59), all in the student-block format below. Turnover and DoomSpiral are 2k26-Robot-Code ported to 2027 by `tools/port-2k26-robot.sh <track> <robot>` (`tools/port_2k26.py` + `<track>/port-fixes.patch`, reproducible). The 2025 tracks are 2k25-Robot-Code rebuilt on GompeiLib by `tools/port-2k25-robot.sh <track>` (`tools/port_2k25.py` + `<track>/port-fixes.patch`; refresh a patch with `tools/regen-patch.sh <track>`). The old single-mechanism practice courses are in `training/archive/`. | Done |
-| **Load test on the server.** Have about 6 students build and simulate at once and tune `MAX_CONCURRENT_BUILDS`. | Needs the hardware |
+| **Load test on the server.** Run the load test (setup page → Load test) with about 6 students and set `MAX_CONCURRENT_BUILDS`. | Needs the hardware |
 
 Roadmap and order of work: [PLAN.md](./PLAN.md#not-started--in-progress). Done since the first draft: AdvantageScope Lite live data (via `advantagescope-lite/nt-url-override.patch`
 and the IDE's 📈 button), a websocket Origin check, and a headless-Chrome pass over the IDE.

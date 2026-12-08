@@ -104,6 +104,26 @@
   background: #ffffff1a;
 }
 
+/* Back to the lesson page / site, next to the application menu. */
+.titleBack {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--vs-muted) !important;
+  font-size: 12px;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.titleBack:hover {
+  background: #ffffff1a;
+  color: var(--vs-fg) !important;
+}
+
 .commandCenter {
   width: min(38vw, 600px);
   height: 22px;

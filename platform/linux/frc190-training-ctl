@@ -26,6 +26,8 @@ usage: $self <command>
   config            edit optional overrides ($cfg/.env) in \$EDITOR, then restart to apply
   env-get           print $cfg/.env
   env-set           replace $cfg/.env with stdin (then restart to apply)
+  load-test [opts]  act like several students building and simulating at once, then suggest
+                    MAX_CONCURRENT_BUILDS (run when nobody is on; --help lists the options)
 Most of these are buttons in the FRC 190 Training Server app.
 USAGE
 }
@@ -135,6 +137,14 @@ case "$cmd" in
     cat > "$tmp"
     chmod 600 "$tmp"
     mv -f "$tmp" "$cfg/.env"
+    ;;
+  load-test)
+    needs_root "$@"
+    shift
+    server="$(docker ps -q --filter label=com.docker.compose.service=server | head -n 1)"
+    [ -n "$server" ] || { echo "The server isn't running: start it first ($self start)." >&2; exit 1; }
+    if [ -t 0 ]; then tty=-it; else tty=-i; fi
+    exec docker exec "$tty" "$server" node dist/loadtest.js "$@"
     ;;
   ""|-h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
