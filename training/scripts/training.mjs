@@ -1013,7 +1013,9 @@ function apidocs() {
         if (!walk(src).some((f) => f.endsWith('.java'))) throw err;
       }
     }
-    for (const r of rows) if (r.sources) run('jar', ['xf', r.sources], { cwd: src });
+    // GompeiLib's own -sources.jar (for IDEs) is raw Lombok code: unpacking it would overwrite the
+    // delomboked files above and drop the generated API (builder(), getters) from the docs.
+    if (lib.id !== 'gompeilib') for (const r of rows) if (r.sources) run('jar', ['xf', r.sources], { cwd: src });
     // One doc tree per library, built on the classpath: module descriptors would switch javadoc
     // into module mode and every jar would need to be a resolvable module.
     for (const rel of walk(src)) if (rel.endsWith('module-info.java')) fs.rmSync(path.join(src, rel));
