@@ -38,7 +38,7 @@ esac''');
 
   LinuxBackend backend({String elevateBody = 'echo "elevated" >> "\$0.calls"; exec "\$@"'}) {
     final elevate = script('elevate-${elevateBody.hashCode}', elevateBody.replaceAll(r'$0.calls', '${dir.path}/calls'));
-    return LinuxBackend(ctl: ctl, elevate: elevate, journalGroups: const ['users']);
+    return LinuxBackend(ctl: ctl, elevate: elevate, logGroups: const ['users']);
   }
 
   List<String> log() => calls.readAsLinesSync();

@@ -1,17 +1,38 @@
 #!/bin/sh
 # Brings up the training server stack and stays in the foreground while it runs. Shared by:
-#   - the Linux package: frc190-training.service runs `start.sh /etc/frc190-training`
+#   - the Linux package: frc190-training.service runs
+#     `start.sh /etc/frc190-training /var/lib/frc190-training /var/log/frc190-training/server.log`
 #   - the Windows installer: frc190-training.exe runs it in the FRC190Training WSL distro with
-#     `start.sh /mnt/c/ProgramData/FRC190Training`
+#     `start.sh /mnt/c/ProgramData/FRC190Training /mnt/c/ProgramData/FRC190Training/state`
+#     (and writes its output to logs\server.log itself)
 # Runs as root from the folder it's installed in (next to docker-compose.yml).
-#   start.sh <config folder> <state folder>
+#   start.sh <config folder> <state folder> [log file]
 # The config folder may hold a .env with overrides (none are needed). The state folder is where the
 # setup page saves the GitHub App and tunnel token; until it has them, the server serves only the
 # setup page (`frc190-training setup` prints its link).
 set -eu
 cfg="$1"
 state="$2"
+log="${3:-}"
 cd "$(dirname "$0")"
+
+# With a log file: everything below (image pulls, every container's output, the server's
+# sign-ins and sign-outs) goes to it as well as to stdout (the journal). One file, like Windows'
+# logs\server.log, started over past 10 MB with the previous one kept as server.log.old.
+if [ -n "$log" ]; then
+  mkdir -p "$(dirname "$log")"
+  if [ "$(stat -c %s "$log" 2>/dev/null || echo 0)" -gt 10485760 ]; then mv -f "$log" "$log.old"; fi
+  touch "$log"
+  # Readable by admins (group adm, as for the journal) without a password; nobody else.
+  chgrp adm "$(dirname "$log")" "$log" 2>/dev/null || true
+  chmod 750 "$(dirname "$log")"
+  chmod 640 "$log"
+  rc="$(mktemp)"
+  { c=0; "$0" "$cfg" "$state" || c=$?; echo "$c" > "$rc"; } 2>&1 | tee -a "$log"
+  code="$(cat "$rc")"
+  rm -f "$rc"
+  exit "${code:-1}"
+fi
 
 # Notepad saves CRLF line endings; compose wants LF.
 if [ -f "$cfg/.env" ]; then tr -d '\r' < "$cfg/.env" > .env; else : > .env; fi

@@ -192,6 +192,8 @@ $wslconfig = Join-Path "C:\Users\$account" '.wslconfig'
 Check '.wslconfig written for frc190svc with the caps' (WaitFor { (Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match 'memory=3GB') -and ((Get-Content $wslconfig -Raw) -match 'processors=2') } 15)
 # Hosted runners sometimes have working WSL2 and sometimes don't; both must be handled.
 Check 'imports the distro and starts the stack, or logs why not' (WaitFor { (LogText) -match 'starting the server stack|cannot start' } 300) (LogText)
+$allLog = Join-Path $dataDir 'logs\server.log'
+Check 'the launcher logs to server.log too (one log for everything)' ((Test-Path $allLog) -and ((Get-Content $allLog -Raw) -match 'launcher: .*(starting the server stack|cannot start)'))
 if ((LogText) -match 'starting the server stack') {
   Write-Host '       (this runner has WSL2: the distro was imported and started)'
   $serverLog = Join-Path $dataDir 'logs\server.log'

@@ -8,6 +8,7 @@ import type { GitHubLike as GitHub } from '../src/server.js';
 import type { Runner } from '../src/runner.js';
 import { buildServer, redactSecrets } from '../src/server.js';
 import { SESSION_COOKIE, encodeSession } from '../src/session.js';
+import { SettingsStore } from '../src/settings.js';
 
 const ROBOT = 'src/main/java/first/robot/Robot.java';
 let tmp: string;
@@ -25,7 +26,7 @@ function git(cwd: string, ...args: string[]) {
 /** A fake GitHub where "repos" are local bare repos created from a seed. */
 function fakeGitHub(): GitHub {
   const repos = path.join(tmp, 'github');
-  fs.mkdirSync(repos);
+  fs.mkdirSync(repos, { recursive: true });
   return {
     async ensureStudentRepo(_template: string, repo: string) {
       const dir = path.join(repos, `${repo}.git`);
@@ -49,9 +50,11 @@ function fakeGitHub(): GitHub {
 }
 
 const fakeSession = { touch() {}, on() {}, simRunning: false, build: async () => ({ ok: true, diagnostics: [] }) };
+const ended: string[] = [];
 const fakeRunner = {
   session: async () => fakeSession,
   get: () => fakeSession,
+  end: async (login: string, course: string) => void ended.push(`${login}/${course}`),
   queuedBuilds: 0,
   shutdown: async () => {},
 } as unknown as Runner;
@@ -197,5 +200,62 @@ describe('server', () => {
     const res = await app.inject({ method: 'GET', url: '/auth/login?returnTo=https://evil.example' });
     expect(res.statusCode).toBe(302);
     expect(res.headers.location).toContain('github.com/login/oauth/authorize');
+  });
+});
+
+describe('who is on, and signing people out', () => {
+  let admin: Awaited<ReturnType<typeof buildServer>>;
+  let store: SettingsStore;
+  let setupCookies: Record<string, string>;
+  const local = { host: 'localhost:8787', origin: 'http://localhost:8787' };
+
+  async function build() {
+    const config = loadConfig({
+      SESSION_SECRET: SECRET,
+      WORKSPACES_DIR: path.join(tmp, 'workspaces'),
+      AUTOSAVE_COMMIT_SECONDS: '3600',
+      TOOLCHAIN_UPDATES_ON_START: 'false',
+      DEV_MODE: 'false',
+    });
+    return buildServer({ config, github: fakeGitHub(), runner: fakeRunner, setup: { config, store, reload: () => {}, instance: 'i' } });
+  }
+
+  beforeEach(async () => {
+    ended.length = 0;
+    store = new SettingsStore(path.join(tmp, 'state'));
+    admin = await build();
+    const res = await admin.inject({ url: `/setup?code=${store.setupCode()}`, headers: { host: local.host } });
+    setupCookies = { frc190_setup: res.cookies.find((c) => c.name === 'frc190_setup')!.value };
+  });
+
+  afterEach(() => admin.close());
+
+  it('lists people who are on, only with the setup code', async () => {
+    expect((await admin.inject({ url: '/setup/people' })).statusCode).toBe(403);
+    await admin.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor('alice', 1) });
+    const res = await admin.inject({ url: '/setup/people', cookies: setupCookies });
+    expect(res.json().people).toMatchObject([{ login: 'alice', active: true, projects: ['xrp'] }]);
+  });
+
+  it('signs someone out: saves their work, stops their sandbox, refuses their cookie, even after a restart', async () => {
+    const cookies = cookieFor('alice', 1);
+    await admin.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    await admin.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'unsaved\n' } });
+
+    const kick = (h = local) => admin.inject({ method: 'POST', url: '/setup/people/kick', cookies: setupCookies, headers: h, payload: { login: 'alice' } });
+    expect((await kick({ ...local, origin: 'https://evil.example' })).statusCode).toBe(403);
+    expect((await kick()).json()).toMatchObject({ ok: true, wasOn: true, saved: ['xrp'] });
+    expect(ended).toEqual(['alice/xrp']);
+    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Saved when a mentor signed you out');
+
+    expect((await admin.inject({ url: '/api/me', cookies })).json()).toEqual({ user: null });
+    expect((await admin.inject({ url: '/setup/people', cookies: setupCookies })).json().people).toEqual([]);
+
+    await admin.close();
+    admin = await build();
+    expect((await admin.inject({ url: '/api/me', cookies })).json()).toEqual({ user: null });
+    // Signing in again (a new cookie) works.
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await admin.inject({ url: '/api/me', cookies: cookieFor('alice', 1) })).json().user).toMatchObject({ login: 'alice' });
   });
 });

@@ -132,6 +132,8 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [simEnded, setSimEnded] = useState<'crashed' | 'exited' | null>(null);
   const simCrashSeen = useRef(false);
   const [error, setError] = useState<string>();
+  /** Set when a mentor signed this person out from the server app (the console closes with 4401). */
+  const [signedOut, setSignedOut] = useState(false);
   const [quick, setQuick] = useState<Quick | null>(null);
   const [dragging, setDragging] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
@@ -393,7 +395,13 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
           api.status(course).then(setStatus).catch(() => undefined);
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
+        if (ev.code === 4401) {
+          // Signed out (by a mentor, or the session ended): back to the sign-in page.
+          setSignedOut(true);
+          setUser(null);
+          return;
+        }
         if (!closed) setTimeout(connect, 3000);
       };
     };
@@ -778,6 +786,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         <WpilibLogo size={64} />
         <h2>Sign in to code</h2>
         {notMember && <p className={styles.warn}>That GitHub account isn't in the Team-190 organization yet. Ask a mentor to add you, then try again.</p>}
+        {signedOut && <p className={styles.warn}>You were signed out of the training server. Your work was saved; sign in again to keep going.</p>}
         <p>Your code is saved to your own repository in the Team-190 GitHub organization.</p>
         <a className={styles.vsButton} href={api.loginUrl(returnTo)}>
           <i className="codicon codicon-github" /> Sign in with GitHub

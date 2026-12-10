@@ -358,6 +358,15 @@ export class Runner {
     return this.sessions.get(Runner.containerName(login, course));
   }
 
+  /** Stops and removes one student's sandbox for a project, if it's running. */
+  async end(login: string, course: string): Promise<void> {
+    const name = Runner.containerName(login, course);
+    const s = this.sessions.get(name);
+    if (!s) return;
+    this.sessions.delete(name);
+    await s.destroy();
+  }
+
   get queuedBuilds(): number {
     return this.builds.queued;
   }

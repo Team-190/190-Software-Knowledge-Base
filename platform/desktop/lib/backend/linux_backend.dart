@@ -8,15 +8,23 @@ import 'backend.dart';
 /// needs root runs the helper through pkexec; the polkit policy (org.frc190.training.manage)
 /// remembers the password for a few minutes, so a run of clicks asks once.
 class LinuxBackend extends Backend {
-  LinuxBackend({this.ctl = '/usr/lib/frc190-training/frc190-training-ctl', this.elevate = 'pkexec', this.journalGroups});
+  LinuxBackend({
+    this.ctl = '/usr/lib/frc190-training/frc190-training-ctl',
+    this.elevate = 'pkexec',
+    this.logFile = '/var/log/frc190-training/server.log',
+    this.logGroups,
+  });
 
   final String ctl;
+
+  /// Everything the server logs (the service writes it; the journal has the same lines).
+  final String logFile;
 
   /// Runs a command as root (tests use a stand-in).
   final String elevate;
 
-  /// The user's groups, for whether the journal is readable without root (null: ask `id -Gn`).
-  final List<String>? journalGroups;
+  /// The user's groups, for whether [logFile] is readable without root (null: ask `id -Gn`).
+  final List<String>? logGroups;
 
   @override
   String get platformName => 'Linux';
@@ -28,7 +36,7 @@ class LinuxBackend extends Backend {
   bool get installed => File(ctl).existsSync();
 
   @override
-  String get dataLocation => '/etc/frc190-training (settings), /var/lib/frc190-training (setup)';
+  String get dataLocation => '/etc/frc190-training (settings), /var/lib/frc190-training (setup), $logFile (log)';
 
   bool get _isRoot => Platform.environment['USER'] == 'root' || _uid == 0;
   static final int? _uid = () {
@@ -108,12 +116,12 @@ class LinuxBackend extends Backend {
   @override
   Future<LogFollower> followLogs(String source) async {
     if (!installed) throw BackendException('The training server isn\'t installed on this computer.');
-    // Members of these groups can read the system journal without a password.
-    final groups = journalGroups ?? (await Process.run('id', ['-Gn'])).stdout.toString().split(RegExp(r'\s+'));
-    final direct = _isRoot || groups.any((g) => g == 'systemd-journal' || g == 'adm' || g == 'wheel');
+    // The log is group adm (as /var/log is on Ubuntu): its members read it without a password.
+    final groups = logGroups ?? (await Process.run('id', ['-Gn'])).stdout.toString().split(RegExp(r'\s+'));
+    final direct = _isRoot || groups.contains('adm');
     final Process p;
     if (direct) {
-      p = await Process.start('journalctl', ['-u', 'frc190-training.service', '-f', '-n', '200', '--no-pager', '-o', 'short-iso']);
+      p = await Process.start('tail', ['-n', '200', '-F', logFile]);
     } else {
       // Runs as root: we can't signal it, so it stops when we close its stdin.
       p = await Process.start(elevate, [ctl, 'logs']);

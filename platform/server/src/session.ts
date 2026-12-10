@@ -40,3 +40,8 @@ export function decodeSession(value: string | undefined, secret: string, now = D
 }
 
 export const SESSION_MAX_AGE_SECONDS = MAX_AGE_MS / 1000;
+
+/** When the session's cookie was made (Unix ms). */
+export function sessionIssuedAt(s: Session): number {
+  return s.exp - MAX_AGE_MS;
+}

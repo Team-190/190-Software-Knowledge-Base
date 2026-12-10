@@ -301,6 +301,10 @@ const fmtS = (ms?: { p50: number; p95: number; max: number }) => (ms ? `${secs(m
 const gib = (b: number) => `${(b / 1024 ** 3).toFixed(2)} GiB`;
 
 type Verdict = { maxBuilds: number; ok: boolean; reasons: string[] };
+const RAM_LOW = 'host RAM under 10% free';
+// Docker Desktop and the Windows pit computer run on WSL2's kernel; its VM size is set in the app.
+const onWsl = /microsoft/i.test(os.release());
+let peakAll = 0;
 
 function report(r: Round): Verdict {
   const st = r.students;
@@ -333,6 +337,7 @@ function report(r: Round): Verdict {
     }
     peakTotal = Math.max(peakTotal, sum);
   }
+  peakAll = Math.max(peakAll, peakTotal);
   const peaks = [...perContainerPeak.values()];
   const worstMem = peaks.length ? Math.max(...peaks.map((p) => p.mem / p.limit)) : 0;
   if (peaks.length) {
@@ -350,7 +355,7 @@ function report(r: Round): Verdict {
   const reasons: string[] = [];
   if (st.some((s) => s.error)) reasons.push('a student hit an error');
   if (st.some((s) => s.crashed)) reasons.push('a robot program crashed');
-  if (minFree / total < 0.1) reasons.push('host RAM under 10% free');
+  if (minFree / total < 0.1) reasons.push(RAM_LOW);
   if ((overruns?.p50 ?? 0) > 5) reasons.push('sims overrun their 20 ms loop more than 5x/min');
   if (warm && secs(warm.p95) > 30) reasons.push('warm builds over 30 s (p95)');
   if (worstMem > 0.9) reasons.push('a sandbox used over 90% of RUNNER_MEMORY');
@@ -389,11 +394,21 @@ console.log('\n=== Recommendation ===');
 const good = verdicts.filter((v) => v.ok);
 if (good.length) {
   const best = Math.max(...good.map((v) => v.maxBuilds));
-  console.log(`MAX_CONCURRENT_BUILDS=${best} handled ${students} student${students === 1 ? '' : 's'}. Set it with the app's Config (or .env) and restart.`);
+  console.log(`MAX_CONCURRENT_BUILDS=${best} handled ${students} student${students === 1 ? '' : 's'}. Set it in the app's Settings (or .env) and restart.`);
 } else {
   console.log(`No setting handled ${students} students cleanly:`);
   for (const v of verdicts) console.log(`  MAX_CONCURRENT_BUILDS=${v.maxBuilds}: ${v.reasons.join('; ')}`);
-  console.log('Try fewer --students to find this server\'s limit, or more RAM/CPU.');
+  const ramOnly = verdicts.length > 0 && verdicts.every((v) => v.reasons.length === 1 && v.reasons[0] === RAM_LOW);
+  if (ramOnly && onWsl) {
+    console.log(
+      `Only memory ran short: the server sees ${gib(os.totalmem())}. Raise the app's Settings → Memory limit ` +
+        `(the sandboxes peaked near ${gib(peakAll)}; leave about 15% free), restart, and run this again.`,
+    );
+  } else if (ramOnly) {
+    console.log(`Only memory ran short (${gib(os.totalmem())} on this server). Add RAM, or run fewer students to find this server's limit.`);
+  } else {
+    console.log('Run fewer students to find this server\'s limit, or give it more RAM/CPU.');
+  }
 }
 for (const v of verdicts.filter((x) => x.reasons.includes('a sandbox used over 90% of RUNNER_MEMORY'))) {
   console.log(`(MAX_CONCURRENT_BUILDS=${v.maxBuilds}) Raise RUNNER_MEMORY: a sandbox came within 10% of ${config.RUNNER_MEMORY}.`);

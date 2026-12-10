@@ -149,6 +149,8 @@ apt-get install -y -q "$new_deb" >/dev/null
 check "new version installed" test "$(dpkg-query -W -f '${Version}' frc190-training)" = "$(dpkg-deb -f "$new_deb" Version)"
 check "setup kept" test "$(sha256sum "$state/settings.json")" = "$settings_sum"
 check "running again after the upgrade" wait_for 300 healthy
+check "the server's output is in its log file too" bash -c "grep -q 'incoming request\|Server listening' /var/log/frc190-training/server.log"
+check "the log file is readable by root and group adm only" test "$(stat -c '%G %a' /var/log/frc190-training/server.log)" = "adm 640"
 
 section "upgrade keeps 'disable'"
 "$ctl" disable >/dev/null
@@ -167,6 +169,7 @@ section "purge"
 apt-get purge -y -q frc190-training >/dev/null
 check "config removed" test ! -e "$cfg"
 check "setup removed" test ! -e "$state"
+check "log removed" test ! -e /var/log/frc190-training
 check "workspaces removed" test ! -e /srv/frc190/workspaces
 docker network rm frc190-runner frc190-training_edge >/dev/null 2>&1 || true
 
