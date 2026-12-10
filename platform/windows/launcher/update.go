@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -125,4 +128,56 @@ func newerVersion(a, b string) bool {
 		}
 	}
 	return false
+}
+
+// fetchReleases gets GitHub's release listing, remembering it with its ETag in cachePath: asking
+// again with If-None-Match gets "304 Not Modified" while nothing changed, which GitHub doesn't count
+// against the 60 requests an hour it allows without a token. That keeps checking every couple of
+// minutes (the server's update loop) safe. The cache is optional: without one (no rights to write
+// it), every check is a plain request.
+func fetchReleases(client *http.Client, url, cachePath string) ([]byte, error) {
+	type cached struct {
+		ETag string `json:"etag"`
+		Body []byte `json:"body"`
+	}
+	var c cached
+	if cachePath != "" {
+		if b, err := os.ReadFile(cachePath); err == nil {
+			_ = json.Unmarshal(b, &c)
+		}
+	}
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "frc190-training-launcher")
+	if c.ETag != "" && len(c.Body) > 0 {
+		req.Header.Set("If-None-Match", c.ETag)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("can't reach GitHub to check for updates: %w", err)
+	}
+	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusNotModified:
+		if len(c.Body) > 0 {
+			return c.Body, nil
+		}
+		return nil, errors.New("GitHub said nothing changed, but there's no saved release list")
+	case http.StatusOK:
+	default:
+		return nil, fmt.Errorf("GitHub answered %s when checking for updates", resp.Status)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if etag := resp.Header.Get("ETag"); cachePath != "" && etag != "" {
+		if b, err := json.Marshal(cached{ETag: etag, Body: body}); err == nil {
+			_ = os.WriteFile(cachePath, b, 0o644)
+		}
+	}
+	return body, nil
 }

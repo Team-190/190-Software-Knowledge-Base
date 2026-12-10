@@ -12,7 +12,7 @@ import 'screens/setup_screen.dart';
 const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
 
 void main(List<String> args) {
-  final model = AppModel(Backend.forThisPlatform())..startPolling();
+  final model = AppModel(Backend.forThisPlatform(), appVersion: appVersion)..startPolling();
   // The installers open the app on Setup after a first install: `frc190-training-app --setup`.
   runApp(TrainingApp(model: model, startOnSetup: args.contains('--setup')));
 }

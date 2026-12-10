@@ -76,13 +76,13 @@ void main() {
     expect(quit, 1);
   });
 
-  testWidgets('update: Linux points to apt instead', (tester) async {
+  testWidgets('update: Linux says updates install automatically (no button)', (tester) async {
     final model = AppModel(FakeBackend(), client: MockClient((_) async => http.Response('down', 502)));
     tester.view.physicalSize = const Size(1400, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(TrainingApp(model: model));
-    expect(find.textContaining('sudo apt update && sudo apt upgrade'), findsOneWidget);
+    expect(find.textContaining('Updates install automatically'), findsOneWidget);
     expect(find.text('Check for updates'), findsNothing);
   });
 
@@ -101,6 +101,29 @@ void main() {
     expect(model.pendingAutostart, isNull);
     expect(backend.calls, ['autostart false']); // one change, not two
     model.dispose();
+  });
+
+  test('restarts itself once an automatic update replaced it', () async {
+    final backend = FakeBackend();
+    var relaunched = 0;
+    final model = AppModel(
+      backend,
+      client: MockClient((_) async => http.Response('down', 502)),
+      appVersion: '1.0.400',
+      relaunch: () => relaunched++,
+    );
+    backend.installedOnDisk = '1.0.400';
+    await model.refresh();
+    expect(relaunched, 0);
+    backend.installedOnDisk = '1.0.401';
+    await model.refresh();
+    await model.refresh();
+    expect(relaunched, 1, reason: 'once, not on every poll');
+
+    // A development build never restarts itself.
+    final dev = AppModel(backend, client: MockClient((_) async => http.Response('down', 502)), relaunch: () => relaunched++);
+    await dev.refresh();
+    expect(relaunched, 1);
   });
 }
 

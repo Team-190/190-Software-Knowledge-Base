@@ -100,7 +100,8 @@ $user = Get-LocalUser -Name $account -ErrorAction SilentlyContinue
 Check "account $account exists and is enabled" ($user -and $user.Enabled)
 Check 'its password never expires' ($user -and -not $user.PasswordExpires)
 $adminMembers = @(Get-LocalGroupMember -SID 'S-1-5-32-544' | ForEach-Object { $_.SID.Value })
-Check 'it is NOT an administrator' ($user -and ($adminMembers -notcontains $user.SID.Value))
+# An administrator so the server can install its own updates (run.go autoUpdate).
+Check 'it is an administrator' ($user -and ($adminMembers -contains $user.SID.Value))
 $hidden = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList' -Name $account -ErrorAction SilentlyContinue
 Check 'it is hidden from the sign-in screen' ($hidden -and $hidden.$account -eq 0)
 $cfg = Join-Path $env:TEMP 'rights.inf'
@@ -115,7 +116,7 @@ Check 'task exists' ($null -ne $task)
 if ($task) {
   Check 'runs as frc190svc' ($task.Principal.UserId -like "*$account")
   Check 'with a stored password (runs with nobody signed in)' ($task.Principal.LogonType -eq 'Password')
-  Check 'without admin rights' ($task.Principal.RunLevel -eq 'Limited')
+  Check 'with its full (admin) rights, to install updates' ($task.Principal.RunLevel -eq 'Highest')
   Check 'at boot' (@($task.Triggers | Where-Object { $_.CimClass.CimClassName -eq 'MSFT_TaskBootTrigger' }).Count -eq 1)
   Check 'no time limit' ($task.Settings.ExecutionTimeLimit -eq 'PT0S')
   Check 'restarts if it fails' ($task.Settings.RestartCount -ge 1)

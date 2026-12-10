@@ -11,9 +11,14 @@ services:
       context: ..
       dockerfile: platform/server/Dockerfile
     restart: unless-stopped
+    # Time to commit and push every open workspace before going down (server.ts onClose).
+    stop_grace_period: 40s
     env_file: .env
     environment:
       - STATE_DIR=/state
+      # What's installed (start.sh sets them), for GET /api/version.
+      - FRC190_PLATFORM
+      - FRC190_PLATFORM_VERSION
     # The setup page (and nothing else useful without a login) on this computer's port 8787, so it
     # can be opened before the tunnel exists. /setup needs the setup code and refuses requests
     # that came through Cloudflare.

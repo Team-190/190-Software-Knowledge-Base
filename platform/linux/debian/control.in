@@ -2,7 +2,7 @@ Package: frc190-training
 Version: @VERSION@
 Architecture: amd64
 Maintainer: FRC Team 190 <software@frc190code.com>
-Depends: docker.io (>= 24) | docker-ce | moby-engine, docker-compose-v2 | docker-compose-plugin | moby-compose, procps, ca-certificates, libgtk-3-0t64 | libgtk-3-0, libepoxy0, pkexec | policykit-1
+Depends: docker.io (>= 24) | docker-ce | moby-engine, docker-compose-v2 | docker-compose-plugin | moby-compose, procps, ca-certificates, curl, libgtk-3-0t64 | libgtk-3-0, libepoxy0, pkexec | policykit-1
 Recommends: nano
 Section: misc
 Priority: optional

@@ -1,5 +1,21 @@
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
+/** What the training server runs (GET /api/version): shown in the IDE's status bar and Help: About. */
+export type ServerVersion = {
+  server: { version: string; sha: string };
+  runner: { version: string; deps: string; wpilib: string };
+  platform: { version: string; os: string };
+};
+
+/** One line per part, for tooltips and Help: About. */
+export function versionLines(v: ServerVersion): string[] {
+  return [
+    `Server ${v.server.version}${v.server.sha ? ` (${v.server.sha.slice(0, 7)})` : ''}`,
+    `Sandbox ${v.runner.version || '?'}${v.runner.wpilib ? `, WPILib ${v.runner.wpilib}` : ''}${v.runner.deps ? `, deps ${v.runner.deps}` : ''}`,
+    `App ${v.platform.version || '?'}${v.platform.os ? ` (${v.platform.os})` : ''}`,
+  ];
+}
+
 export type User = { id: number; login: string; name: string; mentor: boolean };
 export type TreeEntry = { path: string; writable: boolean };
 export type Diagnostic = {
@@ -82,6 +98,7 @@ export class Api {
   }
 
   me = () => this.req<{ user: User | null }>('GET', '/api/me');
+  version = () => this.req<ServerVersion>('GET', '/api/version');
   logout = () => this.req('POST', '/auth/logout');
   courses = () => this.req<CourseInfo[]>('GET', '/api/courses');
   projects = () => this.req<ProjectInfo[]>('GET', '/api/projects');

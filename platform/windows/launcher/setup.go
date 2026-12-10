@@ -82,8 +82,9 @@ func setup(args []string) (err error) {
 		logger.Printf("wrote %s (optional overrides)", envPath)
 	}
 
-	// 3. The account the server runs as: local, not an admin, hidden from the sign-in screen, with
-	//    a random password nobody needs to know (Task Scheduler keeps it).
+	// 3. The account the server runs as: local, hidden from the sign-in screen, with a random
+	//    password nobody needs to know (Task Scheduler keeps it). An administrator, so the server
+	//    can install its own updates (run.go autoUpdate) without anyone at the computer.
 	password, err := randomPassword()
 	if err != nil {
 		return err
@@ -203,6 +204,9 @@ if ($u) {
 $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
 New-Item -Path $k -Force | Out-Null
 New-ItemProperty -Path $k -Name '` + accountName + `' -Value 0 -PropertyType DWord -Force | Out-Null
+# An administrator, so the server can install its own updates with nobody at the computer. By SID
+# (S-1-5-32-544): the group's name depends on the Windows language.
+try { Add-LocalGroupMember -SID 'S-1-5-32-544' -Member '` + accountName + `' } catch [Microsoft.PowerShell.Commands.MemberExistsException] { }
 'SID=' + (Get-LocalUser -Name '` + accountName + `').SID.Value`
 	// The password goes through the environment, not the command line.
 	out, err := powershell(ps, []string{"FRC190_PW=" + password}).CombinedOutput()
@@ -249,8 +253,8 @@ func registerTask(password string) error {
 	return nil
 }
 
-// taskXML is the startup task: at boot (after a minute), as frc190svc with a stored password, no
-// time limit, restarted every minute if it fails.
+// taskXML is the startup task: at boot (after a minute), as frc190svc with a stored password and
+// its full (administrator) rights, no time limit, restarted every minute if it fails.
 // taskSDDL is who may do what with the task. The installer registers it as SYSTEM, and the default
 // it gets then doesn't let administrators run it (Start-ScheduledTask: "Access is denied"), so it
 // is spelled out: SYSTEM and Administrators full control, signed-in users read (for `status`).
@@ -270,7 +274,7 @@ func taskXML(exe string) string {
     <Principal id="Server">
       <UserId>` + accountName + `</UserId>
       <LogonType>Password</LogonType>
-      <RunLevel>LeastPrivilege</RunLevel>
+      <RunLevel>HighestAvailable</RunLevel>
     </Principal>
   </Principals>
   <Settings>

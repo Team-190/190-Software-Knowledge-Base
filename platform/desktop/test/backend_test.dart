@@ -31,6 +31,13 @@ void main() {
       expect(s.autostart, false);
       expect(s.notices, hasLength(1));
     });
+    test('an automatic update in progress shows a notice', () {
+      final s = WindowsBackend.parseStatus({
+        'status': {'task': 'Running', 'wslInstalled': true, 'updating': '1.0.420'},
+      });
+      expect(s.notices.single, contains('1.0.420'));
+      expect(WindowsBackend.parseStatus({'status': {'task': 'Running', 'wslInstalled': true}}).notices, isEmpty);
+    });
     test('task states', () {
       ServerState of(String task) => WindowsBackend.parseStatus({
         'ok': true,

@@ -40,6 +40,8 @@ type appStatus struct {
 	Autostart      *bool  `json:"autostart"`
 	RestartPending bool   `json:"restartPending"`
 	WSLInstalled   bool   `json:"wslInstalled"`
+	// The version an automatic update is installing now (run.go autoUpdate), or "".
+	Updating string `json:"updating,omitempty"`
 }
 
 type appOp struct {
@@ -154,6 +156,9 @@ func appStatusNow() appStatus {
 		s.WSLInstalled = wslInstalled() // runs wsl.exe: only worth it when it isn't running
 	}
 	s.Autostart = autostartSetting()
+	if b, err := os.ReadFile(updatePending); err == nil {
+		s.Updating = strings.TrimSpace(string(b))
+	}
 	return s
 }
 

@@ -20,7 +20,7 @@ rm -rf "$out" && mkdir -p "$out"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 python3 "$platform/stack/make-compose.py" "$platform/docker-compose.yml" "$stage/docker-compose.yml"
-cp "$platform/stack/start.sh" "$platform/stack/stop.sh" "$stage/"
+cp "$platform"/stack/*.sh "$stage/"
 cp -r "$platform/advantagescope-lite/dist" "$stage/ascope-dist"
 mkdir -p "$stage/ascope-dist/ascope_assets"  # the compose file mounts a tmpfs here
 docker build --pull -t frc190-wsl-rootfs -f "$here/rootfs/Dockerfile" "$stage"

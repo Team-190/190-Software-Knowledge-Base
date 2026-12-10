@@ -100,8 +100,14 @@ abstract class Backend {
   }
 
   /// Whether the app can update the server itself (Windows, from the repo's GitHub Releases).
-  /// On Linux, updates come with `apt upgrade`.
+  /// On Linux, updates come with `apt upgrade`. Either way the server also installs updates by
+  /// itself every couple of minutes.
   bool get canUpdate => false;
+
+  /// The version installed on disk now, when this platform can tell (Linux: the package writes it
+  /// next to the app). An automatic update can replace the app while it runs; when this differs
+  /// from the running version, the app restarts itself on the new one.
+  String? installedVersion() => null;
 
   Future<UpdateInfo> checkForUpdate() => throw UnsupportedError('Updates come with the package manager here.');
 

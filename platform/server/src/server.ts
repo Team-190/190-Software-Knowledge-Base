@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -42,8 +43,11 @@ export type GitHubLike = Pick<
   | 'toolchainHost'
 >;
 
-/** `setup`: serve the setup page too (not in DEV_MODE). */
-export type Deps = { config: Config; github: GitHubLike; runner: Runner; setup?: SetupDeps };
+/**
+ * `setup`: serve the setup page too (not in DEV_MODE). `localToken`: the secret the host's update
+ * loop sends to the /api/local endpoints (index.ts writes it to <STATE_DIR>/local-token).
+ */
+export type Deps = { config: Config; github: GitHubLike; runner: Runner; setup?: SetupDeps; localToken?: string };
 
 /**
  * Logs are JSON lines on stdout, which the service writes to one log with everything else (Linux:
@@ -74,7 +78,7 @@ export async function buildSetupServer(setup: SetupDeps) {
   return app;
 }
 
-export async function buildServer({ config, github, runner, setup }: Deps) {
+export async function buildServer({ config, github, runner, setup, localToken }: Deps) {
   const app = newApp();
   const courses = loadCourses(config.TRAINING_DIR);
   const teamRepos = loadTeamRepos(config.TRAINING_DIR);
@@ -261,11 +265,19 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
       target.search = '?error=not-a-member';
       return reply.redirect(target.toString());
     }
+    // The People tab and commit authors show the profile's Name: without one, mentors can't tell
+    // who someone is. Checked on every sign-in (the name is read fresh each time).
+    if (!user.name?.trim()) {
+      presence.refused(user.login, req.ip, 'has no name on their GitHub profile');
+      target.pathname = '/ide';
+      target.search = '?error=no-name';
+      return reply.redirect(target.toString());
+    }
     const mentor = await github.isMentor(user.login);
     presence.signedIn({ login: user.login, mentor }, req.ip);
     reply.setCookie(
       SESSION_COOKIE,
-      encodeSession({ id: user.id, login: user.login, name: user.name ?? user.login, mentor }, config.SESSION_SECRET),
+      encodeSession({ id: user.id, login: user.login, name: user.name.trim(), mentor }, config.SESSION_SECRET),
       { httpOnly: true, secure: true, sameSite: 'lax', path: '/', domain: config.COOKIE_DOMAIN, maxAge: SESSION_MAX_AGE_SECONDS },
     );
     return reply.redirect(target.toString());
@@ -692,6 +704,24 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
 
   app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));
 
+  /**
+   * What this server is running, for the IDE's status bar and Help: About. Build numbers only.
+   * server: this image (CI sets FRC190_SERVER_VERSION/SHA); runner: the student sandbox image's
+   * labels; platform: the installed app/installer, which start.sh passes in.
+   */
+  app.get('/api/version', async () => {
+    const labels = await runner.imageLabels();
+    return {
+      server: { version: process.env.FRC190_SERVER_VERSION || 'dev', sha: process.env.FRC190_SERVER_SHA || '' },
+      runner: {
+        version: labels['org.opencontainers.image.version'] ?? '',
+        deps: labels['frc190.deps'] ?? '',
+        wpilib: labels['frc190.wpilib'] ?? '',
+      },
+      platform: { version: process.env.FRC190_PLATFORM_VERSION || '', os: process.env.FRC190_PLATFORM || '' },
+    };
+  });
+
   // Catch repos made from an older template, or a publish the server missed while it was off.
   if (config.TOOLCHAIN_UPDATES_ON_START) {
     const startup = setTimeout(() => {
@@ -705,8 +735,49 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     app.addHook('onClose', async () => clearTimeout(startup));
   }
 
+  // ---- the host's update loop (platform/stack) ---------------------------------------------
+
+  /**
+   * Warns everyone in the IDE that the server restarts in `seconds` (an update): the IDE counts down,
+   * saves, and goes back to the knowledge base. Only from this computer: never through Cloudflare,
+   * and only with the token in <STATE_DIR>/local-token. Answers how many IDEs were told.
+   */
+  app.post('/api/local/restart-notice', async (req, reply) => {
+    if (req.headers['cf-ray'] || req.headers['cf-connecting-ip']) return reply.code(404).send();
+    const given = req.headers['x-local-token'];
+    if (!localToken || typeof given !== 'string' || !sameSecret(given, localToken)) return reply.code(403).send({ error: 'forbidden' });
+    const { seconds, reason } = z
+      .object({ seconds: z.number().int().min(0).max(300).default(15), reason: z.string().max(200).default('an update') })
+      .parse(req.body ?? {});
+    const data = JSON.stringify({ type: 'server', event: 'restarting', seconds, reason });
+    let connected = 0;
+    for (const set of consoles.values()) {
+      for (const sock of set) {
+        if (sock.readyState !== WebSocket.OPEN) continue;
+        sock.send(data);
+        connected++;
+      }
+    }
+    app.log.info({ connected, seconds, reason }, `restarting in ${seconds} s for ${reason}: told ${connected} open IDE(s)`);
+    return { connected };
+  });
+
   app.addHook('onClose', async () => {
     presence.dispose();
+    // Save everyone's work before going down (an update, a restart from the app, a reboot): commit
+    // and push every open workspace. A Windows update replaces the disk the working copies are on.
+    const open = [...workspaces.values()];
+    if (open.length) {
+      const saved = await Promise.race([
+        Promise.allSettled(open.map((w) => w.commit('Autosave before server restart'))),
+        new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 20_000).unref()),
+      ]);
+      if (saved === 'timeout') app.log.warn(`saving ${open.length} workspace(s) before shutdown took over 20 s; going down anyway`);
+      else {
+        const failed = saved.filter((r) => r.status === 'rejected').length;
+        app.log.info(`saved ${open.length - failed} of ${open.length} open workspace(s) before shutdown`);
+      }
+    }
     for (const w of workspaces.values()) w.dispose();
     await runner.shutdown();
   });
@@ -724,4 +795,11 @@ export function redactSecrets(message: string): string {
     .replace(/\bgh[opsu]_[A-Za-z0-9]{20,}\b/g, '***')
     .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '***')
     .slice(0, 500);
+}
+
+/** Constant-time comparison of two secrets. */
+function sameSecret(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
 }

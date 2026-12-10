@@ -199,8 +199,8 @@ class _UpdateSection extends StatelessWidget {
         title: 'Updates',
         children: [
           Text(
-            'Updates for the app and the server come with the system\'s updates (sudo apt update && sudo apt upgrade). '
-            'The server\'s own code updates every time it starts.',
+            'Updates install automatically: every couple of minutes the server checks for a new version of itself and of this app, '
+            'warns anyone in the IDE, and restarts on it 15 seconds later. This app restarts itself after an update.',
           ),
         ],
       );
@@ -229,7 +229,8 @@ class _UpdateSection extends StatelessWidget {
         if (line.isNotEmpty) Text(line, style: TextStyle(color: m.updateError != null ? cs.error : null)),
         const SizedBox(height: 4),
         Text(
-          'Updating installs everything new at once: this app, the server and its system. The server\'s own code also updates every time it starts.',
+          'Updates install automatically: every couple of minutes the server checks for a new version, warns anyone in the IDE, '
+          'and installs it 15 seconds later (this app closes during that). The button does the same right away.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: 12),

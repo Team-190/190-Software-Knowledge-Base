@@ -290,6 +290,10 @@ jobs:
             JDTLS_VERSION=${{ steps.tc.outputs.jdtls }}
             JDTLS_BUILD=${{ steps.tc.outputs.jdtls_build }}
             JDTLS_SHA256=${{ steps.tc.outputs.jdtls_sha }}
+            VERSION=1.0.${{ github.run_number }}
+            GIT_SHA=${{ github.sha }}
+            DEPS_HASH=${{ steps.deps.outputs.hash }}
+            WPILIB_VERSION=${{ steps.tc.outputs.wpilib }}
           push: true
           tags: |
             ghcr.io/team-190/frc190-training-runner:latest
@@ -322,6 +326,9 @@ jobs:
           context: .
           file: platform/server/Dockerfile
           platforms: linux/amd64
+          build-args: |
+            VERSION=1.0.${{ github.run_number }}
+            GIT_SHA=${{ github.sha }}
           push: true
           tags: ghcr.io/team-190/frc190-training-server:latest
           pull: true  # the newest base image, not a cached copy

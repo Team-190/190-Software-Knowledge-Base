@@ -75,4 +75,61 @@ runner_image="${runner_image:-ghcr.io/team-190/frc190-training-runner:latest}"
 docker pull "$runner_image" || echo "warning: could not pull $runner_image" >&2
 docker compose pull --ignore-pull-failures || true
 
-exec docker compose up --no-build --remove-orphans
+# What's installed, for the server's GET /api/version (the IDE's status bar). On Windows the
+# launcher passes both in; the Linux package has its version next to this script.
+export FRC190_PLATFORM="${FRC190_PLATFORM:-linux}"
+if [ -z "${FRC190_PLATFORM_VERSION:-}" ] && [ -f ./version ]; then FRC190_PLATFORM_VERSION="$(cat ./version)"; fi
+export FRC190_PLATFORM_VERSION="${FRC190_PLATFORM_VERSION:-}"
+
+# The stack runs in the background while this script, the one process that runs the server, checks
+# for updates every couple of minutes (no separate updater). An update warns everyone in the IDE,
+# waits 15 s, then stops the stack and exits 75: systemd (Restart=on-failure) and the Windows
+# launcher start this script again, which comes up on the new images.
+docker compose up --no-build --remove-orphans &
+up=$!
+trap 'kill -TERM "$up" 2>/dev/null; wait "$up" 2>/dev/null; exit 143' TERM INT
+
+# Linux package from frc190code.com/apt (the app, these scripts, the service): if a newer one is
+# there, install it. Not as part of this service: its postinst restarts the service, which would kill
+# apt halfway, so systemd-run runs it on its own.
+apt_list=/etc/apt/sources.list.d/frc190-training.list
+tried_package=""
+package_update() {
+  [ "$FRC190_PLATFORM" = linux ] && [ -f "$apt_list" ] && command -v systemd-run >/dev/null || return 0
+  apt-get update -qq -o Dir::Etc::sourcelist="$apt_list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 >/dev/null 2>&1 || return 0
+  installed="$(dpkg-query -W -f '${Version}' frc190-training 2>/dev/null)" || return 0
+  candidate="$(apt-cache policy frc190-training 2>/dev/null | sed -n 's/^ *Candidate: //p')"
+  [ -n "$candidate" ] && [ "$candidate" != "(none)" ] && [ "$candidate" != "$installed" ] || return 0
+  dpkg --compare-versions "$candidate" gt "$installed" || return 0
+  # Once per version: if the install fails, don't warn everyone again every two minutes.
+  [ "$candidate" != "$tried_package" ] || return 0
+  tried_package="$candidate"
+  ./restart-notice.sh "$state" "an update to $candidate"
+  echo "auto-update: installing frc190-training $candidate (was $installed)"
+  systemd-run --unit="frc190-training-upgrade-$(date +%s)" --collect \
+    env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --only-upgrade \
+    -o Dpkg::Options::=--force-confold frc190-training >/dev/null 2>&1 || true
+}
+
+every="${UPDATE_CHECK_SECONDS:-120}"
+waited=0
+while kill -0 "$up" 2>/dev/null; do
+  sleep 5
+  waited=$((waited + 5))
+  [ "$waited" -ge "$every" ] || continue
+  waited=0
+  rc=0
+  ./check-images.sh || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    ./restart-notice.sh "$state" "a server update"
+    echo "auto-update: restarting on the new images"
+    docker compose stop --timeout 40 >/dev/null 2>&1 || true
+    kill -TERM "$up" 2>/dev/null || true
+    wait "$up" 2>/dev/null || true
+    exit 75
+  fi
+  package_update
+done
+code=0
+wait "$up" || code=$?
+exit "$code"

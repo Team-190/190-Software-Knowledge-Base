@@ -91,7 +91,7 @@ func TestTaskXML(t *testing.T) {
 	checks := map[string][2]string{
 		"UserId":             {task.Principal.UserId, accountName},
 		"LogonType":          {task.Principal.LogonType, "Password"},
-		"RunLevel":           {task.Principal.RunLevel, "LeastPrivilege"},
+		"RunLevel":           {task.Principal.RunLevel, "HighestAvailable"},
 		"ExecutionTimeLimit": {task.Settings.ExecutionTimeLimit, "PT0S"},
 		"MultipleInstances":  {task.Settings.MultipleInstancesPolicy, "IgnoreNew"},
 		"BootTrigger":        {task.Boot.Enabled, "true"},

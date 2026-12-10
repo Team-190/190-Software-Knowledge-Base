@@ -131,8 +131,8 @@ export class Presence {
     this.log.info({ event: 'session', login: s.login, ip, mentor: s.mentor }, `session: ${s.login} signed in with GitHub${ip ? ` (${ip})` : ''}`);
   }
 
-  refused(login: string, ip?: string): void {
-    this.log.warn({ event: 'session', login, ip }, `session: ${login} tried to sign in but isn't in the organization`);
+  refused(login: string, ip?: string, why = "isn't in the organization"): void {
+    this.log.warn({ event: 'session', login, ip }, `session: ${login} tried to sign in but ${why}`);
   }
 
   /** They signed out themselves. */

@@ -8,6 +8,19 @@ import 'backend.dart';
 /// needs root runs the helper through pkexec; the polkit policy (org.frc190.training.manage)
 /// remembers the password for a few minutes, so a run of clicks asks once.
 class LinuxBackend extends Backend {
+  /// Written by build-deb.sh with the package version.
+  static const versionFile = '/opt/frc190-training/version';
+
+  @override
+  String? installedVersion() {
+    try {
+      final v = File(versionFile).readAsStringSync().trim();
+      return v.isEmpty ? null : v;
+    } catch (_) {
+      return null;
+    }
+  }
+
   LinuxBackend({
     this.ctl = '/usr/lib/frc190-training/frc190-training-ctl',
     this.elevate = 'pkexec',
