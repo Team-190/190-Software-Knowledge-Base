@@ -12,7 +12,7 @@ note anything that broke. Last updated 2026-12-10.
   - [x] The Windows launcher installs the new release silently (`--auto`, which needs `frc190svc` as
         an admin with RunLevel HighestAvailable).
   - [x] After the restart, the IDE status bar shows the new versions (`/api/version`).
-- [ ] **Sign-in without a GitHub profile Name** is refused (`?error=no-name`). The Welcome page's
+- [x] **Sign-in without a GitHub profile Name** is refused (`?error=no-name`). The Welcome page's
       Sign Out and ← Knowledge Base buttons work.
 - [x] **Encrypted settings export/import** from the setup page moves a working setup to another
       machine.
@@ -26,7 +26,7 @@ note anything that broke. Last updated 2026-12-10.
 - [x] **Team robot repos.** A student opens 2k26-Robot-Code, 2k26-SystemCore-Alpha or
       2k25-Robot-Code on a `students/<login>` branch, then simulates it with `RobotConfig.ROBOT` set
       to a `*_SIM` type.
-- [ ] **Toolchain-update PR after an auto-update deploy.** Apply works after a new server version is
+- [x] **Toolchain-update PR after an auto-update deploy.** Apply works after a new server version is
       deployed.
 
 ## With students
