@@ -185,6 +185,13 @@ need just a restart. New computers: the release's `frc190-training-setup.exe`.
 CI also rebuilds everything from scratch every Monday (and on demand: Actions → Training platform →
 Run workflow), so Ubuntu, Docker, Node and Java fixes arrive even when nothing in the repo changed.
 
+On other pushes CI builds only what changed (the `changes` job in `training.yml`): lessons and
+template publishing on `training/**`; server tests and the server image on `platform/server/**`; the
+desktop app, installers and GitHub Release on `platform/{desktop,windows,linux,stack,branding,advantagescope-lite}`.
+The runner image holds only dependencies, so it rebuilds only when their hash changes (runner-image
+files, `toolchain.json`, `team-repos.json`, the Gradle init scripts, the courses' build files and
+vendordeps); otherwise `latest` is pointed at the existing `deps-<hash>` image in seconds.
+
 **Uninstalling** removes the task, the account and the distro, but leaves the setup and `.env` in
 `C:\ProgramData\FRC190Training`; delete that folder by hand to remove everything.
 
@@ -208,7 +215,7 @@ those same files, so they update too. Then open a PR. On merge, CI:
 1. compiles every lesson snapshot,
 2. force-pushes fresh snapshots to the template repos, plus a `toolchain` branch holding only the
    toolchain files and `.frc190/toolchain.json` (a stamp with a fingerprint of those files),
-3. rebuilds the runner image with the new Gradle cache.
+3. rebuilds the runner image with the new Gradle cache (a bump changes its dependency hash).
 
 New student repos start on the new toolchain. **Existing ones get a PR**: the `toolchain` push reaches
 the server's webhook, which compares each student repo's `.frc190/toolchain.json` with the template's

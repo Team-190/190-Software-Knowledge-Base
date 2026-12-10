@@ -16,6 +16,56 @@ env:
   FLUTTER_VERSION: 3.41.9
 
 jobs:
+  # Which parts of the repo this push or PR touched. Each job below runs only when its inputs
+  # changed; the weekly schedule and manual runs (workflow_dispatch) build everything. A change to
+  # this workflow runs everything too. Trade-off: a server-only change no longer runs the WSL-distro
+  # and .deb install tests (they pull in the server); the Monday full run still does.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      lessons: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.lessons == 'true' }}
+      server: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.server == 'true' }}
+      runner: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.runner == 'true' }}
+      apps: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.apps == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: all
+        run: echo "all=${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT"
+      - id: f
+        if: steps.all.outputs.all != 'true'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            workflow: &workflow
+              - .github/workflows/training.yml
+            lessons:
+              - *workflow
+              - 'training/**'
+              - package.json
+              - package-lock.json
+            server:
+              - *workflow
+              - 'platform/server/**'
+            # The runner image job then checks whether the image's dependencies actually changed.
+            runner:
+              - *workflow
+              - 'training/**'
+              - 'platform/runner-image/**'
+            apps:
+              - *workflow
+              - 'platform/desktop/**'
+              - 'platform/windows/**'
+              - 'platform/linux/**'
+              - 'platform/stack/**'
+              - 'platform/branding/**'
+              - 'platform/advantagescope-lite/**'
+              - platform/docker-compose.yml
+              - platform/.env.example
+
   site:
     name: Build site
     runs-on: ubuntu-latest
@@ -55,6 +105,8 @@ jobs:
 
   lessons:
     name: Compile every lesson snapshot
+    needs: [changes]
+    if: needs.changes.outputs.lessons == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,6 +139,8 @@ jobs:
   # snapshots students simulate (see `sim-check` in training/scripts/training.mjs) headless.
   lessons-sim:
     name: Simulate lesson snapshots (${{ matrix.course }})
+    needs: [changes]
+    if: needs.changes.outputs.lessons == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -118,6 +172,8 @@ jobs:
 
   server:
     name: Server typecheck + tests
+    needs: [changes]
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -135,8 +191,8 @@ jobs:
 
   publish-templates:
     name: Publish lesson templates
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [site, lessons, lessons-sim, server]
+    needs: [changes, site, lessons, lessons-sim, server]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.lessons == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -165,8 +221,8 @@ jobs:
 
   runner-image:
     name: Build runner image (amd64)
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [lessons]
+    needs: [changes, lessons]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.runner == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -195,7 +251,36 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      # The image holds no lesson code, only what builds need offline: the JDK, JDT LS, the pinned
+      # GompeiLib, the init scripts and the Gradle cache warmed from each course's build files and
+      # the team repos. Hash exactly those inputs; if an image for that hash exists, point :latest at
+      # it instead of rebuilding (~35 min). The GompeiLib jar isn't byte-reproducible, so its pin in
+      # toolchain.json stands in for it. The weekly run always rebuilds (base image, apt, team repos).
+      - name: Do the image's dependencies need a rebuild?
+        id: deps
+        env:
+          IMAGE: ghcr.io/team-190/frc190-training-runner
+        run: |
+          hash=$( {
+            git ls-files -s platform/runner-image training/toolchain.json training/team-repos.json 'training/shared/gradle/*.init.gradle'
+            (cd training/.generated && find */final \( -path '*/build' -o -path '*/.gradle' \) -prune -o -type f \( -name '*.gradle' -o -name '*.properties' \
+              -o -path '*/gradle/wrapper/*' -o -path '*/vendordeps/*.json' \) -print | LC_ALL=C sort | xargs sha256sum)
+          } | sha256sum | cut -c1-16 )
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != schedule ] && docker manifest inspect "$IMAGE:deps-$hash" >/dev/null 2>&1; then
+            echo "deps-$hash exists, retagging it as latest instead of rebuilding"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Point latest at the existing image
+        if: steps.deps.outputs.build != 'true'
+        env:
+          IMAGE: ghcr.io/team-190/frc190-training-runner
+        run: |
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:wpilib-${{ steps.tc.outputs.wpilib }}" "$IMAGE:deps-${{ steps.deps.outputs.hash }}"
+      - if: steps.deps.outputs.build == 'true'
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: platform/runner-image/Dockerfile
@@ -209,16 +294,17 @@ jobs:
           tags: |
             ghcr.io/team-190/frc190-training-runner:latest
             ghcr.io/team-190/frc190-training-runner:wpilib-${{ steps.tc.outputs.wpilib }}
+            ghcr.io/team-190/frc190-training-runner:deps-${{ steps.deps.outputs.hash }}
           pull: true  # the newest base image, not a cached copy
-          no-cache: ${{ github.event_name == 'schedule' }}  # weekly: re-run apt-get etc.
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # No layer cache: the ~10 GB image would fill GitHub's 10 GB cache (slow to export, and it
+          # evicts the lesson jobs' Gradle caches), and it now rebuilds only when its inputs change.
+          no-cache: true
 
   server-image:
     # Windows runs the server from this image (Linux can still build it locally with `up --build`).
     name: Build server image
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [server]
+    needs: [changes, server]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.server == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -246,6 +332,8 @@ jobs:
   desktop:
     # The FRC 190 Training Server app (platform/desktop): what people use to run the server.
     name: Desktop app (Flutter) analyze + tests
+    needs: [changes]
+    if: needs.changes.outputs.apps == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -263,7 +351,8 @@ jobs:
   windows-bundle:
     # On every push and PR: the installer's contents, and the WSL distro tested on Linux.
     name: Windows installer files (exe + WSL distro), distro test
-    needs: [server]
+    needs: [changes, server]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.apps == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -292,7 +381,8 @@ jobs:
     # The .deb, installed for real on the runner (systemd + Docker): service, config, the stack
     # coming up, the off switch, crash restart, upgrade, remove and purge.
     name: Linux package (.deb), install/upgrade/remove test
-    needs: [server, desktop]
+    needs: [changes, server, desktop]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.apps == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -334,6 +424,8 @@ jobs:
 
   windows-launcher:
     name: Windows launcher unit tests
+    needs: [changes]
+    if: needs.changes.outputs.apps == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -354,7 +446,8 @@ jobs:
     # platform/windows/installer/test-installer.ps1).
     # Then wraps it, with WSL, into frc190-training-setup.exe (installer/Bundle.wxs) and runs that.
     name: Windows installer (.msi + setup .exe), install/upgrade/uninstall test
-    needs: [windows-bundle, windows-launcher, desktop]
+    needs: [changes, windows-bundle, windows-launcher, desktop]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.apps == 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -451,8 +544,8 @@ jobs:
     # The tag keeps its "windows-v" prefix because installed Windows apps look for exactly that.
     # Keeps the newest 10 (each is ~540 MB).
     name: Publish release (Windows + Linux)
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [windows-installer, linux-package]
+    needs: [changes, windows-installer, linux-package]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.apps == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
