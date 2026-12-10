@@ -14,6 +14,7 @@ const ROBOT = 'src/main/java/first/robot/Robot.java';
 let tmp: string;
 let app: Awaited<ReturnType<typeof buildServer>>;
 const SECRET = 's'.repeat(32);
+const LOCAL_TOKEN = 't'.repeat(48);
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync('git', args, {
@@ -46,6 +47,12 @@ function fakeGitHub(): GitHub {
       return path.join(repos, `${fullName.split('/')[1]}.git`);
     },
     webhooks: { on() {}, verifyAndReceive: async () => {} },
+    // OAuth: the code is the profile name to return ("" for none).
+    async userFromOAuthCode(code: string) {
+      return { id: 42, login: 'dave', name: code === 'noname' ? null : code === 'blank' ? '  ' : code };
+    },
+    isOrgMember: async () => true,
+    isMentor: async () => false,
     // alice's xrp repo has an open toolchain-update PR.
     async toolchainHost() {
       return {
@@ -65,6 +72,7 @@ const fakeRunner = {
   get: () => fakeSession,
   end: async (login: string, course: string) => void ended.push(`${login}/${course}`),
   queuedBuilds: 0,
+  imageLabels: async () => ({ 'org.opencontainers.image.version': '1.0.77', 'frc190.deps': 'abc123', 'frc190.wpilib': '2027.0.0-alpha-8' }),
   shutdown: async () => {},
 } as unknown as Runner;
 
@@ -86,7 +94,7 @@ beforeEach(async () => {
     AUTOSAVE_COMMIT_SECONDS: '3600',
     TOOLCHAIN_UPDATES_ON_START: 'false',
   });
-  app = await buildServer({ config, github: fakeGitHub(), runner: fakeRunner });
+  app = await buildServer({ config, github: fakeGitHub(), runner: fakeRunner, localToken: LOCAL_TOKEN });
 });
 
 afterEach(async () => {
@@ -221,6 +229,64 @@ describe('server', () => {
     expect(await event).toEqual({ type: 'git', event: 'toolchain-update' });
     const status = await app.inject({ method: 'GET', url: '/api/workspaces/xrp/status', cookies });
     expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1' });
+  });
+
+  it('refuses a sign-in whose GitHub profile has no name', async () => {
+    const state = Buffer.from(JSON.stringify({ r: '/ide', n: 1 })).toString('base64url');
+    const login = (code: string) =>
+      app.inject({ method: 'GET', url: `/auth/callback?code=${code}&state=${state}`, cookies: { frc190_oauth_state: state } });
+    for (const code of ['noname', 'blank']) {
+      const res = await login(code);
+      expect(res.statusCode).toBe(302);
+      expect(res.headers.location).toContain('/ide?error=no-name');
+      expect(String(res.headers['set-cookie'] ?? '')).not.toContain(`${SESSION_COOKIE}=`);
+    }
+    const ok = await login('Dave%20Smith');
+    expect(ok.headers.location).not.toContain('error=');
+    expect(String(ok.headers['set-cookie'] ?? '')).toContain(`${SESSION_COOKIE}=`);
+  });
+
+  it('warns open IDEs before an update restart, only for local callers with the token', async () => {
+    await app.ready();
+    const notice = (headers: Record<string, string>) =>
+      app.inject({ method: 'POST', url: '/api/local/restart-notice', headers, payload: { seconds: 15, reason: 'a server update' } });
+    expect((await notice({})).statusCode).toBe(403);
+    expect((await notice({ 'x-local-token': 'wrong' })).statusCode).toBe(403);
+    expect((await notice({ 'x-local-token': LOCAL_TOKEN, 'cf-ray': 'abc' })).statusCode).toBe(404);
+    expect((await notice({ 'x-local-token': LOCAL_TOKEN })).json()).toEqual({ connected: 0 });
+
+    const cookies = cookieFor('alice', 1005);
+    const received = new Promise<unknown>((resolve) => {
+      void app.injectWS(
+        '/api/workspaces/xrp/console',
+        { headers: { origin: 'https://frc190code.com', cookie: `${SESSION_COOKIE}=${cookies[SESSION_COOKIE]}` }, socket: { remoteAddress: '127.0.0.1' } } as never,
+        { onInit: (ws) => ws.on('message', (d) => resolve(JSON.parse(String(d)))) },
+      );
+    });
+    // The socket registers once the handshake ends; retry until the notice reaches it.
+    let r = await notice({ 'x-local-token': LOCAL_TOKEN });
+    for (let i = 0; i < 50 && r.json().connected === 0; i++) {
+      await new Promise((ok) => setTimeout(ok, 20));
+      r = await notice({ 'x-local-token': LOCAL_TOKEN });
+    }
+    expect(r.json()).toEqual({ connected: 1 });
+    expect(await received).toEqual({ type: 'server', event: 'restarting', seconds: 15, reason: 'a server update' });
+  });
+
+  it('saves open workspaces when it shuts down', async () => {
+    const cookies = cookieFor('alice', 1);
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'unsaved edit\n' } });
+    await app.close();
+    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Autosave before server restart');
+  });
+
+  it('reports what it is running', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/version' });
+    expect(res.json()).toMatchObject({
+      server: { version: 'dev' },
+      runner: { version: '1.0.77', deps: 'abc123', wpilib: '2027.0.0-alpha-8' },
+    });
   });
 
   it('only redirects back to the site after login', async () => {

@@ -35,24 +35,13 @@ import (
 
 var updatesDir = filepath.Join(dataDir, "updates")
 
+// releasesCache keeps the last release listing and its ETag (fetchReleases).
+var releasesCache = filepath.Join(updatesDir, "releases.json")
+
 var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 func checkForUpdate() (updateInfo, error) {
-	req, err := http.NewRequest("GET", releasesURL, nil)
-	if err != nil {
-		return updateInfo{}, err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "frc190-training-launcher")
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return updateInfo{}, fmt.Errorf("can't reach GitHub to check for updates: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return updateInfo{}, fmt.Errorf("GitHub answered %s when checking for updates", resp.Status)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	body, err := fetchReleases(httpClient, releasesURL, releasesCache)
 	if err != nil {
 		return updateInfo{}, err
 	}
@@ -61,37 +50,67 @@ func checkForUpdate() (updateInfo, error) {
 
 // beginUpdate is `app update` (elevated). It returns the version being installed.
 func beginUpdate(appPID int) (string, error) {
-	info, err := checkForUpdate()
+	info, setup, err := downloadUpdate()
 	if err != nil {
 		return "", err
 	}
+	if err := startInstaller(setup, appPID, false); err != nil {
+		return "", err
+	}
+	return info.Latest, nil
+}
+
+// downloadUpdate looks for a newer release and downloads its setup .exe into the admin-only
+// updates folder, checked against the SHA-256 GitHub lists for it.
+func downloadUpdate() (updateInfo, string, error) {
+	info, err := checkForUpdate()
+	if err != nil {
+		return info, "", err
+	}
 	if !info.Available {
-		return "", fmt.Errorf("already up to date (%s)", info.Current)
+		return info, "", fmt.Errorf("already up to date (%s)", info.Current)
 	}
 	if err := os.MkdirAll(updatesDir, 0o755); err != nil {
-		return "", err
+		return info, "", err
 	}
 	setup := filepath.Join(updatesDir, "frc190-training-setup-"+info.Latest+".exe")
 	if err := download(info.setup.URL, setup, info.sha256); err != nil {
-		return "", err
+		return info, "", err
 	}
-	// Run the installer from a copy of this exe: the update replaces the original.
+	return info, setup, nil
+}
+
+// startInstaller runs `install-update` from a copy of this exe (the update replaces the original),
+// detached: it must outlive this process, the app that asked, and (auto) the server's task, which the
+// install stops. auto: no window (the server's account has no desktop) and no app to reopen.
+func startInstaller(setup string, appPID int, auto bool) error {
 	self, err := os.Executable()
 	if err != nil {
-		return "", err
+		return err
 	}
 	helper := filepath.Join(updatesDir, "frc190-update.exe")
 	if err := copyFile(self, helper); err != nil {
-		return "", err
+		return err
 	}
-	cmd := exec.Command(helper, "install-update", setup, strconv.Itoa(appPID), installDir())
-	// Detached: it must outlive this process and the app that asked for it.
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS}
-	if err := cmd.Start(); err != nil {
-		return "", err
+	args := []string{"install-update", setup, strconv.Itoa(appPID), installDir()}
+	if auto {
+		args = append(args, "--auto")
 	}
-	_ = cmd.Process.Release()
-	return info.Latest, nil
+	flags := uint32(windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS)
+	start := func(extra uint32) error {
+		cmd := exec.Command(helper, args...)
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: flags | extra}
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		return cmd.Process.Release()
+	}
+	// Out of the scheduled task's job too, so ending the task doesn't end the install. Not every job
+	// allows that; then it runs inside it (the install stops the task by asking it to, not by killing).
+	if err := start(windows.CREATE_BREAKAWAY_FROM_JOB); err != nil {
+		return start(0)
+	}
+	return nil
 }
 
 // download saves url to dest if its SHA-256 matches; dest is only ever a checked file.
@@ -148,10 +167,13 @@ func copyFile(src, dst string) error {
 // elevated by beginUpdate from the copy in updates\. Its log is logs\update.log (the setup's,
 // with its .msi's, is setup-update*.log next to it).
 func installUpdate(args []string) error {
-	if len(args) != 3 {
-		return errors.New("usage: install-update <setup exe> <app pid> <install dir>")
+	auto := len(args) == 4 && args[3] == "--auto"
+	if len(args) != 3 && !auto {
+		return errors.New("usage: install-update <setup exe> <app pid> <install dir> [--auto]")
 	}
 	setup, dir := args[0], args[2]
+	// The app shows "Updating" while this is here; the new launcher's run() removes it too.
+	defer os.Remove(updatePending)
 	logf, err := openLog("update.log")
 	if err != nil {
 		return err
@@ -168,8 +190,13 @@ func installUpdate(args []string) error {
 	}
 	updateWSL(logger)
 	logger.Printf("installing %s", setup)
-	// /passive: a progress bar and no questions. /norestart: never reboot Windows by itself.
-	cmd := exec.Command(setup, "/passive", "/norestart", "/log", filepath.Join(logDir, "setup-update.log"))
+	// /passive: a progress bar and no questions; /quiet (automatic updates): no window at all, since
+	// the server's account has no desktop. /norestart: never reboot Windows by itself.
+	ui := "/passive"
+	if auto {
+		ui = "/quiet"
+	}
+	cmd := exec.Command(setup, ui, "/norestart", "/log", filepath.Join(logDir, "setup-update.log"))
 	err = cmd.Run()
 	code := -1
 	if cmd.ProcessState != nil {
@@ -188,9 +215,10 @@ func installUpdate(args []string) error {
 	}
 
 	// Open the app again for the person who asked. Through explorer.exe, which hands it to the
-	// desktop shell: started directly it would run as administrator, like this process.
+	// desktop shell: started directly it would run as administrator, like this process. Not after an
+	// automatic update: nobody asked, and the server's account has no desktop to open it on.
 	app := filepath.Join(dir, "app", "frc190-training-app.exe")
-	if _, err := os.Stat(app); err == nil {
+	if _, err := os.Stat(app); err == nil && !auto {
 		if err := exec.Command("explorer.exe", app).Start(); err != nil {
 			logger.Printf("couldn't reopen the app: %v", err)
 		}

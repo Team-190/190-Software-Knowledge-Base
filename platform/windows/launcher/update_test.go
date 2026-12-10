@@ -1,6 +1,11 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+)
 
 func TestNewerVersion(t *testing.T) {
 	for _, c := range []struct {
@@ -43,5 +48,40 @@ func TestPickUpdate(t *testing.T) {
 	}
 	if _, err := pickUpdate([]byte(`[]`), "1.0.1"); err == nil {
 		t.Fatal("no releases should be an error")
+	}
+}
+
+func TestFetchReleasesUsesETag(t *testing.T) {
+	listing := `[{"tag_name":"windows-v1.0.9"}]`
+	requests, notModified := 0, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			notModified++
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		_, _ = w.Write([]byte(listing))
+	}))
+	defer srv.Close()
+	cache := filepath.Join(t.TempDir(), "releases.json")
+
+	for i := 0; i < 3; i++ {
+		body, err := fetchReleases(srv.Client(), srv.URL, cache)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(body) != listing {
+			t.Fatalf("request %d: got %q", i, body)
+		}
+	}
+	if requests != 3 || notModified != 2 {
+		t.Errorf("requests=%d notModified=%d, want 3 and 2 (only the first one downloads)", requests, notModified)
+	}
+
+	// No cache (no rights to write it): still works, just without If-None-Match.
+	if _, err := fetchReleases(srv.Client(), srv.URL, ""); err != nil {
+		t.Fatal(err)
 	}
 }

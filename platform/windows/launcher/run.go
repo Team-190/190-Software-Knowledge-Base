@@ -4,13 +4,17 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -30,6 +34,7 @@ func run() error {
 	defer serverLog.Close()
 	logger := log.New(io.MultiWriter(os.Stdout, logf, serverLog), "launcher: ", log.LstdFlags)
 	_ = os.Remove(stopFlag)
+	_ = os.Remove(updatePending) // an update that finished (or failed) before this start
 	if !autostartAllowed() {
 		logger.Printf("autostart is off (frc190-training.exe enable turns it back on); not starting")
 		return nil
@@ -59,10 +64,15 @@ func run() error {
 
 	cfg, state := linuxPath(dataDir), linuxPath(stateDir)
 	backoff := 10 * time.Second
+	updateTick := time.NewTicker(updateCheckEvery)
+	defer updateTick.Stop()
 	for {
 		logger.Printf("starting the server stack")
 		cmd := wsl("-d", distroName, "-u", "root", "--", "/opt/frc190/platform/start.sh", cfg, state)
 		cmd.Stdout, cmd.Stderr = serverLog, serverLog
+		// What's installed, for the server's GET /api/version (WSLENV hands them to start.sh).
+		cmd.Env = append(os.Environ(), "FRC190_PLATFORM=windows", "FRC190_PLATFORM_VERSION="+version,
+			"WSLENV=FRC190_PLATFORM:FRC190_PLATFORM_VERSION")
 		if err := cmd.Start(); err != nil {
 			return fmt.Errorf("starting wsl: %w", err)
 		}
@@ -71,12 +81,22 @@ func run() error {
 		started := time.Now()
 
 		stopped := false
+		updated := false
 	wait:
 		for {
 			select {
 			case err := <-done:
-				logger.Printf("server stack exited: %v", err)
+				// 75: start.sh stopped the stack for new images (its update loop); start it again now.
+				if cmd.ProcessState != nil && cmd.ProcessState.ExitCode() == 75 {
+					logger.Printf("server stack stopped for an update; starting it again")
+					updated = true
+				} else {
+					logger.Printf("server stack exited: %v", err)
+				}
 				break wait
+			case <-updateTick.C:
+				// The installed app and launcher (GitHub Releases). The images are start.sh's job.
+				go autoUpdate(logger)
 			case <-time.After(2 * time.Second):
 				if _, err := os.Stat(stopFlag); err == nil {
 					stopped = true
@@ -96,6 +116,9 @@ func run() error {
 			_ = os.Remove(stopFlag)
 			logger.Printf("stopped")
 			return nil
+		}
+		if updated {
+			continue
 		}
 		// Crashed: restart, backing off if it keeps dying quickly.
 		if time.Since(started) > 5*time.Minute {
@@ -258,4 +281,66 @@ func openLog(name string) (*os.File, error) {
 		_ = os.Rename(path, path+".old")
 	}
 	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+}
+
+// updateCheckEvery is how often run() looks for a newer release of the app and launcher.
+const updateCheckEvery = 2 * time.Minute
+
+// autoUpdating keeps two checks from overlapping (a download can take minutes).
+var autoUpdating atomic.Bool
+
+// autoUpdate installs a newer release by itself, from inside the server's own process (run): it
+// downloads it, warns everyone in the IDE and waits 15 s, then starts the installer, which stops
+// this task, replaces everything, and starts the task again. frc190svc is an administrator so it
+// can install without anyone at the computer.
+func autoUpdate(logger *log.Logger) {
+	if !autoUpdating.CompareAndSwap(false, true) {
+		return
+	}
+	defer autoUpdating.Store(false)
+	info, setup, err := downloadUpdate()
+	if err != nil {
+		if info.Available || !strings.Contains(err.Error(), "up to date") {
+			logger.Printf("auto-update: %v", err)
+		}
+		return
+	}
+	logger.Printf("auto-update: installing %s (now %s)", info.Latest, info.Current)
+	_ = os.WriteFile(updatePending, []byte(info.Latest), 0o644)
+	restartNotice(logger, "an update to "+info.Latest)
+	if err := startInstaller(setup, 0, true); err != nil {
+		_ = os.Remove(updatePending)
+		logger.Printf("auto-update: couldn't start the installer: %v", err)
+	}
+}
+
+// restartNotice warns everyone in the IDE that the server is about to restart and, if anyone was
+// told, waits the 15 s it gave them (the IDE saves and goes back to the knowledge base). The same
+// call platform/stack/restart-notice.sh makes, with the token the server writes to the state folder.
+func restartNotice(logger *log.Logger, reason string) {
+	token, err := os.ReadFile(filepath.Join(stateDir, "local-token"))
+	if err != nil {
+		return // not set up yet, or not running: nobody to tell
+	}
+	body, _ := json.Marshal(map[string]any{"seconds": 15, "reason": reason})
+	req, err := http.NewRequest("POST", "http://localhost:8787/api/local/restart-notice", bytes.NewReader(body))
+	if err != nil {
+		return
+	}
+	req.Header.Set("content-type", "application/json")
+	req.Header.Set("x-local-token", strings.TrimSpace(string(token)))
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	var r struct {
+		Connected int `json:"connected"`
+	}
+	if json.NewDecoder(resp.Body).Decode(&r) != nil || r.Connected == 0 {
+		logger.Printf("auto-update: restarting for %s (nobody in the IDE)", reason)
+		return
+	}
+	logger.Printf("auto-update: restarting for %s in 15 s; told %d open IDE(s)", reason, r.Connected)
+	time.Sleep(15 * time.Second)
 }

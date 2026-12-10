@@ -157,13 +157,15 @@ Uninstalling leaves WSL installed (other programs may use it).
    (GitHub App, tunnel token) if this is the only server. Only run one server at a time: they share
    the same tunnel and address.
 
-**How it runs.** WSL can't run as a Windows service account, so the installer creates a hidden,
-non-admin local account, `frc190svc`, and a Scheduled Task ("FRC190 Training Server") that runs
+**How it runs.** WSL can't run as a Windows service account, so the installer creates a hidden
+local account, `frc190svc`, and a Scheduled Task ("FRC190 Training Server") that runs
 `frc190-training.exe run` as that account at boot, whether or not anyone is signed in. That starts
 the `FRC190Training` WSL2 distro, which runs Docker and the same compose stack as Linux, so the
 student sandbox is unchanged. Only admins and `frc190svc` can read the config folder (its `state\`
 holds what the setup page saved: the GitHub App key and the tunnel token). The app reaches the
-server through WSL's localhost port forwarding (`http://localhost:8787`).
+server through WSL's localhost port forwarding (`http://localhost:8787`). `frc190svc` is an
+administrator and the task runs with its full rights, so the server can install its own updates
+with nobody at the computer (see Automatic updates).
 
 **Off switch (events).** In the app's Server page: **Stop** (anyone can), and turn off **Start at
 boot** (UAC) so it stays off after restarts. The app runs `frc190-training.exe app <op>` for these
@@ -172,7 +174,23 @@ from a terminal: `"C:\Program Files\FRC190Training\frc190-training.exe" status`.
 **Memory limit** and **Processor limit** (`WSL_MEMORY`, `WSL_PROCESSORS`), which cap the whole VM
 (default 8 GB, 4 cores); lower them if the computer is busy with other work.
 
-**Updating.** In the app: Server page → **Updates** → **Update to …** (UAC). It downloads the
+**Automatic updates (Linux and Windows).** The process that runs the server checks every 2 minutes
+and installs what's new by itself; there is no separate updater:
+- **Server images** (`start.sh` on both systems, via `check-images.sh`): it pulls the server,
+  AdvantageScope and cloudflared images (and the student sandbox image, which needs no restart).
+  If a running one changed, it warns everyone in the IDE, waits 15 s, stops the stack and exits 75;
+  systemd / the Windows launcher start it again on the new images.
+- **The app and installer:** on Windows, `frc190-training.exe run` checks this repo's GitHub
+  Releases (with an ETag, so it stays well under GitHub's rate limit), downloads the setup .exe,
+  warns the IDE, waits 15 s, and installs it silently (the app closes; reopen it from the Start
+  menu). On Linux, `start.sh` checks the frc190code.com apt source and installs a newer
+  `frc190-training` through `systemd-run`; the app restarts itself on the new version.
+- **The warning:** the server's `/api/local/restart-notice` (only from this computer, with the
+  token it writes to `state/local-token`) tells every open IDE, which counts down 15 s, saves, and
+  sends students back to the knowledge base. On shutdown the server also commits and pushes every
+  open workspace. The IDE's status bar shows what's running (`GET /api/version`).
+
+**Updating by hand.** In the app: Server page → **Updates** → **Update to …** (UAC). It downloads the
 newest `frc190-training-setup.exe` from this repo's GitHub Releases (CI publishes every main build
 as `windows-v1.0.<run>`, job `windows-release`), checks it against the SHA-256 GitHub lists for it,
 closes the app, updates WSL itself (`wsl --update`; nothing else does), installs it with a progress
@@ -448,7 +466,7 @@ lesson's start applies its overlay with them stubbed.
 | Item | Status |
 | --- | --- |
 | **PathPlanner in the browser.** No official web build. Plan: try `flutter build web` on a fork with file I/O redirected to the workspace API; otherwise stream the desktop app over noVNC; otherwise a read-only path viewer. | 1-week spike, not started |
-| **Toolchain-update PRs to existing student repos** after a WPILib bump (the GitHub App opens a PR that touches only the toolchain files; see "Updating WPILib"). | Done; not yet run against real GitHub |
+| **Toolchain-update PRs to existing student repos** after a WPILib bump (the GitHub App opens a PR that touches only the toolchain files; see "Updating WPILib"). | Done; tested on real GitHub 2026-12-10 |
 | **Robot tracks** (one per robot: Horse, Turnover, DoomSpiral, StackUp, Redundancy, Poot), on current GompeiLib (`toolchain.json` `gompeilib`). **Done: Horse** (53 lessons), **Turnover** (97), **DoomSpiral** (79), **StackUp** (42), **Redundancy** (55) and **Poot** (59), all in the student-block format below. Turnover and DoomSpiral are 2k26-Robot-Code ported to 2027 by `tools/port-2k26-robot.sh <track> <robot>` (`tools/port_2k26.py` + `<track>/port-fixes.patch`, reproducible). The 2025 tracks are 2k25-Robot-Code rebuilt on GompeiLib by `tools/port-2k25-robot.sh <track>` (`tools/port_2k25.py` + `<track>/port-fixes.patch`; refresh a patch with `tools/regen-patch.sh <track>`). The old single-mechanism practice courses are in `training/archive/`. | Done |
 | **Load test on the server.** Run the load test (setup page → Load test) with about 6 students and set `MAX_CONCURRENT_BUILDS`. | Needs the hardware |
 

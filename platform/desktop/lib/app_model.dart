@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'dart:io' show exit;
+import 'dart:io' show Platform, Process, ProcessStartMode, exit;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -10,9 +10,28 @@ import 'backend/server_api.dart';
 
 /// Everything the screens show, polled every few seconds, plus the actions they run.
 class AppModel extends ChangeNotifier {
-  AppModel(this.backend, {http.Client? client, this.pollEvery = const Duration(seconds: 3), void Function()? quit})
-    : client = client ?? http.Client(),
-      quit = quit ?? (() => exit(0));
+  AppModel(
+    this.backend, {
+    http.Client? client,
+    this.pollEvery = const Duration(seconds: 3),
+    void Function()? quit,
+    this.appVersion = 'dev',
+    void Function()? relaunch,
+  }) : client = client ?? http.Client(),
+       quit = quit ?? (() => exit(0)),
+       relaunch = relaunch ?? _relaunchSelf;
+
+  /// This app's version (main.dart's appVersion).
+  final String appVersion;
+
+  /// Starts the app again from its (new) files and quits this copy: after an automatic update
+  /// replaced them while it was running (Linux: apt).
+  final void Function() relaunch;
+  bool _relaunching = false;
+
+  static void _relaunchSelf() {
+    Process.start(Platform.resolvedExecutable, const [], mode: ProcessStartMode.detached).then((_) => exit(0), onError: (_) {});
+  }
 
   final Backend backend;
   final http.Client client;
@@ -125,6 +144,11 @@ class AppModel extends ChangeNotifier {
         statusError = s.toString();
       }
       health = results[1] as Health;
+      final installed = backend.installedVersion();
+      if (!_relaunching && appVersion != 'dev' && installed != null && installed != appVersion) {
+        _relaunching = true;
+        relaunch();
+      }
       if (setup != null && health.up && DateTime.now().difference(_setupCheckedAt) >= setupPollEvery) await _refreshSetup();
     } finally {
       if (!_disposed) notifyListeners();

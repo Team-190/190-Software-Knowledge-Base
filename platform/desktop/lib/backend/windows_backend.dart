@@ -72,6 +72,8 @@ class WindowsBackend extends Backend {
     final notices = <String>[
       if (s['restartPending'] == true) 'Windows needs to restart to finish installing WSL. The server starts by itself after that.',
       if (s['wslInstalled'] == false) 'WSL isn\'t installed. Run frc190-training-setup.exe again: it includes WSL.',
+      if ((s['updating'] as String?)?.isNotEmpty ?? false)
+        'Updating to ${s['updating']} by itself. This window closes during the install: open the app again from the Start menu in a minute or two.',
     ];
     return ServiceStatus(state: state, autostart: s['autostart'] as bool?, notices: notices);
   }

@@ -58,6 +58,9 @@ var (
 	controlDir = filepath.Join(dataDir, "control")
 	wslDir     = filepath.Join(dataDir, "wsl")
 	stopFlag   = filepath.Join(controlDir, "stop")
+	// updatePending holds the version an automatic update is installing (control\ is readable by
+	// everyone): the app shows "Updating" while it's there.
+	updatePending = filepath.Join(controlDir, "update-pending")
 )
 
 func installDir() string {

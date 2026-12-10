@@ -3,7 +3,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import '@vscode/codicons/dist/codicon.css';
-import { Api, useApiBase, type ProjectInfo, type User } from './api';
+import { Api, useApiBase, versionLines, type ProjectInfo, type ServerVersion, type User } from './api';
 import styles from './ide.module.css';
 import QuickInput, { type QuickItem } from './shell/QuickInput';
 
@@ -19,7 +19,9 @@ export default function Welcome(): JSX.Element {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [projects, setProjects] = useState<ProjectInfo[]>();
   const [error, setError] = useState<string>();
-  const [picking, setPicking] = useState(false);
+  const [serverVersion, setServerVersion] = useState<ServerVersion>();
+  /** The open quick pick: the project list or the account menu. */
+  const [picking, setPicking] = useState<'projects' | 'account' | null>(null);
 
   useEffect(() => {
     api
@@ -30,6 +32,9 @@ export default function Welcome(): JSX.Element {
         setError('Could not reach the training server. It may be down; ask a mentor.');
       });
   }, [api]);
+  useEffect(() => {
+    if (user) api.version().then(setServerVersion).catch(() => undefined);
+  }, [api, user]);
   useEffect(() => {
     if (user) api.projects().then(setProjects).catch((e: Error) => setError(e.message));
   }, [api, user]);
@@ -52,7 +57,7 @@ export default function Welcome(): JSX.Element {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'r' || e.key === 'o')) {
         e.preventDefault();
-        setPicking(true);
+        setPicking('projects');
       }
     };
     window.addEventListener('keydown', onKey, true);
@@ -73,6 +78,7 @@ export default function Welcome(): JSX.Element {
             {window.location.search.includes('not-a-member') && (
               <p className={styles.warn}>That GitHub account isn't in the Team-190 organization yet. Ask a mentor to add you, then try again.</p>
             )}
+            {window.location.search.includes('no-name') && <NoNameWarning />}
             <p>Your code is saved to GitHub, in the Team-190 organization.</p>
             <a className={styles.vsButton} href={api.loginUrl(returnTo)}>
               <i className="codicon codicon-github" /> Sign in with GitHub
@@ -98,8 +104,12 @@ export default function Welcome(): JSX.Element {
   return (
     <div className={styles.ide}>
       <header className={styles.titleBar}>
+        <a href="/" className={styles.titleBack} title="Back to frc190code.com" aria-label="Back to frc190code.com">
+          <i className="codicon codicon-arrow-left" />
+          <span>Knowledge Base</span>
+        </a>
         <span className={styles.titleSpacer} />
-        <button type="button" className={styles.commandCenter} onClick={() => setPicking(true)} title="Open a project (Ctrl+R)">
+        <button type="button" className={styles.commandCenter} onClick={() => setPicking('projects')} title="Open a project (Ctrl+R)">
           <i className="codicon codicon-search" />
           <span>Welcome</span>
         </button>
@@ -109,6 +119,10 @@ export default function Welcome(): JSX.Element {
         <nav className={styles.activityBar} aria-label="Views">
           <button type="button" title="Explorer" aria-label="Explorer" aria-pressed className={clsx(styles.activityItem, styles.activityActive)}>
             <i className="codicon codicon-files" />
+          </button>
+          <span className={styles.titleSpacer} />
+          <button type="button" title={`${user.login} (GitHub)`} aria-label="Account" className={styles.activityItem} onClick={() => setPicking('account')}>
+            <i className="codicon codicon-account" />
           </button>
         </nav>
         <aside className={styles.sideBar} style={{ width: 260 }}>
@@ -122,7 +136,7 @@ export default function Welcome(): JSX.Element {
             </div>
             <div className={styles.welcomeSide}>
               <p>You have not yet opened a folder.</p>
-              <button type="button" className={styles.vsButton} onClick={() => setPicking(true)}>
+              <button type="button" className={styles.vsButton} onClick={() => setPicking('projects')}>
                 Open Folder
               </button>
             </div>
@@ -149,7 +163,7 @@ export default function Welcome(): JSX.Element {
                 <h2>Start</h2>
                 <ul className={styles.welcomeList}>
                   <li>
-                    <button type="button" className={styles.welcomeLink} onClick={() => setPicking(true)}>
+                    <button type="button" className={styles.welcomeLink} onClick={() => setPicking('projects')}>
                       <i className="codicon codicon-folder-opened" /> Open Project…
                     </button>
                   </li>
@@ -185,9 +199,37 @@ export default function Welcome(): JSX.Element {
           <i className="codicon codicon-remote" />
         </span>
         <span className={styles.titleSpacer} />
+        {serverVersion && (
+          <span className={styles.statusItem} title={versionLines(serverVersion).join('\n')}>
+            <i className="codicon codicon-server" /> {serverVersion.server.version}
+          </span>
+        )}
         <span className={styles.statusItem}>{user.login}</span>
       </footer>
-      {picking && <QuickInput placeholder="Select a project to open" items={items} onClose={() => setPicking(false)} />}
+      {picking === 'projects' && <QuickInput placeholder="Select a project to open" items={items} onClose={() => setPicking(null)} />}
+      {picking === 'account' && (
+        <QuickInput
+          placeholder={`Signed in as ${user.login} (GitHub)`}
+          items={[
+            { id: 'site', label: 'Back to frc190code.com', icon: 'home', run: () => void (window.location.href = '/') },
+            { id: 'out', label: 'Sign Out', icon: 'sign-out', run: () => void api.logout().then(() => window.location.reload()) },
+          ]}
+          onClose={() => setPicking(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Shown after a sign-in refused because the GitHub profile has no Name (see /auth/callback). */
+export function NoNameWarning(): JSX.Element {
+  return (
+    <p className={styles.warn}>
+      Your GitHub profile has no name, so mentors can't tell who you are. Set <b>Name</b> (your real name) at{' '}
+      <a href="https://github.com/settings/profile" target="_blank" rel="noreferrer">
+        github.com/settings/profile
+      </a>
+      , then sign in again.
+    </p>
   );
 }

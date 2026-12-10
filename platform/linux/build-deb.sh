@@ -36,7 +36,8 @@ opt="$root/opt/frc190-training"
 install -d "$opt" "$root/usr/lib/systemd/system" "$root/usr/lib/frc190-training" "$root/usr/share/frc190-training" \
   "$root/usr/share/doc/frc190-training" "$root/DEBIAN"
 python3 "$platform/stack/make-compose.py" "$platform/docker-compose.yml" "$opt/docker-compose.yml"
-install -m 755 "$platform/stack/start.sh" "$platform/stack/stop.sh" "$opt/"
+install -m 755 "$platform"/stack/*.sh "$opt/"
+echo "$version" > "$opt/version"  # start.sh passes it to the server (GET /api/version)
 mkdir -p "$opt/advantagescope-lite"
 cp -r "$platform/advantagescope-lite/dist" "$opt/advantagescope-lite/dist"
 mkdir -p "$opt/advantagescope-lite/dist/ascope_assets"  # the compose file mounts a tmpfs here

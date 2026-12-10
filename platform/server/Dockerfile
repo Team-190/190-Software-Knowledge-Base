@@ -21,5 +21,10 @@ RUN find /app/training-src -mindepth 2 -maxdepth 2 -name course.json -exec sh -c
  && cp /app/training-src/team-repos.json /app/training/ \
  && rm -rf /app/training-src
 ENV TRAINING_DIR=/app/training NODE_ENV=production
+# The build, for GET /api/version (the IDE's status bar). CI passes 1.0.<run> and the commit.
+ARG VERSION=dev
+ARG GIT_SHA=
+ENV FRC190_SERVER_VERSION=$VERSION FRC190_SERVER_SHA=$GIT_SHA
+LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$GIT_SHA
 USER 1000:1000
 CMD ["node", "dist/index.js"]

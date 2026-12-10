@@ -20,6 +20,13 @@ FROM eclipse-temurin:${JDK_VERSION}-jdk-noble
 ARG JDTLS_VERSION=1.63.0
 ARG JDTLS_BUILD=202610191322
 ARG JDTLS_SHA256=b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4
+# What this image is, for the server's GET /api/version (the IDE's status bar). CI passes them.
+ARG VERSION=dev
+ARG GIT_SHA=
+ARG DEPS_HASH=
+ARG WPILIB_VERSION=
+LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$GIT_SHA \
+      frc190.deps=$DEPS_HASH frc190.wpilib=$WPILIB_VERSION
 
 # git: the GompeiLib courses' build.gradle stamps the build with gversion, which runs git.
 RUN apt-get update \

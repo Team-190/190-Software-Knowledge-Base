@@ -389,6 +389,23 @@ export class Runner {
     if (ids.length) await run('docker', ['rm', '-f', ...ids]);
   }
 
+  private labelCache?: { at: number; labels: Record<string, string> };
+
+  /** The runner image's labels (version, WPILib, dependency hash), for /api/version. Cached 60 s. */
+  async imageLabels(): Promise<Record<string, string>> {
+    if (this.config.RUNNER_MODE === 'local') return {};
+    if (this.labelCache && Date.now() - this.labelCache.at < 60_000) return this.labelCache.labels;
+    let labels: Record<string, string> = {};
+    try {
+      const { out } = await run('docker', ['image', 'inspect', this.config.RUNNER_IMAGE, '--format', '{{json .Config.Labels}}']);
+      labels = (JSON.parse(out.trim() || 'null') as Record<string, string> | null) ?? {};
+    } catch {
+      // Not pulled yet: nothing to show.
+    }
+    this.labelCache = { at: Date.now(), labels };
+    return labels;
+  }
+
   async shutdown(): Promise<void> {
     clearInterval(this.reaper);
     await Promise.all([...this.sessions.values()].map((s) => s.destroy()));

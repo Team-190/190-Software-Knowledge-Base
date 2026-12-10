@@ -10,6 +10,10 @@ class FakeBackend extends Backend {
   ServerState state = ServerState.stopped;
   bool autostart = true;
   final calls = <String>[];
+  /// What installedVersion() answers (an automatic update replaced the app when it differs).
+  String? installedOnDisk;
+  @override
+  String? installedVersion() => installedOnDisk;
 
   @override
   String get platformName => 'Test';

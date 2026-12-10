@@ -9,7 +9,7 @@ import '@vscode/codicons/dist/codicon.css';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
 import ApiSearch from '@site/src/components/apidocs/ApiSearch';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
-import { Api, ApiError, useApiBase, type CourseInfo, type Diagnostic, type ProjectInfo, type TreeEntry, type User, type WorkspaceStatus } from './api';
+import { Api, ApiError, useApiBase, versionLines, type CourseInfo, type ServerVersion, type Diagnostic, type ProjectInfo, type TreeEntry, type User, type WorkspaceStatus } from './api';
 import DriverStation from './DriverStation';
 import PathPlannerPane from './PathPlannerPane';
 import styles from './ide.module.css';
@@ -21,6 +21,7 @@ import QuickInput, { type QuickItem } from './shell/QuickInput';
 import Sash from './shell/Sash';
 import { LessonsView, SearchView, WpilibView } from './shell/SideViews';
 import { TOOLS, toolById, type ToolContext, type ToolId } from './tools';
+import { NoNameWarning } from './Welcome';
 
 /**
  * The training IDE. It is laid out like stock WPILib VS Code (Dark Modern theme): activity bar,
@@ -140,6 +141,11 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [narrow, setNarrow] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [hiddenToasts, setHiddenToasts] = useState<string[]>([]);
+  /** What the server runs (status bar, Help: About). */
+  const [serverVersion, setServerVersion] = useState<ServerVersion>();
+  /** The server announced a restart for an update: when it goes down (ms epoch), and why. */
+  const [restart, setRestart] = useState<{ at: number; reason: string }>();
+  const [now, setNow] = useState(() => Date.now());
   const [docsQuery, setDocsQuery] = useState('');
   const [docsUrl, setDocsUrl] = useState<string>();
   const [docsSelected, setDocsSelected] = useState<string>();
@@ -367,6 +373,9 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
           log(msg.stream === 'stderr' ? 'err' : 'out', msg.text);
           if (ROBOT_CRASH.test(msg.text)) simCrashSeen.current = true;
         } else if (msg.type === 'diagnostics') setDiagnostics(msg.diagnostics);
+        else if (msg.type === 'server' && msg.event === 'restarting') {
+          setRestart({ at: Date.now() + (Number(msg.seconds) || 0) * 1000, reason: String(msg.reason ?? 'an update') });
+        }
         else if (msg.type === 'status') {
           if (msg.state === 'sim-starting') {
             simCrashSeen.current = false;
@@ -537,6 +546,36 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     window.location.href = backHref;
   };
 
+  useEffect(() => {
+    api.version().then(setServerVersion).catch(() => undefined);
+  }, [api]);
+
+  // An update restart: save now, count down, then go back to the knowledge base. Students open the
+  // IDE again themselves once the server is back. Leaves even if saving fails: the server commits
+  // whatever reached it before it goes down.
+  const leaveForRestart = useRef<() => Promise<void>>(async () => undefined);
+  leaveForRestart.current = async () => {
+    try {
+      await flushSaves();
+    } catch {
+      // the server's own shutdown save covers what it already has
+    }
+  };
+  useEffect(() => {
+    if (!restart) return undefined;
+    void leaveForRestart.current();
+    const tick = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= restart.at) {
+        clearInterval(tick);
+        void leaveForRestart.current().finally(() => {
+          window.location.href = backHref;
+        });
+      }
+    }, 250);
+    return () => clearInterval(tick);
+  }, [restart, backHref]);
+
   const loadAllForSearch = useCallback(async () => {
     if (searchCache.current) return searchCache.current;
     const files = tree.filter((e) => e.path.startsWith('src/') && /\.(java|json|md|txt)$/.test(e.path) && !e.path.includes('/deploy/'));
@@ -700,6 +739,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
                 Codicons
               </a>{' '}
               by Microsoft (CC BY 4.0).
+              {serverVersion && versionLines(serverVersion).map((l) => <div key={l}>{l}</div>)}
             </>
           ),
         }),
@@ -762,6 +802,15 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
           },
         ]
       : []),
+    ...(restart
+      ? [
+          {
+            id: 'server-restart',
+            kind: 'warning' as const,
+            message: `The training server is restarting for ${restart.reason} in ${Math.max(0, Math.ceil((restart.at - now) / 1000))} s. Your work is being saved, and you'll be taken back to the knowledge base. Open the IDE again in a minute or two.`,
+          },
+        ]
+      : []),
     ...(status?.toolchainUpdate
       ? [
           {
@@ -789,6 +838,7 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         <WpilibLogo size={64} />
         <h2>Sign in to code</h2>
         {notMember && <p className={styles.warn}>That GitHub account isn't in the Team-190 organization yet. Ask a mentor to add you, then try again.</p>}
+        {typeof window !== 'undefined' && window.location.search.includes('no-name') && <NoNameWarning />}
         {signedOut && <p className={styles.warn}>You were signed out of the training server. Your work was saved; sign in again to keep going.</p>}
         <p>Your code is saved to your own repository in the Team-190 GitHub organization.</p>
         <a className={styles.vsButton} href={api.loginUrl(returnTo)}>
@@ -1329,6 +1379,11 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
         )}
         {status?.queuedBuilds ? <span className={styles.statusItem}>{status.queuedBuilds} build(s) queued ahead of you</span> : null}
         <span className={styles.titleSpacer} />
+        {serverVersion && (
+          <span className={styles.statusItem} title={versionLines(serverVersion).join('\n')}>
+            <i className="codicon codicon-server" /> {serverVersion.server.version}
+          </span>
+        )}
         {activeTab && (
           <span className={styles.statusItem}>
             Ln {cursor.line}, Col {cursor.column}

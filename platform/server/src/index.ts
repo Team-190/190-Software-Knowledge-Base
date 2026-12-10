@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { githubConfigured, loadConfig } from './config.js';
 import { GitHub } from './github.js';
@@ -11,6 +12,16 @@ type App = Awaited<ReturnType<typeof buildServer>>;
 
 const store = new SettingsStore(path.resolve(process.env.STATE_DIR ?? '/state'));
 const instance = crypto.randomBytes(8).toString('hex');
+/**
+ * The secret the host's update loop (platform/stack/restart-notice.sh) sends to /api/local/*. A
+ * new one each start, in the state folder, which only root/admins and this server can read.
+ */
+const localToken = crypto.randomBytes(24).toString('hex');
+try {
+  fs.writeFileSync(path.join(store.dir, 'local-token'), localToken, { mode: 0o600 });
+} catch (err) {
+  console.warn(`could not write ${path.join(store.dir, 'local-token')}: ${(err as Error).message} (update warnings won't reach the IDE)`);
+}
 let app: App | undefined;
 let runner: Runner | undefined;
 let reloading: Promise<void> = Promise.resolve();
@@ -37,6 +48,7 @@ async function start(): Promise<void> {
     config,
     github,
     runner,
+    localToken,
     setup: config.DEV_MODE ? undefined : { config, store, reload, instance, github: github as GitHub },
   });
   await app.listen({ host, port: config.PORT });

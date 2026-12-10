@@ -62,7 +62,8 @@ docker exec "$name" touch /run/frc190-started-dockerd
 docker save "$server_image" python:3.12-slim cloudflare/cloudflared:latest | docker exec -i "$name" docker load -q >/dev/null
 
 step "start.sh (as frc190-training.exe runs it)"
-docker exec -d "$name" sh -c '/opt/frc190/platform/start.sh /mnt/c/ProgramData/FRC190Training /mnt/c/ProgramData/FRC190Training/state >/var/log/start.log 2>&1'
+# UPDATE_CHECK_SECONDS: check for updates every 10 s instead of every 2 minutes (tested below).
+docker exec -d -e UPDATE_CHECK_SECONDS=10 "$name" sh -c '/opt/frc190/platform/start.sh /mnt/c/ProgramData/FRC190Training /mnt/c/ProgramData/FRC190Training/state >/var/log/start.log 2>&1; echo $? > /var/log/start.exit'
 
 health() {  # health <condition on the /healthz JSON j>
   for _ in $(seq 150); do
@@ -104,6 +105,26 @@ step "the student-sandbox network has no way out"
 internal="$(docker exec "$name" docker network inspect frc190-runner -f '{{.Internal}}')"
 [ "$internal" = "true" ] || fail "frc190-runner network should be internal (got $internal)"
 echo "frc190-runner is internal"
+
+step "version and the update loop's token"
+docker exec "$name" docker compose -f /opt/frc190/platform/docker-compose.yml exec -T server \
+  node -e "fetch('http://localhost:8787/api/version').then(r=>r.json()).then(j=>process.exit(j.server.version&&j.platform.os==='linux'?0:1),()=>process.exit(1))" \
+  || fail "/api/version did not answer with the server and platform versions"
+docker exec "$name" test -s "$st/local-token" || fail "the server wrote no local-token for the update loop"
+echo "version ok"
+
+step "auto-update: a newer server image restarts the stack (start.sh exits 75)"
+# A "newer" image under the same tag, built from the current one: what a pull of a new release does.
+docker exec "$name" sh -c "printf 'FROM $server_image\\nLABEL frc190.test=newer\\n' | docker build -q -t $server_image - >/dev/null" \
+  || fail "could not build a newer server image inside the distro"
+for _ in $(seq 60); do
+  docker exec "$name" test -s /var/log/start.exit && break
+  sleep 2
+done
+code="$(docker exec "$name" cat /var/log/start.exit 2>/dev/null || true)"
+[ "$code" = 75 ] || fail "start.sh should exit 75 for an image update (got '${code:-still running}')"
+grep -q "auto-update: newer image for: server" <(docker exec "$name" cat /var/log/start.log) || fail "the update loop didn't say which image changed"
+echo "start.sh stopped the stack for the update and exited 75 (the launcher/systemd starts it again)"
 
 step "stop.sh"
 # A leftover student sandbox must be removed too.
