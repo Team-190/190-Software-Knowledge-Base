@@ -85,4 +85,40 @@ void main() {
     expect(find.textContaining('sudo apt update && sudo apt upgrade'), findsOneWidget);
     expect(find.text('Check for updates'), findsNothing);
   });
+
+  test('start at boot: stays busy, showing the new value, until the status agrees', () async {
+    // The startup task's status can lag the change: the first read after it still says on.
+    final backend = _LaggingAutostart();
+    final model = AppModel(backend, client: MockClient((_) async => http.Response('down', 502)));
+    await model.refresh();
+    expect(model.service!.autostart, true);
+    final done = model.setAutostart(false);
+    expect(model.pendingAutostart, false);
+    expect(model.activity, 'Turning off start at boot…');
+    expect(await done, isNull);
+    expect(model.service!.autostart, false);
+    expect(model.busy, isNull);
+    expect(model.pendingAutostart, isNull);
+    expect(backend.calls, ['autostart false']); // one change, not two
+    model.dispose();
+  });
+}
+
+class _LaggingAutostart extends FakeBackend {
+  int staleReads = 0;
+  @override
+  Future<void> setAutostart(bool on) async {
+    calls.add('autostart $on');
+    staleReads = 1;
+    autostart = on;
+  }
+
+  @override
+  Future<ServiceStatus> status() async {
+    if (staleReads > 0) {
+      staleReads--;
+      return ServiceStatus(state: state, autostart: !autostart);
+    }
+    return super.status();
+  }
 }

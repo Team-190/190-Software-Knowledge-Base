@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app_model.dart';
 import '../backend/backend.dart';
+import 'common.dart';
 
 /// The server's output, live.
 class LogsScreen extends StatefulWidget {
@@ -127,21 +128,39 @@ class _LogsScreenState extends State<LogsScreen> {
                     _follow();
                   },
                 ),
-              const Spacer(),
-              if (!_following)
-                FilledButton.tonalIcon(onPressed: _follow, icon: const Icon(Icons.play_arrow), label: const Text('Follow'))
-              else
-                IconButton(
-                  tooltip: _paused ? 'Resume' : 'Pause',
-                  icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
-                  onPressed: () => setState(() => _paused = !_paused),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    if (!_following)
+                      FilledButton.tonalIcon(onPressed: _follow, icon: const Icon(Icons.play_arrow), label: const Text('Follow'))
+                    else
+                      IconButton(
+                        tooltip: _paused ? 'Resume' : 'Pause',
+                        icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                        onPressed: () => setState(() => _paused = !_paused),
+                      ),
+                    IconButton(
+                      tooltip: 'Copy all',
+                      icon: const Icon(Icons.copy),
+                      onPressed: () => Clipboard.setData(ClipboardData(text: _lines.join('\n'))),
+                    ),
+                    IconButton(tooltip: 'Clear', icon: const Icon(Icons.clear_all), onPressed: () => setState(_lines.clear)),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final err = await widget.model.openLogFolder();
+                        if (context.mounted) showResult(context, err);
+                      },
+                      icon: const Icon(Icons.folder_open),
+                      label: const Text('Open log folder'),
+                    ),
+                  ],
                 ),
-              IconButton(
-                tooltip: 'Copy all',
-                icon: const Icon(Icons.copy),
-                onPressed: () => Clipboard.setData(ClipboardData(text: _lines.join('\n'))),
               ),
-              IconButton(tooltip: 'Clear', icon: const Icon(Icons.clear_all), onPressed: () => setState(_lines.clear)),
             ],
           ),
           if (_error != null)

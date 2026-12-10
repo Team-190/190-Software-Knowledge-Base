@@ -89,6 +89,16 @@ abstract class Backend {
   /// Where config and logs live, for the About section.
   String get dataLocation;
 
+  /// The folder with the log files, for the Logs page's Open log folder button.
+  String get logFolder;
+
+  /// Opens [logFolder] in Explorer or the desktop's file manager.
+  Future<void> openLogFolder() async {
+    final (exe, args) = Platform.isWindows ? ('explorer.exe', [logFolder]) : ('xdg-open', [logFolder]);
+    // Explorer exits with 1 even when it worked, so only a failure to start counts.
+    await Process.start(exe, args, mode: ProcessStartMode.detached);
+  }
+
   /// Whether the app can update the server itself (Windows, from the repo's GitHub Releases).
   /// On Linux, updates come with `apt upgrade`.
   bool get canUpdate => false;

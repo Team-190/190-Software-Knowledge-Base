@@ -1128,6 +1128,21 @@ function publish(courseId, remote, dryRun) {
   const snaps = computeSnapshots(course);
   const tmp = fs.mkdtempSync(path.join(OUT_DIR, `.publish-${courseId}-`));
   const gitIn = (dir, ...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' }).toString().trim();
+  // GitHub sometimes fails a push on its side ("remote unpack failed", 5xx, reset connections).
+  // Publish makes ~100 pushes in a row, so retry each one with backoff instead of failing the job.
+  const push = (dir, ...args) => {
+    const delays = [5, 15, 45];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return gitIn(dir, 'push', '--quiet', '--force', ...args);
+      } catch (err) {
+        if (attempt >= delays.length) throw err;
+        const why = String(err.stderr ?? err.message).trim().split('\n').pop();
+        console.warn(`push failed (${why}); retrying in ${delays[attempt]} s`);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delays[attempt] * 1000);
+      }
+    }
+  };
   try {
     for (const [i, snap] of snaps.entries()) {
       const dir = path.join(tmp, snap.name);
@@ -1155,7 +1170,7 @@ function publish(courseId, remote, dryRun) {
       } else if (dryRun) {
         console.log(`[dry-run] ${snap.name} -> ${isSolution ? course.solutionsRepo : 'template'} ${refs.map((r) => r.split(':')[1]).join(', ')}`);
       } else {
-        gitIn(dir, 'push', '--quiet', '--force', target, ...refs);
+        push(dir, target, ...refs);
         console.log(`pushed ${snap.name}${isSolution ? ` to ${course.solutionsRepo}` : ''}`);
       }
     }
@@ -1168,7 +1183,7 @@ function publish(courseId, remote, dryRun) {
     gitIn(tcDir, '-c', 'user.name=FRC 190 Training', '-c', 'user.email=training@frc190code.com', 'commit', '--quiet', '-m', `${course.title}: toolchain`);
     if (dryRun) console.log(`[dry-run] toolchain -> template toolchain (${walk(tcDir).filter((r) => !r.startsWith('.git/')).length} files)`);
     else {
-      gitIn(tcDir, 'push', '--quiet', '--force', url, 'HEAD:refs/heads/toolchain');
+      push(tcDir, url, 'HEAD:refs/heads/toolchain');
       console.log('pushed toolchain');
     }
   } finally {

@@ -94,6 +94,18 @@ void main() {
     expect(find.text('server listening on :8787'), findsOneWidget);
   });
 
+  testWidgets('Logs: Open log folder opens it', (tester) async {
+    bigWindow(tester);
+    final backend = FakeBackend();
+    final model = AppModel(backend, client: fakeServer(seen: []));
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.tap(find.text('Logs'));
+    await settle(tester);
+    await tester.tap(find.text('Open log folder'));
+    await settle(tester);
+    expect(backend.calls, contains('open logs'));
+  });
+
   testWidgets('Server: setup needed shows a way to Setup', (tester) async {
     bigWindow(tester);
     final backend = FakeBackend()..state = ServerState.running;

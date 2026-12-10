@@ -83,7 +83,6 @@ class _ServerScreenState extends State<ServerScreen> {
           leading: Icon(icon, color: color, size: 32),
           children: [
             Text(detail),
-            if (m.busy != null) ...[const SizedBox(height: 8), Text(m.busy!, style: TextStyle(color: cs.primary))],
             const SizedBox(height: 16),
             Wrap(
               spacing: 12,
@@ -118,7 +117,7 @@ class _ServerScreenState extends State<ServerScreen> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Start the server automatically when this computer starts'),
               subtitle: const Text('Turn this off at events, when this computer is needed for other things. Start still works by hand.'),
-              value: m.service?.autostart ?? false,
+              value: m.pendingAutostart ?? m.service?.autostart ?? false,
               onChanged: busy || m.service?.autostart == null ? null : (on) => _act(m.setAutostart(on)),
             ),
           ],

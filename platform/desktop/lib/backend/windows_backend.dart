@@ -33,6 +33,9 @@ class WindowsBackend extends Backend {
   @override
   String get dataLocation => dataDir;
 
+  @override
+  String get logFolder => '$dataDir\\logs';
+
   Future<Map<String, dynamic>> _app(String op, {List<String> args = const []}) async {
     if (!installed) throw BackendException('The training server isn\'t installed on this computer.');
     final r = await Process.run(launcher, ['app', op, ...args]);
