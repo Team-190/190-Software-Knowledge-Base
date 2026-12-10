@@ -1,0 +1,35 @@
+// Runner image warm-up only (platform/runner-image/Dockerfile): `./gradlew -I <this> frc190DownloadSources`
+// downloads the -sources.jar of every library on the compile classpaths into the Gradle cache.
+// Student containers are offline; the web IDE's language server imports the project with
+// --offline and attaches whatever sources the cache already has, so this is what lets students
+// open WPILib, vendor and GompeiLib classes as real code instead of decompiled stubs.
+// Libraries that publish no sources are skipped.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.jvm.JvmLibrary
+import org.gradle.language.base.artifact.SourcesArtifact
+
+allprojects { p ->
+    p.tasks.register('frc190DownloadSources') {
+        doLast {
+            def ids = p.configurations
+                .matching { it.canBeResolved && it.name in ['compileClasspath', 'testCompileClasspath'] }
+                .collectMany { c ->
+                    c.incoming.resolutionResult.allComponents*.id.findAll { it instanceof ModuleComponentIdentifier }
+                }
+                .unique()
+            if (ids.isEmpty()) return
+            def result = p.dependencies.createArtifactResolutionQuery()
+                .forComponents(ids)
+                .withArtifacts(JvmLibrary, SourcesArtifact)
+                .execute()
+            int found = 0
+            result.resolvedComponents.each { comp ->
+                comp.getArtifacts(SourcesArtifact).each { a ->
+                    if (a instanceof ResolvedArtifactResult) { a.file; found++ }
+                }
+            }
+            println "frc190DownloadSources ${p.path}: sources for ${found} of ${ids.size()} libraries"
+        }
+    }
+}

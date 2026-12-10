@@ -36,6 +36,13 @@ git -C "$work" apply "$here/web-workspace.patch"
 cd "$work"
 # The upstream project has no web/ folder; generate Flutter's standard one.
 flutter create . --platforms web --project-name pathplanner >/dev/null
+# Load fallback fonts (Roboto plus the Noto families Flutter picks per glyph) from /pathplanner/fonts/,
+# which is filled below, instead of from fonts.gstatic.com, so the pane works without internet.
+cat > web/flutter_bootstrap.js <<'JS'
+{{flutter_js}}
+{{flutter_build_config}}
+_flutter.loader.load({ config: { fontFallbackBaseUrl: "/pathplanner/fonts/" } });
+JS
 flutter pub get >/dev/null
 # --no-web-resources-cdn: CanvasKit is served with the app instead of from Google's CDN.
 # --pwa-strategy=none: no service worker, so a new build is picked up on the next load.
@@ -44,4 +51,11 @@ flutter build web --release --base-href /pathplanner/ --no-web-resources-cdn --p
 rm -rf "$dist"
 cp -r build/web "$dist"
 cp LICENSE "$dist/LICENSE-PathPlanner.txt"
+
+# Mirror every fallback font the engine can ask for (about 170 woff2 files, ~9 MB; SIL OFL).
+grep -o '"[a-z0-9]*/v[0-9]*/[A-Za-z0-9_-]*\.woff2"' "$dist/main.dart.js" | tr -d '"' | sort -u > "$work/fonts.txt"
+[ -s "$work/fonts.txt" ] || { echo "no fallback font list found in main.dart.js" >&2; exit 1; }
+(cd "$dist" && mkdir -p fonts && cd fonts &&
+  xargs -P 16 -I{} curl -sSf --retry 3 --create-dirs -o "{}" "https://fonts.gstatic.com/s/{}" < "$work/fonts.txt")
+[ "$(find "$dist/fonts" -name '*.woff2' | wc -l)" -eq "$(wc -l < "$work/fonts.txt")" ] || { echo "font mirror incomplete" >&2; exit 1; }
 echo "Built $dist ($(du -sh "$dist" | cut -f1)) from $pp_repo@${commit:0:12}"

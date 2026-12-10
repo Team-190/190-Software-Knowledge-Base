@@ -482,8 +482,10 @@ function buildGompeilib() {
   run('git', ['checkout', '--quiet', '--force', 'FETCH_HEAD'], src);
   const libDir = path.join(src, g.path);
   fs.chmodSync(path.join(libDir, 'gradlew'), 0o755);
-  // publishToMavenLocal honors maven.repo.local, so this writes a plain static Maven layout.
-  run('./gradlew', ['publishToMavenLocal', '-x', 'test', '--quiet', `-PreleaseVersion=${version}`, `-Dmaven.repo.local=${MAVEN_DIR}`], libDir);
+  // publishToMavenLocal honors maven.repo.local, so this writes a plain static Maven layout. The init
+  // script adds a -sources.jar, so IDEs (and the web IDE's language server) show GompeiLib's code.
+  const sourcesInit = path.join(SHARED_DIR, 'gradle', 'sources-jar.init.gradle');
+  run('./gradlew', ['-I', sourcesInit, 'publishToMavenLocal', '-x', 'test', '--quiet', `-PreleaseVersion=${version}`, `-Dmaven.repo.local=${MAVEN_DIR}`], libDir);
 
   const vendordep = {
     fileName: 'GompeiLib.json',

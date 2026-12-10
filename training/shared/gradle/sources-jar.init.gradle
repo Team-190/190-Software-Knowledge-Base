@@ -1,0 +1,9 @@
+// Used by `npm run training -- gompeilib` (training/scripts/training.mjs) when it publishes the
+// pinned GompeiLib to the static Maven repo: also publish a -sources.jar, so the web IDE's language
+// server and students' local IDEs show GompeiLib's real code instead of decompiled classes.
+// (GompeiLib's freefair Lombok plugin fills the jar with delomboked sources.)
+allprojects {
+    plugins.withId('java') {
+        extensions.getByType(JavaPluginExtension).withSourcesJar()
+    }
+}
