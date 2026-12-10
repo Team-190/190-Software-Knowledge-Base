@@ -15,7 +15,7 @@ case "$1" in
   purge)
     # Everything: config, the setup (GitHub App key, tunnel token) and the server's working copies
     # of student repos (the repos themselves are on GitHub; the GitHub App stays on GitHub too).
-    rm -rf /etc/frc190-training /var/lib/frc190-training /opt/frc190-training /srv/frc190/workspaces
+    rm -rf /etc/frc190-training /var/lib/frc190-training /var/log/frc190-training /opt/frc190-training /srv/frc190/workspaces
     rmdir /srv/frc190 2>/dev/null || true
     if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
     ;;

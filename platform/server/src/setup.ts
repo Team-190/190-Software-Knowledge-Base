@@ -110,7 +110,10 @@ async function tunnelReach(config: Config, instance: string): Promise<Reach> {
   }
 }
 
-export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promise<void> {
+/** Checks a request carries the setup cookie (and our Origin, for a POST); answers it if not. */
+export type SetupGuard = (req: FastifyRequest, reply: FastifyReply, opts?: { post?: boolean }) => boolean;
+
+export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promise<SetupGuard> {
   const { config, store } = deps;
   const code = store.setupCode();
 
@@ -120,7 +123,7 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     return /^[A-Za-z0-9.\-[\]:]+$/.test(host) ? `${req.protocol}://${host}` : undefined;
   };
 
-  const guard = (req: FastifyRequest, reply: FastifyReply, opts: { post?: boolean } = {}): boolean => {
+  const guard: SetupGuard = (req, reply, opts = {}) => {
     // Through Cloudflare: pretend there's nothing here.
     if (req.headers['cf-ray'] || req.headers['cf-connecting-ip']) {
       reply.code(404).send();
@@ -350,6 +353,8 @@ export async function setupRoutes(app: FastifyInstance, deps: SetupDeps): Promis
     setImmediate(deps.reload);
     return { ok: true };
   });
+
+  return guard;
 }
 
 // ---- the page ------------------------------------------------------------------------------
@@ -454,9 +459,9 @@ ${gh ? `<form data-post="/setup/export" data-download="frc190-training-config.js
 <div class="row"><button class="secondary">Export setup</button><span class="msg"></span></div></form>` : ''}
 <form data-post="/setup/import" data-file><input type="file" name="file" accept=".json,application/json" required><input type="password" name="passphrase" placeholder="The passphrase it was exported with" required>
 <div class="row"><button class="secondary">Import setup</button><span class="msg"></span></div></form></section>
-<section><h2>Load test</h2>
+<section id="load-test"><h2>Load test</h2>
 ${githubDone
-    ? `<p>Acts like several students at once: each gets a real sandbox, builds, simulates with Driver Station and AdvantageScope connected, and keeps editing and rebuilding. One round per build limit, then it suggests <code>MAX_CONCURRENT_BUILDS</code> (set it in the app's Config). Run it when <b>no students are on</b>: it takes a few minutes per round and refuses to start while students' sandboxes are up.</p>
+    ? `<p>Acts like several students at once: each gets a real sandbox, builds, simulates with Driver Station and AdvantageScope connected, and keeps editing and rebuilding. One round per build limit, then it suggests <code>MAX_CONCURRENT_BUILDS</code> (set it in the app's Settings). Run it when <b>no students are on</b>: it takes a few minutes per round and refuses to start while students' sandboxes are up.</p>
 <form id="lt-form"><div class="row"><label>Students <input type="text" name="students" value="6" size="3" inputmode="numeric"></label>
 <label>Minutes per round <input type="text" name="minutes" value="4" size="3" inputmode="numeric"></label>
 <label>Build limits to try <input type="text" name="builds" value="2,4,6" size="8"></label></div>

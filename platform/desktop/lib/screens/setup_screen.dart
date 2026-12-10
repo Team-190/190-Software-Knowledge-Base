@@ -179,6 +179,23 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
         ],
       ),
+      if (s.githubDone)
+        Section(
+          title: 'Load test',
+          leading: const Icon(Icons.speed),
+          children: [
+            const Text(
+              'Acts like several students at once and suggests MAX_CONCURRENT_BUILDS, and whether the Memory limit in Settings is enough. '
+              'Run it when no students are on. It opens in your browser.',
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => launchUrl(setup.browserUrl(section: 'load-test')),
+              icon: const Icon(Icons.open_in_browser),
+              label: const Text('Open the load test'),
+            ),
+          ],
+        ),
       TextButton.icon(
         onPressed: () => launchUrl(setup.browserUrl()),
         icon: const Icon(Icons.open_in_browser),

@@ -93,7 +93,8 @@ you run the server day to day:
 | Server | Running? Start / Stop / Restart (a stop also removes every student sandbox); **Start at boot** on or off (turn it off at events); the addresses it answers on. |
 | Setup | GitHub App, tunnel token, export/import of the setup. |
 | Settings | The optional overrides (`.env`) as a form; offers to restart to apply. |
-| Logs | The server's output, live. |
+| People | Who is using the IDE right now (active or idle, which projects, since when), with **Sign out** to kick someone: their work is committed and pushed, their sandboxes stop, and their login stops working until they sign in again with GitHub. Needs the same unlock as Setup. |
+| Logs | Everything the server does, live, from one log file: every container's output, plus a `session:` line for each sign-in, sign-out, kick, and person coming online or going idle. Linux: `/var/log/frc190-training/server.log` (group `adm`; also in the journal). Windows: `C:\ProgramData\FRC190Training\logs\server.log` (the launcher's own lines too, marked `launcher:`). |
 
 Actions that change something ask for an admin's password (Linux: polkit, remembered for a few
 minutes) or UAC (Windows). Nothing is added to PATH. **A server with no screen** (over SSH): the
@@ -234,8 +235,9 @@ Then on the server: `docker pull ghcr.io/team-190/frc190-training-runner:latest`
 Before a training session, find out how many students the server handles at once. Run it when **no
 students are on**: it refuses to start while students' sandboxes are up.
 
-- **Any server (Linux or the Windows pit computer):** the app's **Setup** (UAC) → **Load test** section
-  of the setup page. Pick the number of students, minutes per round and the build limits to try, then
+- **Any server (Linux or the Windows pit computer):** in the app, open the **Setup** tab, click **Unlock setup**
+  (an admin prompt), then **Open the load test**. It opens the browser setup page at its **Load test** section.
+  You can also click **Open the setup page in a browser** and scroll down. Pick the number of students, minutes per round and the build limits to try, then
   **Start load test**. The output streams into the page; **Stop** cleans up.
 - **Linux over SSH:** `sudo /usr/lib/frc190-training/frc190-training-ctl load-test --students 6 --builds 2,4,6`
   (`--help` lists the options: `--course`, `--lesson`, `--minutes`, `--no-lsp`, …).
@@ -251,9 +253,14 @@ so while the sim runs. It runs one round per build limit and reports, for each r
 
 It then recommends a `MAX_CONCURRENT_BUILDS`: the highest one that kept host RAM above 10% free, sims
 under ~5 overruns/min and warm builds under 30 s. It also says if `RUNNER_MEMORY` is too tight. Set the
-values in the app's **Config** (`.env`: `MAX_CONCURRENT_BUILDS`, `RUNNER_MEMORY`, `RUNNER_CPUS`; on
+values in the app's **Settings** (`.env`: `MAX_CONCURRENT_BUILDS`, `RUNNER_MEMORY`, `RUNNER_CPUS`; on
 Windows the VM's own caps are **Memory limit** / **Processor limit**) and restart. The full numbers are
 saved as JSON under `<workspaces>/.loadtest/`.
+
+If memory is the only thing that ran short, it says so. On the Windows pit computer that usually means
+WSL's default cap, which is half the machine's RAM. Raise **Settings → Memory limit** and run it again. As
+measured on 2026-12-09 with Horse and language servers, each student needs about 1.1 GiB on average and
+up to 1.7 GiB, so 6 students fill a 7.76 GiB VM.
 
 ## Local development (no GitHub, no Docker)
 

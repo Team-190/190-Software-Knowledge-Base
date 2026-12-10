@@ -9,6 +9,7 @@ set -eu
 unit=frc190-training.service
 cfg=/etc/frc190-training
 state=/var/lib/frc190-training
+log=/var/log/frc190-training/server.log
 self=/usr/lib/frc190-training/frc190-training-ctl
 
 usage() {
@@ -22,7 +23,7 @@ usage: $self <command>
   disable           don't start at boot (for events), and stop it now
   setup             print the link to the setup page (connect GitHub, paste the tunnel token)
   setup-code        print the setup code only, starting the server and waiting for it if needed
-  logs              follow the server's output (until Ctrl+C, or until stdin closes)
+  logs              follow the server's log, $log (until Ctrl+C, or until stdin closes)
   config            edit optional overrides ($cfg/.env) in \$EDITOR, then restart to apply
   env-get           print $cfg/.env
   env-set           replace $cfg/.env with stdin (then restart to apply)
@@ -114,9 +115,10 @@ case "$cmd" in
     ;;
   logs)
     needs_root "$@"
-    if [ -t 0 ]; then exec journalctl -u "$unit" -f -n 200 --no-pager; fi
+    # Everything the server does is in this one file (the journal has the same lines).
+    if [ -t 0 ]; then exec tail -n 200 -F "$log"; fi
     # From the app: follow until it closes our stdin (it can't signal a root process).
-    journalctl -u "$unit" -f -n 200 --no-pager -o short-iso &
+    tail -n 200 -F "$log" 2>&1 &
     pid=$!
     cat >/dev/null || true
     kill "$pid" 2>/dev/null || true

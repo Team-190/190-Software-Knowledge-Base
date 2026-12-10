@@ -76,7 +76,8 @@ class FakeBackend extends Backend {
 }
 
 /// A stand-in for the server's setup API (platform/server/src/setup.ts).
-MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', bool setupNeeded = true}) {
+MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', bool setupNeeded = true, List<String>? people}) {
+  final onNow = people ?? [];
   return MockClient((req) async {
     seen.add(req);
     final cookieOk = req.headers['cookie'] == 'frc190_setup=$code';
@@ -104,6 +105,21 @@ MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', b
         final token = (jsonDecode(req.body) as Map)['token'];
         if (token == 'bad') return http.Response(jsonEncode({'error': "That isn't a tunnel token."}), 400);
         return http.Response(jsonEncode({'ok': true}), 200);
+      case ('GET', '/setup/people'):
+        if (!cookieOk) return http.Response('no', 403);
+        return http.Response(
+          jsonEncode({
+            'people': [
+              for (final login in onNow)
+                {'login': login, 'name': login, 'mentor': false, 'since': 0, 'lastSeen': 0, 'active': true, 'projects': ['xrp'], 'connections': 1},
+            ],
+          }),
+          200,
+        );
+      case ('POST', '/setup/people/kick'):
+        if (!cookieOk || req.headers['origin'] != 'http://localhost:8787') return http.Response('no', 403);
+        onNow.remove((jsonDecode(req.body) as Map)['login']);
+        return http.Response(jsonEncode({'ok': true, 'wasOn': true, 'saved': ['xrp']}), 200);
       case ('POST', '/setup/export'):
         return http.Response(jsonEncode({'file': '{"format":"frc190-training-config"}'}), 200);
     }

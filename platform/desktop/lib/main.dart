@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_model.dart';
 import 'backend/backend.dart';
 import 'screens/logs_screen.dart';
+import 'screens/people_screen.dart';
 import 'screens/server_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/setup_screen.dart';
@@ -58,7 +59,8 @@ class _HomePageState extends State<HomePage> {
           ServerScreen(model: model, goToSetup: () => setState(() => _page = 1)),
           SetupScreen(model: model),
           SettingsScreen(model: model),
-          LogsScreen(model: model, visible: _page == 3),
+          PeopleScreen(model: model, visible: _page == 3),
+          LogsScreen(model: model, visible: _page == 4),
         ];
         return Scaffold(
           body: Row(
@@ -85,6 +87,7 @@ class _HomePageState extends State<HomePage> {
                     label: const Text('Setup'),
                   ),
                   const NavigationRailDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: Text('Settings')),
+                  const NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('People')),
                   const NavigationRailDestination(icon: Icon(Icons.article_outlined), selectedIcon: Icon(Icons.article), label: Text('Logs')),
                 ],
               ),

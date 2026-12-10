@@ -10,11 +10,12 @@ import { loadCourses, snapshotBranch, studentRepoName, type Course } from './cou
 import { noreplyEmail, type GitHub } from './github.js';
 import { bridgeLsp } from './lsp.js';
 import { PathError } from './paths.js';
+import { Presence } from './presence.js';
 import { loadProjects, loadTeamRepos, teamBranch, type Project } from './projects.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
 import fs from 'node:fs';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
-import { setupRoutes, type SetupDeps } from './setup.js';
+import { setupRoutes, type SetupDeps, type SetupGuard } from './setup.js';
 import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type UpdatePr } from './toolchain-updates.js';
 import { Workspace } from './workspace.js';
 
@@ -44,7 +45,17 @@ export type GitHubLike = Pick<
 /** `setup`: serve the setup page too (not in DEV_MODE). */
 export type Deps = { config: Config; github: GitHubLike; runner: Runner; setup?: SetupDeps };
 
-const newApp = () => Fastify({ logger: { level: 'info' }, trustProxy: true, bodyLimit: 2 * 1024 * 1024 });
+/**
+ * Logs are JSON lines on stdout, which the service writes to one log with everything else (Linux:
+ * /var/log/frc190-training/server.log and the journal; Windows: logs\server.log). Times are ISO
+ * (UTC) so the file reads without a converter.
+ */
+const newApp = () =>
+  Fastify({
+    logger: { level: 'info', timestamp: () => `,"time":"${new Date().toISOString()}"` },
+    trustProxy: true,
+    bodyLimit: 2 * 1024 * 1024,
+  });
 
 /**
  * Before GitHub is set up: only the setup page and /healthz. Everything else answers 503, so the
@@ -103,11 +114,17 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   await app.register(cors, { origin: config.SITE_ORIGIN, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'] });
   await app.register(websocket);
 
-  if (setup) await setupRoutes(app, setup);
+  const setupGuard: SetupGuard | undefined = setup ? await setupRoutes(app, setup) : undefined;
+
+  /** Who is on now; sign-ins, sign-outs and kicks are logged with the rest of the server's log. */
+  const presence = new Presence(app.log, setup ? path.join(setup.store.dir, 'signed-out.json') : undefined);
 
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => {
-    req.user = decodeSession(req.cookies[SESSION_COOKIE], config.SESSION_SECRET);
+    const s = decodeSession(req.cookies[SESSION_COOKIE], config.SESSION_SECRET);
+    // Signed out by an admin since this cookie was made: treat as not signed in.
+    req.user = s && presence.valid(s) ? s : null;
+    if (req.user) presence.seen(req.user, req.ip, /^\/api\/workspaces\/([a-z0-9-]+)\//.exec(req.url)?.[1]);
   });
 
   app.setErrorHandler((err, _req, reply) => {
@@ -228,11 +245,13 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     // Only redirect back to our own site.
     const target = new URL(returnTo.startsWith('/') ? returnTo : '/ide', site);
     if (!(await github.isOrgMember(user.login))) {
+      presence.refused(user.login, req.ip);
       target.pathname = '/ide';
       target.search = '?error=not-a-member';
       return reply.redirect(target.toString());
     }
     const mentor = await github.isMentor(user.login);
+    presence.signedIn({ login: user.login, mentor }, req.ip);
     reply.setCookie(
       SESSION_COOKIE,
       encodeSession({ id: user.id, login: user.login, name: user.name ?? user.login, mentor }, config.SESSION_SECRET),
@@ -254,7 +273,8 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     });
   }
 
-  app.post('/auth/logout', async (_req, reply) => {
+  app.post('/auth/logout', async (req, reply) => {
+    if (req.user) presence.signedOff(req.user);
     reply.clearCookie(SESSION_COOKIE, { path: '/', domain: config.COOKIE_DOMAIN });
     return { ok: true };
   });
@@ -447,6 +467,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     const set = consoles.get(key) ?? new Set();
     consoles.set(key, set);
     set.add(sock);
+    presence.attach(req.user, sock, course);
     sock.on('close', () => set.delete(sock));
   });
 
@@ -459,6 +480,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
       const s = runner.get(req.user.login, course);
       if (!s?.simRunning) return client.close(4409, 'simulation not running');
       s.touch();
+      presence.attach(req.user, client, course);
       // NT4 negotiates its version through the subprotocol. The browser side already settled on
       // one; ask upstream for exactly that so both ends speak the same version.
       const upstream = new WebSocket(`ws://${s.host}:${port}${upstreamPath(req)}`, client.protocol ? [client.protocol] : []);
@@ -506,6 +528,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
       gradleArguments: localGradleArgs,
       onActivity: () => s.touch(),
     });
+    presence.attach(req.user, client, course);
     const who = { login: req.user.login, project: course, pid: proc.pid };
     app.log.info(who, 'language server started');
     proc.on('close', (code) => app.log.info({ ...who, code }, 'language server exited'));
@@ -614,6 +637,48 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
     return { runs: [...toolchainRuns.values()] };
   });
 
+  // ---- who is on (the FRC 190 Training Server app's People page; needs the setup code) ---------
+
+  /**
+   * Signs a person out now: saves and closes their workspaces and stops their sandboxes. Their
+   * work is committed and pushed first, like an autosave.
+   */
+  async function kick(login: string, by: string): Promise<{ wasOn: boolean; saved: string[] }> {
+    const wasOn = presence.kick(login, by);
+    const saved: string[] = [];
+    const prefix = `${login.toLowerCase()}/`;
+    for (const [key, w] of [...workspaces]) {
+      if (!key.startsWith(prefix)) continue;
+      const project = key.slice(prefix.length);
+      workspaces.delete(key);
+      for (const set of repoToWorkspaces.values()) set.delete(w);
+      w.dispose();
+      try {
+        await w.commit('Saved when a mentor signed you out');
+        saved.push(project);
+      } catch (err) {
+        app.log.warn({ event: 'session', login, project, err: redactSecrets(String(err)) }, `session: couldn't save ${login}'s ${project} while signing them out`);
+      }
+      for (const sock of consoles.get(key) ?? []) sock.close(4401, 'signed out by a mentor');
+      consoles.delete(key);
+      await runner.end(login, project);
+    }
+    return { wasOn, saved };
+  }
+
+  if (setupGuard) {
+    app.get('/setup/people', async (req, reply) => {
+      if (!setupGuard(req, reply)) return;
+      return { people: presence.list() };
+    });
+
+    app.post('/setup/people/kick', async (req, reply) => {
+      if (!setupGuard(req, reply, { post: true })) return;
+      const { login } = z.object({ login: z.string().regex(/^[A-Za-z0-9-]{1,39}$/) }).parse(req.body);
+      return { ok: true, ...(await kick(login, 'an admin (FRC 190 Training Server app)')) };
+    });
+  }
+
   app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));
 
   // Catch repos made from an older template, or a publish the server missed while it was off.
@@ -630,6 +695,7 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   }
 
   app.addHook('onClose', async () => {
+    presence.dispose();
     for (const w of workspaces.values()) w.dispose();
     await runner.shutdown();
   });

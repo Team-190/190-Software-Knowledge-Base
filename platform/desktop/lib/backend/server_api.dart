@@ -78,7 +78,9 @@ class SetupClient {
   String get _origin => '${base.scheme}://${base.authority}';
 
   /// The setup page in a browser. [github]: go straight on to creating the GitHub App.
-  Uri browserUrl({bool github = false}) => base.resolve('/setup').replace(queryParameters: {'code': code, if (github) 'next': 'github'});
+  /// [section] scrolls the page to that section (the fragment survives the code-for-cookie redirect).
+  Uri browserUrl({bool github = false, String? section}) =>
+      base.resolve('/setup').replace(queryParameters: {'code': code, if (github) 'next': 'github'}, fragment: section);
 
   Future<void> signIn() async {
     final req = http.Request('GET', base.resolve('/setup').replace(queryParameters: {'code': code}))..followRedirects = false;
@@ -129,4 +131,57 @@ class SetupClient {
   Future<String> exportSetup(String passphrase) async => (await _call('POST', '/setup/export', {'passphrase': passphrase}))['file'] as String;
 
   Future<void> importSetup(String file, String passphrase) => _call('POST', '/setup/import', {'file': file, 'passphrase': passphrase});
+
+  Future<List<Person>> people() async {
+    try {
+      final j = await _call('GET', '/setup/people');
+      return [for (final p in (j['people'] as List)) Person.fromJson(p as Map<String, dynamic>)];
+    } on SetupException catch (e) {
+      if (e.statusCode == 404) throw SetupException("The server can't list people: it isn't set up yet, or it needs updating.", statusCode: 404);
+      rethrow;
+    }
+  }
+
+  /// Signs [login] out now. They can sign in again with GitHub.
+  Future<KickResult> kick(String login) async => KickResult.fromJson(await _call('POST', '/setup/people/kick', {'login': login}));
+}
+
+/// Someone using the server now (GET /setup/people).
+class Person {
+  Person.fromJson(Map<String, dynamic> j)
+    : login = j['login'] as String,
+      name = (j['name'] as String?) ?? '',
+      mentor = j['mentor'] == true,
+      ip = j['ip'] as String?,
+      since = DateTime.fromMillisecondsSinceEpoch((j['since'] as num).toInt()),
+      lastSeen = DateTime.fromMillisecondsSinceEpoch((j['lastSeen'] as num).toInt()),
+      active = j['active'] == true,
+      projects = [for (final p in (j['projects'] as List? ?? const [])) p as String],
+      connections = (j['connections'] as num?)?.toInt() ?? 0;
+
+  final String login;
+  final String name;
+  final bool mentor;
+  final String? ip;
+
+  /// When they came online (this time).
+  final DateTime since;
+  final DateTime lastSeen;
+
+  /// Did something in the last two minutes, or has the IDE open. Otherwise idle: they drop off
+  /// the list after ten minutes.
+  final bool active;
+  final List<String> projects;
+  final int connections;
+}
+
+/// What signing someone out did (POST /setup/people/kick).
+class KickResult {
+  KickResult.fromJson(Map<String, dynamic> j)
+    : wasOn = j['wasOn'] == true,
+      saved = [for (final p in (j['saved'] as List? ?? const [])) p as String];
+  final bool wasOn;
+
+  /// Projects whose work was saved (committed and pushed) as they were signed out.
+  final List<String> saved;
 }

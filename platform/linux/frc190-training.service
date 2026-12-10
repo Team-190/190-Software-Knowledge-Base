@@ -8,7 +8,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 # Until it's set up, the server serves only its setup page (frc190-training setup).
-ExecStart=/opt/frc190-training/start.sh /etc/frc190-training /var/lib/frc190-training
+# Its output goes to the journal and to /var/log/frc190-training/server.log (the app's Logs page).
+ExecStart=/opt/frc190-training/start.sh /etc/frc190-training /var/lib/frc190-training /var/log/frc190-training/server.log
 ExecStop=/opt/frc190-training/stop.sh
 Restart=on-failure
 RestartSec=10

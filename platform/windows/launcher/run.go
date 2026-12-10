@@ -21,7 +21,14 @@ func run() error {
 		return err
 	}
 	defer logf.Close()
-	logger := log.New(io.MultiWriter(os.Stdout, logf), "", log.LstdFlags)
+	// Everything goes in server.log (the app's Logs page): the launcher's own lines, and below,
+	// the server stack's output. launcher.log keeps just the launcher's, as before.
+	serverLog, err := openLog("server.log")
+	if err != nil {
+		return err
+	}
+	defer serverLog.Close()
+	logger := log.New(io.MultiWriter(os.Stdout, logf, serverLog), "launcher: ", log.LstdFlags)
 	_ = os.Remove(stopFlag)
 	if !autostartAllowed() {
 		logger.Printf("autostart is off (frc190-training.exe enable turns it back on); not starting")
@@ -53,15 +60,10 @@ func run() error {
 	cfg, state := linuxPath(dataDir), linuxPath(stateDir)
 	backoff := 10 * time.Second
 	for {
-		serverLog, err := openLog("server.log")
-		if err != nil {
-			return err
-		}
 		logger.Printf("starting the server stack")
 		cmd := wsl("-d", distroName, "-u", "root", "--", "/opt/frc190/platform/start.sh", cfg, state)
 		cmd.Stdout, cmd.Stderr = serverLog, serverLog
 		if err := cmd.Start(); err != nil {
-			serverLog.Close()
 			return fmt.Errorf("starting wsl: %w", err)
 		}
 		done := make(chan error, 1)
@@ -82,7 +84,6 @@ func run() error {
 				}
 			}
 		}
-		serverLog.Close()
 
 		if stopped {
 			logger.Printf("stop requested; shutting down")

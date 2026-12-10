@@ -33,6 +33,7 @@ void main() {
     expect(find.text('GitHub App: frc-190-training'), findsOneWidget);
     expect(find.text('Installed on Team-190'), findsOneWidget);
     expect(find.text('https://api.frc190code.com reaches this server.'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Open the load test'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'eyJ-token');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -53,6 +54,29 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settle(tester);
     expect(find.text("That isn't a tunnel token."), findsOneWidget);
+  });
+
+  testWidgets('People: unlock, see who is on, sign someone out', (tester) async {
+    bigWindow(tester);
+    final seen = <http.Request>[];
+    final model = AppModel(FakeBackend(), client: fakeServer(seen: seen, people: ['alice', 'bob']));
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.tap(find.text('People'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Unlock'));
+    await settle(tester);
+    expect(find.text('2 people on'), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out alice?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await settle(tester);
+    expect(jsonDecode(seen.lastWhere((r) => r.url.path == '/setup/people/kick').body), {'login': 'alice'});
+    expect(find.textContaining('Signed out alice. Saved their work in xrp.'), findsOneWidget);
+    expect(find.text('1 person on'), findsOneWidget);
+    expect(find.text('alice'), findsNothing);
   });
 
   testWidgets('Logs: starts following only when opened, and shows lines', (tester) async {

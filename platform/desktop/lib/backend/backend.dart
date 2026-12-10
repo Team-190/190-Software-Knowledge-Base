@@ -81,7 +81,8 @@ abstract class Backend {
   Future<String> readEnv();
   Future<void> writeEnv(String contents);
 
-  /// Log sources to choose from (Windows has three files; Linux has the journal).
+  /// Log sources to choose from. The first is the server's log, which has everything the server
+  /// does (Windows also keeps the installer's own files).
   List<String> get logSources;
   Future<LogFollower> followLogs(String source);
 
