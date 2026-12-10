@@ -358,6 +358,9 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     let closed = false;
     const connect = () => {
       ws = new WebSocket(api.wsUrl(`/api/workspaces/${course}/console`));
+      // Events sent before this socket connected (e.g. a toolchain-update PR the server found just
+      // after /open answered, or anything during a reconnect) never reach it: re-read the status.
+      ws.onopen = () => void api.status(course).then(setStatus).catch(() => undefined);
       ws.onmessage = (ev) => {
         const msg = JSON.parse(String(ev.data));
         if (msg.type === 'output') {
