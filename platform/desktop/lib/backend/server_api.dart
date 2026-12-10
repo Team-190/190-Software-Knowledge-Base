@@ -5,11 +5,14 @@ import 'package:http/http.dart' as http;
 /// The server answers on this port on this computer (on Windows, WSL forwards it).
 final localServer = Uri.parse('http://localhost:8787');
 
-/// GET /healthz: whether the server answers, and whether it still needs setting up.
+/// GET /healthz: whether the server answers, whether it still needs setting up, and its build.
 class Health {
-  const Health({required this.up, this.setupNeeded = false});
+  const Health({required this.up, this.setupNeeded = false, this.version});
   final bool up;
   final bool setupNeeded;
+
+  /// The running server's build number ("dev" outside CI), or null when it doesn't say.
+  final String? version;
 }
 
 Future<Health> checkHealth(http.Client client, {Uri? base}) async {
@@ -17,7 +20,7 @@ Future<Health> checkHealth(http.Client client, {Uri? base}) async {
     final res = await client.get((base ?? localServer).resolve('/healthz')).timeout(const Duration(seconds: 3));
     if (res.statusCode != 200) return const Health(up: false);
     final j = jsonDecode(res.body) as Map<String, dynamic>;
-    return Health(up: j['ok'] == true, setupNeeded: j['setup'] == 'needed');
+    return Health(up: j['ok'] == true, setupNeeded: j['setup'] == 'needed', version: j['version'] as String?);
   } catch (_) {
     return const Health(up: false);
   }

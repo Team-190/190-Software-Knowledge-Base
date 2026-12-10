@@ -14,7 +14,7 @@ note anything that broke. Last updated 2026-12-10.
   - [ ] After the restart, the IDE status bar shows the new versions (`/api/version`).
 - [ ] **Sign-in without a GitHub profile Name** is refused (`?error=no-name`). The Welcome page's
       Sign Out and ← Knowledge Base buttons work.
-- [ ] **Encrypted settings export/import** from the setup page moves a working setup to another
+- [x] **Encrypted settings export/import** from the setup page moves a working setup to another
       machine.
 
 ## IDE and PathPlanner

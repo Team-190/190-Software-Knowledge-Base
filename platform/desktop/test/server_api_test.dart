@@ -8,8 +8,9 @@ import 'package:http/testing.dart';
 import 'fakes.dart';
 
 void main() {
-  test('health: setup needed, up, down', () async {
+  test('health: setup needed, up, down, version', () async {
     expect((await checkHealth(fakeServer(seen: []))).setupNeeded, true);
+    expect((await checkHealth(fakeServer(seen: []))).version, '1.0.99');
     expect((await checkHealth(fakeServer(seen: [], setupNeeded: false))).setupNeeded, false);
     final down = await checkHealth(MockClient((_) async => throw http.ClientException('refused')));
     expect(down.up, false);

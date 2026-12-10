@@ -91,7 +91,7 @@ MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', b
     final cookieOk = req.headers['cookie'] == 'frc190_setup=$code';
     switch ((req.method, req.url.path)) {
       case ('GET', '/healthz'):
-        return http.Response(jsonEncode({'ok': true, if (setupNeeded) 'setup': 'needed'}), 200);
+        return http.Response(jsonEncode({'ok': true, if (setupNeeded) 'setup': 'needed', 'version': '1.0.99'}), 200);
       case ('GET', '/setup') when req.url.queryParameters['code'] != null:
         if (req.url.queryParameters['code'] != code) return http.Response('wrong', 403);
         return http.Response('', 302, headers: {'set-cookie': 'frc190_setup=$code; Max-Age=43200; Path=/setup; HttpOnly; SameSite=Lax', 'location': '/setup'});

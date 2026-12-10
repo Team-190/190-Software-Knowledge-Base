@@ -61,7 +61,7 @@ describe('setup page', () => {
 
   it('answers 503 for everything else until GitHub is set up', async () => {
     expect((await app.inject({ url: '/api/me' })).statusCode).toBe(503);
-    expect((await app.inject({ url: '/healthz' })).json()).toMatchObject({ ok: true, setup: 'needed', instance: 'abc' });
+    expect((await app.inject({ url: '/healthz' })).json()).toMatchObject({ ok: true, setup: 'needed', instance: 'abc', version: 'dev' });
   });
 
   it('saves a tunnel token, and only from this page', async () => {

@@ -61,6 +61,11 @@ const newApp = () =>
     bodyLimit: 2 * 1024 * 1024,
   });
 
+/** This server image's build number (CI sets FRC190_SERVER_VERSION), or "dev". */
+function serverVersion(): string {
+  return process.env.FRC190_SERVER_VERSION || 'dev';
+}
+
 /**
  * Before GitHub is set up: only the setup page and /healthz. Everything else answers 503, so the
  * site's IDE shows "not set up yet" instead of failing in odd ways.
@@ -69,7 +74,7 @@ export async function buildSetupServer(setup: SetupDeps) {
   const app = newApp();
   await app.register(cookie);
   await setupRoutes(app, setup);
-  app.get('/healthz', async () => ({ ok: true, setup: 'needed', instance: setup.instance }));
+  app.get('/healthz', async () => ({ ok: true, setup: 'needed', instance: setup.instance, version: serverVersion() }));
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/setup')
       ? reply.code(404).send()
@@ -702,7 +707,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     });
   }
 
-  app.get('/healthz', async () => ({ ok: true, instance: setup?.instance }));
+  app.get('/healthz', async () => ({ ok: true, instance: setup?.instance, version: serverVersion() }));
 
   /**
    * What this server is running, for the IDE's status bar and Help: About. Build numbers only.
@@ -712,7 +717,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
   app.get('/api/version', async () => {
     const labels = await runner.imageLabels();
     return {
-      server: { version: process.env.FRC190_SERVER_VERSION || 'dev', sha: process.env.FRC190_SERVER_SHA || '' },
+      server: { version: serverVersion(), sha: process.env.FRC190_SERVER_SHA || '' },
       runner: {
         version: labels['org.opencontainers.image.version'] ?? '',
         deps: labels['frc190.deps'] ?? '',

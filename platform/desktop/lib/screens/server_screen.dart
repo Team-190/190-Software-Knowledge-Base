@@ -194,11 +194,15 @@ class _UpdateSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = model;
     final cs = Theme.of(context).colorScheme;
+    // What the server itself is running, so an update can be seen to have landed.
+    final serverVersion = m.health.up ? m.health.version : null;
+    final running = serverVersion == null ? null : Text('The server is running version $serverVersion.');
     if (!m.backend.canUpdate) {
-      return const Section(
+      return Section(
         title: 'Updates',
         children: [
-          Text(
+          if (running != null) ...[running, const SizedBox(height: 4)],
+          const Text(
             'Updates install automatically: every couple of minutes the server checks for a new version of itself and of this app, '
             'warns anyone in the IDE, and restarts on it 15 seconds later. This app restarts itself after an update.',
           ),
@@ -227,6 +231,7 @@ class _UpdateSection extends StatelessWidget {
       title: 'Updates',
       children: [
         if (line.isNotEmpty) Text(line, style: TextStyle(color: m.updateError != null ? cs.error : null)),
+        ?running,
         const SizedBox(height: 4),
         Text(
           'Updates install automatically: every couple of minutes the server checks for a new version, warns anyone in the IDE, '
