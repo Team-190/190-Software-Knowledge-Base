@@ -90,8 +90,19 @@ export async function buildServer({ config, github, runner, setup }: Deps) {
   async function refreshPendingUpdate(repoName: string): Promise<void> {
     try {
       const prs = await (await github.toolchainHost()).listUpdatePrs(repoName);
-      if (prs[0]) pendingUpdates.set(repoName.toLowerCase(), prs[0]);
-      else pendingUpdates.delete(repoName.toLowerCase());
+      const key = repoName.toLowerCase();
+      const before = pendingUpdates.get(key)?.url;
+      if (prs[0]) pendingUpdates.set(key, prs[0]);
+      else pendingUpdates.delete(key);
+      // The IDE reads this through /status, which it may have asked for before this lookup ended
+      // (the lookup runs in the background on open) or before the PR existed: tell an open IDE to
+      // ask again. Any 'git' event makes it re-fetch /status.
+      if (pendingUpdates.get(key)?.url !== before) {
+        const course = [...courses.values()]
+          .filter((c) => key.startsWith(c.studentRepoPrefix.toLowerCase()))
+          .sort((a, b) => b.studentRepoPrefix.length - a.studentRepoPrefix.length)[0];
+        if (course) broadcast(key.slice(course.studentRepoPrefix.length), course.id, { type: 'git', event: 'toolchain-update' });
+      }
     } catch (err) {
       app.log.warn({ err: redactSecrets(String(err)) }, `toolchain-update lookup failed for ${repoName}`);
     }

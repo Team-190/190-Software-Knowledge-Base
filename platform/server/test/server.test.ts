@@ -46,6 +46,15 @@ function fakeGitHub(): GitHub {
       return path.join(repos, `${fullName.split('/')[1]}.git`);
     },
     webhooks: { on() {}, verifyAndReceive: async () => {} },
+    // alice's xrp repo has an open toolchain-update PR.
+    async toolchainHost() {
+      return {
+        listUpdatePrs: async (repo: string) =>
+          repo === 'xrp-alice'
+            ? [{ number: 7, branch: 'toolchain-update/abcd1234', url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1' }]
+            : [],
+      };
+    },
   } as unknown as GitHub;
 }
 
@@ -194,6 +203,24 @@ describe('server', () => {
     expect(await closeCode('/api/workspaces/xrp/halsim', 'https://ascope.frc190code.com')).toBe(4403);
     // AdvantageScope may reach NT4; it gets past the origin check (and stops at "sim not running").
     expect(await closeCode('/api/workspaces/xrp/nt/AdvantageScopeLite', 'https://ascope.frc190code.com')).toBe(4409);
+  });
+
+  it('tells an open IDE when a toolchain update is waiting', async () => {
+    await app.ready();
+    const cookies = cookieFor('alice', 1005);
+    // The IDE connects its console, then opens the project; the PR lookup ends after /open returns.
+    const event = new Promise<unknown>((resolve) => {
+      void app.injectWS(
+        '/api/workspaces/xrp/console',
+        { headers: { origin: 'https://frc190code.com', cookie: `${SESSION_COOKIE}=${cookies[SESSION_COOKIE]}` }, socket: { remoteAddress: '127.0.0.1' } } as never,
+        { onInit: (ws) => ws.on('message', (d) => resolve(JSON.parse(String(d)))) },
+      );
+    });
+    const open = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    expect(open.statusCode).toBe(200);
+    expect(await event).toEqual({ type: 'git', event: 'toolchain-update' });
+    const status = await app.inject({ method: 'GET', url: '/api/workspaces/xrp/status', cookies });
+    expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1' });
   });
 
   it('only redirects back to the site after login', async () => {
