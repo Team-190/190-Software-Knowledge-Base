@@ -58,9 +58,9 @@ are one-line import changes.
   first save rewrites those numbers. The JSON is equivalent and PathPlannerLib reads either form,
   but the diff is noisier than the desktop app's. A fix in PathPlanner's JSON writer would be small
   if it matters.
-- **Fonts from Google.** CanvasKit is self-hosted (`--no-web-resources-cdn`), but Flutter still
-  fetches fallback fonts from `fonts.gstatic.com`. Self-host them (Flutter's `fontFallbackBaseUrl`)
-  if the pit network has no internet.
+- **Fonts (fixed).** CanvasKit is self-hosted (`--no-web-resources-cdn`), and `build.sh` mirrors
+  every fallback font Flutter can ask for (~170 woff2 files, ~9 MB) into `/pathplanner/fonts/` and
+  sets `fontFallbackBaseUrl`, so nothing loads from `fonts.gstatic.com` (checked with it blocked).
 - **Desktop-only features** that don't work in the pane: custom field images, telemetry (live robot
   pose from NT4), opening another project, and the update checker. Telemetry could go through the
   student's NT4 proxy later, the way AdvantageScope Lite does.

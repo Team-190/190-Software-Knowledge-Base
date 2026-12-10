@@ -54,10 +54,13 @@ ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 
 # Pre-warm the Gradle cache with every course's final snapshot so student containers can build
 # with --offline (they have no internet). Running the sim (`run`) briefly also pulls the sim natives.
+# frc190DownloadSources also caches each library's -sources.jar, which the language server attaches
+# so students can open WPILib, vendor and GompeiLib classes as real code (not decompiled).
+COPY --chown=runner:runner training/shared/gradle/download-sources.init.gradle /tmp/download-sources.init.gradle
 COPY --chown=runner:runner training/.generated /tmp/warm
 RUN set -e; for d in /tmp/warm/*/final; do \
       cd "$d"; \
-      ./gradlew --no-daemon --console=plain compileJava; \
+      ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 180 ./gradlew --no-daemon --console=plain run || true; \
     done; \
     rm -rf /tmp/warm
@@ -71,10 +74,10 @@ RUN set -e; while read -r id repo java simTask; do \
       git clone --quiet --depth 1 "https://github.com/$repo.git" "/tmp/team/$id"; \
       cd "/tmp/team/$id"; \
       if [ "$java" = 17 ]; then export JAVA_HOME=/opt/jdk17; else export JAVA_HOME=/opt/java/openjdk; fi; \
-      ./gradlew --no-daemon --console=plain compileJava; \
+      ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 240 ./gradlew --no-daemon --console=plain "$simTask" || true; \
     done < /tmp/team-repos.txt; \
-    rm -rf /tmp/team
+    rm -rf /tmp/team /tmp/download-sources.init.gradle
 
 WORKDIR /workspace
 CMD ["sleep", "infinity"]
