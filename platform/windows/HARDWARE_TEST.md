@@ -22,23 +22,23 @@ Tick each box; note anything odd next to it.
 
 - [ ] With the app open on the Server page for a minute, no black console window flashes up (the
       app checks the server every 3 seconds).
-- [ ] Clicking **Stop**, **Start**, and the **Start at boot** switch shows no console window: only the
-      UAC prompt where expected (below).
+- [ ] Clicking **Stop**, **Start**, and the **Start at boot** switch shows no console window.
 
-## 3. Admin prompts (UAC)
+## 3. No admin prompts (UAC)
+
+The app never asks for administrator rights: the server's own account (`frc190svc`, an
+administrator) does the admin work, and anyone signed in to the computer can use every button.
 
 | Action | Expect |
 | --- | --- |
-| Stop | no prompt |
-| Start, Restart | one UAC prompt each |
-| Start at boot on/off | one UAC prompt |
-| Setup → Unlock setup | one UAC prompt, then it waits for the server (minutes on the first start) |
-| Settings → Edit settings, Save | one UAC prompt each |
-| Clicking **No** on any prompt | nothing happens, no error message |
+| Stop, Start, Restart, Start at boot on/off | no prompt |
+| Update to … | no prompt: the server installs it (starting it first if it was stopped), warns the IDE, and the app closes during the install |
+| Setup → Unlock setup, People → Unlock | no prompt; waits for the server if it isn't running (minutes on the first start) |
+| Settings → Edit settings, Save | no prompt |
 
 - [ ] All of the above as in the table.
-- [ ] Signed in as a **standard (non-admin) user**, the prompts ask for an admin's password and the
-      actions still work.
+- [ ] The same, signed in as a **standard (non-admin) user**.
+- [ ] After updating from a version that had start at boot **off**, it is still off.
 
 ## 4. Setup
 

@@ -25,7 +25,7 @@ class WindowsBackend extends Backend {
   String get platformName => 'Windows';
 
   @override
-  String get adminPrompt => 'administrator rights';
+  String? get adminPrompt => null;
 
   @override
   bool get installed => File(launcher).existsSync();
@@ -101,7 +101,10 @@ class WindowsBackend extends Backend {
   /// The launcher downloads and checks the .msi itself (it takes no file from us), then starts the
   /// install in the background, waiting for this process ([pid]) to quit.
   @override
-  Future<String> installUpdate() async => ((await _app('update', args: ['--pid', '$pid']))['output'] as String?) ?? '';
+  Future<UpdateStart> installUpdate() async {
+    final j = await _app('update', args: ['--pid', '$pid']);
+    return UpdateStart((j['output'] as String?) ?? '', byServer: j['byServer'] == true);
+  }
 
   @override
   Future<String> setupCode() async => ((await _app('setup-code'))['output'] as String).trim();

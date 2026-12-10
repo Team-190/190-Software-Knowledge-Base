@@ -35,9 +35,19 @@ func run() error {
 	logger := log.New(io.MultiWriter(os.Stdout, logf, serverLog), "launcher: ", log.LstdFlags)
 	_ = os.Remove(stopFlag)
 	_ = os.Remove(updatePending) // an update that finished (or failed) before this start
+	migrateAutostart()
+	mirrorSetupCode()
 	if !autostartAllowed() {
 		logger.Printf("autostart is off (frc190-training.exe enable turns it back on); not starting")
 		return nil
+	}
+
+	// The app's Update button with the server stopped: install before anything else (even if WSL
+	// is broken). The installer stops this task and starts it again.
+	if _, err := os.Stat(updateNow); err == nil {
+		_ = os.Remove(updateNow)
+		logger.Printf("auto-update: the app asked to update now")
+		autoUpdate(logger)
 	}
 
 	// Nothing to wait for: until the setup page has been used, the server serves only that page.
@@ -102,6 +112,12 @@ func run() error {
 					stopped = true
 					break wait
 				}
+				if _, err := os.Stat(updateNow); err == nil {
+					_ = os.Remove(updateNow)
+					logger.Printf("auto-update: the app asked to update now")
+					go autoUpdate(logger)
+				}
+				mirrorSetupCode()
 			}
 		}
 
@@ -343,4 +359,18 @@ func restartNotice(logger *log.Logger, reason string) {
 	}
 	logger.Printf("auto-update: restarting for %s in 15 s; told %d open IDE(s)", reason, r.Connected)
 	time.Sleep(15 * time.Second)
+}
+
+// mirrorSetupCode copies state\setup-code (admins and this account only) to control\, where any
+// user can read it: the app's Unlock setup then needs no UAC prompt. The server writes the code on
+// its first start and keeps it.
+func mirrorSetupCode() {
+	b, err := os.ReadFile(filepath.Join(stateDir, "setup-code"))
+	if err != nil || len(bytes.TrimSpace(b)) == 0 {
+		return
+	}
+	if cur, err := os.ReadFile(setupCodeMirror); err == nil && bytes.Equal(cur, b) {
+		return
+	}
+	_ = os.WriteFile(setupCodeMirror, b, 0o644)
 }

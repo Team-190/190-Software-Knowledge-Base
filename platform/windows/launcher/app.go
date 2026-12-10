@@ -32,6 +32,9 @@ type appReply struct {
 	Output    string      `json:"output,omitempty"`
 	Status    *appStatus  `json:"status,omitempty"`
 	Update    *updateInfo `json:"update,omitempty"`
+	// ByServer: `update` handed the install to the running server (no UAC), which warns the IDE,
+	// installs it and starts again; the app stays open until the install closes it.
+	ByServer bool `json:"byServer,omitempty"`
 }
 
 type appStatus struct {
@@ -49,31 +52,46 @@ type appOp struct {
 	run   func(in string) (appReply, error)
 }
 
+// errNeedsAdmin from an op run without admin rights: appMain then runs it again elevated (UAC).
+// For ops that usually work without admin (start, restart, update) but not always.
+var errNeedsAdmin = errors.New("this needs administrator rights")
+
+func elevated() bool { return windows.GetCurrentProcessToken().IsElevated() }
+
+// orAdmin turns a failure into errNeedsAdmin when not elevated, so it's retried with UAC.
+func orAdmin(err error) error {
+	if err != nil && !elevated() {
+		return errNeedsAdmin
+	}
+	return err
+}
+
 // appPID is --pid: the app's process, which `update` waits for to close before installing.
 var appPID int
 
 var appOps = map[string]appOp{
 	"status": {false, func(string) (appReply, error) { s := appStatusNow(); return appReply{Status: &s}, nil }},
 	"stop":   {false, func(string) (appReply, error) { return appReply{}, stop() }},
-	"start":  {true, func(string) (appReply, error) { return appReply{}, start() }},
-	"restart": {true, func(string) (appReply, error) {
+	// Any signed-in user may run the startup task (taskSDDL); if Windows refuses, UAC.
+	"start": {false, func(string) (appReply, error) { return appReply{}, orAdmin(start()) }},
+	"restart": {false, func(string) (appReply, error) {
 		if err := stopAndWait(); err != nil {
 			return appReply{}, err
 		}
-		return appReply{}, start()
+		return appReply{}, orAdmin(start())
 	}},
-	"enable": {true, func(string) (appReply, error) { return appReply{}, setAutostart(true) }},
-	"disable": {true, func(string) (appReply, error) {
+	"enable": {false, func(string) (appReply, error) { return appReply{}, setAutostart(true) }},
+	"disable": {false, func(string) (appReply, error) {
 		if err := setAutostart(false); err != nil {
 			return appReply{}, err
 		}
 		return appReply{}, stop()
 	}},
-	"setup-code": {true, func(string) (appReply, error) {
+	"setup-code": {false, func(string) (appReply, error) {
 		code, err := waitForSetupCode()
 		return appReply{Output: code}, err
 	}},
-	"env-get": {true, func(string) (appReply, error) {
+	"env-get": {false, func(string) (appReply, error) {
 		b, err := os.ReadFile(filepath.Join(dataDir, ".env"))
 		if os.IsNotExist(err) {
 			b, err = os.ReadFile(filepath.Join(installDir(), "env.example"))
@@ -84,11 +102,33 @@ var appOps = map[string]appOp{
 		info, err := checkForUpdate()
 		return appReply{Update: &info}, err
 	}},
-	"update": {true, func(string) (appReply, error) {
+	// The server installs it (its account is an administrator): the same path as an automatic
+	// update, so only ever the newest checked release. If it's stopped, this starts it, and it
+	// installs before starting anything else (run.go).
+	"update": {false, func(string) (appReply, error) {
+		if !elevated() {
+			info, err := checkForUpdate()
+			if err != nil {
+				return appReply{}, err
+			}
+			if !info.Available {
+				return appReply{}, fmt.Errorf("already up to date (%s)", info.Current)
+			}
+			if err := os.WriteFile(updateNow, nil, 0o644); err != nil {
+				return appReply{}, fmt.Errorf("asking the server to update: %w", err)
+			}
+			if !taskRunning() {
+				if err := start(); err != nil {
+					_ = os.Remove(updateNow)
+					return appReply{}, errNeedsAdmin
+				}
+			}
+			return appReply{Output: info.Latest, ByServer: true}, nil
+		}
 		v, err := beginUpdate(appPID)
 		return appReply{Output: v}, err
 	}},
-	"env-set": {true, func(in string) (appReply, error) {
+	"env-set": {false, func(in string) (appReply, error) {
 		if in == "" {
 			return appReply{}, errors.New("env-set needs --in <file>")
 		}
@@ -126,10 +166,13 @@ func appMain(args []string) int {
 		if !ok {
 			return appReply{Error: fmt.Sprintf("unknown app op %q", op)}
 		}
-		if o.admin && !windows.GetCurrentProcessToken().IsElevated() {
+		if o.admin && !elevated() {
 			return runElevated(op, in)
 		}
 		r, err := o.run(in)
+		if errors.Is(err, errNeedsAdmin) && !elevated() {
+			return runElevated(op, in)
+		}
 		if err != nil {
 			return appReply{Error: err.Error()}
 		}
@@ -179,17 +222,15 @@ func taskState() string {
 // autostartSetting reads the no-autostart marker. Only admins can see into the data folder, so
 // for everyone else setAutostart keeps a copy of the setting in control\, which they can read.
 func autostartSetting() *bool {
-	on := true
-	_, err := os.Stat(noAutostart)
-	switch {
-	case err == nil:
-		on = false
-	case os.IsNotExist(err):
-	default:
-		_, err := os.Stat(autostartOffMirror)
-		on = os.IsNotExist(err)
-		if err != nil && !os.IsNotExist(err) {
-			return nil
+	_, err := os.Stat(autostartOff)
+	if err != nil && !os.IsNotExist(err) {
+		return nil
+	}
+	on := os.IsNotExist(err)
+	if on {
+		// An older install's setting, until run() moves it (only admins can see it).
+		if _, err := os.Stat(legacyNoAutostart); err == nil {
+			on = false
 		}
 	}
 	return &on

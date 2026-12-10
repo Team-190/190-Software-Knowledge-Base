@@ -5,13 +5,13 @@ note anything that broke. Last updated 2026-12-10.
 
 ## Pit computer
 
-- [ ] **Automatic updates** (PLAN #10)
-  - [ ] The server notices a new image or release within about 2 minutes.
-  - [ ] An open IDE shows the 15-second countdown, then goes back to the knowledge base.
-  - [ ] Every open workspace is saved before shutdown.
-  - [ ] The Windows launcher installs the new release silently (`--auto`, which needs `frc190svc` as
+- [x] **Automatic updates** (PLAN #10)
+  - [x] The server notices a new image or release within about 2 minutes.
+  - [x] An open IDE shows the 15-second countdown, then goes back to the knowledge base.
+  - [x] Every open workspace is saved before shutdown.
+  - [x] The Windows launcher installs the new release silently (`--auto`, which needs `frc190svc` as
         an admin with RunLevel HighestAvailable).
-  - [ ] After the restart, the IDE status bar shows the new versions (`/api/version`).
+  - [x] After the restart, the IDE status bar shows the new versions (`/api/version`).
 - [ ] **Sign-in without a GitHub profile Name** is refused (`?error=no-name`). The Welcome page's
       Sign Out and ← Knowledge Base buttons work.
 - [x] **Encrypted settings export/import** from the setup page moves a working setup to another
@@ -19,11 +19,11 @@ note anything that broke. Last updated 2026-12-10.
 
 ## IDE and PathPlanner
 
-- [ ] **A sim auto follows an edited path.** Change a path in the PathPlanner pane, save it, run the
+- [x] **A sim auto follows an edited path.** Change a path in the PathPlanner pane, save it, run the
       auto in sim, and watch the robot follow the new path.
-- [ ] **Firefox.** The whole IDE works in Firefox, including the PathPlanner pane, the
+- [x] **Firefox.** The whole IDE works in Firefox, including the PathPlanner pane, the
       AdvantageScope pane and IntelliSense. So far it has only been tested in Chrome.
-- [ ] **Team robot repos.** A student opens 2k26-Robot-Code, 2k26-SystemCore-Alpha or
+- [x] **Team robot repos.** A student opens 2k26-Robot-Code, 2k26-SystemCore-Alpha or
       2k25-Robot-Code on a `students/<login>` branch, then simulates it with `RobotConfig.ROBOT` set
       to a `*_SIM` type.
 - [ ] **Toolchain-update PR after an auto-update deploy.** Apply works after a new server version is

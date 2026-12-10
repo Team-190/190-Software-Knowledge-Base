@@ -61,6 +61,13 @@ var (
 	// updatePending holds the version an automatic update is installing (control\ is readable by
 	// everyone): the app shows "Updating" while it's there.
 	updatePending = filepath.Join(controlDir, "update-pending")
+	// updateNow is the app's Update button asking the running server to install the newest release
+	// now (run.go), so the button needs no admin rights: any user may write control\.
+	updateNow = filepath.Join(controlDir, "update-now")
+	// setupCodeMirror is a copy of state\setup-code that every user can read, so the app's Unlock
+	// setup needs no admin rights (run.go keeps it current). Anyone signed in to this computer can
+	// unlock setup: the pit computer's choice, since only the team uses it.
+	setupCodeMirror = filepath.Join(controlDir, "setup-code")
 )
 
 func installDir() string {

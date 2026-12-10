@@ -48,6 +48,9 @@ class AppModel extends ChangeNotifier {
   /// Set once an update has been downloaded and handed to the installer.
   String? installingVersion;
 
+  /// The server is installing installingVersion by itself (no UAC); this app stays open until then.
+  bool installingByServer = false;
+
   ServiceStatus? service;
   Health health = const Health(up: false);
   String? statusError;
@@ -96,12 +99,17 @@ class AppModel extends ChangeNotifier {
     }
   }
 
-  /// Downloads the update (admin), then closes the app so the installer can replace it.
+  /// Starts the update. Installed by the server: stay open (the install closes the app). Otherwise
+  /// the app downloaded it (admin), so close it for the installer, which reopens it.
   Future<String?> installUpdate() async {
     final err = await run('Downloading the update (about 200 MB)…', () async {
-      installingVersion = await backend.installUpdate();
+      final u = await backend.installUpdate();
+      installingVersion = u.version;
+      installingByServer = u.byServer;
     });
-    if (err == null && installingVersion != null) {
+    if (err == null && installingVersion != null && installingByServer) {
+      notifyListeners();
+    } else if (err == null && installingVersion != null) {
       notifyListeners();
       // Long enough to read the message; the installer waits up to a minute for us.
       Timer(const Duration(seconds: 4), quit);

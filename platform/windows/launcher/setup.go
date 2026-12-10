@@ -102,11 +102,13 @@ func setup(args []string) (err error) {
 
 	// 4. Who can read what. state\ (under the top folder) holds the GitHub App key and the tunnel
 	//    token: admins and the server only.
-	//    Everyone may drop a stop request in control\ and read the logs.
+	//    Everyone may use control\ (stop, start at boot, update now, the setup code's copy), edit
+	//    .env (the WSL limits: the app's Settings), and read the logs. No UAC prompts in the app.
 	acls := [][]string{
 		{dataDir, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*" + sid.String() + ":(OI)(CI)M"},
 		{controlDir, "/grant", "*S-1-5-32-545:(OI)(CI)M"},
 		{logDir, "/grant", "*S-1-5-32-545:(OI)(CI)RX"},
+		{envPath, "/grant", "*S-1-5-32-545:M"},
 	}
 	for _, a := range acls {
 		if out, err := command("icacls", a...).CombinedOutput(); err != nil {
@@ -168,7 +170,7 @@ if ($u) {
 		logger.Printf("could not remove %s (delete it by hand after a restart): %v", wslDir, rmErr)
 	}
 	_ = os.RemoveAll(controlDir)
-	_ = os.Remove(noAutostart)
+	_ = os.Remove(legacyNoAutostart)
 	logger.Printf("uninstalled; config left in %s", dataDir)
 	return nil
 }
@@ -257,8 +259,9 @@ func registerTask(password string) error {
 // its full (administrator) rights, no time limit, restarted every minute if it fails.
 // taskSDDL is who may do what with the task. The installer registers it as SYSTEM, and the default
 // it gets then doesn't let administrators run it (Start-ScheduledTask: "Access is denied"), so it
-// is spelled out: SYSTEM and Administrators full control, signed-in users read (for `status`).
-const taskSDDL = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;AU)"
+// is spelled out: SYSTEM and Administrators full control; signed-in users read (for `status`) and
+// run (the app's Start and Restart, without a UAC prompt). Only admins can change or delete it.
+const taskSDDL = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)"
 
 func taskXML(exe string) string {
 	return `<?xml version="1.0" encoding="UTF-16"?>

@@ -61,8 +61,9 @@ abstract class Backend {
   /// "Windows" or "Linux".
   String get platformName;
 
-  /// What the OS calls an admin, for messages ("administrator", "an admin's password").
-  String get adminPrompt;
+  /// What the OS calls an admin, for messages ("an administrator's password"), or null when the
+  /// app's actions need none (Windows: the server's own account does the admin work).
+  String? get adminPrompt;
 
   /// False when the server isn't installed here (the app was started from a build folder).
   bool get installed;
@@ -111,10 +112,18 @@ abstract class Backend {
 
   Future<UpdateInfo> checkForUpdate() => throw UnsupportedError('Updates come with the package manager here.');
 
-  /// Downloads the newest version and starts installing it (admin). Returns that version. The
-  /// installer waits for this app to quit (it replaces the app's files), then reopens it.
-  Future<String> installUpdate() => throw UnsupportedError('Updates come with the package manager here.');
+  /// Starts installing the newest version. Either the running server installs it (byServer: no
+  /// admin; the install closes this app), or this app downloads it (admin) and the installer waits
+  /// for the app to quit, then reopens it.
+  Future<UpdateStart> installUpdate() => throw UnsupportedError('Updates come with the package manager here.');
 
   /// Whether the Settings page shows the Windows-only WSL limits.
   bool get hasWslSettings => Platform.isWindows;
+}
+
+/// What Update started: the version, and whether the server is installing it by itself.
+class UpdateStart {
+  const UpdateStart(this.version, {this.byServer = false});
+  final String version;
+  final bool byServer;
 }

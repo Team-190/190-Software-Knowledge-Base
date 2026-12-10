@@ -109,7 +109,8 @@ func TestTaskXML(t *testing.T) {
 func TestAutostartMarkers(t *testing.T) {
 	dir := t.TempDir()
 	dataDir, controlDir = dir, filepath.Join(dir, "control")
-	noAutostart = filepath.Join(dir, "no-autostart")
+	legacyNoAutostart = filepath.Join(dir, "no-autostart")
+	autostartOff = filepath.Join(controlDir, "autostart-off")
 	startOnce = filepath.Join(controlDir, "start-once")
 	_ = os.MkdirAll(controlDir, 0o755)
 
@@ -134,6 +135,19 @@ func TestAutostartMarkers(t *testing.T) {
 	}
 	if !autostartAllowed() {
 		t.Error("enabled again")
+	}
+
+	// An older install's admin-only marker still counts, and run() moves it into control\.
+	_ = os.WriteFile(legacyNoAutostart, nil, 0o644)
+	if on := autostartSetting(); on == nil || *on {
+		t.Error("the old marker should read as off")
+	}
+	migrateAutostart()
+	if _, err := os.Stat(legacyNoAutostart); !os.IsNotExist(err) {
+		t.Error("the old marker should be gone")
+	}
+	if autostartAllowed() {
+		t.Error("still off after moving it")
 	}
 }
 

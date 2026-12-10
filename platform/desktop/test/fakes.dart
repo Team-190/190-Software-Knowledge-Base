@@ -18,7 +18,7 @@ class FakeBackend extends Backend {
   @override
   String get platformName => 'Test';
   @override
-  String get adminPrompt => 'admin';
+  String? get adminPrompt => 'admin';
   @override
   bool get installed => true;
   @override
@@ -77,10 +77,13 @@ class FakeBackend extends Backend {
   }
 
   @override
-  Future<String> installUpdate() async {
+  Future<UpdateStart> installUpdate() async {
     calls.add('update');
-    return updateInfo!.latest;
+    return UpdateStart(updateInfo!.latest, byServer: updateByServer);
   }
+
+  /// installUpdate answers that the server is installing it (the Windows app with the server on).
+  bool updateByServer = false;
 }
 
 /// A stand-in for the server's setup API (platform/server/src/setup.ts).

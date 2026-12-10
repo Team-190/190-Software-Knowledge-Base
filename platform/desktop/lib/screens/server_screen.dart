@@ -212,7 +212,11 @@ class _UpdateSection extends StatelessWidget {
     final u = m.update;
     final busy = m.busy != null;
     final String line;
-    if (m.installingVersion != null) {
+    if (m.installingVersion != null && m.installingByServer) {
+      line =
+          'The server is installing ${m.installingVersion}: it downloads it, warns anyone in the IDE, and installs it. '
+          'This window closes during the install: open the app again from the Start menu in a few minutes.';
+    } else if (m.installingVersion != null) {
       line =
           'Installing ${m.installingVersion}: this app closes now, and a progress bar shows the install. '
           'The server stops for a few minutes and starts again by itself; the setup is kept. The app opens again when it\'s done.';

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"os"
@@ -16,14 +17,13 @@ import (
 )
 
 // Autostart is a marker rather than disabling the task: a disabled task can't be started by hand
-// either. With no-autostart present, a boot-time run exits at once unless `start` left a
-// start-once pass.
+// either. With autostart-off present, a boot-time run exits at once unless `start` left a
+// start-once pass. It lives in control\, so any user can switch it (the app, without UAC).
 var (
-	noAutostart = filepath.Join(dataDir, "no-autostart")
-	startOnce   = filepath.Join(controlDir, "start-once")
-	// A copy of the setting that every user can read (the app shows it without admin rights).
-	// Only no-autostart counts.
-	autostartOffMirror = filepath.Join(controlDir, "autostart-off")
+	autostartOff = filepath.Join(controlDir, "autostart-off")
+	startOnce    = filepath.Join(controlDir, "start-once")
+	// Where the setting used to live (admin-only); run() moves it to autostartOff.
+	legacyNoAutostart = filepath.Join(dataDir, "no-autostart")
 )
 
 func start() error {
@@ -54,20 +54,29 @@ func stop() error {
 
 func setAutostart(on bool) error {
 	if on {
-		if err := os.Remove(noAutostart); err != nil && !os.IsNotExist(err) {
+		if err := os.Remove(autostartOff); err != nil && !os.IsNotExist(err) {
 			return err
 		}
-		_ = os.Remove(autostartOffMirror)
+		_ = os.Remove(legacyNoAutostart) // only an admin can; run() moves it otherwise
 		fmt.Println("The server will start automatically when the computer boots.")
 		return nil
 	}
-	if err := os.WriteFile(noAutostart, nil, 0o644); err != nil {
+	_ = os.MkdirAll(controlDir, 0o755)
+	if err := os.WriteFile(autostartOff, nil, 0o644); err != nil {
 		return err
 	}
-	_ = os.MkdirAll(controlDir, 0o755)
-	_ = os.WriteFile(autostartOffMirror, nil, 0o644)
 	fmt.Println("The server will no longer start at boot. Use Start to run it by hand, Enable to undo.")
 	return nil
+}
+
+// migrateAutostart moves an older install's admin-only setting into control\ (run, as frc190svc).
+func migrateAutostart() {
+	if _, err := os.Stat(legacyNoAutostart); err == nil {
+		_ = os.MkdirAll(controlDir, 0o755)
+		if os.WriteFile(autostartOff, nil, 0o644) == nil {
+			_ = os.Remove(legacyNoAutostart)
+		}
+	}
 }
 
 // autostartAllowed is checked by `run`: false means this is a boot-time start that should not happen.
@@ -76,7 +85,7 @@ func autostartAllowed() bool {
 		_ = os.Remove(startOnce)
 		return true
 	}
-	_, err := os.Stat(noAutostart)
+	_, err := os.Stat(autostartOff)
 	return os.IsNotExist(err)
 }
 
@@ -119,10 +128,14 @@ func waitForSetupCode() (string, error) {
 	if !wslInstalled() {
 		return "", fmt.Errorf("WSL isn't installed: run frc190-training-setup.exe (it includes WSL), then try again")
 	}
-	codeFile := filepath.Join(stateDir, "setup-code")
+	// The copy in control\ (any user); an admin can read the original.
 	readCode := func() string {
-		b, _ := os.ReadFile(codeFile)
-		return strings.TrimSpace(string(b))
+		for _, f := range []string{setupCodeMirror, filepath.Join(stateDir, "setup-code")} {
+			if b, err := os.ReadFile(f); err == nil && len(bytes.TrimSpace(b)) > 0 {
+				return string(bytes.TrimSpace(b))
+			}
+		}
+		return ""
 	}
 	if readCode() == "" {
 		if !taskRunning() {

@@ -52,7 +52,7 @@ class _SetupScreenState extends State<SetupScreen> {
       leading: const Icon(Icons.lock_outline),
       children: [
         Text(
-          'Setup changes the GitHub App and the tunnel, so it needs ${m.backend.adminPrompt}. '
+          'Setup changes the GitHub App and the tunnel${m.backend.adminPrompt == null ? '' : ', so it needs ${m.backend.adminPrompt}'}. '
           'If the server isn\'t running, this starts it and waits (the first start downloads it: a few minutes).',
         ),
         const SizedBox(height: 16),

@@ -76,6 +76,27 @@ void main() {
     expect(quit, 1);
   });
 
+  testWidgets('update: with the server running, it installs it and the app stays open', (tester) async {
+    final backend = FakeBackend()
+      ..updateInfo = const UpdateInfo(current: '1.0.300', latest: '1.0.305', available: true)
+      ..updateByServer = true;
+    var quit = 0;
+    final model = AppModel(backend, client: MockClient((_) async => http.Response('down', 502)), quit: () => quit++);
+    tester.view.physicalSize = const Size(1400, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.runAsync(model.checkForUpdate);
+    await tester.pump();
+
+    await tester.tap(find.text('Update to 1.0.305'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(find.textContaining('The server is installing 1.0.305'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(quit, 0);
+  });
+
   testWidgets('update: Linux says updates install automatically (no button)', (tester) async {
     final model = AppModel(FakeBackend(), client: MockClient((_) async => http.Response('down', 502)));
     tester.view.physicalSize = const Size(1400, 2600);

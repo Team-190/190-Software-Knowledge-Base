@@ -120,7 +120,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
       title: 'Unlock',
       leading: const Icon(Icons.lock_outline),
       children: [
-        Text('Seeing who is on and signing people out needs ${m.backend.adminPrompt} (the same unlock as Setup).'),
+        Text(m.backend.adminPrompt == null
+            ? 'Unlock to see who is on and sign people out (the same unlock as Setup).'
+            : 'Seeing who is on and signing people out needs ${m.backend.adminPrompt} (the same unlock as Setup).'),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: m.busy != null

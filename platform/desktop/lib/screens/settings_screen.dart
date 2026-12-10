@@ -105,7 +105,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Server settings',
             leading: const Icon(Icons.lock_outline),
             children: [
-              Text('The settings file is only readable by administrators, so this needs ${m.backend.adminPrompt}.'),
+              Text(m.backend.adminPrompt == null
+                  ? 'Load the settings file to change it.'
+                  : 'The settings file is only readable by administrators, so this needs ${m.backend.adminPrompt}.'),
               const SizedBox(height: 16),
               FilledButton.icon(onPressed: busy ? null : _load, icon: const Icon(Icons.lock_open), label: const Text('Edit settings')),
             ],

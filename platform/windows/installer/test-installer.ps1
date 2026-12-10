@@ -149,11 +149,11 @@ $st = App 'status'
 Check 'status answers in JSON' ($st.ok -and $null -ne $st.status) ($st | ConvertTo-Json -Compress)
 Check 'status: starts at boot' ($st.status.autostart -eq $true) ($st | ConvertTo-Json -Compress)
 $r = App 'disable'
-Check 'disable' ($r.ok -and (Test-Path (Join-Path $dataDir 'no-autostart'))) ($r | ConvertTo-Json -Compress)
+Check 'disable (control\autostart-off, which every user can change)' ($r.ok -and (Test-Path (Join-Path $dataDir 'control\autostart-off'))) ($r | ConvertTo-Json -Compress)
 Check 'status: not at boot' ((App 'status').status.autostart -eq $false)
-Check 'every user can read the setting (control\autostart-off)' (Test-Path (Join-Path $dataDir 'control\autostart-off'))
 $r = App 'enable'
-Check 'enable' ($r.ok -and -not (Test-Path (Join-Path $dataDir 'no-autostart')) -and -not (Test-Path (Join-Path $dataDir 'control\autostart-off'))) ($r | ConvertTo-Json -Compress)
+Check 'enable' ($r.ok -and -not (Test-Path (Join-Path $dataDir 'control\autostart-off'))) ($r | ConvertTo-Json -Compress)
+Check 'Users may edit .env (Settings without UAC)' ((icacls (Join-Path $dataDir '.env') | Out-String) -match 'S-1-5-32-545|BUILTIN\\Users:\(M\)')
 $env0 = (App 'env-get').output
 Check 'env-get returns .env' ($env0 -eq (Get-Content (Join-Path $dataDir '.env') -Raw)) "($env0)"
 $tmp = Join-Path $env:TEMP 'frc190-test.env'
@@ -176,12 +176,12 @@ if ($hasWSL) {
 
 Section "off switch: don't start at boot"
 & $exe disable | Out-Null
-Check 'no-autostart marker written' (Test-Path (Join-Path $dataDir 'no-autostart'))
+Check 'autostart-off marker written' (Test-Path (Join-Path $dataDir 'control\autostart-off'))
 Start-ScheduledTask -TaskName $taskName    # what happens at boot
 Check 'a boot-time run exits at once' (WaitFor { (LogText) -match 'autostart is off' } 60)
 Check 'and is not left running' (WaitFor { (TaskState) -ne 'Running' } 30)
 & $exe enable | Out-Null
-Check 'enable removes the marker' (-not (Test-Path (Join-Path $dataDir 'no-autostart')))
+Check 'enable removes the marker' (-not (Test-Path (Join-Path $dataDir 'control\autostart-off')))
 
 Section 'with WSL caps in .env: starts WSL, or says why it cannot'
 $secret = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })

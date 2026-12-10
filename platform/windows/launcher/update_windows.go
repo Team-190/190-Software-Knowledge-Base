@@ -24,6 +24,9 @@ import (
 // Updating from the app, without reinstalling by hand:
 //
 //  1. `app update-check` (anyone): is a newer release published?
+//     With the server running, `app update` (no admin) just asks it to install now (control\update-now):
+//     the server's account is an administrator, so it takes the automatic-update path (run.go
+//     autoUpdate). Only when the server is stopped does the app need the steps below.
 //  2. `app update --pid <app>` (admin, UAC): looks the release up again itself (it doesn't take
 //     a file or URL from the caller), downloads its frc190-training-setup.exe into the
 //     admin-only data folder, checks its SHA-256, and starts a copy of this exe as

@@ -1,3 +1,20 @@
+diff --git a/rolldown.config.mjs b/rolldown.config.mjs
+index 75e71bf..b590fc0 100644
+--- a/rolldown.config.mjs
++++ b/rolldown.config.mjs
+@@ -17,8 +17,11 @@ const isDS = process.env.ASCOPE_DISTRIBUTION === "LITEDS";
+ const isLite = process.env.ASCOPE_DISTRIBUTION === "LITE" || isDS;
+ const licenseHeader =
+   "// Copyright (c) 2021-2026 Littleton Robotics\n// http://github.com/Mechanical-Advantage\n//\n// Use of this source code is governed by a BSD\n// license that can be found in the LICENSE file\n// at the resources directory of this application.\n";
++// FRC 190 training platform: Lite runs inside the web IDE's iframe, where window.parent is the IDE
++// (another origin) and reading it throws, which stopped main.js before it started (endless loading
++// screen). Frames inside Lite still inherit t from it; main.js sets its own.
+ const liteI18nLoader =
+-  "if (typeof window !== 'undefined' ) {window.t = window.parent.t; window.lang = window.parent.lang}";
++  "if (typeof window !== 'undefined' ) {try {window.t = window.parent.t; window.lang = window.parent.lang} catch (e) {}}";
+ 
+ /**
+  * @import { RolldownOptions } from "rolldown"
 diff --git a/src/hub/dataSources/nt4/NT4.ts b/src/hub/dataSources/nt4/NT4.ts
 index b88f28d..13d79a7 100644
 --- a/src/hub/dataSources/nt4/NT4.ts
