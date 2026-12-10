@@ -38,6 +38,9 @@ class LinuxBackend extends Backend {
   @override
   String get dataLocation => '/etc/frc190-training (settings), /var/lib/frc190-training (setup), $logFile (log)';
 
+  @override
+  String get logFolder => File(logFile).parent.path;
+
   bool get _isRoot => Platform.environment['USER'] == 'root' || _uid == 0;
   static final int? _uid = () {
     try {

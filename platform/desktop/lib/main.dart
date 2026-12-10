@@ -95,7 +95,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: Column(
                   children: [
-                    if (model.busy != null) const LinearProgressIndicator(),
+                    ActivityBar(label: model.activity),
                     // Logs keeps its follower while you look at other pages.
                     Expanded(
                       child: IndexedStack(index: _page, children: pages),
@@ -107,6 +107,45 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The bar at the top of every page while the app waits on something: what it's doing, and a
+/// moving progress line. Nothing when idle.
+class ActivityBar extends StatelessWidget {
+  const ActivityBar({super.key, required this.label});
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 150),
+      child: label == null
+          ? const SizedBox(width: double.infinity)
+          : Material(
+              color: cs.secondaryContainer,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const LinearProgressIndicator(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onSecondaryContainer)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(label!, style: TextStyle(color: cs.onSecondaryContainer)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

@@ -20,6 +20,10 @@ class FakeBackend extends Backend {
   @override
   String get dataLocation => '/tmp';
   @override
+  String get logFolder => '/tmp/logs';
+  @override
+  Future<void> openLogFolder() async => calls.add('open logs');
+  @override
   List<String> get logSources => const ['Server'];
 
   @override
