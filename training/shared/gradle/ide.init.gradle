@@ -1,0 +1,16 @@
+// For the web IDE's language server (JDT LS, which imports projects through Buildship). Robot
+// builds ignore it: it only changes the Eclipse model, which nothing else reads.
+//
+// Once a robot build has run, Buildship adds build/generated/sources/annotationProcessor/java/main
+// (and build/classes/java/main) as source folders. JDT already runs the annotation processors itself
+// into bin/generated-sources/annotations, so every AdvantageKit *AutoLogged class would exist twice
+// ("The type ... is already defined", and errors wherever it's used). Keep only JDT's copy.
+// (Registered in afterEvaluate so it runs after the build script's plugins add those entries.)
+allprojects {
+    apply plugin: 'eclipse'
+    afterEvaluate {
+        eclipse.classpath.file.whenMerged { cp ->
+            cp.entries.removeAll { it.kind == 'src' && it.path.startsWith('build/') }
+        }
+    }
+}

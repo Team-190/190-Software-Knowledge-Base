@@ -265,8 +265,16 @@ export class Session extends EventEmitter {
     let p: ChildProcess;
     if (this.local) {
       if (!this.config.LOCAL_JDTLS_HOME) throw new Error('LOCAL_JDTLS_HOME is not set (RUNNER_MODE=local): no language server');
+      // FRC190_LOCAL_MAVEN as in gradle(): the import's Gradle runs local-maven.init.gradle too, and
+      // without it GompeiLib doesn't resolve and every file that uses it is red.
       p = spawn('sh', [JDTLS_LAUNCH_LOCAL], {
-        env: { ...process.env, ...env, JDTLS_HOME: this.config.LOCAL_JDTLS_HOME, JDTLS_DATA: this.hostJdtlsData },
+        env: {
+          FRC190_LOCAL_MAVEN: path.join(TRAINING_ROOT, '.generated', 'maven'),
+          ...process.env,
+          ...env,
+          JDTLS_HOME: this.config.LOCAL_JDTLS_HOME,
+          JDTLS_DATA: this.hostJdtlsData,
+        },
         cwd: this.hostWorkspace,
         detached: true,
       });

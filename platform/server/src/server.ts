@@ -545,9 +545,10 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     } catch (err) {
       return client.close(1011, String((err as Error).message).slice(0, 120));
     }
+    // The runner image has these in ~/.gradle/init.d; locally they're passed to the import.
     const localGradleArgs =
       config.RUNNER_MODE === 'local'
-        ? `-I ${path.join(config.TRAINING_DIR, 'shared', 'gradle', 'local-maven.init.gradle')}`
+        ? ['local-maven.init.gradle', 'ide.init.gradle'].map((f) => `-I ${path.join(config.TRAINING_DIR, 'shared', 'gradle', f)}`).join(' ')
         : undefined;
     bridgeLsp(client, proc, {
       serverRoot: s.lspRoot,

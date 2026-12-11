@@ -4,6 +4,9 @@
 // --offline and attaches whatever sources the cache already has, so this is what lets students
 // open WPILib, vendor and GompeiLib classes as real code instead of decompiled stubs.
 // Libraries that publish no sources are skipped.
+// It also downloads the test classpaths' jars (JUnit, Mockito, junit-platform-launcher, ...):
+// `compileJava` never needs them, but the language server's import does, and without them every
+// test file and build.gradle shows "cannot be resolved" / "Unresolved dependency" errors.
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedArtifactResult
 import org.gradle.jvm.JvmLibrary
@@ -12,6 +15,9 @@ import org.gradle.language.base.artifact.SourcesArtifact
 allprojects { p ->
     p.tasks.register('frc190DownloadSources') {
         doLast {
+            p.configurations
+                .matching { it.canBeResolved && it.name in ['testCompileClasspath', 'testRuntimeClasspath'] }
+                .each { it.resolve() }
             def ids = p.configurations
                 .matching { it.canBeResolved && it.name in ['compileClasspath', 'testCompileClasspath'] }
                 .collectMany { c ->

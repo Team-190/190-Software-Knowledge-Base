@@ -613,7 +613,26 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
       log('err', (e as Error).message);
     } finally {
       setBusy(null);
+      void syncGeneratedFiles();
     }
+  };
+
+  /**
+   * Gradle writes files the editor didn't (gversion's BuildConstants.java, which team repos
+   * gitignore): show them in the tree and tell the language server, which doesn't watch the disk,
+   * or what uses them stays red.
+   */
+  const syncGeneratedFiles = async () => {
+    const before = new Set(tree.map((e) => e.path));
+    const r = await api.tree(course).catch(() => undefined);
+    if (!r) return;
+    const after = new Set(r.tree.map((e) => e.path));
+    const changes = [
+      ...r.tree.filter((e) => !before.has(e.path)).map((e) => ({ path: e.path, type: 'created' as const })),
+      ...tree.filter((e) => !after.has(e.path)).map((e) => ({ path: e.path, type: 'deleted' as const })),
+    ].filter((c) => c.path.endsWith('.java'));
+    setTree(r.tree);
+    if (changes.length) lspRef.current?.filesChanged(changes);
   };
 
   const stopSim = async () => {

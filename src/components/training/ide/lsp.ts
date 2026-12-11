@@ -207,6 +207,7 @@ export class JavaLsp {
           this.retries = 0;
           this.cb.onStatus({ state: 'ready', message: 'Java: Ready' });
           for (const f of this.semanticChanged) f();
+          void this.recheckAfterFirstBuild();
         } else if (msg.params.type === 'Starting' && !this.ready) {
           const step = String(msg.params.message ?? '').replace(/^Starting Java Language Server\s*-?\s*/, '');
           this.cb.onStatus({ state: 'starting', message: `Java: ${step || 'Starting…'}` });
@@ -314,6 +315,23 @@ export class JavaLsp {
     d.sub.dispose();
     this.docs.delete(uri);
     this.notify('textDocument/didClose', { textDocument: { uri } });
+  }
+
+  /**
+   * JDT LS checks the files open during its import before its first build has run the annotation
+   * processors, so AdvantageKit's *AutoLogged classes stay "cannot be resolved" until the student
+   * edits that file. Once that build is done, open each file again so it's checked against them.
+   */
+  private async recheckAfterFirstBuild(): Promise<void> {
+    const ws = this.ws;
+    await this.request('java/buildWorkspace', false).catch(() => undefined);
+    if (this.ws !== ws || !this.inited) return;
+    for (const m of this.monaco.editor.getModels()) {
+      const uri = m.uri.toString(true);
+      if (!this.docs.has(uri)) continue;
+      this.notify('textDocument/didClose', { textDocument: { uri } });
+      this.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'java', version: m.getVersionId(), text: m.getValue() } });
+    }
   }
 
   /** The file was written on the server (debounced save). */

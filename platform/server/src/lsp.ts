@@ -75,6 +75,8 @@ export function serverSettings(o: LspBridgeOptions) {
       signatureHelp: { enabled: true, description: { enabled: true } },
       completion: { importOrder: ['java', 'javax', 'org', 'com', ''], guessMethodArguments: 'insertBestGuessedArguments' },
       format: { enabled: true },
+      // VS Code's default: an edit re-checks only its own file, not every open one.
+      edit: { validateAllOpenBuffersOnChanges: false },
       saveActions: { organizeImports: false },
       inlayHints: { parameterNames: { enabled: 'none' } },
       telemetry: { enabled: false },

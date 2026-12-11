@@ -57,6 +57,8 @@ COPY --chown=runner:runner training/.generated/maven /opt/frc190/maven
 COPY --chown=runner:runner training/shared/gradle/local-maven.init.gradle /home/runner/.gradle/init.d/frc190-local-maven.gradle
 # Headless sim + halsim_ws for repos that don't handle FRC190_PLATFORM_SIM themselves (team repos).
 COPY --chown=runner:runner training/shared/gradle/platform-sim.init.gradle /home/runner/.gradle/init.d/frc190-platform-sim.gradle
+# Keeps the language server's import from seeing a build's generated sources twice (see the file).
+COPY --chown=runner:runner training/shared/gradle/ide.init.gradle /home/runner/.gradle/init.d/frc190-ide.gradle
 ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 
 # Pre-warm the Gradle cache with every course's final snapshot so student containers can build
