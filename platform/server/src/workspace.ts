@@ -106,6 +106,12 @@ export class Workspace {
     return config;
   }
 
+  /** The commit identity the server's autosaves need (the student, as on GitHub). */
+  private async setIdentity(): Promise<void> {
+    await this.git.addConfig('user.name', this.opts.author.name);
+    await this.git.addConfig('user.email', this.opts.author.email);
+  }
+
   /** Clones on first use, otherwise pulls. Safe to call on every IDE open. */
   open(): Promise<SyncResult> {
     return this.serialize(async () => {
@@ -118,11 +124,12 @@ export class Workspace {
         const { url, config } = splitAuth(await this.opts.remoteUrl());
         await simpleGit().raw([...config, 'clone', '--branch', this.branch, url, this.root]);
         this.git = simpleGit(this.root);
-        await this.git.addConfig('user.name', this.opts.author.name);
-        await this.git.addConfig('user.email', this.opts.author.email);
+        await this.setIdentity();
         return { status: 'ok', pulled: true } as const;
       }
       this.git = simpleGit(this.root);
+      // Every open: the student has a terminal in VS Code and may have changed it.
+      await this.setIdentity();
       return this.syncLocked();
     });
   }
