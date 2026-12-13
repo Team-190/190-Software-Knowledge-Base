@@ -91,6 +91,11 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-apidocs-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          # A new key (any toolchain.json edit) starts from the newest older cache, so only what
+          # changed downloads; ten jobs fetching everything at once gets Maven Central's 429s.
+          restore-keys: |
+            gradle-apidocs-
+            gradle-
       # The API docs index lets `pages --check` verify every <Api> reference, and the build serve /apidocs.
       - run: npm run training -- gompeilib
       - run: npm run training -- apidocs
@@ -128,6 +133,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          restore-keys: gradle-  # see the apidocs job
       # Build the pinned GompeiLib (toolchain.json "gompeilib") so every track compiles against it.
       # Bumping the pin to a commit with breaking API changes makes this job fail on the tracks that
       # need updating.
@@ -169,6 +175,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          restore-keys: gradle-  # see the apidocs job
       - run: npm run training -- gompeilib
       - run: npm run training -- sim-check ${{ matrix.course }}
 

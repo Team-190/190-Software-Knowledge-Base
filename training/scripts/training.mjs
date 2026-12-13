@@ -485,7 +485,16 @@ function buildGompeilib() {
   // publishToMavenLocal honors maven.repo.local, so this writes a plain static Maven layout. The init
   // script adds a -sources.jar, so IDEs (and the web IDE's language server) show GompeiLib's code.
   const sourcesInit = path.join(SHARED_DIR, 'gradle', 'sources-jar.init.gradle');
-  run('./gradlew', ['-I', sourcesInit, 'publishToMavenLocal', '-x', 'test', '--quiet', `-PreleaseVersion=${version}`, `-Dmaven.repo.local=${MAVEN_DIR}`], libDir);
+  const publish = ['-I', sourcesInit, 'publishToMavenLocal', '-x', 'test', '--quiet', `-PreleaseVersion=${version}`, `-Dmaven.repo.local=${MAVEN_DIR}`];
+  try {
+    run('./gradlew', publish, libDir);
+  } catch {
+    // Usually Maven Central's 429 (Too Many Requests) when many CI jobs start with a cold Gradle
+    // cache at once. Gradle keeps what it already downloaded, so one late retry fetches the rest.
+    console.warn('GompeiLib build failed; retrying in 60 s');
+    execFileSync('sleep', ['60']);
+    run('./gradlew', publish, libDir);
+  }
 
   const vendordep = {
     fileName: 'GompeiLib.json',
