@@ -9,11 +9,12 @@ import { z } from 'zod';
 import type { Config } from './config.js';
 import { loadCourses, snapshotBranch, studentRepoName, type Course } from './courses.js';
 import { noreplyEmail, type GitHub } from './github.js';
-import { bridgeLsp } from './lsp.js';
+import { codeServerRoutes } from './codeserver.js';
+import type { ControlRequest } from './control.js';
 import { PathError } from './paths.js';
 import { Presence } from './presence.js';
 import { loadProjects, loadTeamRepos, teamBranch, type Project } from './projects.js';
-import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent } from './runner.js';
+import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent, type Session as RunnerSession } from './runner.js';
 import fs from 'node:fs';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
 import { setupRoutes, type SetupDeps, type SetupGuard } from './setup.js';
@@ -26,8 +27,10 @@ declare module 'fastify' {
   }
 }
 
-/** How often the language-server socket is pinged; a browser that misses one ping is dropped. */
-const LSP_HEARTBEAT_MS = 30_000;
+/** How often open workspaces are checked for edits made in VS Code (which writes files directly). */
+const EDIT_POLL_MS = 5_000;
+/** The tools the IDE page opens beside VS Code. */
+const ToolId = z.enum(['ds', 'ascope', 'pathplanner', 'docs']);
 
 /** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
 export type GitHubLike = Pick<
@@ -110,7 +113,12 @@ export async function buildServer({ config, github, runner, setup, localToken }:
         const course = [...courses.values()]
           .filter((c) => key.startsWith(c.studentRepoPrefix.toLowerCase()))
           .sort((a, b) => b.studentRepoPrefix.length - a.studentRepoPrefix.length)[0];
-        if (course) broadcast(key.slice(course.studentRepoPrefix.length), course.id, { type: 'git', event: 'toolchain-update' });
+        if (course) {
+          const login = key.slice(course.studentRepoPrefix.length);
+          broadcast(login, course.id, { type: 'git', event: 'toolchain-update' });
+          const u = pendingUpdates.get(key);
+          toEditor(login, course.id, { type: 'toolchainUpdate', update: u && { url: u.url, title: u.title } });
+        }
       }
     } catch (err) {
       app.log.warn({ err: redactSecrets(String(err)) }, `toolchain-update lookup failed for ${repoName}`);
@@ -209,7 +217,10 @@ export async function buildServer({ config, github, runner, setup, localToken }:
         // Conflict side branches can't live under students/<login>/ (that's a branch already).
         parkPrefix: team ? `web-autosave/${user.login.toLowerCase()}/` : undefined,
         autosaveMs: config.AUTOSAVE_COMMIT_SECONDS * 1000,
-        onEvent: (e) => broadcast(user.login, project.id, { type: 'git', event: e.type, detail: e.detail }),
+        onEvent: (e) => {
+          broadcast(user.login, project.id, { type: 'git', event: e.type, detail: e.detail });
+          toEditor(user.login, project.id, e.type === 'conflict' ? { type: 'conflict', branch: e.detail } : { type: 'git', event: e.type, detail: e.detail });
+        },
       });
       workspaces.set(key, ws);
       const set = repoToWorkspaces.get(repo.toLowerCase()) ?? new Set();
@@ -230,14 +241,121 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       if (sock.readyState === WebSocket.OPEN) sock.send(data);
     }
   }
+  /** Sends an event to the student's VS Code (the IDE extension), if it's connected. */
+  function toEditor(login: string, project: string, msg: object): void {
+    runner.get(login, project)?.control.send(msg);
+  }
+
   const wiredSessions = new WeakSet<object>();
   async function runnerFor(user: Session, project: Project, ws: Workspace) {
-    const s = await runner.session(user.login, project.id, ws.root, { mainClass: project.mainClass, simTask: project.simTask, java: project.java });
+    const s = await runner.session(user.login, project.id, ws.root, {
+      mainClass: project.mainClass,
+      simTask: project.simTask,
+      java: project.java,
+      policy: project.policy,
+    });
     if (!wiredSessions.has(s)) {
       wiredSessions.add(s);
       s.on('event', (e: RunnerEvent) => broadcast(user.login, project.id, e));
+      s.helloInfo = () => editorHello(user, project, s);
+      s.onControl = (req) => editorRequest(user, project, s, req);
     }
     return s;
+  }
+
+  /** What the IDE extension needs to know when it connects. */
+  async function editorHello(user: Session, project: Project, s: RunnerSession) {
+    const w = workspaces.get(workspaceKey(user.login, project.id));
+    const tree = w ? await w.tree().catch(() => []) : [];
+    const update = project.kind === 'course' ? pendingUpdates.get(studentRepoName(project.course, user.login).toLowerCase()) : undefined;
+    return {
+      project: { id: project.id, kind: project.kind, title: project.title, repo: repoOf(project, user.login), branch: w?.branch ?? 'main' },
+      lessons: project.kind === 'course' ? project.course.lessons.map((l) => ({ id: l.id, title: lessonTitle(l.id) })) : [],
+      simRunning: s.simRunning,
+      hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')),
+      toolchainUpdate: update && { url: update.url, title: update.title },
+      conflictBranch: w ? (await w.status().catch(() => undefined))?.conflictBranch : undefined,
+      versions: await versionLines(),
+    };
+  }
+
+  /** What the server runs, one line per part (the IDE's remote indicator tooltip). */
+  async function versionLines(): Promise<string[]> {
+    const labels = await runner.imageLabels().catch(() => ({}) as Record<string, string>);
+    const platform = process.env.FRC190_PLATFORM_VERSION;
+    return [
+      `Server ${serverVersion()}`,
+      `Sandbox ${labels['org.opencontainers.image.version'] || '?'}${labels['frc190.wpilib'] ? `, WPILib ${labels['frc190.wpilib']}` : ''}`,
+      ...(platform ? [`App ${platform}${process.env.FRC190_PLATFORM ? ` (${process.env.FRC190_PLATFORM})` : ''}`] : []),
+    ];
+  }
+
+  /** A request from the IDE extension (control.ts): the student pressed something in VS Code. */
+  async function editorRequest(user: Session, project: Project, s: RunnerSession, req: ControlRequest): Promise<unknown> {
+    const w = workspaces.get(workspaceKey(user.login, project.id));
+    if (!w) throw new Error('This project was closed on the server. Reload the page to open it again.');
+    const ui = (msg: object) => broadcast(user.login, project.id, { type: 'ui', ...msg });
+    switch (req.type) {
+      case 'build':
+        await w.commit().catch(() => undefined); // "on Run": save first
+        return s.build();
+      case 'simulate':
+        await w.commit().catch(() => undefined);
+        return s.startSim({ debug: req.debug === true });
+      case 'stopSim':
+        await s.stopSim();
+        return { ok: true };
+      case 'openTool':
+        ui({ action: 'openTool', tool: ToolId.parse(req.tool), auto: req.auto === true });
+        return { ok: true };
+      case 'docs':
+        ui({ action: 'docs', query: z.string().max(200).catch('').parse(req.query) });
+        return { ok: true };
+      case 'navigate':
+        ui({ action: 'navigate', to: z.enum(['welcome', 'back']).parse(req.to) });
+        return { ok: true };
+      case 'checkpoint':
+        return w.commit(z.string().max(200).optional().parse(req.message || undefined));
+      case 'resetFile': {
+        if (project.kind !== 'course') throw new Error('Only training projects have lessons to reset to.');
+        const { path: rel, lesson } = z.object({ path: z.string(), lesson: z.string() }).parse(req);
+        if (!project.course.lessons.some((l) => l.id === lesson)) throw new Error('unknown lesson');
+        try {
+          await w.resetFile(rel, await github.authedUrl(project.course.templateRepo), snapshotBranch(lesson));
+        } catch (err) {
+          if (err instanceof PathError) throw err;
+          throw new Error(`${rel} doesn't exist at the start of that lesson.`);
+        }
+        return { ok: true };
+      }
+      case 'applyToolchainUpdate':
+        return applyToolchainUpdate(user, project, w);
+      case 'dismissConflict':
+        w.clearConflict();
+        return { ok: true };
+      default:
+        throw new Error(`unknown request ${req.type}`);
+    }
+  }
+
+  /** Merges the student's toolchain-update PR (after saving their edits) and pulls it in. */
+  async function applyToolchainUpdate(user: Session, project: Project, w: Workspace): Promise<{ ok: true }> {
+    if (project.kind !== 'course') throw new PathError('not a training course', 404);
+    const name = studentRepoName(project.course, user.login);
+    const pr = pendingUpdates.get(name.toLowerCase());
+    if (!pr) throw new PathError('no toolchain update waiting', 404);
+    // Save first, so the student's latest edits are on main before the merge; the push webhook
+    // then pulls the merge into the workspace (and sync() is called here too, for no-webhook setups).
+    await w.commit().catch(() => undefined);
+    try {
+      await (await github.toolchainHost()).mergeUpdatePr(name, pr);
+    } catch (err) {
+      throw Object.assign(new Error(describeError(err)), { statusCode: 502 });
+    }
+    pendingUpdates.delete(name.toLowerCase());
+    await w.sync();
+    toEditor(user.login, project.id, { type: 'toolchainUpdate' });
+    return { ok: true };
   }
 
   // ---- auth ----------------------------------------------------------------------------------
@@ -328,7 +446,6 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       branch: p.kind === 'team' && login ? teamBranch(teamRepos, login) : undefined,
       lessons: p.kind === 'course' ? p.course.lessons.length : undefined,
       opened: login ? fs.existsSync(path.join(workspaceRoot(login, p.id), '.git')) : false,
-      lsp: config.LSP_ENABLED,
     }));
   });
 
@@ -340,15 +457,19 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     const user = requireUser(req, reply);
     if (!user) return;
     const project = getProject(CourseParams.parse(req.params).course);
+    // A lesson link names the file to start on: VS Code opens it once it's connected.
+    const { file, line } = z.object({ file: z.string().max(512).optional(), line: z.number().int().positive().optional() }).parse(req.body ?? {});
     const ws = await openWorkspace(user, project);
-    await runnerFor(user, project, ws);
+    const s = await runnerFor(user, project, ws);
+    const tree = await ws.tree();
+    if (file && tree.some((e) => e.path === file)) s.control.openFile(file, line);
     return {
       repo: repoOf(project, user.login),
       branch: ws.branch,
       kind: project.kind,
       title: project.title,
-      lsp: config.LSP_ENABLED,
-      tree: await ws.tree(),
+      editor: s.editorAvailable ? `/vscode/${project.id}/?folder=${encodeURIComponent(s.editorFolder)}` : undefined,
+      tree,
       status: await ws.status(),
     };
   });
@@ -432,20 +553,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
   app.post('/api/workspaces/:course/toolchain-update/apply', async (req, reply) => {
     const c = await ws(req, reply);
     if (!c) return;
-    const name = studentRepoName(c.course(), c.user.login);
-    const pr = pendingUpdates.get(name.toLowerCase());
-    if (!pr) return reply.code(404).send({ error: 'no toolchain update waiting' });
-    // Save first, so the student's latest edits are on main before the merge; the push webhook
-    // then pulls the merge into the workspace (and sync() is called here too, for no-webhook setups).
-    await c.w.commit().catch(() => undefined);
-    try {
-      await (await github.toolchainHost()).mergeUpdatePr(name, pr);
-    } catch (err) {
-      return reply.code(502).send({ error: describeError(err) });
-    }
-    pendingUpdates.delete(name.toLowerCase());
-    await c.w.sync();
-    return { ok: true };
+    return applyToolchainUpdate(c.user, c.project, c.w);
   });
 
   app.post('/api/workspaces/:course/conflict/dismiss', async (req, reply) => {
@@ -528,55 +636,24 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     };
   }
 
-  /**
-   * Java IntelliSense: the browser's LSP client <-> Eclipse JDT LS inside the student's container.
-   * One per project; opening the project in another tab takes it over.
-   */
-  app.get('/api/workspaces/:course/lsp', { websocket: true }, (client, req) => {
-    if (!originAllowed(req, siteOrigins)) return client.close(4403, 'origin not allowed');
-    if (!req.user) return client.close(4401, 'not signed in');
-    if (!config.LSP_ENABLED) return client.close(4404, 'language server disabled');
-    const { course } = CourseParams.parse(req.params);
-    const s = runner.get(req.user.login, course);
-    if (!s) return client.close(4409, 'workspace not open');
-    let proc;
-    try {
-      proc = s.startLsp();
-    } catch (err) {
-      return client.close(1011, String((err as Error).message).slice(0, 120));
-    }
-    // The runner image has these in ~/.gradle/init.d; locally they're passed to the import.
-    const localGradleArgs =
-      config.RUNNER_MODE === 'local'
-        ? ['local-maven.init.gradle', 'ide.init.gradle'].map((f) => `-I ${path.join(config.TRAINING_DIR, 'shared', 'gradle', f)}`).join(' ')
-        : undefined;
-    bridgeLsp(client, proc, {
-      serverRoot: s.lspRoot,
-      runtimes: s.lspRuntimes(),
-      gradleJavaHome: s.lspGradleJavaHome,
-      gradleArguments: localGradleArgs,
-      onActivity: () => s.touch(),
-    });
-    presence.attach(req.user, client, course);
-    const who = { login: req.user.login, project: course, pid: proc.pid };
-    app.log.info(who, 'language server started');
-    proc.on('close', (code) => app.log.info({ ...who, code }, 'language server exited'));
-    // A laptop that sleeps or drops off Wi-Fi never closes its socket: ping, and give up on a
-    // browser that stops answering, so its language server (hundreds of MB) doesn't linger.
-    let alive = true;
-    client.on('pong', () => (alive = true));
-    const heartbeat = setInterval(() => {
-      if (!alive) return client.terminate();
-      alive = false;
-      client.ping();
-    }, LSP_HEARTBEAT_MS);
-    // Only stops it if this socket's server is still the current one (not taken over).
-    client.on('close', () => {
-      clearInterval(heartbeat);
-      app.log.info(who, 'language server socket closed');
-      s.stopLsp(proc);
-    });
+  // The student's VS Code (code-server in their sandbox), framed by the /ide page.
+  await codeServerRoutes(app, {
+    sessionFor: (user, project) => (workspaces.has(workspaceKey(user.login, project)) ? runner.get(user.login, project) : undefined),
+    siteOrigin: config.SITE_ORIGIN,
+    apiOrigin: config.API_ORIGIN,
+    attach: (user, sock, project) => presence.attach(user, sock, project),
   });
+
+  // Edits made in VS Code land on disk without going through the file API: look for them, so
+  // autosave commits and pushes them like before.
+  const editPoll = setInterval(() => {
+    for (const [key, w] of workspaces) {
+      const [login, project] = key.split('/');
+      if (runner.get(login, project)) void w.checkForEdits().catch(() => undefined);
+    }
+  }, EDIT_POLL_MS);
+  editPoll.unref();
+  app.addHook('onClose', async () => clearInterval(editPoll));
 
   // Browser Driver Station / sim panel <-> halsim_ws_server.
   app.get('/api/workspaces/:course/halsim', { websocket: true }, proxyToRunner(HALSIM_PORT, siteOrigins, () => HALSIM_PATH));
@@ -808,4 +885,10 @@ function sameSecret(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+/** "05-drive-gains" → "05 · drive gains", for the IDE's lesson pickers. */
+export function lessonTitle(id: string): string {
+  const m = /^(\d+)-(.*)$/.exec(id);
+  return m ? `${m[1]} · ${m[2].replace(/-/g, ' ')}` : id.replace(/-/g, ' ');
 }

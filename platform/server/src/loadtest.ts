@@ -15,10 +15,15 @@
  *   --from DIR         copy starter code from DIR instead of cloning the template repo
  *   --minutes M        how long each round keeps the sims running (default 4)
  *   --builds 2,4,6     one round per MAX_CONCURRENT_BUILDS value (default: the configured value)
- *   --no-lsp           don't start a language server per student (real students have one)
+ *   --no-lsp           don't start the Java language server per student (real students have one)
+ *
+ * Each sandbox runs the student's VS Code (code-server), as for a real student. With no browser
+ * there's no VS Code window to start the Java extension, so the load test starts the extension's
+ * own JDT LS itself and does what VS Code does: initialize with the IDE's settings, then open
+ * Robot.java (which imports the Gradle project, the expensive part).
  *   --force            run even if real student containers are up
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -31,6 +36,7 @@ import { GitHub } from './github.js';
 import { courseRuntime } from './projects.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent, type Session } from './runner.js';
 import { SettingsStore } from './settings.js';
+import { machineSettings } from './vscode-settings.js';
 
 const exec = promisify(execFile);
 
@@ -183,6 +189,7 @@ async function student(runner: Runner, id: number, endAt: number): Promise<Stude
   let halsim: WebSocket | undefined;
   let nt: WebSocket | undefined;
   let pump: NodeJS.Timeout | undefined;
+  let lsp: ChildProcess | undefined;
   try {
     await sleep(Math.random() * 10_000); // students don't all click at the same moment
     await fs.cp(template, dir, { recursive: true });
@@ -199,7 +206,7 @@ async function student(runner: Runner, id: number, endAt: number): Promise<Stude
       if (simStartedAt) overruns += e.text.match(OVERRUN)?.length ?? 0;
       if (ROBOT_CRASH.test(e.text)) r.crashed = true;
     });
-    if (withLsp && (!local || config.LOCAL_JDTLS_HOME)) s.startLsp();
+    if (withLsp && !local) lsp = startLanguageServer(s, path.relative(dir, robotJava), await fs.readFile(robotJava, 'utf8'));
 
     const cold = await timedBuild(s);
     r.coldBuild = cold.total;
@@ -254,10 +261,71 @@ async function student(runner: Runner, id: number, endAt: number): Promise<Stude
     r.error = (err as Error).message.slice(0, 200);
   } finally {
     clearInterval(pump);
+    lsp?.kill();
     halsim?.close();
     nt?.close();
   }
   return r;
+}
+
+// ---- the Java language server, as VS Code's Java extension runs it -------------------------------
+
+/** "java.import.gradle.offline.enabled" style keys → the nested object JDT LS reads. */
+function nest(flat: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(flat)) {
+    if (!key.startsWith('java.')) continue;
+    const parts = key.split('.');
+    let o = out;
+    for (const p of parts.slice(0, -1)) o = (o[p] ??= {}) as Record<string, unknown>;
+    o[parts[parts.length - 1]] = value;
+  }
+  return out;
+}
+
+function lspFrame(msg: object): Buffer {
+  const body = Buffer.from(JSON.stringify(msg), 'utf8');
+  return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii'), body]);
+}
+
+/**
+ * Starts JDT LS in the sandbox (runner-image/jdtls-launch.sh), initializes it on /workspace with
+ * the IDE's Java settings, and opens one file. Answers its requests with nothing (no client UI).
+ */
+function startLanguageServer(s: Session, file: string, text: string): ChildProcess {
+  const settings = machineSettings({
+    javaHome: '/opt/java/openjdk',
+    runtimes: [{ name: `JavaSE-${config.RUNNER_JAVA}`, path: '/opt/java/openjdk', default: true }],
+    gradleJavaHome: s.runtime.java === 17 ? '/opt/jdk17' : undefined,
+    lspMemory: config.LSP_MEMORY,
+    policy: 'course',
+  });
+  const p = spawn('docker', [
+    'exec', '-i', '-e', `LSP_MEMORY=${config.LSP_MEMORY}`, '-e', 'JDTLS_DATA=/home/runner/.local/share/code-server/loadtest-jdtls',
+    s.name, 'sh', '/opt/frc190/jdtls-launch.sh',
+  ]);
+  let buf = Buffer.alloc(0);
+  p.stdout.on('data', (chunk: Buffer) => {
+    buf = Buffer.concat([buf, chunk]);
+    for (;;) {
+      const end = buf.indexOf('\r\n\r\n');
+      if (end < 0) return;
+      const len = Number(/Content-Length:\s*(\d+)/i.exec(buf.subarray(0, end).toString('ascii'))?.[1] ?? 0);
+      if (buf.length < end + 4 + len) return;
+      const msg = JSON.parse(buf.subarray(end + 4, end + 4 + len).toString('utf8')) as { id?: number; method?: string };
+      buf = buf.subarray(end + 4 + len);
+      if (msg.id !== undefined && msg.method) p.stdin.write(lspFrame({ jsonrpc: '2.0', id: msg.id, result: null }));
+    }
+  });
+  p.stdin.on('error', () => undefined);
+  const uri = `file:///workspace/${file}`;
+  p.stdin.write(lspFrame({
+    jsonrpc: '2.0', id: 1, method: 'initialize',
+    params: { processId: null, rootUri: 'file:///workspace', capabilities: {}, initializationOptions: { settings: nest(settings) } },
+  }));
+  p.stdin.write(lspFrame({ jsonrpc: '2.0', method: 'initialized', params: {} }));
+  p.stdin.write(lspFrame({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'java', version: 1, text } } }));
+  return p;
 }
 
 // ---- rounds -------------------------------------------------------------------------------------
@@ -286,7 +354,7 @@ async function round(maxBuilds: number): Promise<Round> {
     await sampler;
     await runner.shutdown();
     for (let i = 1; i <= students; i++) await fs.rm(path.join(ROOT, `s${i}`), { recursive: true, force: true });
-    await fs.rm(path.join(ROOT, '.jdtls'), { recursive: true, force: true });
+    await fs.rm(path.join(ROOT, '.vscode-data'), { recursive: true, force: true });
   }
 }
 

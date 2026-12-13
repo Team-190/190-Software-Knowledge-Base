@@ -50,11 +50,13 @@ jobs:
             server:
               - *workflow
               - 'platform/server/**'
+              - 'platform/vscode-extension/**'
             # The runner image job then checks whether the image's dependencies actually changed.
             runner:
               - *workflow
               - 'training/**'
               - 'platform/runner-image/**'
+              - 'platform/vscode-extension/**'
             apps:
               - *workflow
               - 'platform/desktop/**'
@@ -188,6 +190,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The IDE's VS Code extension (built into the runner image on main): compile and package it here.
+      - name: Package the VS Code extension
+        working-directory: platform/vscode-extension
+        run: npm ci --no-audit --no-fund && npm run package
 
   publish-templates:
     name: Publish lesson templates
@@ -236,9 +242,12 @@ jobs:
         run: |
           echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
           echo "wpilib=$(node -p "require('./training/toolchain.json').wpilib.version")" >> "$GITHUB_OUTPUT"
-          echo "jdtls=$(node -p "require('./training/toolchain.json').jdtls.version")" >> "$GITHUB_OUTPUT"
-          echo "jdtls_build=$(node -p "require('./training/toolchain.json').jdtls.build")" >> "$GITHUB_OUTPUT"
-          echo "jdtls_sha=$(node -p "require('./training/toolchain.json').jdtls.sha256")" >> "$GITHUB_OUTPUT"
+          vs() { node -p "require('./training/toolchain.json').vscode.$1"; }
+          {
+            echo "cs=$(vs codeServer.version)"; echo "cs_sha=$(vs codeServer.sha256)"
+            echo "java_ext=$(vs java.version)"; echo "java_ext_sha=$(vs java.sha256)"
+            echo "debug_ext=$(vs javaDebug.version)"; echo "debug_ext_sha=$(vs javaDebug.sha256)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -251,7 +260,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # The image holds no lesson code, only what builds need offline: the JDK, JDT LS, the pinned
+      # The image holds no lesson code, only what builds need offline: the JDK, code-server and its
+      # extensions (with ours from platform/vscode-extension), the pinned
       # GompeiLib, the init scripts and the Gradle cache warmed from each course's build files and
       # the team repos. Hash exactly those inputs; if an image for that hash exists, point :latest at
       # it instead of rebuilding (~35 min). The GompeiLib jar isn't byte-reproducible, so its pin in
@@ -262,7 +272,7 @@ jobs:
           IMAGE: ghcr.io/team-190/frc190-training-runner
         run: |
           hash=$( {
-            git ls-files -s platform/runner-image training/toolchain.json training/team-repos.json 'training/shared/gradle/*.init.gradle'
+            git ls-files -s platform/runner-image platform/vscode-extension training/toolchain.json training/team-repos.json 'training/shared/gradle/*.init.gradle'
             (cd training/.generated && find */final \( -path '*/build' -o -path '*/.gradle' \) -prune -o -type f \( -name '*.gradle' -o -name '*.properties' \
               -o -path '*/gradle/wrapper/*' -o -path '*/vendordeps/*.json' \) -print | LC_ALL=C sort | xargs sha256sum)
           } | sha256sum | cut -c1-16 )
@@ -287,9 +297,12 @@ jobs:
           platforms: linux/amd64
           build-args: |
             JDK_VERSION=${{ steps.tc.outputs.java }}
-            JDTLS_VERSION=${{ steps.tc.outputs.jdtls }}
-            JDTLS_BUILD=${{ steps.tc.outputs.jdtls_build }}
-            JDTLS_SHA256=${{ steps.tc.outputs.jdtls_sha }}
+            CODE_SERVER_VERSION=${{ steps.tc.outputs.cs }}
+            CODE_SERVER_SHA256=${{ steps.tc.outputs.cs_sha }}
+            JAVA_EXT_VERSION=${{ steps.tc.outputs.java_ext }}
+            JAVA_EXT_SHA256=${{ steps.tc.outputs.java_ext_sha }}
+            JAVA_DEBUG_EXT_VERSION=${{ steps.tc.outputs.debug_ext }}
+            JAVA_DEBUG_EXT_SHA256=${{ steps.tc.outputs.debug_ext_sha }}
             VERSION=1.0.${{ github.run_number }}
             GIT_SHA=${{ github.sha }}
             DEPS_HASH=${{ steps.deps.outputs.hash }}

@@ -18,3 +18,15 @@ if (System.getenv("FRC190_PLATFORM_SIM") != null) {
         }
     }
 }
+
+// WPILib: Debug Robot Code (the IDE's VS Code extension) sets FRC190_DEBUG too: the simulated robot
+// program then waits for a Java debugger on 127.0.0.1:5005, inside the student's own container only
+// (other sandboxes share its network). Works for GradleRIO 2027's `run` (a JavaExec); the older
+// `simulateJava` task isn't a JavaExec, so team repos on WPILib 2025/2026 can't be debugged here.
+if (System.getenv("FRC190_PLATFORM_SIM") != null && System.getenv("FRC190_DEBUG") != null) {
+    allprojects { p ->
+        p.tasks.withType(JavaExec).configureEach { t ->
+            if (t.name == "run") t.jvmArgs("-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005")
+        }
+    }
+}

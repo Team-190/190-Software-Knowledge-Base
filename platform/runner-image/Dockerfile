@@ -3,9 +3,19 @@
 #   npm run training -- gompeilib && npm run training -- build
 #   docker build -f platform/runner-image/Dockerfile -t ghcr.io/team-190/frc190-training-runner .
 #
-# JDK_VERSION comes from training/toolchain.json (wpilib.java) and the JDTLS_* args from its
-# "jdtls" block; CI passes them as build args (the defaults below must match).
+# JDK_VERSION comes from training/toolchain.json (wpilib.java) and the CODE_SERVER_* / JAVA_EXT_* /
+# JAVA_DEBUG_EXT_* args from its "vscode" block; CI passes them as build args (the defaults below
+# must match).
 ARG JDK_VERSION=25
+
+# The IDE's own VS Code extension (platform/vscode-extension): WPILib-style Simulate/Build/Debug and
+# the tool panes, talking to the training server.
+FROM node:22-bookworm-slim AS vscode-extension
+WORKDIR /ext
+COPY platform/vscode-extension/package.json platform/vscode-extension/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY platform/vscode-extension/ ./
+RUN npm run package
 
 # The team robot repos students can open (training/team-repos.json), as "id repo java simTask"
 # lines the shell below can read.
@@ -17,9 +27,12 @@ RUN node -e "for (const r of require('/tmp/team-repos.json').repos) console.log(
 FROM eclipse-temurin:17-jdk-noble AS jdk17
 
 FROM eclipse-temurin:${JDK_VERSION}-jdk-noble
-ARG JDTLS_VERSION=1.63.0
-ARG JDTLS_BUILD=202610191322
-ARG JDTLS_SHA256=b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4
+ARG CODE_SERVER_VERSION=4.150.0
+ARG CODE_SERVER_SHA256=d3f85e164e984c41c763fe15583a3c12644849fa353f10a04c48e96a5a4ff210
+ARG JAVA_EXT_VERSION=1.60.2026121108
+ARG JAVA_EXT_SHA256=2ad1c6ab7fd29d9f2b5eeaf067ebd5fa7d7ee2d70ea7574c878a6a90edf031eb
+ARG JAVA_DEBUG_EXT_VERSION=0.60.0
+ARG JAVA_DEBUG_EXT_SHA256=f09ebe358a7b08b3c17b21b8d8207b0649acad120eb6f1604dc4f15379f59d66
 # What this image is, for the server's GET /api/version (the IDE's status bar). CI passes them.
 ARG VERSION=dev
 ARG GIT_SHA=
@@ -35,22 +48,12 @@ RUN apt-get update \
 
 COPY --from=jdk17 /opt/java/openjdk /opt/jdk17
 
-# Eclipse JDT LS: the web IDE's Java IntelliSense, one per open project (server/src/lsp.ts).
-RUN set -e; f="jdt-language-server-${JDTLS_VERSION}-${JDTLS_BUILD}.tar.gz"; \
-    curl -fsSL -o "/tmp/$f" "https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}/$f"; \
-    echo "${JDTLS_SHA256}  /tmp/$f" | sha256sum -c -; \
-    mkdir -p /opt/jdtls; tar xzf "/tmp/$f" --no-same-owner -C /opt/jdtls; rm "/tmp/$f"
-COPY platform/runner-image/jdtls-launch.sh /opt/jdtls/launch.sh
-
 # Matches the owner of the workspace directories on the host (see platform/README.md).
 RUN userdel -r ubuntu 2>/dev/null || true; useradd -m -u 1000 runner
 USER runner
 ENV GRADLE_USER_HOME=/home/runner/.gradle \
     GRADLE_OPTS="-Xmx512m -Dorg.gradle.daemon.idletimeout=900000" \
     JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=40"
-# The language server's cache is mounted here per project; make it the runner's, not root's.
-RUN mkdir -p /home/runner/.jdtls
-
 # The pinned GompeiLib, as a local Maven repo every build sees (the sandbox has no internet, so
 # it can't reach frc190code.com/maven).
 COPY --chown=runner:runner training/.generated/maven /opt/frc190/maven
@@ -87,6 +90,38 @@ RUN set -e; while read -r id repo java simTask; do \
       FRC190_PLATFORM_SIM=1 timeout 240 ./gradlew --no-daemon --console=plain "$simTask" || true; \
     done < /tmp/team-repos.txt; \
     rm -rf /tmp/team /tmp/download-sources.init.gradle
+
+# ---- the IDE: real VS Code (code-server) with the Java extensions, all offline ----------------
+# Last, so changing them doesn't redo the Gradle warm-up above in a local build. The server starts
+# code-server as the container's command (server/src/runner.ts) on a unix socket it proxies to the
+# browser; extensions live in /opt/code-server/extensions, which students can't change.
+USER root
+RUN set -e; \
+    curl -fsSL -o /tmp/cs.tgz "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-amd64.tar.gz"; \
+    echo "${CODE_SERVER_SHA256}  /tmp/cs.tgz" | sha256sum -c -; \
+    mkdir -p /opt/code-server/extensions; tar xzf /tmp/cs.tgz --no-same-owner --strip-components=1 -C /opt/code-server; rm /tmp/cs.tgz; \
+    curl -fsSL -o /tmp/java.vsix "https://open-vsx.org/api/redhat/java/linux-x64/${JAVA_EXT_VERSION}/file/redhat.java-${JAVA_EXT_VERSION}@linux-x64.vsix"; \
+    echo "${JAVA_EXT_SHA256}  /tmp/java.vsix" | sha256sum -c -; \
+    curl -fsSL -o /tmp/java-debug.vsix "https://open-vsx.org/api/vscjava/vscode-java-debug/${JAVA_DEBUG_EXT_VERSION}/file/vscjava.vscode-java-debug-${JAVA_DEBUG_EXT_VERSION}.vsix"; \
+    echo "${JAVA_DEBUG_EXT_SHA256}  /tmp/java-debug.vsix" | sha256sum -c -; \
+    chmod 644 /tmp/*.vsix; chown runner:runner /opt/code-server/extensions
+COPY --from=vscode-extension /ext/frc190-training.vsix /tmp/frc190-training.vsix
+USER runner
+RUN set -e; for v in /tmp/java.vsix /tmp/java-debug.vsix /tmp/frc190-training.vsix; do \
+      /opt/code-server/bin/code-server --extensions-dir /opt/code-server/extensions --user-data-dir /tmp/cs-data --install-extension "$v"; \
+    done; \
+    rm -rf /tmp/cs-data
+USER root
+RUN rm -f /tmp/*.vsix && chown -R root:root /opt/code-server/extensions && chmod -R a+rX,go-w /opt/code-server/extensions
+USER runner
+# The load test starts the Java extension's own JDT LS with this (server/src/loadtest.ts): no
+# browser, so no VS Code window to start it the normal way.
+COPY platform/runner-image/jdtls-launch.sh /opt/frc190/jdtls-launch.sh
+# Every build offline from here on, also ./gradlew typed in the IDE's terminal (the warm-up above
+# needed the network).
+COPY --chown=runner:runner training/shared/gradle/offline.init.gradle /home/runner/.gradle/init.d/frc190-offline.gradle
+# VS Code's settings and the Java extension's caches, per student and project (mounted by the server).
+RUN mkdir -p /home/runner/.local/share/code-server
 
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

@@ -39,10 +39,9 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 ## First-time setup on the server
 
 Use a dedicated x86-64 machine with Ubuntu 24.04 on an **SSD**: Gradle is I/O heavy. RAM is the main
-limit: each active student's sandbox runs a Gradle daemon, the sim and the Java language server
-(IntelliSense, about 700 MB of it), so plan on roughly 2–2.5 GB per student with the IDE open
-(16 GB for about 6, 32 GB for about 12; `RUNNER_MEMORY` caps each sandbox, `LSP_ENABLED=false`
-turns IntelliSense off to save the 700 MB), and set
+limit: each active student's sandbox runs their VS Code (code-server, with the Java language server
+at up to `LSP_MEMORY`, 700 MB), a Gradle daemon and the sim, so plan on roughly 2–2.5 GB per student
+with the IDE open (16 GB for about 6, 32 GB for about 12; `RUNNER_MEMORY` caps each sandbox), and set
 `MAX_CONCURRENT_BUILDS` to about the number of CPU cores. It needs internet access but no open ports:
 the Cloudflare Tunnel connects outward.
 
@@ -296,9 +295,15 @@ cd platform/server && npm ci && npm run dev:local
 TRAINING_API_URL=http://localhost:8787 npm start
 ```
 
-For IntelliSense in local dev, unpack a JDT LS release (the version in `training/toolchain.json`)
-and start the server with `LOCAL_JDTLS_HOME=<that dir>`; for team repos on WPILib 2025/2026 also
-`LOCAL_JDK17_HOME=<a JDK 17>`. Team repos are cloned from GitHub once into the fake GitHub.
+For the editor in local dev, unpack the code-server release pinned in `training/toolchain.json` →
+`vscode`, install the extensions into a folder of your choice
+(`<cs>/bin/code-server --extensions-dir <ext> --install-extension <vsix>` for the redhat.java
+linux-x64 VSIX, vscode-java-debug, and `platform/vscode-extension/frc190-training.vsix` from
+`npm ci && npm run package` there), and start the server with
+`LOCAL_CODE_SERVER=<cs>/bin/code-server LOCAL_CODE_SERVER_EXTENSIONS=<ext>`. Without them, `/ide`
+says there's no VS Code (builds and sims still work through the API). For team repos on WPILib
+2025/2026 also set `LOCAL_JDK17_HOME=<a JDK 17>`. Team repos are cloned from GitHub once into the
+fake GitHub.
 
 Open http://localhost:3000/ide and click **Sign in**: dev mode logs you in as `student`, or use
 `http://localhost:8787/auth/dev-login?login=<name>` (names starting with `mentor` are mentors).
@@ -307,14 +312,20 @@ with an `https` API_ORIGIN.
 
 ## How student work is kept safe
 
-- The editor writes files after 1 s of no typing. The server commits after 60 s idle, before every
-  Build/Simulate, and on **Save checkpoint**, with the student as author
-  (`<id>+<login>@users.noreply.github.com`).
+- VS Code saves files after 1 s of no typing (`files.autoSave`, a default the student can change).
+  The server looks for changed files every 5 s and commits after 60 s without changes, before every
+  Build/Simulate, and on **WPILib: Save Checkpoint**, with the student as author
+  (`<id>+<login>@users.noreply.github.com`). Commits the student makes in VS Code's Source Control
+  are pushed with the next sync.
+- GitHub tokens never touch the working copy: the server passes them to each git command as a
+  header, and `.git/config` holds only the plain URL. Students have a terminal in their sandbox,
+  so anything in the workspace is theirs to read.
 - Students also push from WPILib VS Code to run on a real XRP. The push webhook makes the server
   `pull --rebase`. If browser edits conflict, they're pushed to a `web-autosave/<timestamp>` branch,
   the working copy is reset to `main`, and the IDE shows a banner. `main` is never force-pushed.
-- Students can only write under `src/`. `build.gradle`, `vendordeps/`, and the gradle wrapper are
-  read-only in the IDE, so the toolchain stays under the manifest's control.
+- Students can only change their work under `src/`: everything else in a course is read-only in VS
+  Code (`files.readonlyInclude`), and only `src/` is ever committed, so the toolchain stays under the
+  manifest's control even if someone edits `build.gradle` from the terminal.
 - **Team robot code** (`training/team-repos.json`): students can also open the team's real robot
   repos (File → Open Recent, or the Welcome page at `/ide`). Each student works on their own branch
   `students/<login>` of the real repo, made from its default branch the first time; the server only
@@ -329,19 +340,49 @@ with an `https` API_ORIGIN.
   `team-repos.json` (with its JDK: 17 for WPILib 2025/2026, 25 for 2027, and simulate task) and
   rebuild the runner image. The setup page warns if the App can't see a listed repo.
 
-## Java IntelliSense
+## The editor: VS Code in the browser
 
-The IDE runs Eclipse JDT LS (the language server inside VS Code's Java extension) next to each open
-project, in the student's sandbox (`runner-image/jdtls-launch.sh`, pinned in
-`training/toolchain.json` → `jdtls`). The browser talks LSP to it over
-`/api/workspaces/<project>/lsp` (`server/src/lsp.ts` bridges the socket to its stdio;
-`src/components/training/ide/lsp.ts` maps it onto Monaco): completion with auto-import, hover
-docs, signature help, go to definition (library classes open read-only, decompiled), references,
-rename, quick fixes, formatting, live errors in Problems, and semantic highlighting. The first
-open of a project imports its Gradle build (offline) and takes about 30–60 s ("Java: Starting…" in
-the status bar); the import is cached per student and project next to their working copy
-(`<WORKSPACES_DIR>/<login>/.jdtls/`). One server runs per open project; leaving the page, or a
-browser that stops answering pings for 30 s, stops it.
+`/ide` shows each student real VS Code: **code-server** running in their own sandbox (the runner
+container's main process), with the **Red Hat Java** extension (Eclipse JDT LS: completion,
+errors, go to definition, refactoring), **Debugger for Java**, and the IDE's own extension
+(`platform/vscode-extension`). All three are installed in the runner image, pinned with
+checksums in `training/toolchain.json` → `vscode`. It works the way CodeRunner does
+(chiefdelphi.com/t/523592).
+
+- **How the browser reaches it.** code-server listens on a unix socket in
+  `<WORKSPACES_DIR>/.run/<id>/`, which is mounted into that sandbox only. The server proxies
+  `/vscode/<project>/` (HTTP and websockets) to the signed-in student's own socket
+  (`server/src/codeserver.ts`). Only the site may frame it (`frame-ancestors`). code-server has no
+  password: no other sandbox can reach the socket, and the sandboxes have no other way in.
+- **What the student's VS Code knows about the server.** The extension talks to the server over a
+  second socket in the same folder (`server/src/control.ts`, one JSON message per line). Through it
+  come **WPILib: Simulate Robot Code** (F5), **Debug Robot Code**, **Build Robot Code**, **Stop
+  Simulation** (Shift+F5), **Open Driver Station / AdvantageScope / PathPlanner / API Docs**,
+  **Look Up in API Docs** (Ctrl+Shift+D), **Save Checkpoint**, **Reset File to the Start of a
+  Lesson**, **Apply Toolchain Update**, and **Open Another Project…** (Ctrl+R). The editor-title W
+  button lists them, and status bar items show the sim and open the tools. Builds go through the
+  server's queue (`MAX_CONCURRENT_BUILDS`). The real `vscode-wpilib` extension isn't installed:
+  its Simulate, Deploy and tool commands expect a desktop WPILib install.
+- **The tools** (Driver Station, AdvantageScope Lite, PathPlanner, API docs) are split panes on the
+  `/ide` page beside VS Code. The page opens them when the extension asks (a status bar button, a
+  command), by itself when the sim starts or a `.path`/`.auto` file is opened, unless the student
+  closed that tool before.
+- **Settings.** The server writes `Machine/settings.json` in the project's VS Code data every time
+  the sandbox starts (`server/src/vscode-settings.ts`): the offline Gradle import, the JDKs, the
+  language server's heap (`LSP_MEMORY`) and fast-warm-up JIT flags, Lombok, read-only rules, no
+  telemetry, no AI features, no port forwarding. Machine settings beat the student's. First-run
+  defaults (theme, autosave) go in `User/settings.json`, which the student may change.
+- **Per student and project**, `<WORKSPACES_DIR>/<login>/.vscode-data/<project>/` keeps VS Code's
+  state and the Java extension's caches, so the second open skips the Gradle import (about 30–60 s
+  the first time: "Java: Importing…" in the status bar).
+- **Debug Robot Code** starts the sim with `FRC190_DEBUG=1`: `platform-sim.init.gradle` adds a JDWP
+  agent on `127.0.0.1:5005` (inside that sandbox only) to GradleRIO 2027's `run` task, and the
+  extension attaches the Java debugger. Team repos on WPILib 2025/2026 (`simulateJava`) can't be
+  debugged; the extension says so.
+- **The terminal** works and is offline: `offline.init.gradle` makes `./gradlew` offline too.
+- **Memory.** On 2026-12-13 one sandbox with VS Code, the Java language server (after the import),
+  Gradle and the Horse sim used 1.7 GiB of its 2.5 GiB (`RUNNER_MEMORY`), about 0.4 GiB more than
+  the old custom editor. Re-run the load test before planning a big session.
 
 ## Student privacy
 

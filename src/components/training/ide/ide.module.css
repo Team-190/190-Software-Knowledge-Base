@@ -1347,3 +1347,16 @@ button.statusItem:hover {
 .ide .welcomeLink:hover {
   text-decoration: underline;
 }
+
+/* The student's VS Code (code-server), filling the code group. */
+.vscodeFrame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--vs-editor);
+}
+
+.restartBanner {
+  flex: none;
+  border-left: 3px solid #cca700;
+}

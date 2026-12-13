@@ -18,6 +18,31 @@ export type WorkspaceStatus = {
 
 export type TreeEntry = { path: string; writable: boolean };
 
+/**
+ * Splits an authenticated URL (https://x-access-token:<token>@github.com/...) into the plain URL
+ * git may store and `-c` options that send the credentials with this one command only. Students
+ * have a terminal in their sandbox, where the working copy's .git/config is readable: the token
+ * must never be written there.
+ */
+export function splitAuth(url: string): { url: string; config: string[] } {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return { url, config: [] }; // a local path (dev)
+  }
+  if (!/^https?:$/.test(u.protocol) || (!u.username && !u.password)) return { url, config: [] };
+  const basic = Buffer.from(`${decodeURIComponent(u.username)}:${decodeURIComponent(u.password)}`).toString('base64');
+  u.username = '';
+  u.password = '';
+  return { url: u.toString(), config: ['-c', `http.extraHeader=Authorization: Basic ${basic}`] };
+}
+
+/** Files Eclipse (the Java language server) writes into a project, never the student's work. */
+const IDE_METADATA = ['.classpath', '.project', '.factorypath'];
+
+const LOCKED = /index\.lock|Unable to create .*\.lock/;
+
 type Options = {
   root: string;
   /** Returns an authenticated clone/push URL. Called before every network operation (tokens expire). */
@@ -58,14 +83,27 @@ export class Workspace {
     return this.absRoot;
   }
 
+  /**
+   * Runs git work one at a time. The student's VS Code may hold the index lock for a moment (Source
+   * Control staging a file): wait and try once more.
+   */
   private serialize<T>(fn: () => Promise<T>): Promise<T> {
-    const next = this.queue.then(fn, fn);
+    const once = () =>
+      fn().catch(async (err: unknown) => {
+        if (!LOCKED.test(String((err as Error)?.message ?? err))) throw err;
+        await new Promise((r) => setTimeout(r, 1500));
+        return fn();
+      });
+    const next = this.queue.then(once, once);
     this.queue = next.catch(() => undefined);
     return next;
   }
 
-  private async setRemote(): Promise<void> {
-    await this.git.remote(['set-url', 'origin', await this.opts.remoteUrl()]);
+  /** The remote's plain URL in .git/config, and the credentials for one command. */
+  private async auth(): Promise<string[]> {
+    const { url, config } = splitAuth(await this.opts.remoteUrl());
+    await this.git.remote(['set-url', 'origin', url]);
+    return config;
   }
 
   /** Clones on first use, otherwise pulls. Safe to call on every IDE open. */
@@ -77,7 +115,8 @@ export class Workspace {
         .catch(() => false);
       if (!exists) {
         await fs.mkdir(path.dirname(this.root), { recursive: true });
-        await simpleGit().clone(await this.opts.remoteUrl(), this.root, ['--branch', this.branch]);
+        const { url, config } = splitAuth(await this.opts.remoteUrl());
+        await simpleGit().raw([...config, 'clone', '--branch', this.branch, url, this.root]);
         this.git = simpleGit(this.root);
         await this.git.addConfig('user.name', this.opts.author.name);
         await this.git.addConfig('user.email', this.opts.author.email);
@@ -139,7 +178,30 @@ export class Workspace {
   /** What a commit picks up: src/ for a course; for a team repo everything the IDE can write. */
   private commitPaths(): string[] {
     if (this.policy === 'course') return ['src'];
-    return ['.', ...[...HIDDEN_SEGMENTS].map((seg) => `:(exclude,glob)**/${seg}/**`)];
+    return [
+      '.',
+      ...[...HIDDEN_SEGMENTS].map((seg) => `:(exclude,glob)**/${seg}/**`),
+      // Eclipse metadata the Java language server may write into the project (VS Code's Java extension).
+      ...IDE_METADATA.map((name) => `:(exclude,glob)**/${name}`),
+      ':(exclude,glob)**/.settings/**',
+    ];
+  }
+
+  /** `git status` of what a commit picks up, as last seen by checkForEdits (empty: clean). */
+  private lastSeen = '';
+
+  /**
+   * Notices edits made outside the server's file API (the student's VS Code writes straight to the
+   * working copy) and starts the autosave timer. The server calls this every few seconds while the
+   * workspace is open. Read-only: it never takes git's index lock.
+   */
+  async checkForEdits(): Promise<void> {
+    if (!this.git) return;
+    const now = await this.git.raw(['--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--', ...this.commitPaths()]).catch(() => this.lastSeen);
+    if (now !== this.lastSeen) {
+      this.lastSeen = now;
+      if (now.trim()) this.markDirty();
+    }
   }
 
   private markDirty(): void {
@@ -168,6 +230,7 @@ export class Workspace {
         committed = true;
       }
       this.dirty = false;
+      this.lastSeen = '';
       const result = await this.syncLocked();
       if (committed && result.status === 'ok') this.opts.onEvent?.({ type: 'committed' });
       return { ...result, committed };
@@ -180,8 +243,8 @@ export class Workspace {
   }
 
   private async syncLocked(): Promise<SyncResult> {
-    await this.setRemote();
-    await this.git.fetch('origin', this.branch);
+    const auth = await this.auth();
+    await this.git.raw([...auth, 'fetch', 'origin', this.branch]);
     const remote = `origin/${this.branch}`;
     const [behind, ahead] = (await this.git.raw(['rev-list', '--left-right', '--count', `${remote}...HEAD`]))
       .trim()
@@ -219,7 +282,7 @@ export class Workspace {
       const aheadNow = Number(
         (await this.git.raw(['rev-list', '--count', `${remote}..HEAD`])).trim(),
       );
-      if (aheadNow > 0) await this.git.push('origin', `HEAD:${this.branch}`);
+      if (aheadNow > 0) await this.git.raw([...auth, 'push', 'origin', `HEAD:${this.branch}`]);
     }
     return { status: 'ok', pulled: behind > 0 };
   }
@@ -227,7 +290,7 @@ export class Workspace {
   /** Saves local commits that conflict with the remote on a side branch, then matches the remote. */
   private async parkConflict(remote: string): Promise<string> {
     const branch = `${this.opts.parkPrefix ?? 'web-autosave/'}${new Date().toISOString().replace(/[:.]/g, '-')}`;
-    await this.git.push('origin', `HEAD:refs/heads/${branch}`);
+    await this.git.raw([...(await this.auth()), 'push', 'origin', `HEAD:refs/heads/${branch}`]);
     await this.git.reset(['--hard', remote]);
     this.conflictBranch = branch;
     this.opts.onEvent?.({ type: 'conflict', detail: branch });
@@ -243,7 +306,7 @@ export class Workspace {
     await this.git.commit('Unsaved browser edits (conflicted with a push from another computer)', undefined, {
       '--author': `${this.opts.author.name} <${this.opts.author.email}>`,
     });
-    await this.git.push('origin', `HEAD:refs/heads/${branch}`);
+    await this.git.raw([...(await this.auth()), 'push', 'origin', `HEAD:refs/heads/${branch}`]);
     await this.git.checkout(this.branch);
     await this.git.reset(['--hard', remote]);
     this.conflictBranch = branch;
@@ -255,7 +318,8 @@ export class Workspace {
   async resetFile(rel: string, templateUrl: string, snapshotRef: string): Promise<string> {
     const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
     const content = await this.serialize(async () => {
-      await this.git.fetch(templateUrl, snapshotRef);
+      const { url, config } = splitAuth(templateUrl);
+      await this.git.raw([...config, 'fetch', url, snapshotRef]);
       const text = await this.git.show([`FETCH_HEAD:${rel}`]);
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, text);

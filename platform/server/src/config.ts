@@ -45,18 +45,20 @@ const Env = z.object({
   RUNNER_IMAGE: z.string().default('ghcr.io/team-190/frc190-training-runner:latest'),
   /** Docker network the runner containers join; the server must be on it too. */
   RUNNER_NETWORK: z.string().default('frc190-runner'),
-  /** Per student container: Gradle daemon + robot program + language server (LSP_MEMORY). */
+  /** Per student container: VS Code (code-server + the Java language server), Gradle daemon, robot program. */
   RUNNER_MEMORY: z.string().default('2560m'),
   /** The runner image's default JDK major version (training/toolchain.json wpilib.java). */
   RUNNER_JAVA: z.coerce.number().default(25),
-  /**
-   * Java IntelliSense in the IDE: one Eclipse JDT LS per open project, inside the student's
-   * container, with this heap. LSP_ENABLED=false turns it off (the editor then only highlights).
-   */
-  LSP_ENABLED: z.stringbool().default(true),
+  /** Max heap of the Java language server (JDT LS) the IDE's Java extension runs in each sandbox. */
   LSP_MEMORY: z.string().regex(/^\d+[mg]$/).default('700m'),
-  /** RUNNER_MODE=local only: an unpacked JDT LS release, and a JDK 17 for WPILib 2025/2026 team repos. */
-  LOCAL_JDTLS_HOME: z.string().optional(),
+  /**
+   * RUNNER_MODE=local only: the code-server binary (bin/code-server of an unpacked release) for the
+   * IDE, the extensions dir it uses (with redhat.java and platform/vscode-extension's VSIX
+   * installed), and a JDK 17 for WPILib 2025/2026 team repos. Without LOCAL_CODE_SERVER the IDE
+   * has no editor (builds and sims still work).
+   */
+  LOCAL_CODE_SERVER: z.string().optional(),
+  LOCAL_CODE_SERVER_EXTENSIONS: z.string().optional(),
   LOCAL_JDK17_HOME: z.string().optional(),
   RUNNER_CPUS: z.string().default('1.5'),
   MAX_CONCURRENT_BUILDS: z.coerce.number().default(4),

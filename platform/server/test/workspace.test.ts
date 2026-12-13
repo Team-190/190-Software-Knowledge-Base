@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Workspace } from '../src/workspace.js';
+import { splitAuth, Workspace } from '../src/workspace.js';
 
 const ROBOT = 'src/main/java/first/robot/Robot.java';
 const author = { name: 'Alice Student', email: '1+alice@users.noreply.github.com' };
@@ -170,5 +170,57 @@ describe('Workspace on a team repo', () => {
     expect(() => remoteFile('students/alice', 'bin/main/A.class')).toThrow();
     expect(remoteFile('main', ROBOT)).toBe('line1\nline2\nline3');
     expect((await ws.tree()).find((e) => e.path === 'build.gradle')).toEqual({ path: 'build.gradle', writable: false });
+  });
+});
+
+describe('credentials stay out of the working copy', () => {
+  it('splits a token URL into a plain URL and a one-command header', () => {
+    const { url, config } = splitAuth('https://x-access-token:ghs_secret123@github.com/Team-190/xrp-alice.git');
+    expect(url).toBe('https://github.com/Team-190/xrp-alice.git');
+    expect(config).toEqual(['-c', `http.extraHeader=Authorization: Basic ${Buffer.from('x-access-token:ghs_secret123').toString('base64')}`]);
+    expect(splitAuth('/tmp/remote.git')).toEqual({ url: '/tmp/remote.git', config: [] });
+    expect(splitAuth('https://github.com/a/b.git')).toEqual({ url: 'https://github.com/a/b.git', config: [] });
+  });
+
+  it('never writes the token into .git/config (students have a terminal)', async () => {
+    // A host that can't resolve, mapped to the local bare repo in the clone's own config: no network.
+    const plain = 'https://git.invalid/Team-190/xrp-alice.git';
+    const root = path.join(tmp, 'ws', 'alice', 'xrp');
+    git(tmp, 'clone', '--quiet', remote, root);
+    git(root, 'config', `url.${remote}.insteadOf`, plain);
+    git(root, 'remote', 'set-url', 'origin', 'https://x-access-token:ghs_secret123@git.invalid/Team-190/xrp-alice.git');
+    const ws = new Workspace({
+      root,
+      remoteUrl: async () => 'https://x-access-token:ghs_secret123@git.invalid/Team-190/xrp-alice.git',
+      author,
+      autosaveMs: 60_000,
+    });
+    await ws.open();
+    await ws.writeFile(ROBOT, 'edited\n');
+    await ws.commit('edit');
+    const config = fs.readFileSync(path.join(root, '.git', 'config'), 'utf8');
+    expect(config).not.toContain('ghs_secret123'); // an old clone's stored token is removed too
+    expect(config).toContain(plain);
+    expect(remoteFile('main', ROBOT)).toBe('edited');
+    ws.dispose();
+  });
+});
+
+describe('edits made in VS Code (straight to disk)', () => {
+  it('are noticed and autosaved', async () => {
+    const ws = new Workspace({ root: path.join(tmp, 'ws', 'alice', 'xrp'), remoteUrl: async () => remote, author, autosaveMs: 50 });
+    await ws.open();
+    await ws.checkForEdits();
+    expect((await ws.status()).dirty).toBe(false);
+    fs.writeFileSync(path.join(ws.root, ROBOT), 'typed in VS Code\n');
+    await ws.checkForEdits();
+    expect((await ws.status()).dirty).toBe(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(remoteFile('main', ROBOT)).toBe('typed in VS Code');
+    // Not the course's files: build.gradle edits are never committed.
+    fs.writeFileSync(path.join(ws.root, 'build.gradle'), '// broken\n');
+    await ws.checkForEdits();
+    expect((await ws.status()).dirty).toBe(false);
+    ws.dispose();
   });
 });

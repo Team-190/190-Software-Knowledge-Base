@@ -65,7 +65,7 @@ function fakeGitHub(): GitHub {
   } as unknown as GitHub;
 }
 
-const fakeSession = { touch() {}, on() {}, simRunning: false, build: async () => ({ ok: true, diagnostics: [] }) };
+const fakeSession = { touch() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile() {} }, build: async () => ({ ok: true, diagnostics: [] }) };
 const ended: string[] = [];
 const fakeRunner = {
   session: async () => fakeSession,

@@ -47,15 +47,14 @@ export type ProjectInfo = {
   lessons?: number;
   /** The student already has a working copy on the server. */
   opened: boolean;
-  /** Java IntelliSense is on for this server. */
-  lsp: boolean;
 };
 export type OpenResult = {
   repo: string;
   branch?: string;
   kind?: 'course' | 'team';
   title?: string;
-  lsp?: boolean;
+  /** The student's VS Code, relative to the API (`/vscode/<project>/?folder=...`); unset if the server has none. */
+  editor?: string;
   tree: TreeEntry[];
   status: WorkspaceStatus;
 };
@@ -103,7 +102,8 @@ export class Api {
   courses = () => this.req<CourseInfo[]>('GET', '/api/courses');
   projects = () => this.req<ProjectInfo[]>('GET', '/api/projects');
 
-  open = (course: string) => this.req<OpenResult>('POST', `/api/workspaces/${course}/open`);
+  /** Opens (cloning on first use) the project and starts its sandbox; `file` opens in VS Code once it's connected. */
+  open = (course: string, start?: { file?: string; line?: number }) => this.req<OpenResult>('POST', `/api/workspaces/${course}/open`, start ?? {});
   tree = (course: string) => this.req<{ tree: TreeEntry[] }>('GET', `/api/workspaces/${course}/tree`);
   read = (course: string, path: string) =>
     this.req<{ content: string }>('GET', `/api/workspaces/${course}/file?path=${encodeURIComponent(path)}`);

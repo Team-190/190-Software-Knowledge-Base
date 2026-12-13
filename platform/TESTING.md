@@ -29,6 +29,21 @@ note anything that broke. Last updated 2026-12-10.
 - [x] **Toolchain-update PR after an auto-update deploy.** Apply works after a new server version is
       deployed.
 
+## VS Code in the browser (PLAN #11)
+
+- [ ] **Firefox and Chrome through the tunnel.** `/ide` shows VS Code; typing, Ctrl+P, the command
+  palette, the terminal and the Java extension's webviews (Java Projects, Gradle) all work.
+- [ ] **A breakpoint hits.** WPILib: Debug Robot Code on Horse, a breakpoint in `robotPeriodic`
+  stops the program; Continue and Stop work, and stopping the debugger stops the sim.
+- [ ] **A team repo** (2k26-Robot-Code on JDK 17) imports offline with no false errors and simulates.
+- [ ] **No token in the workspace.** In the VS Code terminal, `cat .git/config` shows a plain URL,
+  and `git push` from Source Control still reaches GitHub through the next sync.
+- [ ] **Sandboxes can't reach each other's VS Code.** From student A's terminal,
+  `curl -m 5 http://<student B's container name>:8080/` and any other port fail; nothing listens
+  on TCP in a sandbox except the sim.
+- [ ] **Load test** with 6 Horse students: sandbox peak against `RUNNER_MEMORY`, warm-build p95,
+  compared with 2026-12-10 (1.3 GiB peak, 6.9 GiB total).
+
 ## With students
 
 - [ ] **A full run by a real student.** Sign in, create the repo, open a lesson, edit, build,

@@ -1,9 +1,15 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import type { Config } from './config.js';
+import { ControlServer, type ControlHandler } from './control.js';
 import { parseJavacOutput, type Diagnostic } from './diagnostics.js';
+import type { PathPolicy } from './paths.js';
+import { DEFAULT_USER_SETTINGS, machineSettings, type JdkRuntime } from './vscode-settings.js';
 
 /** Where the workspace is mounted inside runner containers. */
 export const CONTAINER_WORKSPACE = '/workspace';
@@ -12,20 +18,21 @@ export const HALSIM_PORT = 3300;
 export const HALSIM_PATH = '/wpilibws';
 /** NT4 server port in a simulated robot program. */
 export const NT4_PORT = 5810;
-/**
- * Gradle task that runs the robot program in simulation. GradleRIO 2027 renamed `simulateJava`
- * to the standard `run`.
- */
 /** This repo's training/ directory (dev runner only). */
 const TRAINING_ROOT = path.resolve(import.meta.dirname, '../../../training');
-/** Starts JDT LS on stdio (copied into the runner image as /opt/jdtls/launch.sh). */
-const JDTLS_LAUNCH_LOCAL = path.resolve(import.meta.dirname, '../../runner-image/jdtls-launch.sh');
-/** Where the student's language-server cache (one per project) is mounted in the container. */
-export const CONTAINER_JDTLS_DATA = '/home/runner/.jdtls';
 /** JDK 17 in the runner image, for team repos still on WPILib 2025/2026 (Gradle 8 can't run on 25). */
 export const CONTAINER_JDK17 = '/opt/jdk17';
 /** The image's default JDK (the toolchain's, from eclipse-temurin). */
 export const CONTAINER_JDK_DEFAULT = '/opt/java/openjdk';
+/** code-server in the runner image, and its preinstalled (read-only) extensions. */
+const CONTAINER_CODE_SERVER = '/opt/code-server/bin/code-server';
+const CONTAINER_EXTENSIONS = '/opt/code-server/extensions';
+/** code-server's user-data dir in the container (settings, UI state, the Java extension's caches). */
+export const CONTAINER_VSCODE_DATA = '/home/runner/.local/share/code-server';
+/** The session's run dir (code-server's socket, the control socket) in the container. */
+export const CONTAINER_RUN = '/run/frc190';
+/** How long a new sandbox gets for code-server to start listening. */
+const CODE_SERVER_START_MS = 60_000;
 
 /** What differs between projects when building and simulating. */
 export type ProjectRuntime = {
@@ -35,6 +42,8 @@ export type ProjectRuntime = {
   simTask: string;
   /** JDK major version for Gradle, if not the image's default (only 17 is installed besides it). */
   java?: number;
+  /** What the student may edit (paths.ts): read-only rules in VS Code. Default `course`. */
+  policy?: PathPolicy;
 };
 
 export const DEFAULT_RUNTIME: ProjectRuntime = { mainClass: 'first.Main', simTask: 'run' };
@@ -74,19 +83,28 @@ function run(cmd: string, args: string[]): Promise<{ code: number; out: string }
 }
 
 /**
- * One sandboxed container per active student+course. It stays up while the student has the IDE
- * open so the Gradle daemon stays warm (builds go from tens of seconds cold to a few seconds), and
- * is removed after SIM_IDLE_MINUTES with no activity.
+ * One sandboxed container per active student+course. Its main process is the student's VS Code
+ * (code-server, on a unix socket this server proxies to the browser); builds and sims run in it with
+ * `docker exec`. It stays up while the student has the IDE open so the Gradle daemon and the Java
+ * language server stay warm, and is removed after SIM_IDLE_MINUTES with no activity.
  *
  * Sandbox: no internet (internal Docker network shared only with this server), memory/CPU/PID
- * limits, all capabilities dropped, non-root user, only the student's own workspace mounted.
+ * limits, all capabilities dropped, non-root user. Mounted: the student's own workspace, the
+ * project's VS Code data, and a run dir holding code-server's socket and the control socket
+ * (control.ts). code-server has no password: only its own socket reaches it, so other sandboxes on
+ * the network can't.
  */
 export class Session extends EventEmitter {
   private sim?: ChildProcess;
   private lastActive = Date.now();
   simRunning = false;
-
-  private lsp?: ChildProcess;
+  /** Local dev (RUNNER_MODE=local): code-server runs on this machine. */
+  private localEditor?: ChildProcess;
+  readonly control: ControlServer;
+  /** Set by the server: answers the extension's requests (build, simulate, open a tool, ...). */
+  onControl?: ControlHandler;
+  /** Set by the server: the `hello` the extension gets when it connects. */
+  helloInfo?: () => Promise<object>;
 
   constructor(
     readonly name: string,
@@ -96,11 +114,44 @@ export class Session extends EventEmitter {
     readonly runtime: ProjectRuntime = DEFAULT_RUNTIME,
   ) {
     super();
+    this.control = new ControlServer(
+      path.join(this.hostRunDir, 'control.sock'),
+      (req) => {
+        this.touch();
+        if (!this.onControl) throw new Error('the training server is still starting');
+        return this.onControl(req);
+      },
+      async () => (this.helloInfo ? this.helloInfo() : {}),
+    );
   }
 
-  /** Host directory holding this project's JDT LS workspace data, next to the working copy (not in it). */
-  get hostJdtlsData(): string {
-    return path.join(path.dirname(this.hostWorkspace), '.jdtls', path.basename(this.hostWorkspace));
+  /**
+   * Host directory for this sandbox's sockets. Short (unix socket paths max out at 108 bytes) and
+   * outside every student's workspace: <WORKSPACES_DIR>/.run/<hash of the container name>/.
+   */
+  get hostRunDir(): string {
+    const id = crypto.createHash('sha256').update(this.name).digest('hex').slice(0, 16);
+    // Local dev: nothing else needs to see it, and a checkout's WORKSPACES_DIR is often too long.
+    if (this.local) return path.join(os.tmpdir(), 'frc190-run', id);
+    return path.join(this.config.WORKSPACES_DIR, '.run', id);
+  }
+
+  /** The folder VS Code opens: the working copy, as code-server sees it. */
+  get editorFolder(): string {
+    return this.local ? this.hostWorkspace : CONTAINER_WORKSPACE;
+  }
+
+  /** code-server's unix socket, which the proxy (codeserver.ts) connects to. */
+  get editorSocket(): string {
+    return path.join(this.hostRunDir, 'code.sock');
+  }
+
+  /**
+   * The project's VS Code user-data dir, next to the working copy (not in it): settings, UI state,
+   * and the Java extension's caches, kept between sessions so the next open is warm.
+   */
+  get hostVscodeData(): string {
+    return path.join(path.dirname(this.hostWorkspace), '.vscode-data', path.basename(this.hostWorkspace));
   }
 
   /** JAVA_HOME for Gradle in this project, or undefined for the default JDK. */
@@ -126,15 +177,76 @@ export class Session extends EventEmitter {
     return this.local ? 'localhost' : this.name;
   }
 
+  /** Is VS Code available for this session? (Local dev needs LOCAL_CODE_SERVER.) */
+  get editorAvailable(): boolean {
+    return !this.local || Boolean(this.config.LOCAL_CODE_SERVER);
+  }
+
   private emitEvent(e: RunnerEvent): void {
     this.emit('event', e);
+    this.control.send(e);
+  }
+
+  /** JDKs JDT LS may compile against, as `java.configuration.runtimes`. */
+  private runtimes(): JdkRuntime[] {
+    const jdk17 = this.local ? this.config.LOCAL_JDK17_HOME : CONTAINER_JDK17;
+    const list: JdkRuntime[] = [];
+    if (jdk17) list.push({ name: 'JavaSE-17', path: jdk17, default: this.runtime.java === 17 });
+    if (!this.local) list.push({ name: `JavaSE-${this.config.RUNNER_JAVA}`, path: CONTAINER_JDK_DEFAULT, default: this.runtime.java !== 17 });
+    return list;
+  }
+
+  /** Writes VS Code's settings: the server's (every start) and the student's defaults (once). */
+  private async writeSettings(): Promise<void> {
+    const machine = machineSettings({
+      javaHome: this.local ? undefined : CONTAINER_JDK_DEFAULT,
+      runtimes: this.runtimes(),
+      gradleJavaHome: this.javaHome(),
+      // The runner image has these in ~/.gradle/init.d; locally they're passed to the import.
+      gradleArguments: this.local
+        ? ['local-maven.init.gradle', 'ide.init.gradle'].map((f) => `-I ${path.join(TRAINING_ROOT, 'shared', 'gradle', f)}`).join(' ')
+        : undefined,
+      lspMemory: this.config.LSP_MEMORY,
+      policy: this.runtime.policy ?? 'course',
+    });
+    await fs.mkdir(path.join(this.hostVscodeData, 'Machine'), { recursive: true });
+    await fs.writeFile(path.join(this.hostVscodeData, 'Machine', 'settings.json'), JSON.stringify(machine, null, 2));
+    const user = path.join(this.hostVscodeData, 'User', 'settings.json');
+    await fs.mkdir(path.dirname(user), { recursive: true });
+    await fs.writeFile(user, JSON.stringify(DEFAULT_USER_SETTINGS, null, 2), { flag: 'wx' }).catch(() => undefined);
+  }
+
+  /** Makes the host directories the container mounts (docker would create them as root), and listens for the extension. */
+  async prepare(): Promise<void> {
+    if (Buffer.byteLength(this.control.socketPath) > 100) {
+      throw new Error(`WORKSPACES_DIR is too long for the sandbox's sockets (${this.control.socketPath}): use a shorter path, like /srv/frc190/workspaces`);
+    }
+    await fs.mkdir(this.hostRunDir, { recursive: true, mode: 0o700 });
+    await this.writeSettings();
+    await this.control.listen();
+  }
+
+  private codeServerArgs(socket: string, userData: string, extensions: string, workspace: string): string[] {
+    return [
+      '--auth', 'none',
+      '--socket', socket,
+      '--socket-mode', '600',
+      '--user-data-dir', userData,
+      '--extensions-dir', extensions,
+      '--disable-telemetry',
+      '--disable-update-check',
+      '--disable-workspace-trust',
+      '--disable-getting-started-override',
+      workspace,
+    ];
   }
 
   async start(): Promise<void> {
-    if (this.local) return;
+    if (this.local) return this.startLocalEditor();
     const running = await run('docker', ['inspect', '-f', '{{.State.Running}}', this.name]);
-    if (running.code === 0 && running.out.trim() === 'true') return;
+    if (running.code === 0 && running.out.trim() === 'true') return this.waitForEditor();
     await run('docker', ['rm', '-f', this.name]);
+    await fs.rm(this.editorSocket, { force: true });
     const { code, out } = await run('docker', [
       'run', '-d', '--name', this.name,
       '--network', this.config.RUNNER_NETWORK,
@@ -144,19 +256,61 @@ export class Session extends EventEmitter {
       '--pids-limit', '512',
       '--cap-drop', 'ALL',
       '--security-opt', 'no-new-privileges',
+      // code-server is PID 1's child, not PID 1: tini reaps the Gradle and sim processes that
+      // `docker exec` leaves behind.
+      '--init',
       '--label', 'frc190.runner=1',
       '-v', `${this.hostWorkspace}:${CONTAINER_WORKSPACE}`,
-      '-v', `${this.hostJdtlsData}:${CONTAINER_JDTLS_DATA}`,
+      '-v', `${this.hostVscodeData}:${CONTAINER_VSCODE_DATA}`,
+      '-v', `${this.hostRunDir}:${CONTAINER_RUN}`,
+      '-e', `FRC190_CONTROL=${CONTAINER_RUN}/control.sock`,
       '-w', CONTAINER_WORKSPACE,
       this.config.RUNNER_IMAGE,
-      'sleep', 'infinity',
+      CONTAINER_CODE_SERVER,
+      ...this.codeServerArgs(`${CONTAINER_RUN}/code.sock`, CONTAINER_VSCODE_DATA, CONTAINER_EXTENSIONS, CONTAINER_WORKSPACE),
     ]);
     if (code !== 0) throw new Error(`failed to start runner: ${out}`);
+    await this.waitForEditor();
   }
 
-  /** Makes the host directories the container mounts (docker would create them as root). */
-  async prepare(): Promise<void> {
-    await fs.mkdir(this.hostJdtlsData, { recursive: true });
+  /** Dev only: code-server on this machine, no sandbox. */
+  private async startLocalEditor(): Promise<void> {
+    if (!this.config.LOCAL_CODE_SERVER) return; // no VS Code; builds and sims still work
+    if (this.localEditor && this.localEditor.exitCode === null) return this.waitForEditor();
+    await fs.rm(this.editorSocket, { force: true });
+    const bin = this.config.LOCAL_CODE_SERVER;
+    const extensions = this.config.LOCAL_CODE_SERVER_EXTENSIONS ?? path.join(this.hostVscodeData, 'extensions');
+    const p = spawn(bin, this.codeServerArgs(this.editorSocket, this.hostVscodeData, extensions, this.hostWorkspace), {
+      cwd: this.hostWorkspace,
+      env: {
+        FRC190_LOCAL_MAVEN: path.join(TRAINING_ROOT, '.generated', 'maven'),
+        ...process.env,
+        FRC190_CONTROL: this.control.socketPath,
+      },
+      detached: true,
+      stdio: 'ignore',
+    });
+    this.localEditor = p;
+    await this.waitForEditor();
+  }
+
+  /** Waits until code-server accepts connections on its socket. */
+  private async waitForEditor(): Promise<void> {
+    if (!this.editorAvailable) return;
+    const deadline = Date.now() + CODE_SERVER_START_MS;
+    while (Date.now() < deadline) {
+      const ok = await new Promise<boolean>((resolve) => {
+        const c = net.connect(this.editorSocket);
+        c.once('connect', () => {
+          c.destroy();
+          resolve(true);
+        });
+        c.once('error', () => resolve(false));
+      });
+      if (ok) return;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    throw new Error('VS Code did not start in the sandbox (no code-server socket after 60 s)');
   }
 
   private gradle(args: string[], extraEnv: Record<string, string> = {}): ChildProcess {
@@ -179,7 +333,7 @@ export class Session extends EventEmitter {
     return spawn('docker', ['exec', ...envArgs, this.name, './gradlew', '--offline', '--console=plain', ...args]);
   }
 
-  /** Compiles the project and reports javac errors as editor diagnostics. */
+  /** Compiles the project and reports javac errors (the extension shows the ones the Java extension doesn't). */
   async build(): Promise<{ ok: boolean; diagnostics: Diagnostic[] }> {
     this.touch();
     const release = await this.builds.acquire();
@@ -206,13 +360,15 @@ export class Session extends EventEmitter {
   /**
    * Runs the robot program in simulation, headless: FRC190_PLATFORM_SIM switches the build.gradle templates from the
    * desktop sim GUI to halsim_ws_server, which the browser Driver Station talks to through us.
+   * `debug`: the program also waits for a Java debugger on 127.0.0.1:5005 inside the sandbox
+   * (platform-sim.init.gradle), which the extension attaches.
    */
-  async startSim(): Promise<{ ok: boolean; diagnostics: Diagnostic[] }> {
+  async startSim(opts: { debug?: boolean } = {}): Promise<{ ok: boolean; diagnostics: Diagnostic[] }> {
     await this.stopSim();
     const built = await this.build();
     if (!built.ok) return built;
     this.emitEvent({ type: 'status', state: 'sim-starting' });
-    const p = this.gradle([this.runtime.simTask], { FRC190_PLATFORM_SIM: '1' });
+    const p = this.gradle([this.runtime.simTask], { FRC190_PLATFORM_SIM: '1', ...(opts.debug ? { FRC190_DEBUG: '1' } : {}) });
     this.sim = p;
     this.simRunning = true;
     const onData = (stream: 'stdout' | 'stderr') => (d: Buffer) => {
@@ -253,83 +409,20 @@ export class Session extends EventEmitter {
     this.simRunning = false;
   }
 
-  /**
-   * Starts Eclipse JDT LS for this project, speaking LSP on stdin/stdout (lsp.ts bridges it to the
-   * browser). Only one runs per project: starting another stops the previous one, since two would
-   * fight over the same workspace data.
-   */
-  startLsp(): ChildProcess {
-    this.stopLsp();
-    this.touch();
-    const env = { LSP_MEMORY: this.config.LSP_MEMORY };
-    let p: ChildProcess;
-    if (this.local) {
-      if (!this.config.LOCAL_JDTLS_HOME) throw new Error('LOCAL_JDTLS_HOME is not set (RUNNER_MODE=local): no language server');
-      // FRC190_LOCAL_MAVEN as in gradle(): the import's Gradle runs local-maven.init.gradle too, and
-      // without it GompeiLib doesn't resolve and every file that uses it is red.
-      p = spawn('sh', [JDTLS_LAUNCH_LOCAL], {
-        env: {
-          FRC190_LOCAL_MAVEN: path.join(TRAINING_ROOT, '.generated', 'maven'),
-          ...process.env,
-          ...env,
-          JDTLS_HOME: this.config.LOCAL_JDTLS_HOME,
-          JDTLS_DATA: this.hostJdtlsData,
-        },
-        cwd: this.hostWorkspace,
-        detached: true,
-      });
-    } else {
-      const envArgs = Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]);
-      p = spawn('docker', ['exec', '-i', ...envArgs, '-e', `JDTLS_DATA=${CONTAINER_JDTLS_DATA}`, this.name, 'sh', '/opt/jdtls/launch.sh']);
-    }
-    this.lsp = p;
-    p.on('close', () => {
-      if (this.lsp === p) this.lsp = undefined;
-    });
-    return p;
-  }
-
-  /** Stops the language server (only `which`, if given: a newer one may have taken over). */
-  stopLsp(which?: ChildProcess): void {
-    const p = this.lsp;
-    if (!p || (which && which !== p)) return;
-    this.lsp = undefined;
-    if (this.local) {
-      try {
-        process.kill(-p.pid!, 'SIGTERM');
-      } catch {
-        // already exited
-      }
-    } else {
-      // Like the sim: killing `docker exec` leaves the JVM running inside.
-      void run('docker', ['exec', this.name, 'pkill', '-f', 'org.eclipse.jdt.ls.core']);
-      p.kill();
-    }
-  }
-
-  /** Paths as JDT LS sees them, for rewriting URIs between it and the browser (which always uses /workspace). */
-  get lspRoot(): string {
-    return this.local ? this.hostWorkspace : CONTAINER_WORKSPACE;
-  }
-
-  /** JDK installs the language server may compile against, as `java.configuration.runtimes`. */
-  lspRuntimes(): { name: string; path: string; default?: boolean }[] {
-    const jdk17 = this.local ? this.config.LOCAL_JDK17_HOME : CONTAINER_JDK17;
-    const list: { name: string; path: string; default?: boolean }[] = [];
-    if (jdk17) list.push({ name: 'JavaSE-17', path: jdk17, default: this.runtime.java === 17 });
-    if (!this.local) list.push({ name: `JavaSE-${this.config.RUNNER_JAVA}`, path: CONTAINER_JDK_DEFAULT, default: this.runtime.java !== 17 });
-    return list;
-  }
-
-  /** JAVA_HOME Gradle runs on for this project when the language server imports it. */
-  get lspGradleJavaHome(): string | undefined {
-    return this.javaHome();
-  }
-
   async destroy(): Promise<void> {
-    this.stopLsp();
     await this.stopSim().catch(() => undefined);
-    if (this.local) return;
+    await this.control.close();
+    if (this.local) {
+      if (this.localEditor?.pid) {
+        try {
+          process.kill(-this.localEditor.pid, 'SIGTERM');
+        } catch {
+          // already exited
+        }
+      }
+      this.localEditor = undefined;
+      return;
+    }
     await run('docker', ['rm', '-f', this.name]);
   }
 }

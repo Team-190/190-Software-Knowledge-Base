@@ -6,11 +6,20 @@
     "java": 25,
     "gradle": "9.4.1"
   },
-  "jdtls": {
-    "$comment": "Eclipse JDT LS for the web IDE's Java IntelliSense (runner image). Releases: https://download.eclipse.org/jdtls/milestones/ ; sha256 from the .sha256 file next to the tarball.",
-    "version": "1.63.0",
-    "build": "202610191322",
-    "sha256": "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
+  "vscode": {
+    "$comment": "The web IDE: real VS Code (code-server) in each student's runner container, with these extensions preinstalled (the sandbox is offline). sha256 of each download; CI passes them to platform/runner-image/Dockerfile. redhat.java bundles JDT LS (Java IntelliSense). Releases: https://github.com/coder/code-server/releases , https://open-vsx.org/extension/redhat/java , https://open-vsx.org/extension/vscjava/vscode-java-debug",
+    "codeServer": {
+      "version": "4.150.0",
+      "sha256": "d3f85e164e984c41c763fe15583a3c12644849fa353f10a04c48e96a5a4ff210"
+    },
+    "java": {
+      "version": "1.60.2026121108",
+      "sha256": "2ad1c6ab7fd29d9f2b5eeaf067ebd5fa7d7ee2d70ea7574c878a6a90edf031eb"
+    },
+    "javaDebug": {
+      "version": "0.60.0",
+      "sha256": "f09ebe358a7b08b3c17b21b8d8207b0649acad120eb6f1604dc4f15379f59d66"
+    }
   },
   "vendordeps": {
     "XRPVendordep": {

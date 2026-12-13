@@ -1,0 +1,508 @@
+import * as net from 'node:net';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+
+/**
+ * The FRC 190 training server's side of VS Code. It runs in the student's code-server (inside their
+ * runner container) and talks to the server over a unix socket ($FRC190_CONTROL), one JSON message
+ * per line. The protocol's other end is platform/server/src/control.ts.
+ */
+
+type ToolId = 'ds' | 'ascope' | 'pathplanner' | 'docs';
+type Diagnostic = { file: string; line: number; column: number; severity: 'error' | 'warning'; message: string };
+type Hello = {
+  type: 'hello';
+  project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string };
+  lessons: { id: string; title: string }[];
+  simRunning: boolean;
+  hasPaths: boolean;
+  toolchainUpdate?: { url: string; title: string };
+  conflictBranch?: string;
+  /** What the training server runs, one line per part. */
+  versions?: string[];
+};
+type ServerEvent =
+  | Hello
+  | { type: 'output'; stream: 'stdout' | 'stderr'; text: string }
+  | { type: 'status'; state: 'building' | 'built' | 'build-failed' | 'sim-starting' | 'sim-running' | 'sim-stopped' }
+  | { type: 'diagnostics'; diagnostics: Diagnostic[] }
+  | { type: 'openFile'; path: string; line?: number }
+  | { type: 'toolchainUpdate'; update?: { url: string; title: string } }
+  | { type: 'conflict'; branch?: string }
+  | { type: 'git'; event: string; detail?: string };
+type Reply = { id: number; ok: boolean; result?: unknown; error?: string };
+
+/** The robot program died: GradleRIO's sim prints one of these first. */
+const ROBOT_CRASH = /The robot program quit unexpectedly|Unhandled exception/;
+/** JDWP's ready line, when the sim was started for debugging. */
+const JDWP_READY = /Listening for transport dt_socket at address: (\d+)/;
+
+class Control {
+  private sock?: net.Socket;
+  private buf = '';
+  private nextId = 1;
+  private readonly waiting = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  private disposed = false;
+  connected = false;
+
+  constructor(
+    private readonly socketPath: string,
+    private readonly onEvent: (e: ServerEvent) => void,
+    private readonly onState: (connected: boolean) => void,
+  ) {
+    this.connect();
+  }
+
+  private connect(): void {
+    if (this.disposed) return;
+    const s = net.connect(this.socketPath);
+    this.sock = s;
+    s.setEncoding('utf8');
+    s.on('connect', () => {
+      this.connected = true;
+      this.onState(true);
+    });
+    s.on('data', (chunk: string) => {
+      this.buf += chunk;
+      let nl: number;
+      while ((nl = this.buf.indexOf('\n')) >= 0) {
+        const line = this.buf.slice(0, nl);
+        this.buf = this.buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        let msg: (ServerEvent | Reply) & { id?: number };
+        try {
+          msg = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (typeof msg.id === 'number' && 'ok' in msg) {
+          const w = this.waiting.get(msg.id);
+          this.waiting.delete(msg.id);
+          if (w) (msg as Reply).ok ? w.resolve((msg as Reply).result) : w.reject(new Error((msg as Reply).error ?? 'failed'));
+        } else this.onEvent(msg as ServerEvent);
+      }
+    });
+    const lost = () => {
+      if (this.sock !== s) return;
+      this.sock = undefined;
+      this.buf = '';
+      if (this.connected) this.onState(false);
+      this.connected = false;
+      for (const w of this.waiting.values()) w.reject(new Error('lost the connection to the training server'));
+      this.waiting.clear();
+      setTimeout(() => this.connect(), 2000);
+    };
+    s.on('error', lost);
+    s.on('close', lost);
+  }
+
+  request<T = unknown>(type: string, args: Record<string, unknown> = {}): Promise<T> {
+    if (!this.sock || !this.connected) return Promise.reject(new Error('not connected to the training server (it may be restarting)'));
+    const id = this.nextId++;
+    return new Promise<T>((resolve, reject) => {
+      this.waiting.set(id, { resolve: resolve as (v: unknown) => void, reject });
+      this.sock!.write(JSON.stringify({ id, type, ...args }) + '\n');
+    });
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.sock?.destroy();
+  }
+}
+
+export function activate(context: vscode.ExtensionContext): void {
+  const socketPath = process.env.FRC190_CONTROL;
+  const output = vscode.window.createOutputChannel('WPILib');
+  context.subscriptions.push(output);
+  if (!socketPath) {
+    output.appendLine('FRC190_CONTROL is not set: this VS Code is not running on the FRC 190 training server.');
+    return;
+  }
+
+  const root = (): string => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '/workspace';
+  const rel = (uri: vscode.Uri): string | undefined => {
+    if (uri.scheme !== 'file') return undefined;
+    const r = path.relative(root(), uri.fsPath);
+    return r && !r.startsWith('..') && !path.isAbsolute(r) ? r.split(path.sep).join('/') : undefined;
+  };
+
+  let hello: Hello | undefined;
+  let simRunning = false;
+  let busy: 'build' | 'sim' | 'debug' | undefined;
+  let crashSeen = false;
+  let debugAfterStart = false;
+  let shownUpdate: string | undefined;
+  let shownConflict: string | undefined;
+  const javac = vscode.languages.createDiagnosticCollection('javac');
+  context.subscriptions.push(javac);
+
+  const setContext = (key: string, value: unknown) => void vscode.commands.executeCommand('setContext', key, value);
+
+  // ---- status bar: like WPILib's, plus one button per tool -------------------------------------
+  const simItem = vscode.window.createStatusBarItem('frc190.sim', vscode.StatusBarAlignment.Left, 50);
+  simItem.name = 'Robot Simulation';
+  // Where VS Code shows a remote connection: this project on the training server.
+  const remoteItem = vscode.window.createStatusBarItem('frc190.remote', vscode.StatusBarAlignment.Left, 100000);
+  remoteItem.name = 'FRC 190 Training Server';
+  remoteItem.command = 'frc190.switchProject';
+  remoteItem.backgroundColor = new vscode.ThemeColor('statusBarItem.remoteBackground');
+  remoteItem.color = new vscode.ThemeColor('statusBarItem.remoteForeground');
+  context.subscriptions.push(remoteItem);
+  const toolItems: Record<ToolId, vscode.StatusBarItem> = {
+    ds: vscode.window.createStatusBarItem('frc190.ds', vscode.StatusBarAlignment.Right, 104),
+    ascope: vscode.window.createStatusBarItem('frc190.ascope', vscode.StatusBarAlignment.Right, 103),
+    pathplanner: vscode.window.createStatusBarItem('frc190.pathplanner', vscode.StatusBarAlignment.Right, 102),
+    docs: vscode.window.createStatusBarItem('frc190.docs', vscode.StatusBarAlignment.Right, 101),
+  };
+  const toolInfo: Record<ToolId, { text: string; tooltip: string; command: string; name: string }> = {
+    ds: { text: '$(game) Driver Station', tooltip: 'Enable the simulated robot, pick a mode, drive', command: 'frc190.openDriverStation', name: 'Driver Station' },
+    ascope: { text: '$(graph-line) AdvantageScope', tooltip: 'Live plots, field and 3D views of the simulator', command: 'frc190.openAdvantageScope', name: 'AdvantageScope' },
+    pathplanner: { text: '$(map) PathPlanner', tooltip: "Edit this robot's autonomous paths", command: 'frc190.openPathPlanner', name: 'PathPlanner' },
+    docs: { text: '$(book) API Docs', tooltip: 'Search WPILib, vendor and GompeiLib javadoc', command: 'frc190.openApiDocs', name: 'API Docs' },
+  };
+  for (const [id, item] of Object.entries(toolItems) as [ToolId, vscode.StatusBarItem][]) {
+    item.text = toolInfo[id].text;
+    item.tooltip = toolInfo[id].tooltip;
+    item.command = toolInfo[id].command;
+    item.name = toolInfo[id].name;
+    context.subscriptions.push(item);
+  }
+  context.subscriptions.push(simItem);
+
+  const render = () => {
+    remoteItem.text = `$(remote) FRC 190${hello ? `: ${hello.project.title}` : ''}`;
+    remoteItem.tooltip = [
+      hello ? `${hello.project.repo}${hello.project.kind === 'team' ? ` (branch ${hello.project.branch})` : ''}` : 'Connecting…',
+      ...(hello?.versions ?? []),
+      'Click to open another project',
+    ].join('\n');
+    remoteItem.show();
+    if (!control.connected) {
+      simItem.text = '$(debug-disconnect) Training server';
+      simItem.tooltip = 'Reconnecting to the training server…';
+      simItem.command = undefined;
+    } else if (busy === 'build') {
+      simItem.text = '$(sync~spin) Building…';
+      simItem.tooltip = 'Building robot code';
+      simItem.command = 'workbench.action.output.toggleOutput';
+    } else if (busy) {
+      simItem.text = '$(sync~spin) Starting simulation…';
+      simItem.tooltip = 'Building, then starting the simulator';
+      simItem.command = 'workbench.action.output.toggleOutput';
+    } else if (simRunning) {
+      simItem.text = '$(debug-stop) Stop Simulation';
+      simItem.tooltip = 'The robot simulation is running (Shift+F5 stops it)';
+      simItem.command = 'frc190.stopSim';
+    } else {
+      simItem.text = '$(debug-start) Simulate Robot Code';
+      simItem.tooltip = 'Build and simulate the robot code (F5)';
+      simItem.command = 'frc190.simulate';
+    }
+    simItem.show();
+    for (const [id, item] of Object.entries(toolItems) as [ToolId, vscode.StatusBarItem][]) {
+      if (control.connected && (id !== 'pathplanner' || hello?.hasPaths)) item.show();
+      else item.hide();
+    }
+    setContext('frc190.simRunning', simRunning);
+  };
+
+  // ---- events from the server -------------------------------------------------------------------
+  const onEvent = (e: ServerEvent) => {
+    switch (e.type) {
+      case 'hello':
+        hello = e;
+        simRunning = e.simRunning;
+        setContext('frc190.isCourse', e.project.kind === 'course');
+        setContext('frc190.hasPaths', e.hasPaths);
+        showToolchainUpdate(e.toolchainUpdate);
+        showConflict(e.conflictBranch);
+        break;
+      case 'output':
+        output.append(e.text);
+        if (ROBOT_CRASH.test(e.text)) crashSeen = true;
+        if (debugAfterStart) {
+          const m = JDWP_READY.exec(e.text);
+          if (m) {
+            debugAfterStart = false;
+            void attachDebugger(Number(m[1]));
+          }
+        }
+        break;
+      case 'status':
+        if (e.state === 'sim-starting') crashSeen = false;
+        if (e.state === 'sim-running' && debugAfterStart) {
+          // JDWP prints its ready line before the robot program starts; no line by now means this
+          // project's sim task can't take a debugger (WPILib 2025/2026's simulateJava).
+          setTimeout(() => {
+            if (!debugAfterStart || !simRunning) return;
+            debugAfterStart = false;
+            void vscode.window.showWarningMessage("This project's simulation can't be debugged here (it uses WPILib 2025/2026's simulateJava). It's running without the debugger.");
+          }, 20_000);
+        }
+        if (e.state === 'sim-running' || e.state === 'sim-starting') simRunning = true;
+        if (e.state === 'sim-stopped') {
+          simRunning = false;
+          debugAfterStart = false;
+          if (crashSeen) {
+            void vscode.window
+              .showErrorMessage('The robot program crashed, so the simulator stopped. The first "Unhandled exception" in the output names the line that failed.', 'Show Output')
+              .then((a) => a && output.show(true));
+          }
+        }
+        break;
+      case 'diagnostics':
+        showJavacErrors(e.diagnostics);
+        break;
+      case 'openFile':
+        void openFile(e.path, e.line);
+        break;
+      case 'toolchainUpdate':
+        showToolchainUpdate(e.update);
+        break;
+      case 'conflict':
+        showConflict(e.branch);
+        break;
+      case 'git':
+        if (e.event === 'pulled') vscode.window.setStatusBarMessage('$(cloud-download) Pulled new commits from GitHub', 5000);
+        if (e.event === 'committed') vscode.window.setStatusBarMessage('$(git-commit) Saved to GitHub', 4000);
+        break;
+    }
+    render();
+  };
+
+  const control = new Control(socketPath, onEvent, () => render());
+  context.subscriptions.push({ dispose: () => control.dispose() });
+  render();
+
+  async function openFile(file: string, line?: number) {
+    const uri = vscode.Uri.file(path.join(root(), file));
+    try {
+      const doc = await vscode.workspace.openTextDocument(uri);
+      const pos = new vscode.Position(Math.max(0, (line ?? 1) - 1), 0);
+      await vscode.window.showTextDocument(doc, { selection: new vscode.Range(pos, pos), preview: false });
+    } catch {
+      // The file isn't in this lesson's snapshot (yet): nothing to show.
+    }
+  }
+
+  /**
+   * Build errors from javac, for files the Java extension doesn't already flag on the same line
+   * (it usually does; javac still catches what the language server can't see, like a broken
+   * Gradle import).
+   */
+  function showJavacErrors(diagnostics: Diagnostic[]) {
+    const byFile = new Map<string, vscode.Diagnostic[]>();
+    for (const d of diagnostics) {
+      const uri = vscode.Uri.file(path.join(root(), d.file));
+      const line = Math.max(0, d.line - 1);
+      const live = vscode.languages.getDiagnostics(uri).filter((x) => x.source !== 'javac');
+      if (live.some((x) => x.range.start.line === line && x.severity === vscode.DiagnosticSeverity.Error)) continue;
+      const diag = new vscode.Diagnostic(
+        new vscode.Range(line, Math.max(0, d.column - 1), line, Number.MAX_SAFE_INTEGER),
+        d.message,
+        d.severity === 'error' ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+      );
+      diag.source = 'javac';
+      const key = uri.toString();
+      byFile.set(key, [...(byFile.get(key) ?? []), diag]);
+    }
+    javac.clear();
+    for (const [key, list] of byFile) javac.set(vscode.Uri.parse(key), list);
+  }
+
+  function showToolchainUpdate(update?: { url: string; title: string }) {
+    setContext('frc190.toolchainUpdate', Boolean(update));
+    if (!update || shownUpdate === update.url) return;
+    shownUpdate = update.url;
+    const what = update.title.replace(/^Update toolchain:?\s*/, '');
+    void vscode.window
+      .showInformationMessage(`A toolchain update is ready for your project (${what}). It changes only build files.`, 'Apply', 'What changes?')
+      .then((a) => {
+        if (a === 'Apply') void vscode.commands.executeCommand('frc190.applyToolchainUpdate');
+        if (a === 'What changes?') void vscode.env.openExternal(vscode.Uri.parse(update.url));
+      });
+  }
+
+  function showConflict(branch?: string) {
+    if (!branch || shownConflict === branch || !hello) return;
+    shownConflict = branch;
+    const url = `https://github.com/${hello.project.repo}/tree/${branch}`;
+    void vscode.window
+      .showWarningMessage(
+        `Your edits conflicted with commits pushed from another computer. Nothing was lost: they're on branch ${branch}. The editor shows the pushed version. Ask a mentor if you need help merging.`,
+        'Open on GitHub',
+        'Dismiss',
+      )
+      .then((a) => {
+        if (a === 'Open on GitHub') void vscode.env.openExternal(vscode.Uri.parse(url));
+        if (a === 'Dismiss') void control.request('dismissConflict').catch(() => undefined);
+      });
+  }
+
+  async function attachDebugger(port: number) {
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    const ok = await vscode.debug.startDebugging(folder, {
+      type: 'java',
+      request: 'attach',
+      name: 'Robot Code (simulation)',
+      hostName: '127.0.0.1',
+      port,
+    });
+    if (!ok) void vscode.window.showErrorMessage("Couldn't attach the debugger to the simulator. Is the Java extension still loading? Try Debug again in a moment.");
+  }
+
+  // ---- commands ---------------------------------------------------------------------------------
+  const fail = (what: string) => (e: Error) => void vscode.window.showErrorMessage(`${what}: ${e.message}`);
+  const cmd = (id: string, fn: (...args: unknown[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+
+  const run = async (what: 'build' | 'sim' | 'debug') => {
+    if (busy) return;
+    busy = what;
+    render();
+    output.clear();
+    output.show(true);
+    output.appendLine(what === 'build' ? '> Build Robot Code' : what === 'debug' ? '> Debug Robot Code (simulation)' : '> Simulate Robot Code');
+    try {
+      await vscode.workspace.saveAll(false);
+      debugAfterStart = what === 'debug';
+      const r = await control.request<{ ok: boolean; diagnostics: Diagnostic[] }>(what === 'build' ? 'build' : 'simulate', { debug: what === 'debug' });
+      if (!r.ok) {
+        debugAfterStart = false;
+        const n = r.diagnostics.filter((d) => d.severity === 'error').length;
+        output.appendLine(`BUILD FAILED: ${n} error(s).`);
+        const a = await vscode.window.showErrorMessage(`Build failed with ${n} error${n === 1 ? '' : 's'}. Red squiggles show where.`, 'Show Problems', 'Show Output');
+        if (a === 'Show Problems') void vscode.commands.executeCommand('workbench.actions.view.problems');
+        if (a === 'Show Output') output.show(false);
+        const first = r.diagnostics.find((d) => d.severity === 'error');
+        if (first) await openFile(first.file, first.line);
+      } else if (what === 'build') output.appendLine('BUILD SUCCESSFUL');
+      else output.appendLine(what === 'debug' ? 'Simulator starting; the debugger attaches when it is ready.' : 'Simulator starting. Use the Driver Station to enable the robot.');
+    } catch (e) {
+      debugAfterStart = false;
+      fail(what === 'build' ? 'Build failed' : 'Could not start the simulation')(e as Error);
+    } finally {
+      busy = undefined;
+      render();
+    }
+  };
+
+  const openTool = (tool: ToolId) => control.request('openTool', { tool }).catch(fail('Could not open the tool'));
+
+  cmd('frc190.wpilibMenu', () => vscode.commands.executeCommand('workbench.action.quickOpen', '>WPILib: '));
+  cmd('frc190.simulate', () => run('sim'));
+  cmd('frc190.debug', () => run('debug'));
+  cmd('frc190.build', () => run('build'));
+  cmd('frc190.stopSim', async () => {
+    debugAfterStart = false;
+    if (vscode.debug.activeDebugSession?.name === 'Robot Code (simulation)') await vscode.debug.stopDebugging(vscode.debug.activeDebugSession);
+    await control.request('stopSim').catch(fail('Could not stop the simulation'));
+    simRunning = false;
+    render();
+  });
+  cmd('frc190.openDriverStation', () => openTool('ds'));
+  cmd('frc190.openAdvantageScope', () => openTool('ascope'));
+  cmd('frc190.openPathPlanner', () => openTool('pathplanner'));
+  cmd('frc190.openApiDocs', () => openTool('docs'));
+  cmd('frc190.startTool', async () => {
+    const items = (Object.keys(toolInfo) as ToolId[])
+      .filter((id) => id !== 'pathplanner' || hello?.hasPaths)
+      .map((id) => ({ label: toolInfo[id].text.replace(/^\$\((\S+)\)/, '$($1)'), detail: toolInfo[id].tooltip, id }));
+    const pick = await vscode.window.showQuickPick(items, { placeHolder: 'Select a tool to start' });
+    if (pick) await openTool(pick.id);
+  });
+
+  /** The word under the cursor, with a `Class.` qualifier in front of it if there is one. */
+  cmd('frc190.lookUpDocs', async () => {
+    const ed = vscode.window.activeTextEditor;
+    let query = '';
+    if (ed) {
+      const range = ed.document.getWordRangeAtPosition(ed.selection.active);
+      if (range) {
+        const word = ed.document.getText(range);
+        const before = ed.document.lineAt(range.start.line).text.slice(0, range.start.character);
+        const qualifier = /([A-Z]\w*)\.$/.exec(before)?.[1];
+        query = qualifier ? `${qualifier}.${word}` : word;
+      }
+    }
+    await control.request('docs', { query }).catch(fail('Could not open the API docs'));
+  });
+
+  cmd('frc190.checkpoint', async () => {
+    const message = await vscode.window.showInputBox({ prompt: 'Describe what you changed (Enter commits and pushes to GitHub)', placeHolder: 'Message' });
+    if (message === undefined) return;
+    await vscode.workspace.saveAll(false);
+    try {
+      const r = await control.request<{ committed: boolean; status: string; branch?: string }>('checkpoint', { message });
+      if (r.status === 'conflict') void vscode.window.showWarningMessage(`Saved, but your edits conflicted with a push; they're on branch ${r.branch}.`);
+      else void vscode.window.showInformationMessage(r.committed ? `Committed: "${message || 'Autosave'}"` : 'Nothing new to commit.');
+    } catch (e) {
+      fail('Could not save a checkpoint')(e as Error);
+    }
+  });
+
+  cmd('frc190.resetFile', async () => {
+    const ed = vscode.window.activeTextEditor;
+    const file = ed && rel(ed.document.uri);
+    if (!file || !hello) return void vscode.window.showInformationMessage('Open a file from your project first.');
+    const pick = await vscode.window.showQuickPick(
+      hello.lessons.map((l) => ({ label: l.title, description: l.id, id: l.id })),
+      { placeHolder: `Reset ${path.basename(file)} to the start of which lesson?` },
+    );
+    if (!pick) return;
+    const sure = await vscode.window.showWarningMessage(
+      `Replace ${file} with its version from the start of "${pick.label}"? Your current version stays in your git history.`,
+      { modal: true },
+      'Reset',
+    );
+    if (sure !== 'Reset') return;
+    await ed!.document.save();
+    try {
+      await control.request('resetFile', { path: file, lesson: pick.id });
+      void vscode.window.showInformationMessage(`Reset ${path.basename(file)} to the start of ${pick.label}.`);
+    } catch (e) {
+      fail(`Could not reset ${path.basename(file)}`)(e as Error);
+    }
+  });
+
+  cmd('frc190.applyToolchainUpdate', async () => {
+    await vscode.workspace.saveAll(false);
+    try {
+      await control.request('applyToolchainUpdate');
+      shownUpdate = undefined;
+      setContext('frc190.toolchainUpdate', false);
+      void vscode.window.showInformationMessage('Toolchain updated. Build to check that everything still compiles.', 'Build').then((a) => a && run('build'));
+    } catch (e) {
+      fail('Could not apply the update (ask a mentor)')(e as Error);
+    }
+  });
+
+  cmd('frc190.switchProject', async () => {
+    await vscode.workspace.saveAll(false);
+    await control.request('navigate', { to: 'welcome' }).catch(fail('Could not switch projects'));
+  });
+  cmd('frc190.back', async () => {
+    await vscode.workspace.saveAll(false);
+    await control.request('navigate', { to: 'back' }).catch(fail('Could not leave the IDE'));
+  });
+
+  // Opening a PathPlanner path or auto opens PathPlanner beside it (unless the student closed it before).
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor((ed) => {
+      const file = ed && rel(ed.document.uri);
+      if (file && /^src\/main\/deploy\/pathplanner\/.+\.(path|auto)$/.test(file)) {
+        void control.request('openTool', { tool: 'pathplanner', auto: true }).catch(() => undefined);
+      }
+    }),
+  );
+  // A debug session ending on its own (the student pressed Stop in the debug toolbar) stops the sim too.
+  context.subscriptions.push(
+    vscode.debug.onDidTerminateDebugSession((s) => {
+      if (s.name === 'Robot Code (simulation)' && simRunning) void control.request('stopSim').catch(() => undefined);
+    }),
+  );
+}
+
+export function deactivate(): void {
+  // Control.dispose runs through context.subscriptions.
+}

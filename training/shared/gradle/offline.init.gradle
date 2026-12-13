@@ -1,0 +1,4 @@
+// Runner image only (~/.gradle/init.d): the sandbox has no internet, so every Gradle build is
+// offline, including `./gradlew ...` typed in the IDE's terminal (the server already passes
+// --offline). Without this, Gradle would try to reach Maven Central and fail after a timeout.
+gradle.startParameter.offline = true
