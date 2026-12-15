@@ -15,6 +15,7 @@
 // Commands:
 //   build [course...]          generate snapshots into training/.generated/<course>/<NN-start|NN-end>/
 //   check [course...]          build, then compile every snapshot with Gradle
+//   libraries [course...]      download every library the courses need (CI fills its Gradle cache with it)
 //   sim-check [course...] [--all]
 //                              build, then run tools/sim-smoke.mjs on the snapshots students
 //                              simulate: the first lesson's start, the start of every lesson right
@@ -385,6 +386,41 @@ function check(courseIds) {
     process.exit(1);
   }
   console.log('\nall snapshots compile');
+}
+
+/**
+ * Download every library the courses need into the Gradle cache, for CI to save once and share.
+ * Maven Central answers 429 (Too Many Requests) to GitHub's shared machines now and then. Gradle keeps
+ * what it already has, so waiting and asking again gets the rest.
+ */
+function fetchLibraries(courseIds) {
+  const init = path.join(TRAINING_DIR, 'tools', 'fetch-libraries.init.gradle');
+  const finals = build(courseIds).filter((snap) => snap.name === 'final');
+  for (const { course, dir } of finals) {
+    const waits = [60, 120, 240, 480];
+    for (;;) {
+      try {
+        execFileSync('./gradlew', ['-I', GOMPEILIB_INIT, '-I', init, 'compileJava', 'frc190FetchLibraries', '--console=plain'], {
+          cwd: dir,
+          stdio: 'pipe',
+          maxBuffer: 1 << 28,
+          env: { ...process.env, FRC190_LOCAL_MAVEN: MAVEN_DIR },
+        });
+        console.log(`libraries ${course} ... ok`);
+        break;
+      } catch (err) {
+        const output = String(err.stdout ?? '') + String(err.stderr ?? '');
+        const busy = /status code (429|5\d\d)|timed out|Connection reset/i.test(output);
+        const wait = busy ? waits.shift() : undefined;
+        if (!wait) {
+          console.error(`libraries ${course} ... FAILED\n${output}`);
+          process.exit(1);
+        }
+        console.warn(`libraries ${course}: the Maven server is busy; trying again in ${wait} s`);
+        execFileSync('sleep', [String(wait)]);
+      }
+    }
+  }
 }
 
 /** Lesson text that tells students to run the simulator. */
@@ -1243,6 +1279,9 @@ async function main() {
       break;
     case 'check':
       check(target);
+      break;
+    case 'libraries':
+      fetchLibraries(target);
       break;
     case 'sim-check':
       await simCheck(target, { all: args.includes('--all') });

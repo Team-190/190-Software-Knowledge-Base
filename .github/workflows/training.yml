@@ -92,10 +92,10 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-apidocs-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
           # A new key (any toolchain.json edit) starts from the newest older cache, so only what
-          # changed downloads; ten jobs fetching everything at once gets Maven Central's 429s.
+          # changed downloads.
           restore-keys: |
             gradle-apidocs-
-            gradle-
+            gradle-libraries-
       # The API docs index lets `pages --check` verify every <Api> reference, and the build serve /apidocs.
       - run: npm run training -- gompeilib
       - run: npm run training -- apidocs
@@ -121,9 +121,47 @@ jobs:
             exit 1
           fi
 
+  # Every track's libraries, downloaded by one job and saved once. The jobs below only read this cache:
+  # when each one downloaded its own, Maven Central answered 429 (Too Many Requests), and the first
+  # job to finish saved a cache that was missing the other tracks' libraries.
+  libraries:
+    name: Download libraries
+    needs: [changes]
+    if: needs.changes.outputs.lessons == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
+          # A new key starts from an older cache, so only what changed downloads.
+          restore-keys: |
+            gradle-libraries-
+            gradle-
+      - uses: actions/setup-node@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+      - name: Read toolchain
+        id: tc
+        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: npm run training -- gompeilib
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: npm run training -- libraries
+
   lessons:
     name: Compile every lesson snapshot
-    needs: [changes]
+    needs: [changes, libraries]
     if: needs.changes.outputs.lessons == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -138,13 +176,13 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.tc.outputs.java }}
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4  # filled by the libraries job
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
-          restore-keys: gradle-  # see the apidocs job
+          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
+          restore-keys: gradle-libraries-
       # Build the pinned GompeiLib (toolchain.json "gompeilib") so every track compiles against it.
       # Bumping the pin to a commit with breaking API changes makes this job fail on the tracks that
       # need updating.
@@ -158,7 +196,7 @@ jobs:
   # snapshots students simulate (see `sim-check` in training/scripts/training.mjs) headless.
   lessons-sim:
     name: Simulate lesson snapshots (${{ matrix.course }})
-    needs: [changes]
+    needs: [changes, libraries]
     if: needs.changes.outputs.lessons == 'true'
     runs-on: ubuntu-latest
     strategy:
@@ -180,13 +218,13 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.tc.outputs.java }}
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4  # filled by the libraries job
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
-          restore-keys: gradle-  # see the apidocs job
+          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
+          restore-keys: gradle-libraries-
       - run: npm run training -- gompeilib
       - run: npm run training -- sim-check ${{ matrix.course }}
 

@@ -1,0 +1,15 @@
+// CI only (`npm run training -- libraries`): `./gradlew -I <this> frc190FetchLibraries` downloads every
+// library a course needs to compile and simulate into the Gradle cache. compileJava alone skips the
+// ones only needed at run time, and then each simulation job asks Maven Central for them at once.
+allprojects { p ->
+    p.tasks.register('frc190FetchLibraries') {
+        doLast {
+            int files = 0
+            p.configurations
+                .matching { it.canBeResolved && !it.name.startsWith('test') && !it.name.contains('Debug') } // simulating uses release builds
+                .toList() // resolving one can add another
+                .each { files += it.resolve().size() }
+            println "frc190FetchLibraries ${p.path}: ${files} files"
+        }
+    }
+}
