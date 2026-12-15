@@ -1,5 +1,5 @@
-import Link from '@docusaurus/Link';
 import type { JSX, ReactNode } from 'react';
+import ShowInCode from './ShowInCode';
 import styles from './training.module.css';
 
 type ExerciseProps = {
@@ -15,7 +15,7 @@ type ExerciseProps = {
   challenge?: boolean;
 };
 
-/** A hands-on task. With course/lesson set, links into the built-in IDE at that lesson's code. */
+/** A hands-on task. With course/lesson set, links to that lesson's code in the IDE (ShowInCode). */
 export default function Exercise({
   title,
   children,
@@ -24,10 +24,6 @@ export default function Exercise({
   file,
   challenge,
 }: ExerciseProps): JSX.Element {
-  const params = new URLSearchParams();
-  if (course) params.set('course', course);
-  if (lesson) params.set('lesson', lesson);
-  if (file) params.set('file', file);
   return (
     <section className={challenge ? styles.challenge : styles.exercise}>
       <header>
@@ -35,11 +31,7 @@ export default function Exercise({
         <strong>{title}</strong>
       </header>
       <div>{children}</div>
-      {course && (
-        <Link className="button button--primary button--sm" to={`/ide?${params.toString()}`}>
-          Open in the IDE
-        </Link>
-      )}
+      {course && <ShowInCode course={course} lesson={lesson} file={file} />}
     </section>
   );
 }

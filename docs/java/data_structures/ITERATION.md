@@ -18,7 +18,10 @@ the Control Flow section, but now that you have real collections to work with, i
 worth revisiting. It automatically walks through every element of an array or
 collection, without needing to manually track an index.
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+// #endsetup
 ArrayList<Integer> scoredPieces = new ArrayList<Integer>();
 scoredPieces.add(1);
 scoredPieces.add(2);
@@ -41,15 +44,18 @@ for-each loop. Doing so throws a `ConcurrentModificationException`.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run throws
+// #setup
+import java.util.ArrayList;
+// #endsetup
 ArrayList<Integer> scoredPieces = new ArrayList<Integer>();
 scoredPieces.add(1);
 scoredPieces.add(2);
 scoredPieces.add(3);
 
 for (int piece : scoredPieces) {
-  if (piece == 2) {
-    scoredPieces.remove(Integer.valueOf(2)); // Throws ConcurrentModificationException
+  if (piece == 1) {
+    scoredPieces.remove(Integer.valueOf(1)); // Throws ConcurrentModificationException
   }
 }
 ```
@@ -67,7 +73,10 @@ Iterator<[type]> [iterator name] = [collection name].iterator();
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+// #endsetup
 import java.util.Iterator;
 
 ArrayList<Integer> scoredPieces = new ArrayList<Integer>();
@@ -83,7 +92,11 @@ while (iterator.hasNext()) {
     iterator.remove(); // Safely removes the current element
   }
 }
+
+System.out.println(scoredPieces); // Prints [1, 3]
 ```
+
+**Try it:** remove every odd number instead.
 </details>
 
 | Method       | Description                                         |

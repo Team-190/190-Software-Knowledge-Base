@@ -85,5 +85,16 @@
     "$comment": "PathPlanner GUI for the IDE's browser build (platform/pathplanner-web/build.sh). The 2027 branch, matching PathplannerLib 2027.0.0-alpha-4.1; bump with the vendordep.",
     "repo": "mjansen4857/pathplanner",
     "commit": "7fbd7980c5f81874d56a5b64c39fb8d8c3037352"
+  },
+  "elastic": {
+    "$comment": "Elastic dashboard for the IDE: its own web build from the GitHub release, plus a small bridge script (platform/elastic-web/build.sh). sha256 is the release page's digest for Elastic-Web.zip.",
+    "repo": "Gold872/elastic_dashboard",
+    "tag": "v2027.0.0-alpha10",
+    "sha256": "252406961e2960ca86e092fb5b3bb2dbc616a0b42473e5323b5aff7fa7572f2e"
+  },
+  "playground": {
+    "$comment": "Runnable snippets: javac and TeaVM as WebAssembly, built from this commit of teavm-javac (platform/java-playground/build.sh). Its kit uses the wpilib version above.",
+    "repo": "konsoletyper/teavm-javac",
+    "commit": "b89345ad7448692ca06fc5e77dfef96eccdbea88"
   }
 }

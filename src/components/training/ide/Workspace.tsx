@@ -9,22 +9,32 @@ import ApiSearch from '@site/src/components/apidocs/ApiSearch';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
 import { Api, useApiBase, versionLines, type CourseInfo, type OpenResult, type ServerVersion, type TreeEntry, type User } from './api';
 import DriverStation from './DriverStation';
+import ElasticPane from './ElasticPane';
+import LessonPane from './LessonPane';
 import PathPlannerPane from './PathPlannerPane';
 import styles from './ide.module.css';
-import { DEFAULT_LAYOUT, useLayout } from './layout';
+import { ROOMY_PX, VIEWS, ZONES, changeView, makeRoom, useLayout, viewById, viewState, withTool, withView, withoutTool, type DockTool, type ZoneId } from './layout';
+import type { PaneMessage } from './lessonBridge';
 import Sash from './shell/Sash';
-import { toolById, type ToolContext, type ToolId } from './tools';
+import FitFrame from './FitFrame';
+import { TOOLS, toolById, type ToolContext, type ToolId } from './tools';
 import { NoNameWarning } from './Welcome';
 
 type Props = {
   course: string;
   lesson?: string;
   file?: string;
+  /** The heading the student was reading when they opened the IDE. */
+  at?: string;
 };
 
-/** Below this width only one tool pane shows beside VS Code (the most recently opened). */
+/** Below this width one zone shows at a time. */
 const NARROW_PX = 1100;
-const MIN_GROUP_PX = 220;
+const MIN_ZONE_PX = 260;
+/** HAL device types the robot outputs leave out: only XRP lessons use DIO. */
+const NO_TYPES: string[] = [];
+const DIO_ONLY = ['DIO'];
+const lastPageKey = (course: string) => `frc190.ide.page.${course}`;
 /** The robot program died: the sim panes say so instead of retrying forever. */
 const ROBOT_CRASH = /The robot program quit unexpectedly|Unhandled exception/;
 
@@ -34,19 +44,38 @@ function WpilibLogo({ size = 16 }: { size?: number }): JSX.Element {
 }
 
 /**
- * The training IDE for one project: the student's real VS Code (code-server in their sandbox on
- * the training server, in an iframe) with the tools beside it as split panes: Driver Station,
- * AdvantageScope, PathPlanner, API docs. VS Code's own extension (platform/vscode-extension) asks
- * for tools through the server; this page listens on the project's console websocket and opens
- * them, by itself when the sim starts or a path is opened (unless the student closed that tool).
+ * The training IDE for one project, in three zones: the lesson (any knowledge base page), the
+ * student's real VS Code (code-server in their sandbox on the training server, in an iframe), and a
+ * dock with a tab per open tool (AdvantageScope, Elastic, PathPlanner, API docs). The Driver Station
+ * is a bar along the bottom. Views arrange the zones for a job (layout.ts).
+ *
+ * VS Code's own extension (platform/vscode-extension) asks for tools and lessons through the server;
+ * this page listens on the project's console websocket. Tools also open by themselves when the sim
+ * starts or a path is opened (unless the student closed that tool).
  */
-export default function Workspace({ course, lesson, file }: Props): JSX.Element {
+export default function Workspace({ course, lesson, file, at }: Props): JSX.Element {
   const { api: apiBase, ascope } = useApiBase();
   const { siteConfig } = useDocusaurusContext();
   const pathPlannerUrl = siteConfig.customFields?.pathPlannerUrl ? String(siteConfig.customFields.pathPlannerUrl) : undefined;
+  const elasticUrl = siteConfig.customFields?.elasticUrl ? String(siteConfig.customFields.elasticUrl) : undefined;
   const api = useMemo(() => new Api(apiBase), [apiBase]);
   const history = useHistory();
   const [layout, update] = useLayout(course);
+  // Someone who comes from a lesson's button wants that lesson and their code, whatever view they left open.
+  // The button's `file` then leaves the address, so a reload comes back to the view they were in.
+  useEffect(() => {
+    if (!file) return;
+    update((l) => {
+      const { lesson: page, code } = viewState(l).zones;
+      const next = page && code ? l : { ...l, ...withView(l, 'learn', () => false) };
+      // On a small screen a tool left open would squeeze both; its button is still there.
+      return { ...next, ...changeView(next, { zones: { lesson: true, code: true, ...(window.innerWidth < ROOMY_PX && { dock: false }) } }) };
+    });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('file');
+    window.history.replaceState(window.history.state, '', url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [courses, setCourses] = useState<CourseInfo[]>([]);
@@ -65,6 +94,14 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   const [restart, setRestart] = useState<{ at: number; reason: string }>();
   const [now, setNow] = useState(() => Date.now());
   const [narrow, setNarrow] = useState(false);
+  /** The one zone showing on a narrow screen. */
+  const [narrowZone, setNarrowZone] = useState<ZoneId>('code');
+  const [dsExpanded, setDsExpanded] = useState(false);
+  /** The page in the lesson pane, and where to send it next. */
+  const [page, setPage] = useState<{ path: string; title: string }>();
+  const [paneGo, setPaneGo] = useState<{ to: string; n: number }>();
+  const [notice, setNotice] = useState<string>();
+  const [toolMenu, setToolMenu] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [docsQuery, setDocsQuery] = useState('');
   const [docsUrl, setDocsUrl] = useState<string>();
@@ -77,10 +114,12 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
 
   const courseInfo = courses.find((c) => c.id === course);
   const isTeam = opened?.kind === 'team';
-  const toolCtx: ToolContext = { hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')), pathPlannerUrl };
+  const toolCtx: ToolContext = { hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')), pathPlannerUrl, elasticUrl };
   const toolCtxRef = useRef(toolCtx);
   toolCtxRef.current = toolCtx;
-  const ascopeUrl = `${ascope}/?nt=${encodeURIComponent(api.wsUrl(`/api/workspaces/${course}/nt`))}`;
+  const ntUrl = api.wsUrl(`/api/workspaces/${course}/nt`);
+  const elasticSrc = `${elasticUrl}?${new URLSearchParams({ nt: ntUrl, project: course })}`;
+  const ascopeUrl = `${ascope}/?nt=${encodeURIComponent(ntUrl)}`;
 
   /** The lesson page this IDE was opened for, or the site home. */
   const lessonDoc = lesson && courseInfo && !isTeam ? courseInfo.lessons.find((l) => l.id === lesson)?.doc : undefined;
@@ -89,38 +128,48 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
   backHrefRef.current = backHref;
 
   // ---- tools --------------------------------------------------------------------------------
-  /** Opens a tool pane. 'auto' respects the student having closed it before; 'manual' resets that. */
+  const tight = () => (groupsRef.current?.clientWidth ?? window.innerWidth) < ROOMY_PX;
+  /** Opens a tool. 'auto' respects the student having closed it before; 'manual' resets that. */
   const openTool = useCallback(
     (id: ToolId, how: 'manual' | 'auto' = 'manual') => {
+      if (id === 'ds') {
+        // Always on screen; asking for it opens the outputs above the bar.
+        if (how === 'manual') setDsExpanded(true);
+        return;
+      }
       if (!toolById(id).available(toolCtxRef.current)) return;
       update((l) => {
-        if (how === 'auto' && l.dismissed.includes(id)) return {};
-        return {
-          tools: l.tools.includes(id) ? (narrow ? [...l.tools.filter((t) => t !== id), id] : l.tools) : [...l.tools, id],
-          dismissed: how === 'manual' ? l.dismissed.filter((t) => t !== id) : l.dismissed,
-        };
+        const next = { ...l, ...withTool(l, id, how) };
+        return tight() && !viewState(l).zones.dock ? { ...next, ...makeRoom(next, 'dock') } : next;
       });
+      if (how === 'manual') setNarrowZone('dock');
     },
-    [update, narrow],
+    [update],
   );
   const openToolRef = useRef(openTool);
   openToolRef.current = openTool;
-  const closeTool = useCallback(
-    (id: ToolId) => update((l) => ({ tools: l.tools.filter((t) => t !== id), dismissed: l.dismissed.includes(id) ? l.dismissed : [...l.dismissed, id] })),
+  const closeTool = useCallback((id: DockTool) => update((l) => withoutTool(l, id)), [update]);
+  const showZone = useCallback(
+    (zone: ZoneId, show: boolean) => {
+      update((l) => {
+        const next = { ...l, ...changeView(l, { zones: { [zone]: show } }) };
+        return show && tight() ? { ...next, ...makeRoom(next, zone) } : next;
+      });
+      if (show) setNarrowZone(zone);
+    },
     [update],
   );
-  const popOut = (id: ToolId) => {
-    const url = id === 'ascope' ? ascopeUrl : id === 'pathplanner' ? pathPlannerUrl : undefined;
+  const popOut = (id: DockTool) => {
+    const url = id === 'ascope' ? ascopeUrl : id === 'pathplanner' ? pathPlannerUrl : id === 'elastic' ? elasticSrc : undefined;
     if (!url) return;
     window.open(url, `frc190-${id}`, 'noopener');
     closeTool(id);
   };
 
-  // Sim started → Driver Station + AdvantageScope (unless the student closed them before).
+  // Sim started → AdvantageScope (unless the student closed it before).
   const wasRunning = useRef(false);
   useEffect(() => {
     if (simRunning && !wasRunning.current) {
-      openTool('ds', 'auto');
       openTool('ascope', 'auto');
       setAscopeSeen(true);
     }
@@ -133,6 +182,51 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // ---- the lesson beside the code -------------------------------------------------------------
+  /** The page the pane starts on: the lesson, else wherever the student last was, else the first lesson. */
+  const startPage = useMemo(() => {
+    if (!opened) return undefined;
+    if (lessonDoc) return `/${lessonDoc}${at ? `#${at}` : ''}`;
+    const last = window.localStorage.getItem(lastPageKey(course));
+    if (last?.startsWith('/')) return last;
+    const first = courseInfo?.lessons[0]?.doc;
+    return first ? `/${first}` : '/';
+    // The first answer stands: after that the student moves around inside the pane.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(opened), courses.length > 0]);
+
+  const openLesson = useCallback(
+    (id?: string) => {
+      const doc = id && courseInfo?.lessons.find((l) => l.id === id)?.doc;
+      if (doc) setPaneGo((g) => ({ to: `/${doc}`, n: (g?.n ?? 0) + 1 }));
+      showZone('lesson', true);
+    },
+    [courseInfo, showZone],
+  );
+  const openLessonRef = useRef(openLesson);
+  openLessonRef.current = openLesson;
+
+  const onPaneMessage = (msg: PaneMessage) => {
+    if (msg.frc190 === 'page') {
+      setPage({ path: msg.path, title: msg.title });
+      window.localStorage.setItem(lastPageKey(course), msg.path);
+      const here = courseInfo?.lessons.find((l) => `/${l.doc}` === msg.path.replace(/\/$/, ''));
+      // The address bar and the API docs suggestions follow the lesson.
+      if (here && here.id !== lesson) history.replace(`/ide?${new URLSearchParams({ course, lesson: here.id })}`);
+    } else if (msg.frc190 === 'show') {
+      if (!msg.file) return;
+      setNarrowZone('code');
+      showZone('code', true);
+      api.show(course, msg.file, msg.lesson && `TODO(${msg.lesson})`).catch((e: Error) => setNotice(`Couldn't open that file: ${e.message}`));
+    } else if (msg.frc190 === 'docs') void lookUpRef.current(msg.query);
+  };
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(undefined), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   // ---- API docs -----------------------------------------------------------------------------
   useEffect(() => {
@@ -237,7 +331,8 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
           if (msg.action === 'openTool') {
             if (msg.tool === 'pathplanner') refreshTree();
             openToolRef.current(msg.tool as ToolId, msg.auto ? 'auto' : 'manual');
-          } else if (msg.action === 'docs') void lookUpRef.current(String(msg.query ?? ''));
+          } else if (msg.action === 'lesson') openLessonRef.current(msg.lesson ? String(msg.lesson) : undefined);
+          else if (msg.action === 'docs') void lookUpRef.current(String(msg.query ?? ''));
           else if (msg.action === 'navigate') {
             if (msg.to === 'welcome') history.push('/ide');
             else window.location.href = backHrefRef.current;
@@ -275,7 +370,15 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     return () => clearInterval(tick);
   }, [restart]);
 
-  const simulateAgain = () => void api.startSim(course).catch(() => undefined);
+  const simulate = () =>
+    void api
+      .startSim(course)
+      .then((r) => {
+        const n = r.diagnostics.filter((d) => d.severity === 'error').length;
+        if (!r.ok) setNotice(`Your code has ${n || 'some'} error${n === 1 ? '' : 's'}, so it can't simulate yet. VS Code underlines them in red.`);
+      })
+      .catch((e: Error) => setNotice(`Couldn't start the simulator: ${e.message}`));
+  const stopSim = () => void api.stopSim(course).catch(() => undefined);
 
   // ---- render: signed out -------------------------------------------------------------------
   const returnTo = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/ide';
@@ -329,38 +432,51 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
     );
   }
 
-  // ---- render: VS Code + tools ----------------------------------------------------------------
-  const visibleTools = narrow ? layout.tools.slice(-1) : layout.tools;
-  const groupIds = ['code', ...visibleTools];
-  const weight = (id: string) => layout.weights[id] ?? 2;
-  const startGroupDrag = (left: string, right: string) => {
+  // ---- render: the lesson, VS Code and the tools ------------------------------------------------
+  const view = viewState(layout);
+  const tools = layout.tools.filter((id) => toolById(id).available(toolCtx));
+  const front = layout.tool && tools.includes(layout.tool) ? layout.tool : tools[0];
+  const wanted: Record<ZoneId, boolean> = { lesson: view.zones.lesson, code: view.zones.code, dock: view.zones.dock && tools.length > 0 };
+  const anyZone = ZONES.some((z) => wanted[z]);
+  const narrowShown: ZoneId = narrowZone === 'dock' && tools.length === 0 ? 'code' : narrowZone;
+  const shown = (z: ZoneId): boolean => (narrow ? z === narrowShown : anyZone ? wanted[z] : z === 'code');
+  const zones = ZONES.filter(shown);
+  const startZoneDrag = (left: ZoneId, right: ZoneId) => {
     const width = groupsRef.current?.clientWidth ?? 1000;
-    const total = groupIds.reduce((s, id) => s + weight(id), 0);
-    dragStart.current = { a: weight(left), b: weight(right), px: width / total };
+    const total = zones.reduce((sum, z) => sum + view.weights[z], 0);
+    dragStart.current = { a: view.weights[left], b: view.weights[right], px: width / total };
   };
-  const moveGroupSash = (left: string, right: string, dx: number) => {
+  const moveZoneSash = (left: ZoneId, right: ZoneId, dx: number) => {
     const { a, b, px } = dragStart.current;
-    const min = MIN_GROUP_PX / px;
+    const min = Math.min(MIN_ZONE_PX / px, (a + b) / 2);
     const na = Math.min(Math.max(a + dx / px, min), a + b - min);
-    update((l) => ({ weights: { ...l.weights, [left]: na, [right]: a + b - na } }));
+    update((l) => changeView(l, { weights: { [left]: na, [right]: a + b - na } }));
   };
+  const resetSash = () => update((l) => changeView(l, { weights: viewById(l.view).start.weights }));
+  const closed = TOOLS.filter((t): t is typeof t & { id: DockTool } => t.id !== 'ds' && t.available(toolCtx) && !tools.includes(t.id as DockTool));
 
-  const renderTool = (id: ToolId): ReactNode => {
+  const renderTool = (id: DockTool): ReactNode => {
     switch (id) {
-      case 'ds':
-        return (
-          <div className={styles.toolScroll}>
-            <DriverStation url={api.wsUrl(`/api/workspaces/${course}/halsim`)} running={simRunning} hiddenTypes={course === 'xrp' ? [] : ['DIO']} />
-          </div>
-        );
       case 'ascope':
         return simRunning || ascopeSeen ? (
-          <iframe key={ascopeKey} className={styles.toolFrame} src={ascopeUrl} title="AdvantageScope" allow="fullscreen; clipboard-read; clipboard-write" />
+          <FitFrame key={ascopeKey} minWidth={800} minHeight={400} src={ascopeUrl} title="AdvantageScope" allow="fullscreen; clipboard-read; clipboard-write" />
         ) : (
           <div className={styles.toolEmpty}>
             <i className="codicon codicon-graph-line" />
             <p>AdvantageScope shows live data from the simulator. Press F5 in VS Code (WPILib: Simulate Robot Code) to start it.</p>
-            <button type="button" className={styles.vsButton} onClick={simulateAgain}>
+            <button type="button" className={styles.vsButton} onClick={simulate}>
+              <i className="codicon codicon-debug-start" /> Simulate Robot Code
+            </button>
+          </div>
+        );
+      case 'elastic':
+        return simRunning || ascopeSeen ? (
+          <ElasticPane url={elasticSrc} api={api} course={course} tree={tree} />
+        ) : (
+          <div className={styles.toolEmpty}>
+            <i className="codicon codicon-dashboard" />
+            <p>Elastic is the dashboard the drive team uses. It shows live values from the simulator, so start that first.</p>
+            <button type="button" className={styles.vsButton} onClick={simulate}>
               <i className="codicon codicon-debug-start" /> Simulate Robot Code
             </button>
           </div>
@@ -401,82 +517,179 @@ export default function Workspace({ course, lesson, file }: Props): JSX.Element 
           </span>
         </div>
       )}
-      <div className={styles.groups} ref={groupsRef}>
-        <div className={styles.toolGroup} style={{ order: 0, flex: `${weight('code')} 1 0` }}>
-          <div className={styles.toolBody}>
-            <iframe
-              className={styles.vscodeFrame}
-              src={`${apiBase}${opened.editor}`}
-              title="VS Code"
-              allow="clipboard-read; clipboard-write; fullscreen"
-            />
-            {dragging && <div className={styles.dragShield} />}
+      <nav className={styles.viewBar} aria-label="Views">
+        <a className={styles.titleBack} href={backHref} title="Leave the IDE">
+          <i className="codicon codicon-chevron-left" /> Knowledge base
+        </a>
+        <span className={styles.titleSpacer} />
+        {narrow ? (
+          <div className={styles.viewTabs} role="tablist" aria-label="Show">
+            {(['lesson', 'code'] as ZoneId[]).map((z) => (
+              <button key={z} type="button" role="tab" aria-selected={narrowShown === z} className={clsx(styles.viewTab, narrowShown === z && styles.viewTabActive)} onClick={() => setNarrowZone(z)}>
+                {z === 'lesson' ? 'Lesson' : 'Code'}
+              </button>
+            ))}
+            {tools.length > 0 && (
+              <button type="button" role="tab" aria-selected={narrowShown === 'dock'} className={clsx(styles.viewTab, narrowShown === 'dock' && styles.viewTabActive)} onClick={() => setNarrowZone('dock')}>
+                Tools
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className={styles.viewTabs} role="radiogroup" aria-label="View">
+            {VIEWS.filter((v) => !v.tools.length || v.tools.some((t) => toolById(t).available(toolCtx))).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="radio"
+                aria-checked={layout.view === v.id}
+                title={v.description}
+                className={clsx(styles.viewTab, layout.view === v.id && styles.viewTabActive)}
+                onClick={() => update((l) => withView(l, v.id, (t) => toolById(t).available(toolCtx)))}>
+                <i className={`codicon codicon-${v.icon}`} /> {v.title}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className={styles.titleSpacer} />
+        <div className={styles.zoneToggles}>
+          {!narrow && (
+            <>
+              <button type="button" aria-pressed={wanted.lesson} title="Show or hide the lesson" onClick={() => showZone('lesson', !view.zones.lesson)}>
+                <i className="codicon codicon-mortar-board" /> Lesson
+              </button>
+              <button type="button" aria-pressed={wanted.code} title="Show or hide your code" onClick={() => showZone('code', !view.zones.code)}>
+                <i className="codicon codicon-code" /> Code
+              </button>
+            </>
+          )}
+          <div
+            className={styles.toolMenuWrap}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setToolMenu(false)}
+            onKeyDown={(e) => e.key === 'Escape' && setToolMenu(false)}>
+            <button type="button" aria-expanded={toolMenu} title="Open a tool" onClick={() => setToolMenu((m) => !m)}>
+              <i className="codicon codicon-tools" /> Tools <i className="codicon codicon-chevron-down" />
+            </button>
+            {toolMenu && (
+              <div className={styles.toolMenu}>
+                {TOOLS.filter((t) => t.available(toolCtx)).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      openTool(t.id);
+                      setToolMenu(false);
+                    }}>
+                    <i className={`codicon codicon-${t.icon}`} />
+                    <span>
+                      <strong>{t.title}</strong>
+                      <small>{t.description}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-        {/* Every open tool stays mounted (keeps its sockets alive), even when hidden on a narrow
-            screen; CSS order places it, so reordering never remounts it. */}
-        {layout.tools.map((id) => {
-          const tool = toolById(id);
-          const slot = visibleTools.indexOf(id);
+      </nav>
+      {notice && (
+        <div className={styles.simEndedBanner} role="status">
+          <i className="codicon codicon-info" />
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(undefined)}>
+            OK
+          </button>
+        </div>
+      )}
+      {/* Zones and tools stay mounted when hidden (they keep their sockets, scroll and undo). Hidden
+          ones stay full size with `visibility`, so AdvantageScope, PathPlanner and Elastic never lay
+          themselves out at zero width. */}
+      <div className={styles.groups} ref={groupsRef}>
+        {ZONES.map((z) => {
+          const slot = zones.indexOf(z);
           const visible = slot >= 0;
-          const left = slot === 0 ? 'code' : visibleTools[slot - 1];
+          const left = zones[slot - 1];
           return (
-            <Fragment key={id}>
-              {visible && (
-                <Sash
-                  direction="vertical"
-                  order={2 * slot + 1}
-                  onStart={() => startGroupDrag(left, id)}
-                  onMove={(dx) => moveGroupSash(left, id, dx)}
-                  onDragging={setDragging}
-                  onReset={() => update((l) => ({ weights: { ...l.weights, [left]: DEFAULT_LAYOUT.weights[left] ?? 2, [id]: DEFAULT_LAYOUT.weights[id] ?? 2 } }))}
-                />
+            <Fragment key={z}>
+              {visible && slot > 0 && (
+                <Sash direction="vertical" onStart={() => startZoneDrag(left, z)} onMove={(dx) => moveZoneSash(left, z, dx)} onDragging={setDragging} onReset={resetSash} />
               )}
-              <div className={styles.toolGroup} hidden={!visible} style={{ order: 2 * slot + 2, flex: `${weight(id)} 1 0` }}>
-                <div className={styles.tabBar}>
-                  <div className={styles.tabScroll}>
-                    <div className={clsx(styles.tab, styles.tabActive)} role="tab" aria-selected>
-                      <span className={styles.tabLabel}>
-                        <i className={`codicon codicon-${tool.icon}`} />
-                        {tool.title}
-                      </span>
-                      <button type="button" className={styles.tabClose} aria-label={`Close ${tool.title}`} onClick={() => closeTool(id)}>
-                        <i className="codicon codicon-close" />
-                      </button>
-                    </div>
+              <div className={clsx(styles.toolGroup, !visible && styles.offstage)} style={visible ? { flex: `${view.weights[z]} 1 0` } : undefined} aria-hidden={!visible}>
+                {z === 'lesson' && startPage && (
+                  <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onMessage={onPaneMessage} onClose={() => showZone('lesson', false)} />
+                )}
+                {z === 'code' && (
+                  <div className={styles.toolBody}>
+                    <iframe className={styles.vscodeFrame} src={`${apiBase}${opened.editor}`} title="VS Code" allow="clipboard-read; clipboard-write; fullscreen" />
                   </div>
-                  <div className={styles.tabActions}>
-                    {id === 'ascope' && (
-                      <button type="button" title="Reload AdvantageScope" aria-label="Reload AdvantageScope" onClick={() => setAscopeKey((k) => k + 1)}>
-                        <i className="codicon codicon-refresh" />
-                      </button>
-                    )}
-                    {tool.popOut && (
-                      <button type="button" title="Open in New Window" aria-label={`Open ${tool.title} in a new window`} onClick={() => popOut(id)}>
-                        <i className="codicon codicon-link-external" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className={styles.toolBody}>
-                  {simEnded && !simRunning && (id === 'ascope' || id === 'ds') && (
-                    <div className={clsx(styles.simEndedBanner, simEnded === 'crashed' && styles.simEndedCrashed)} role="status">
-                      <i className={`codicon codicon-${simEnded === 'crashed' ? 'error' : 'debug-stop'}`} />
-                      <span>{simEnded === 'crashed' ? 'The robot program crashed (see the WPILib output in VS Code).' : 'The simulator stopped.'}</span>
-                      <button type="button" onClick={simulateAgain}>
-                        Simulate again
-                      </button>
+                )}
+                {z === 'dock' && tools.length > 0 && (
+                  <>
+                    <div className={styles.tabBar}>
+                      <div className={styles.tabScroll} role="tablist" aria-label="Tools">
+                        {tools.map((id) => (
+                          <div key={id} className={clsx(styles.tab, id === front && styles.tabActive)}>
+                            <button type="button" role="tab" aria-selected={id === front} className={styles.tabLabel} onClick={() => update({ tool: id })}>
+                              <i className={`codicon codicon-${toolById(id).icon}`} />
+                              {toolById(id).title}
+                            </button>
+                            <button type="button" className={styles.tabClose} aria-label={`Close ${toolById(id).title}`} onClick={() => closeTool(id)}>
+                              <i className="codicon codicon-close" />
+                            </button>
+                          </div>
+                        ))}
+                        {closed.map((t) => (
+                          <button key={t.id} type="button" className={styles.tabGhost} title={`Open ${t.title}`} aria-label={`Open ${t.title}`} onClick={() => openTool(t.id)}>
+                            <i className={`codicon codicon-${t.icon}`} />
+                          </button>
+                        ))}
+                      </div>
+                      <div className={styles.tabActions}>
+                        {front === 'ascope' && (
+                          <button type="button" title="Reload AdvantageScope" aria-label="Reload AdvantageScope" onClick={() => setAscopeKey((k) => k + 1)}>
+                            <i className="codicon codicon-refresh" />
+                          </button>
+                        )}
+                        {front && toolById(front).popOut && (
+                          <button type="button" title="Open in New Window" aria-label={`Open ${toolById(front).title} in a new window`} onClick={() => popOut(front)}>
+                            <i className="codicon codicon-link-external" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {renderTool(id)}
-                  {dragging && <div className={styles.dragShield} />}
-                </div>
+                    {simEnded && !simRunning && (front === 'ascope' || front === 'elastic') && (
+                      <div className={clsx(styles.simEndedBanner, simEnded === 'crashed' && styles.simEndedCrashed)} role="status">
+                        <i className={`codicon codicon-${simEnded === 'crashed' ? 'error' : 'debug-stop'}`} />
+                        <span>{simEnded === 'crashed' ? 'The robot program crashed (see the WPILib output in VS Code).' : 'The simulator stopped.'}</span>
+                        <button type="button" onClick={simulate}>
+                          Simulate again
+                        </button>
+                      </div>
+                    )}
+                    <div className={styles.toolBody}>
+                      {tools.map((id) => (
+                        <div key={id} className={clsx(styles.toolSlot, id !== front && styles.offstage)} aria-hidden={id !== front}>
+                          {renderTool(id)}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {dragging && <div className={styles.dragShield} />}
               </div>
             </Fragment>
           );
         })}
       </div>
+      <DriverStation
+        url={api.wsUrl(`/api/workspaces/${course}/halsim`)}
+        running={simRunning}
+        hiddenTypes={course === 'xrp' ? NO_TYPES : DIO_ONLY}
+        expanded={dsExpanded}
+        onExpand={setDsExpanded}
+        onSimulate={simulate}
+        onStop={stopSim}
+      />
     </div>
   );
 }
-

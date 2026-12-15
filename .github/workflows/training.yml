@@ -102,6 +102,17 @@ jobs:
       # Lesson pages are generated: fail if lessons.yml/skills.yml are invalid (missing guide or brief,
       # unknown skill, an API reference that no longer exists after a version bump) or a page is stale.
       - run: npm run training -- pages --check
+      - run: npm test
+      # The Java compiler for runnable snippets takes minutes to build, and only changes with its pin.
+      - uses: actions/cache@v4
+        id: playground
+        with:
+          path: platform/java-playground/dist
+          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json') }}
+      - name: Build the Java playground
+        run: platform/java-playground/build.sh ${{ steps.playground.outputs.cache-hit == 'true' && '--kit' || '' }}
+      # Every ```java run snippet in docs/ has to do what its page says.
+      - run: npm run training -- snippets
       - run: npm run build
       - name: Lesson code must not use pre-2027 WPILib packages
         run: |

@@ -1,0 +1,88 @@
+import { useEffect, useRef, type JSX } from 'react';
+import { paneName, type PaneMessage } from './lessonBridge';
+import styles from './ide.module.css';
+
+type Props = {
+  course: string;
+  /** The page to start on (a site path, maybe with a #heading). */
+  start: string;
+  /** Set to send the pane to another page; `n` makes repeated requests for one page count. */
+  go?: { to: string; n: number };
+  title?: string;
+  onMessage: (msg: PaneMessage) => void;
+  onClose: () => void;
+};
+
+const scrollKey = (path: string) => `frc190.lesson.scroll.${path}`;
+
+/**
+ * The lesson beside the code: the real docs page in an iframe (same site), without the site's
+ * navigation. Any knowledge base page works, with back and forward, and each page keeps its place.
+ */
+export default function LessonPane({ course, start, go, title, onMessage, onClose }: Props): JSX.Element {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const startRef = useRef(start);
+  const onMessageRef = useRef(onMessage);
+  onMessageRef.current = onMessage;
+
+  useEffect(() => {
+    const listen = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || e.origin !== window.location.origin) return;
+      const msg = e.data as PaneMessage;
+      if (msg && typeof msg === 'object' && typeof msg.frc190 === 'string') onMessageRef.current(msg);
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, []);
+
+  useEffect(() => {
+    const win = frame.current?.contentWindow;
+    if (!go || !win) return;
+    const to = new URL(go.to, window.location.origin);
+    if (win.location.pathname !== to.pathname) win.location.assign(to.href);
+  }, [go]);
+
+  /** A reload keeps the student's place on the page (unless they came for a certain heading). */
+  const onLoad = () => {
+    const win = frame.current?.contentWindow;
+    if (!win) return;
+    const place = Number(window.sessionStorage.getItem(scrollKey(win.location.pathname)));
+    if (win.location.hash) {
+      // The site scrolls to a heading as it starts, before code blocks and fonts settle: do it again after.
+      const id = decodeURIComponent(win.location.hash.slice(1));
+      setTimeout(() => win.document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }), 250);
+    } else if (place) win.scrollTo({ top: place });
+    win.addEventListener('scroll', () => window.sessionStorage.setItem(scrollKey(win.location.pathname), String(Math.round(win.scrollY))), { passive: true });
+  };
+
+  const history = (n: number) => frame.current?.contentWindow?.history.go(n);
+
+  return (
+    <>
+      <div className={styles.tabBar}>
+        <div className={styles.tabScroll}>
+          <div className={`${styles.tab} ${styles.tabActive}`}>
+            <span className={styles.tabLabel}>
+              <i className="codicon codicon-mortar-board" />
+              <span className={styles.lessonTitle}>{title ?? 'Lesson'}</span>
+            </span>
+            <button type="button" className={styles.tabClose} aria-label="Hide the lesson" title="Hide the lesson" onClick={onClose}>
+              <i className="codicon codicon-close" />
+            </button>
+          </div>
+        </div>
+        <div className={styles.tabActions}>
+          <button type="button" title="Back" aria-label="Back" onClick={() => history(-1)}>
+            <i className="codicon codicon-arrow-left" />
+          </button>
+          <button type="button" title="Forward" aria-label="Forward" onClick={() => history(1)}>
+            <i className="codicon codicon-arrow-right" />
+          </button>
+        </div>
+      </div>
+      <div className={styles.toolBody}>
+        <iframe ref={frame} className={styles.lessonFrame} name={paneName(course)} src={startRef.current} title="Lesson" onLoad={onLoad} allow="clipboard-write" />
+      </div>
+    </>
+  );
+}

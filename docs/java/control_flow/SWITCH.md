@@ -33,7 +33,7 @@ switch ([variable]) {
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
 int allianceStation = 2;
 
 switch (allianceStation) {
@@ -50,19 +50,28 @@ switch (allianceStation) {
         System.out.println("Invalid station");
 }
 ```
+
+**Try it:** set `allianceStation` to 7. Then delete one of the `break`s and set it back to that case.
 </details>
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Station 2
 ```
+
+</details>
 
 ## Comparing to an if-else Chain
 
 The switch statement above is functionally equivalent to the following `else if`
 chain, but is arguably easier to read when there are many possible values to check:
 
-```java
+```java run
+// #setup
+int allianceStation = 2;
+// #endsetup
 if (allianceStation == 1) {
     System.out.println("Station 1");
 } else if (allianceStation == 2) {
@@ -84,7 +93,7 @@ the switch block.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
 int allianceStation = 1;
 
 switch (allianceStation) {
@@ -99,11 +108,15 @@ switch (allianceStation) {
 ```
 </details>
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Station 1
 Station 2
 ```
+
+</details>
 
 Even though `allianceStation` was `1`, both `"Station 1"` and `"Station 2"` were
 printed, since there was no `break` after the first case. Forgetting a `break` is one
@@ -122,7 +135,10 @@ Newer versions of Java support a more concise "arrow" syntax for switch statemen
 which doesn't require `break` statements, since each case only runs its own code by
 default (no fall-through).
 
-```java
+```java run
+// #setup
+int allianceStation = 2;
+// #endsetup
 switch (allianceStation) {
     case 1 -> System.out.println("Station 1");
     case 2 -> System.out.println("Station 2");

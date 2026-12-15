@@ -75,3 +75,31 @@ was built for, and in practice, the two are almost always used together rather t
 
 See [Comparing Open Loop Methods](./COMPARISON.md) for how percent output, voltage control, and feedforward stack
 up against each other.
+
+## Try It: Feedforward on a Practice Motor
+
+This motor needs 0.4 V to overcome friction, and 0.05 V for every rad/s it spins. The code below only knows about
+the second part.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.SimpleMotorFeedforward;
+// #endsetup
+double kS = 0.0;
+double kV = 0.05;
+double goal = 100.0; // rad/s
+
+var motor = new PracticeMotor();
+var feedforward = new SimpleMotorFeedforward(kS, kV);
+
+Practice.run(3, () -> {
+  motor.setVoltage(feedforward.calculate(goal));
+  Logger.recordOutput("Goal", goal);
+  Logger.recordOutput("Velocity", motor.getVelocity());
+});
+```
+
+**Try it:** Why does the motor settle just below its goal? Fix it by changing one number. Then try a `goal` of 300: what runs out?

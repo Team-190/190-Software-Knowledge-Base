@@ -44,3 +44,29 @@ negative, at each phase change. That's a sudden, discontinuous jerk on the mecha
 unrealistic (nothing can actually change its acceleration in zero time) and hard on gearboxes, belts, and any game
 piece being carried along for the ride. Smoothing out exactly that jump is what
 [S-Curve Profiles](./S_CURVE.md) exist to do.
+
+## Try It: Draw a Profile
+
+This runs no motor at all. It only asks the profile where the mechanism *should* be, 50 times a second.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+// #endsetup
+double maxVelocity = 2.0;     // meters per second
+double maxAcceleration = 4.0; // meters per second, each second
+
+var profile = new TrapezoidProfile(new TrapezoidProfile.Constraints(maxVelocity, maxAcceleration));
+var start = new TrapezoidProfile.State(0, 0);
+var goal = new TrapezoidProfile.State(3, 0);
+
+Practice.run(4, () -> {
+  var now = profile.calculate(Practice.time(), start, goal);
+  Logger.recordOutput("Position", now.position);
+  Logger.recordOutput("Velocity", now.velocity);
+});
+```
+
+**Try it:** Lower `maxAcceleration` until the velocity is a triangle instead of a trapezoid. Why does it lose its flat top?

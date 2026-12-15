@@ -32,8 +32,20 @@ It might seem easier to just make every field `public` so any code can read or c
 it directly. However, this makes it very easy for other code to put an object into an
 invalid state. For example, imagine a `Flywheel` class with a public `voltage` field:
 
-```java
+```java run
+// #setup
+class Flywheel {
+    double voltage;
+
+    void spin() {
+        System.out.println("Spinning at " + voltage + " volts");
+    }
+}
+
+Flywheel flywheel = new Flywheel();
+// #endsetup
 flywheel.voltage = 9999.0; // Nothing is stopping this from happening!
+flywheel.spin();
 ```
 
 Nothing prevents another part of the codebase from accidentally setting a dangerously
@@ -67,7 +79,22 @@ class Flywheel {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Flywheel {
+    private double voltage;
+
+    public double getVoltage() {
+        return voltage;
+    }
+
+    public void setVoltage(double newVoltage) {
+        if (newVoltage <= 12.0) {
+            voltage = newVoltage;
+        }
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 shooterWheel.setVoltage(9999.0); // Ignored, since it fails the check
 shooterWheel.setVoltage(12.0);
@@ -75,10 +102,16 @@ shooterWheel.setVoltage(12.0);
 System.out.println(shooterWheel.getVoltage());
 ```
 
-Output:
+**Try it:** the check only looks one way. Try `setVoltage(-9999.0)`.
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 12.0
 ```
+
+</details>
 
 Now, the `setVoltage()` method can validate incoming data before it's ever stored,
 something that would be impossible if `voltage` were a plain public field.

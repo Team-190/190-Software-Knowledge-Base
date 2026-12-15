@@ -104,6 +104,16 @@ export class Api {
 
   /** Opens (cloning on first use) the project and starts its sandbox; `file` opens in VS Code once it's connected. */
   open = (course: string, start?: { file?: string; line?: number }) => this.req<OpenResult>('POST', `/api/workspaces/${course}/open`, start ?? {});
+  /** Opens a file in VS Code at `find` (a lesson's TODO), if that's still in it. */
+  show = async (course: string, file: string, find?: string): Promise<void> => {
+    try {
+      await this.req('POST', `/api/workspaces/${course}/show`, { file, find });
+    } catch (e) {
+      // The site can be newer than the server: before /show, /open was the way to open a file.
+      if (!(e instanceof ApiError && e.status === 404 && e.message === 'Not Found')) throw e;
+      await this.open(course, { file });
+    }
+  };
   tree = (course: string) => this.req<{ tree: TreeEntry[] }>('GET', `/api/workspaces/${course}/tree`);
   read = (course: string, path: string) =>
     this.req<{ content: string }>('GET', `/api/workspaces/${course}/file?path=${encodeURIComponent(path)}`);

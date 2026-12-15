@@ -42,3 +42,34 @@ to do all the work by itself.
 
 See [Comparing Motion Profile Shapes](./COMPARISON.md) for when a trapezoidal profile is enough and when the extra
 smoothness of an S-curve earns its cost.
+
+## Try It: Follow a Profile With Feedforward
+
+The profile gives a position and a velocity. Feedforward uses the velocity, and the PID fixes what is left.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.controller.SimpleMotorFeedforward;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+// #endsetup
+double kV = 0.0;
+double kP = 0.2;
+
+var motor = new PracticeMotor();
+var feedforward = new SimpleMotorFeedforward(0.4, kV);
+var pid = new PIDController(kP, 0, 0);
+var profile = new TrapezoidProfile(new TrapezoidProfile.Constraints(40, 30));
+
+Practice.run(5, () -> {
+  var goal = profile.calculate(Practice.time(), new TrapezoidProfile.State(0, 0), new TrapezoidProfile.State(80, 0));
+  motor.setVoltage(feedforward.calculate(goal.velocity) + pid.calculate(motor.getPosition(), goal.position));
+  Logger.recordOutput("Profile", goal.position);
+  Logger.recordOutput("Position", motor.getPosition());
+});
+```
+
+**Try it:** The motor lags behind its profile. Set `kV` to `0.05` and compare. Which one would you rather have on an elevator?

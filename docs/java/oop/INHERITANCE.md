@@ -47,7 +47,24 @@ class Flywheel extends Subsystem {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Subsystem {
+    boolean isEnabled;
+
+    void enable() {
+        isEnabled = true;
+    }
+}
+
+class Flywheel extends Subsystem {
+    double voltage;
+
+    void spin() {
+        System.out.println("Spinning at " + voltage + " volts");
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 shooterWheel.enable(); // Inherited from Subsystem
 shooterWheel.voltage = 12.0;
@@ -56,11 +73,17 @@ shooterWheel.spin();
 System.out.println(shooterWheel.isEnabled);
 ```
 
-Output:
+**Try it:** make a plain `new Subsystem()` and call `spin()` on it. Which direction does inheritance go?
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 Spinning at 12.0 volts
 true
 ```
+
+</details>
 
 Even though `enable()` and `isEnabled` were never defined inside `Flywheel`, they're
 available on every `Flywheel` object, since `Flywheel` inherits them from `Subsystem`.
@@ -126,15 +149,33 @@ class Flywheel extends Subsystem {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Subsystem {
+    void periodic() {
+        System.out.println("Generic subsystem update");
+    }
+}
+
+class Flywheel extends Subsystem {
+    @Override
+    void periodic() {
+        System.out.println("Flywheel-specific update");
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 shooterWheel.periodic();
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Flywheel-specific update
 ```
+
+</details>
 
 ## The @Override Annotation
 

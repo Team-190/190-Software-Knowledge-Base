@@ -11,7 +11,7 @@ you jump around inside a loop's execution.
 The `break` statement immediately exits the loop it's inside, skipping any remaining
 iterations entirely.
 
-```java
+```java run
 for (int i = 0; i < 10; i++) {
     if (i == 5) {
         break;
@@ -20,7 +20,9 @@ for (int i = 0; i < 10; i++) {
 }
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 0
 1
@@ -28,6 +30,8 @@ Output:
 3
 4
 ```
+
+</details>
 
 Even though the loop was set up to run 10 times, it stopped as soon as `i` reached
 `5`, since `break` exited the loop immediately.
@@ -37,7 +41,7 @@ Even though the loop was set up to run 10 times, it stopped as soon as `i` reach
 The `continue` statement skips the rest of the current iteration and jumps straight to
 the next one, without exiting the loop entirely.
 
-```java
+```java run
 for (int i = 0; i < 5; i++) {
     if (i == 2) {
         continue;
@@ -46,13 +50,19 @@ for (int i = 0; i < 5; i++) {
 }
 ```
 
-Output:
+**Try it:** change `continue` to `break`. What prints now, and why?
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 0
 1
 3
 4
 ```
+
+</details>
 
 When `i` was `2`, `continue` skipped the `System.out.println(i);` line for that
 iteration only, and the loop continued on to `i = 3`.
@@ -62,7 +72,7 @@ iteration only, and the loop continued on to `i = 3`.
 When loops are nested inside one another, a plain `break` or `continue` only affects
 the innermost loop. Labeling a loop lets you target an outer loop specifically.
 
-```java
+```java run
 outer:
 for (int i = 0; i < 3; i++) {
     for (int j = 0; j < 3; j++) {
@@ -74,10 +84,14 @@ for (int i = 0; i < 3; i++) {
 }
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 0, 0
 ```
+
+</details>
 
 Here, `break outer;` exits the entire labeled `outer` loop as soon as the condition is
 met, rather than just the inner loop. Labeled loops are relatively uncommon, but
@@ -88,11 +102,13 @@ useful to recognize when you come across them.
 An infinite loop is a loop whose condition never becomes `false`, causing it to repeat
 forever (or until the program is forcibly stopped).
 
-```java
+```java run loops
 while (true) {
     System.out.println("This never stops!");
 }
 ```
+
+Run it, then press **Stop**. On a robot there is no Stop button: a loop like this freezes everything else.
 
 <img
 src={useBaseUrl("img/images/javacontrolflow/infinite-loop.jpeg")}

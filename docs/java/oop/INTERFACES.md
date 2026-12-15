@@ -77,7 +77,13 @@ many interfaces as it needs to.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
+// #setup
+interface Controllable {
+    void enable();
+    void disable();
+}
+// #endsetup
 interface Loggable {
     void log();
 }
@@ -100,7 +106,13 @@ class Flywheel implements Controllable, Loggable {
         System.out.println("Flywheel enabled: " + isEnabled);
     }
 }
+
+Flywheel shooterWheel = new Flywheel();
+shooterWheel.enable();
+shooterWheel.log();
 ```
+
+**Try it:** delete the whole `log()` method. Which promise did `Flywheel` break?
 </details>
 
 Now, `Flywheel` guarantees both the `Controllable` contract and the `Loggable`

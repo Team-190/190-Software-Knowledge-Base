@@ -107,9 +107,11 @@ Since computers only have a limited number of bits available, they must cut the 
 
 That is why calculations like:
 
-```java
+```java run
 System.out.println(0.1 + 0.2);
 ```
+
+**Try it:** print `0.1 + 0.2 == 0.3`.
 
 may output:
 

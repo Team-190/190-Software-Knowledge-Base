@@ -49,3 +49,32 @@ $k_G$](../open_loop_control/FEEDFORWARD.md) terms were built for. In practice, a
 shrinks how much integral gain is even needed, since feedforward is already supplying most of that steady push
 before the loop has to accumulate anything to make up the difference. Damping the overshoot integral control tends
 to introduce is the job of [Derivative Control](./DERIVATIVE.md).
+
+## Try It: Closing the Last Gap
+
+The same practice motor, with a $k_P$ that leaves it short of its goal.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.PIDController;
+// #endsetup
+double kP = 0.05;
+double kI = 0.0;
+double kD = 0.0;
+double goal = 100.0; // rad/s
+
+var motor = new PracticeMotor();
+var pid = new PIDController(kP, kI, kD);
+pid.setIntegratorRange(-12, 12); // WPILib only allows the integral term 1 volt unless told otherwise
+
+Practice.run(5, () -> {
+  motor.setVoltage(pid.calculate(motor.getVelocity(), goal));
+  Logger.recordOutput("Goal", goal);
+  Logger.recordOutput("Velocity", motor.getVelocity());
+});
+```
+
+**Try it:** Add some `kI`, starting at `0.05`. Then keep doubling it until you see overshoot.

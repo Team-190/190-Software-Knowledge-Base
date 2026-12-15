@@ -2,7 +2,10 @@
   // This file is not used in compilation. It is here just for a nice editor experience.
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": "."
+    "baseUrl": ".",
+    // The .test.ts files run directly in Node (npm test), which needs the real file name.
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
-  "exclude": [".docusaurus", "build", "static", "platform/pathplanner-web", "platform/advantagescope-lite"]
+  "exclude": [".docusaurus", "build", "static", "platform/pathplanner-web", "platform/elastic-web", "platform/advantagescope-lite"]
 }

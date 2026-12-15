@@ -70,3 +70,35 @@ identical, since the units the gain is scaling have quietly changed underneath i
 
 Continue to [Comparing Closed Loop Methods](./COMPARISON.md) to see how P, PI, PD, and PID stack up against each
 other, and when each one is enough.
+
+## Try It: Tune a Practice Motor
+
+Here's a motor with everything set to zero, and a goal that changes partway through. Work through the order above:
+feedforward first, then $k_P$.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.controller.SimpleMotorFeedforward;
+// #endsetup
+double kS = 0.0;
+double kV = 0.0;
+double kP = 0.0;
+double kD = 0.0;
+
+var motor = new PracticeMotor();
+var feedforward = new SimpleMotorFeedforward(kS, kV);
+var pid = new PIDController(kP, 0, kD);
+
+Practice.run(4, () -> {
+  double goal = Practice.time() < 2 ? 80 : 160; // rad/s
+  motor.setVoltage(feedforward.calculate(goal) + pid.calculate(motor.getVelocity(), goal));
+  Logger.recordOutput("Goal", goal);
+  Logger.recordOutput("Velocity", motor.getVelocity());
+});
+```
+
+**Try it:** Get the velocity to land on both goals. These numbers belong to this practice motor only: a real mechanism needs its own.

@@ -18,28 +18,38 @@ the console.
 | `System.out.print()`   | Prints text with no line break afterward   |
 | `System.out.println()` | Prints text followed by a line break       |
 
-```java
+```java run
 System.out.print("Motor Voltage: ");
 System.out.println(6.5);
 ```
 
-Output:
+**Try it:** change `print` to `println` and see where the number goes.
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 Motor Voltage: 6.5
 ```
 
+</details>
+
 Multiple values can be combined into a single output statement using the `+` operator,
 which concatenates (joins together) values into a `String`.
 
-```java
+```java run
 int numMotors = 4;
 System.out.println("Number of motors: " + numMotors);
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Number of motors: 4
 ```
+
+</details>
 
 <img
 src={useBaseUrl("img/images/javafundamentals/paper-jam.gif")}
@@ -99,7 +109,10 @@ depending on the method called.
 | `next()`          | Reads the next word (`String`)       |
 | `nextLine()`      | Reads an entire line (`String`)      |
 
-```java
+```java run input="4"
+// #setup
+import java.util.Scanner;
+// #endsetup
 Scanner scanner = new Scanner(System.in);
 
 System.out.print("Enter the number of motors: ");
@@ -107,6 +120,8 @@ int numMotors = scanner.nextInt();
 
 System.out.println("You have " + numMotors + " motors.");
 ```
+
+**Try it:** type a word instead of a number and run it again.
 
 ### Mixing nextLine() with Other next Methods
 
@@ -116,7 +131,10 @@ newline character in the input behind. If `nextLine()` is called immediately aft
 it reads that leftover newline instead of waiting for new input, which can seem like
 it was skipped entirely.
 
-```java
+```java run input="16\nGompei"
+// #setup
+import java.util.Scanner;
+// #endsetup
 Scanner scanner = new Scanner(System.in);
 
 System.out.print("Enter your age: ");
@@ -124,7 +142,9 @@ int age = scanner.nextInt();
 
 System.out.print("Enter your name: ");
 String name = scanner.nextLine(); // This gets skipped!
+
+System.out.println(name + " is " + age);
 ```
 
 A common fix is to add an extra `scanner.nextLine();` call after `nextInt()` to
-consume the leftover newline before reading the next line of input.
+consume the leftover newline before reading the next line of input. Try it in the snippet above.

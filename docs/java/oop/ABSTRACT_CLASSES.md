@@ -43,7 +43,18 @@ implement, leaving that responsibility to its subclasses.
 
 ## Why You Can't Instantiate an Abstract Class
 
-```java
+```java run fails
+// #setup
+abstract class Subsystem {
+    boolean isEnabled;
+
+    void enable() {
+        isEnabled = true;
+    }
+
+    abstract void periodic();
+}
+// #endsetup
 Subsystem subsystem = new Subsystem(); // Compiler error!
 ```
 
@@ -64,15 +75,39 @@ class Flywheel extends Subsystem {
 }
 ```
 
-```java
+```java run
+// #setup
+abstract class Subsystem {
+    boolean isEnabled;
+
+    void enable() {
+        isEnabled = true;
+    }
+
+    abstract void periodic();
+}
+
+class Flywheel extends Subsystem {
+    double voltage;
+
+    @Override
+    void periodic() {
+        System.out.println("Spinning at " + voltage + " volts");
+    }
+}
+// #endsetup
 Subsystem shooterWheel = new Flywheel(); // This works, since Flywheel implements periodic()
 shooterWheel.periodic();
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Spinning at 0.0 volts
 ```
+
+</details>
 
 ## Abstract Classes vs. Regular Classes
 

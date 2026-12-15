@@ -3,6 +3,9 @@
 #   - Teach the idea; never paste the solution. Hints go from "what to think about" to "which
 #     method to use" to "the shape of the code" — the last hint still leaves the student typing it.
 #   - One small, testable thing per lesson. Say exactly what the student should see when it works.
+#   - Every lesson has an `interactive`: something to predict, then try, right after the idea. It shows
+#     how things behave, with other names and numbers than the robot's: never the line to write.
+interactives: true
 lessons:
   01-robot-mode:
     title: Which robot is this?
@@ -46,6 +49,14 @@ lessons:
 
       It decides from two things: `RobotConfig.ROBOT` (which robot this build is for: `V3_Horse` or
       `V3_Horse_SIM`) and whether WPILib says it's running on real hardware.
+    interactive:
+      engine: io
+      ask: You swap the real motor for a simulated one. How much of the subsystem's code has to change?
+      options: [All of it, Only the parts that set voltages, None of it]
+      answer: 2
+      because: The subsystem only talks to what's plugged in, and never asks which one it is. Something has to choose the plug, though, and that's what the mode is for.
+      todo: Ask for some volts, then switch between the three modes.
+      with: { subsystem: Conveyor, io: ConveyorIO, plugs: { Real: a real motor, Sim: a physics model, Replay: a match log } }
     hints:
       - A `switch (RobotConfig.ROBOT)` with one `case` per robot type reads nicely here.
       - |
@@ -97,10 +108,22 @@ lessons:
       AdvantageKit records every input and output so a match can be studied (or replayed) later.
       *Where* it records depends on the mode:
 
-      - "**REAL**: to a log file on the robot's USB stick, and live over NetworkTables."
-      - "**SIM**: live over NetworkTables only, so AdvantageScope can watch."
-      - "**REPLAY**: read an old log as the input source, and write a *new* log next to it with the"
+      - **REAL**: to a log file on the robot's USB stick, and live over NetworkTables.
+      - **SIM**: live over NetworkTables only, so AdvantageScope can watch.
+      - **REPLAY**: read an old log as the input source, and write a *new* log next to it with the
         results of the modified code.
+    interactive:
+      engine: io
+      ask: You replay an old log with changed code. What happens to the old log?
+      options: [It gets overwritten, It stays and a new one appears, Replays don't write anything]
+      answer: 1
+      because: A replay reads one log and writes another next to it, so you can compare what happened with what your new code would have done.
+      todo: Try each mode and watch where the log goes.
+      with:
+        subsystem: Conveyor
+        io: ConveyorIO
+        plugs: { Real: a real motor, Sim: a physics model, Replay: the old log }
+        logs: { Real: [a file on the USB stick, live to your laptop], Sim: [live to your laptop], Replay: [a new file beside the old one] }
     hints:
       - |
         <Api name="Logger#addDataReceiver" /> adds a receiver. AdvantageKit gives you <Api name="WPILOGWriter" /> (files) and <Api name="NT4Publisher" /> (live).
@@ -147,6 +170,19 @@ lessons:
       2. Run GompeiLib's *virtual subsystems* (helpers that aren't real WPILib subsystems).
       3. Let the container update robot state (pose, aiming, ...).
       4. Run the command scheduler.
+    interactive:
+      engine: loop
+      ask: With the jobs in this order, the robot gets bumped. How long until the commands know?
+      options: [Right away, One loop later, Two loops later]
+      answer: 2
+      because: Each job that runs before the one it depends on works with last loop's news. Two of those in a row is 40 ms, long enough for a fast robot to move 20 cm.
+      todo: Run the jobs, then find an order where everything is fresh.
+      with:
+        jobs:
+          - { name: Run the commands, reads: [pose] }
+          - { name: Work out where the robot is, reads: [sensor data], writes: [pose] }
+          - { name: Run the helpers, reads: [sensor data] }
+          - { name: Refresh the sensors, writes: [sensor data] }
     hints:
       - |
         <Api name="PhoenixUtil" /> (GompeiLib) has a method to refresh every registered signal at once.
@@ -186,6 +222,25 @@ lessons:
       schedules it. When teleop starts, that auto must stop, or it would fight the drivers.
 
       Store the command in the `autonomousCommand` field so `teleopInit()` can find it again.
+    interactive:
+      engine: commands
+      ask: Teleop starts while the auto is still driving, and nothing stops the auto. Who's in control?
+      options: [The driver, The auto, They share]
+      answer: 1
+      because: A command keeps its subsystem until it ends or something stops it. Nobody told the auto that teleop started.
+      todo: Tap Autonomous, then Teleop a second later. Compare the two versions.
+      with:
+        variants:
+          - name: Nobody stops the auto
+            defaults: { drive: { name: Driver drives, on: drive } }
+            bindings:
+              - { button: Autonomous, how: onTrue, run: { name: Auto drives, on: drive, for: 5 } }
+              - { button: Teleop, how: onTrue, run: { name: Teleop starts, once: true } }
+          - name: Teleop stops it
+            defaults: { drive: { name: Driver drives, on: drive } }
+            bindings:
+              - { button: Autonomous, how: onTrue, run: { name: Auto drives, on: drive, for: 5 } }
+              - { button: Teleop, how: onTrue, run: { name: Teleop starts, on: drive, once: true } }
     hints:
       - "The container has `getAutonomousCommand()`."
       - |
@@ -231,6 +286,19 @@ lessons:
 
       GompeiLib wants them as `Gains` objects. The **prefix** is where they're published so they can be
       tuned live from AdvantageScope.
+    interactive:
+      engine: match
+      ask: This builder makes a pizza. What do you have if you leave off the last piece, `build()`?
+      options: [A finished pizza, Only a filled-in order form, A pizza with no toppings]
+      answer: 1
+      because: Every `with...` fills in one line of the order and hands the order back. Only `build()` turns it into the real thing.
+      todo: Match each piece to its job.
+      with:
+        pairs:
+          - { piece: "Pizza.builder()", job: Starts an empty order }
+          - { piece: ".withSize(14)", job: Fills in how big it is }
+          - { piece: ".withCheese(2.5)", job: Fills in how much cheese }
+          - { piece: ".build()", job: Turns the order into the finished thing }
     hints:
       - |
         <Api name="Gains#builder" />, then one `with...` per gain from <Api name="Gains.GainsBuilder" />, then `build()`.
@@ -259,6 +327,14 @@ lessons:
     idea: |
       GompeiLib uses the bumper size for collision checks and for drawing the robot. Horse is
       **34.25 in wide** and **32.25 in long** with bumpers. Robot code works in **meters**.
+    interactive:
+      engine: units
+      ask: A box is 30 inches long, and someone types `30` where the code wants meters. How long does the robot think it is?
+      options: [30 inches, 30 meters, It shows an error]
+      answer: 1
+      because: A number doesn't know its own unit, so nothing complains. The robot believes it's longer than the field is wide.
+      todo: Change the size, then switch what goes into the code.
+      with: { kind: mixup, label: Box length, value: 30, max: 40, unit: in, perUnit: 0.0254, si: m }
     hints:
       - |
         <Api name="Units#inchesToMeters" />.
@@ -295,6 +371,14 @@ lessons:
       way it was pointing, plus the gyro heading. Every loop, `V3_HorseRobotState.periodic()` gets the
       latest heading and module positions. Your job: hand them to the `localization` object, with the
       time they were measured.
+    interactive:
+      engine: field
+      ask: The wheels slip a little at the start of the lap, then grip well. What happens to the robot's guess?
+      options: [It fixes itself once they grip, It stays wrong, It gets worse every second]
+      answer: 1
+      because: Odometry only adds up movement. A slip goes into the sum and nothing ever takes it back out, so the guess is wrong from then on.
+      todo: Press Play, then try more slip and none at all.
+      with: { kind: odometry }
     hints:
       - |
         <Api name="Localization" /> has a method whose name starts with `addOdometry...`.
@@ -344,7 +428,15 @@ lessons:
       - There's no gyro, so pass a do-nothing `GyroIO` (the simulated heading comes from the wheels).
       - Each corner gets a `SwerveModuleIOSim`, built from the drive constants and that corner's module
         config (`driveConfig.frontLeft()`, ...).
-      - "The drive also needs to know how to read and reset the robot's pose: `V3_HorseRobotState` does that."
+      - The drive also needs to know how to read and reset the robot's pose: `V3_HorseRobotState` does that.
+    interactive:
+      engine: io
+      ask: The simulator has no gyro. What does the drive code get when it asks for one?
+      options: [The program crashes, Zeros and "not connected", The last real value]
+      answer: 1
+      because: A do-nothing stand-in still answers, just with nothing new. The drive code doesn't need a special case for it.
+      todo: Switch between the real robot and the simulator.
+      with: { subsystem: Drive, io: GyroIO, plugs: { Real: a gyro, Sim: a do-nothing stand-in }, sensor: { label: heading, seen: "92°", none: "0°" }, part: gyro }
     hints:
       - "Look at the fallback `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO."
       - |
@@ -382,6 +474,14 @@ lessons:
       On the real robot the code is the same, except the IO talks to hardware: a **Pigeon 2** gyro and
       a **TalonFX** pair in each module. The Pigeon also reports *when* its heading was measured, so
       vision can line up with it later.
+    interactive:
+      engine: io
+      ask: A motor's cable falls out in the middle of a match. What does the subsystem's code do?
+      options: [Crashes, Keeps running with an old reading, Switches to the simulator]
+      answer: 1
+      because: The last reading stays there as if nothing happened. The `connected` input is what gives it away, and how the pit crew finds the loose cable in the log.
+      todo: Ask for some volts, then unplug the motor.
+      with: { subsystem: Drive, io: ModuleIO, plugs: { Real: a drive motor } }
     hints:
       - |
         The hardware classes are <Api name="GyroIOPigeon2" /> and <Api name="SwerveModuleIOTalonFX" />.
@@ -426,6 +526,14 @@ lessons:
       Horse treats the left stick as a vector: its **length** (how hard you push) and its **direction**.
       The length gets the deadband and is then **squared**, so small pushes give fine control and full
       pushes still reach full speed. The right stick's x (rotation) gets a deadband too.
+    interactive:
+      engine: curve
+      ask: Nobody is touching the stick. Does the robot stand still?
+      options: [Yes, "No, it creeps", It depends on the battery]
+      answer: 1
+      because: This stick rests at 0.06, not 0. A deadband ignores the little drift, and squaring makes small pushes gentler without losing the top speed.
+      todo: Let go of the stick, then raise the deadband. After that, square it and try a half push.
+      with: { kind: stick, drift: 0.06 }
     hints:
       - |
         `Math.hypot(x, y)` is the length of a vector. <Api name="MathUtil#applyDeadband" /> applies a deadband; the deadband size is in `driveConstants`.
@@ -444,6 +552,14 @@ lessons:
       The magnitude is 0 to 1 and the direction is an angle. The drive wants meters per second along x
       and y, and radians per second of rotation. Split the vector into x and y with cosine and sine, and
       multiply by the drive's maximum speeds.
+    interactive:
+      engine: field
+      ask: You push the stick diagonally, all the way, for 4 m/s. How fast does the robot move along x?
+      options: [4 m/s, 2 m/s, About 2.8 m/s]
+      answer: 2
+      because: A direction splits between x and y, but not in half. At 45° each gets about 0.71 of the speed, and together they still make 4 m/s.
+      todo: Set the direction to 45° with a full push. Then find a direction where y gets everything.
+      with: { kind: split, max: 4 }
     steps:
 
       - title: Split the direction
@@ -497,6 +613,14 @@ lessons:
 
       One catch: on the red alliance the field is flipped, so the heading is flipped too
       (`AllianceFlipUtil`).
+    interactive:
+      engine: field
+      ask: The robot faces the side wall. The driver pushes the stick away from them, and it goes straight to the wheels. Which way does the robot go?
+      options: [Away from the driver, "Toward the side wall, where its nose points", It spins]
+      answer: 1
+      because: The wheels only know forward as "toward the nose". Rotating the stick by the heading first turns what the driver means into what the robot needs.
+      todo: Turn the robot, then switch the rotation on.
+      with: { kind: relative }
     hints:
       - |
         <Api name="ChassisVelocities#toRobotRelative" /> takes the robot's heading.
@@ -547,6 +671,18 @@ lessons:
 
       Controller axes have surprising signs: pushing a stick **forward** reads **negative** Y. And WPILib's
       x is forward, y is *left*.
+    interactive:
+      engine: commands
+      ask: You hold a button that turns the robot by itself, then let go. What happens to joystick driving?
+      options: [It never stopped, It stops and comes back by itself, It stays off until you restart it]
+      answer: 1
+      because: Two commands can't use the drive at once, so the button's command takes over. When nothing else wants the drive, its default command starts again.
+      todo: Hold the button for a second, then let go.
+      with:
+        variants:
+          - name: One
+            defaults: { drive: { name: Joystick driving, on: drive } }
+            bindings: [{ button: Turn around, how: whileTrue, run: { name: Turn by itself, on: drive } }]
     hints:
       - "Look at `joystickDriveRotationLock`'s parameter list in `V3_HorseDriveCommands`: 11 arguments, in order."
       - "Each axis is a supplier: `() -> -driver.getLeftY()`."
@@ -589,6 +725,21 @@ lessons:
       rotation while the driver still moves. Horse calls these **hijacks**: lists of (condition, value)
       pairs per axis. The first pair whose condition is true wins; if none are, use the joystick value,
       reduced if slow mode is on.
+    interactive:
+      engine: match
+      ask: Both helpers want to turn the robot at once. Which one wins?
+      options: [The first in the list, The last in the list, They get added together]
+      answer: 0
+      because: The list is searched from the front and the search stops at the first match. So the order of the list is the order of importance.
+      todo: Switch helpers on and off, and walk the list through each step.
+      with:
+        pipeline:
+          items:
+            - { name: Face the goal, on: true, value: 1.2 rad/s }
+            - { name: Snap to a wall, on: true, value: -0.6 rad/s }
+            - { name: Follow a teammate, on: false, value: 0.2 rad/s }
+          fallback: the joystick
+          stages: [Keep the ones that are on, Take each one's turning speed, "The first one, or the joystick"]
     hints:
       - "Java streams: `list.stream().filter(...).map(...).findFirst().orElse(...)`."
       - |
@@ -625,6 +776,22 @@ lessons:
       Horse wraps it in one helper. If the controller isn't at the setpoint yet, use its output. If it
       *is*, output 0 and **reset** the controller to where the robot is now (and how fast it's moving).
       Then the next time the goal changes, the profile starts from reality instead of an old plan.
+    interactive:
+      engine: mechanism
+      ask: You ask an arm to turn 90°. Where does a profiled controller tell it to be 20 ms later?
+      options: ["90°", "45°", Barely past 0°]
+      answer: 2
+      because: It plans a smooth move and asks for one small piece of it every loop. The PID only has to fix small errors along the plan.
+      todo: Compare the goal with the plan. Then raise kP until the arm sticks to the plan.
+      with:
+        of: position
+        unit: °
+        seconds: 2.5
+        goals: [[0, 90]]
+        plant: { kS: 0.3, kV: 0.033, kA: 0.004 }
+        gains: { kS: 0.15, kV: 0.024 }
+        profile: { velocity: 120, acceleration: 300 }
+        knobs: { kP: { start: 0, max: 0.6, step: 0.02 } }
     hints:
       - |
         <Api name="ProfiledPIDController#atSetpoint" />, `calculate(measurement, goal)`, and `reset(position, velocity)`.
@@ -643,6 +810,22 @@ lessons:
       subtlety: if the driver lets go of the bumper and presses it again later, the controller must
       start over from where the robot is *now*. So the supplier remembers when it last ran, and resets
       the controller if more than 0.1 s has passed.
+    interactive:
+      engine: mechanism
+      ask: The driver lets go, turns the robot away, and presses the button again. The controller still has its old plan. What happens?
+      options: [A smooth turn back, A hard jerk, Nothing]
+      answer: 1
+      because: The old plan says "we're already there", so the controller sees a huge error and slams the motor. Starting a new plan from where the robot is now makes it smooth.
+      todo: Watch what happens at 2.4 s, then tick the reset.
+      with:
+        of: position
+        unit: °
+        seconds: 4.5
+        goals: [[0, 90]]
+        plant: { kS: 0.3, kV: 0.033, kA: 0.004 }
+        gains: { kS: 0.3, kV: 0.033, kP: 0.3 }
+        profile: { velocity: 120, acceleration: 300 }
+        off: { from: 1.4, to: 2.4, hand: -70, label: driver turns }
     steps:
 
       - Inside the returned lambda, get the time, the robot's heading (radians), and its measured rotation speed.
@@ -677,6 +860,14 @@ lessons:
       | Leader CAN ID | 31 |
       | Follower CAN ID | 32 |
       | Gearing | an 84-tooth gear driven by a 16-tooth gear |
+    interactive:
+      engine: units
+      ask: A 12-tooth gear drives a 36-tooth gear. The motor turns 6 times. How many times does the roller turn?
+      options: ["18", "6", "2"]
+      answer: 2
+      because: Both gears move the same number of teeth, and the big one needs three times as many for each turn. It turns slower, but pushes harder.
+      todo: Turn the motor and count the marks going around.
+      with: { kind: gears, driving: 12, driven: 36, from: Motor, to: Roller }
     steps:
 
       - title: Find the TODOs
@@ -721,9 +912,24 @@ lessons:
 
       For the roller floor:
 
-      - "**RUN**: run at the normal setpoint, and tell RobotState the hopper is running."
-      - "**OVERRIDE**: run at the override setpoint (the operator chose a speed); the hopper isn't \"running\" for shooting purposes."
-      - "**STOP**: stop, hopper not running."
+      - **RUN**: run at the normal setpoint, and tell RobotState the hopper is running.
+      - **OVERRIDE**: run at the override setpoint (the operator chose a speed); the hopper isn't "running" for shooting purposes.
+      - **STOP**: stop, hopper not running.
+    interactive:
+      engine: states
+      ask: The operator turns the override speed all the way up. What does that do to the normal FORWARD state?
+      options: [It gets faster too, Nothing, It stops]
+      answer: 1
+      because: Each state has its own goal, and only the state you're in reaches the motor. The override waits until someone switches to it.
+      todo: Move the slider in one state, then switch to another.
+      with:
+        states:
+          - { name: "OFF", goals: { Conveyor: 0 }, flag: false }
+          - { name: FORWARD, goals: { Conveyor: 60 }, flag: true }
+          - { name: CUSTOM, goals: { Conveyor: live }, flag: false }
+        outputs: [{ name: Conveyor, unit: "%", min: -100, max: 100 }]
+        live: { label: Operator's speed, unit: "%", min: -100, max: 100, start: -40 }
+        flag: Counts as moving pieces
     hints:
       - "The class already has `runRollerFloor(setpoint)` and `stopRollerFloor()`, and two setpoint fields."
       - "`V3_HorseRobotState.setHopperRunning(boolean)` is how the shooter later finds out fuel is moving."
@@ -752,6 +958,20 @@ lessons:
       Commands are how controller buttons and autos ask a subsystem to do something. Since
       `periodic()` already does the work, this command only has to **set the goal state once** and
       finish.
+    interactive:
+      engine: commands
+      ask: The command finishes almost as soon as it starts. Does the conveyor stop then?
+      options: ["Yes, when the command ends", "No, it keeps going", Only if you let go of the button]
+      answer: 1
+      because: The command only changes the state. The state stays until something changes it again, and every loop the subsystem does what the state says.
+      todo: Tap Start, wait, then tap Stop.
+      with:
+        variants:
+          - name: One
+            states: { Conveyor: "OFF" }
+            bindings:
+              - { button: Start, how: onTrue, run: { name: Switch it on, once: true, sets: { Conveyor: FORWARD } } }
+              - { button: Stop, how: onTrue, run: { name: Switch it off, once: true, sets: { Conveyor: "OFF" } } }
     hints:
       - |
         <Api name="Commands#runOnce" /> makes a command from a lambda that runs one time.
@@ -767,6 +987,14 @@ lessons:
       The roller floor is a GompeiLib **GenericRoller** underneath. Like the drive, it takes an IO
       object: `GenericRollerIOSim` in simulation, `GenericRollerIOTalonFX` on the real robot. Both are
       built from the constants you filled in.
+    interactive:
+      engine: mechanism
+      ask: The simulated roller gets 5 times heavier, with the same volts. What changes?
+      options: [How fast it ends up, How long it takes to get there, Both]
+      answer: 1
+      because: Weight only slows the speeding up. The final speed depends on the volts and friction. The simulated IO works this out for you from the constants you give it.
+      todo: Make it heavier and watch where the line ends.
+      with: { goals: [[0, 100]], unit: rad/s, seconds: 6, gains: { kS: 0.4, kV: 0.05 }, plant: { kS: 0.4, kV: 0.05, kA: 0.006 }, inertia: true }
     steps:
 
       - title: Look back
@@ -823,6 +1051,16 @@ lessons:
       | STOP | 0 V | 0 V |
 
       Every setpoint steps by that roller's `voltageOffsetStep` and stays between −12 V and 12 V.
+    interactive:
+      engine: states
+      ask: You nudge IN up by 2 V, switch to SLOW, then come back to IN. What's its voltage?
+      options: [Back to where it started, Still 2 V higher, 2 V higher in both states]
+      answer: 1
+      because: Every state has its own setpoint, and it remembers its nudges. So the operator can fix one state in a match without touching the rest.
+      todo: Use − and + in one state, then look at the others. Try going past 12 V.
+      with:
+        states: [{ name: IN, goals: { Roller: 7 } }, { name: SLOW, goals: { Roller: 3 } }, { name: "OFF", goals: { Roller: 0 } }]
+        outputs: [{ name: Roller, unit: V, min: -12, max: 12, step: 1 }]
     hints:
       - "`Map.of(key1, value1, key2, value2, ...)` builds a small map."
       - |
@@ -854,6 +1092,17 @@ lessons:
       Each side of the intake slides out on an **extension**. Two states have fixed positions: STOW
       (`EXTENSION_STOW_POSITION`) and INTAKE (`EXTENSION_INTAKE_POSITION`). As before, each is a
       `Setpoint`, this time in meters: steps of 1 cm, limited to `MIN_EXTENSION`..`MAX_EXTENSION`.
+    interactive:
+      engine: units
+      ask: A slide is out 30 cm, and its limit is 20 in. The code compares 30 with 20. Does it think the slide is past its limit?
+      options: ["Yes, and it's right", "Yes, but it's wrong", "No"]
+      answer: 1
+      because: 20 inches is about 51 cm, so the slide has plenty of room. Bare numbers can't tell you that. Numbers with units convert before they compare.
+      todo: Switch between bare numbers and numbers with units, then change the units.
+      with:
+        kind: measures
+        left: { label: The slide, value: 30, max: 60, unit: cm, units: { cm: 0.01, in: 0.0254, m: 1 } }
+        right: { label: The limit, value: 20, max: 60, unit: in, units: { cm: 0.01, in: 0.0254, m: 1 } }
     hints:
       - |
         Positions are `Meters.of(...)` (<Api name="org.wpilib.units.Units" />).
@@ -868,6 +1117,19 @@ lessons:
     idea: |
       Now `periodic()` can give each roller the setpoint for the current `rollerState`, straight from
       the maps you built.
+    interactive:
+      engine: states
+      ask: One state changes. How many of these three rollers can get a new goal in the next loop?
+      options: [One, All three, None until their own command runs]
+      answer: 1
+      because: Every loop, each roller looks up its goal for the current state. One change reaches all of them within 20 ms.
+      todo: Switch states and watch all three.
+      with:
+        states:
+          - { name: LOAD, goals: { Top: 80, Bottom: 80, Feeder: 30 } }
+          - { name: EJECT, goals: { Top: -60, Bottom: -60, Feeder: -100 } }
+          - { name: HOLD, goals: { Top: 10, Bottom: 10, Feeder: 0 } }
+        outputs: [{ name: Top, unit: "%", min: -100, max: 100 }, { name: Bottom, unit: "%", min: -100, max: 100 }, { name: Feeder, unit: "%", min: -100, max: 100 }]
     steps:
 
       - For each of the three rollers, look up the setpoint for the current `rollerState` in its map from lesson 21.
@@ -886,11 +1148,26 @@ lessons:
     idea: |
       The extensions are trickier than the rollers because some states don't use a fixed position:
 
-      - "**INTAKE** and **STOW**: go to that state's position, for both sides."
-      - "**MANUAL_EXTEND**: the driver's trigger sets how far out the intake goes. `linearExtensionMap()`"
+      - **INTAKE** and **STOW**: go to that state's position, for both sides.
+      - **MANUAL_EXTEND**: the driver's trigger sets how far out the intake goes. `linearExtensionMap()`
         turns the trigger into a distance; feed it to the manual setpoints, then use those as the goals.
-      - "**ZERO, STOP, SLOW_MOVE, SQUISH, SYSID**: these are open-loop; another command already controls"
+      - **ZERO, STOP, SLOW_MOVE, SQUISH, SYSID**: these are open-loop; another command already controls
         the motors, so `periodic()` must leave them alone.
+    interactive:
+      engine: states
+      ask: The arm is at HIGH, and the state changes to BY_HAND, which some other command controls. Where does `periodic()` send the arm?
+      options: [Back to 0, Nowhere, To the last goal again every loop]
+      answer: 1
+      because: In some states the right thing to do is nothing. If `periodic()` kept sending a goal, it would fight the command that's moving the arm.
+      todo: Go through all the states. Move the slider in FOLLOW, then leave it.
+      with:
+        states:
+          - { name: LOW, goals: { Arm: 5 } }
+          - { name: HIGH, goals: { Arm: 80 } }
+          - { name: FOLLOW, goals: { Arm: live } }
+          - { name: BY_HAND, goals: { Arm: null } }
+        outputs: [{ name: Arm, unit: cm, min: 0, max: 100 }]
+        live: { label: Driver's trigger, unit: cm, min: 0, max: 100, start: 40 }
     steps:
       - |
         Write the intake's `switch (extensionState)`: fixed positions for INTAKE and STOW, the trigger's
@@ -911,6 +1188,22 @@ lessons:
       Same pattern as the roller floor: small commands that set a state once. You'll write four:
       `intakeRollers`, `stopRollers`, `extend`, and `retract`. Look at the other ones in the file
       (like `extakeRollers`): you're writing their siblings.
+    interactive:
+      engine: commands
+      ask: The wheels are spinning, and you tap a button that only changes the arm's state. What do the wheels do?
+      options: [Keep spinning, Stop, Stop until the arm gets there]
+      answer: 0
+      because: Each command changes one state and leaves the other alone. Small commands like that are easy to combine later.
+      todo: Tap the buttons in different orders.
+      with:
+        variants:
+          - name: One
+            states: { Wheels: "OFF", Arm: UP }
+            bindings:
+              - { button: Wheels on, how: onTrue, run: { name: Spin the wheels, once: true, sets: { Wheels: "ON" } } }
+              - { button: Wheels off, how: onTrue, run: { name: Stop the wheels, once: true, sets: { Wheels: "OFF" } } }
+              - { button: Arm down, how: onTrue, run: { name: Lower the arm, once: true, sets: { Arm: DOWN } } }
+              - { button: Arm up, how: onTrue, run: { name: Raise the arm, once: true, sets: { Arm: UP } } }
     steps:
       - |
         Write the intake's four small commands, `intakeRollers`, `stopRollers`, `extend` and `retract`,
@@ -929,6 +1222,19 @@ lessons:
       The intake takes **five** IO objects (left roller, right roller, kicker, left extension, right
       extension) plus the driver's right trigger for manual extend. Rollers are GenericRollers;
       extensions are GompeiLib **Extensions**.
+    interactive:
+      engine: match
+      ask: You hand a fridge the number from `room.temperature()` when it's built. The room warms up later. What does the fridge see?
+      options: [The new temperature, The old one, An error]
+      answer: 1
+      because: A number is read once and never changes. To keep up, the fridge needs a way to ask again.
+      todo: Match each piece to what it gives.
+      with:
+        pairs:
+          - { piece: "room.temperature()", job: "One number, read right now" }
+          - { piece: "() -> room.temperature()", job: A way to ask for the number again }
+          - { piece: "t -> fridge.coolTo(t)", job: Somewhere to send a number }
+          - { piece: "fridge::open", job: "Something to do later, with nothing to hand over" }
     steps:
 
       - "In the SIM case, build `intake`: five IO objects (three rollers, two extensions) plus a supplier for the driver's right trigger."
@@ -969,17 +1275,24 @@ lessons:
     objectives:
       - Latch a state based on a condition
     idea: |
-      With MANUAL_EXTEND, the driver's trigger decides how far out the intake is. The drivers asked for
-      one extra behavior: if they pull the intake **all the way back to stow** with the trigger, it
-      should **stay** stowed even after they let go, instead of springing back out.
+      In MANUAL_EXTEND, the driver's trigger decides how far out the intake is. If they pull it **all
+      the way back to stow**, it should **stay** there after they let go. So each loop:
 
-      So each loop:
-
-      1. Is the trigger asking for (about) the stow position? (`linearExtensionMap()` vs.
-         `EXTENSION_STOW_POSITION` plus `AGITATE_AUTO_STOW_THRESHOLD`)
+      1. Is the trigger asking for stow? (`linearExtensionMap()` vs. `EXTENSION_STOW_POSITION` plus
+         `AGITATE_AUTO_STOW_THRESHOLD`)
       2. Remember whether this press ever reached stow (`manualReachedStow`).
-      3. If we're in MANUAL_EXTEND, the trigger is at stow, and the intake is physically near stow,
-         switch to STOW.
+      3. If we're in MANUAL_EXTEND, the trigger is at stow, and the intake is near stow, switch to STOW.
+    interactive:
+      engine: states
+      ask: The code only looks at the trigger right now. You squeeze until the arm is home, then let go. Where does the arm end up?
+      options: [Home, Back out, Halfway]
+      answer: 1
+      because: Once you let go, the trigger asks for "out" again, and the code has forgotten that you ever reached home. One remembered `true` or `false` fixes that.
+      todo: Squeeze all the way, then let go. Then switch to the code that remembers.
+      with:
+        states: [{ name: MANUAL, goals: { Arm: 30 } }, { name: HOME, goals: { Arm: 0 } }]
+        outputs: [{ name: Arm, unit: cm, min: 0, max: 30 }]
+        latch: { output: Arm, input: Squeeze the trigger, home: HOME, manual: MANUAL, note: Squeezing pulls the arm in. Letting go lets it back out. }
     hints:
       - |
         `linearExtensionMap()` returns a `Distance`; use <Api name="Measure#in" /> with `Meters` to compare numbers.
@@ -1033,6 +1346,20 @@ lessons:
       | 3.5 | 22.0 | 165 |
       | 4.0 | 21.3 | 185 |
       | 4.5 | 21.3 | 190 |
+    interactive:
+      engine: curve
+      ask: You tested shots at 1 m and 5 m. What does the table say for 3 m?
+      options: [Nothing, The same as 1 m, Halfway between the two]
+      answer: 2
+      because: It draws a straight line between the points around it. That's a good guess when points are close together, and a poor one across a big gap with a bend in it.
+      todo: Move to 3 m and compare. Then add a few test shots. How many do you need?
+      with:
+        kind: table
+        x: { name: Distance, unit: m, max: 6 }
+        y: { name: Launch angle, unit: °, max: 60 }
+        points: [[1, 8], [5, 50]]
+        truth: [[0, 0], [1, 8], [1.5, 17], [2, 26], [2.5, 34], [3, 40], [3.5, 44], [4, 47], [5, 50], [6, 51]]
+        ask: 2
     hints:
       - |
         <Api name="InterpolatingTreeMap#put" /> adds an entry.
@@ -1052,6 +1379,14 @@ lessons:
       The table is indexed by distance to the hub. The hub's position is in `FieldConstants`, but
       always for the **blue** side; on red the field is mirrored, so flip it. The robot's position comes
       from the **hub-zone pose** (the pose estimate tuned for shooting).
+    interactive:
+      engine: field
+      ask: The robot is on the red alliance, but the code uses the blue goal's position. What distance does it get?
+      options: [The right one, A distance to the wrong end of the field, A negative number]
+      answer: 1
+      because: Field positions are written down for blue. The math still works, it just measures to the wrong place, so flip the position first.
+      todo: Drag the robot around, then switch to red.
+      with: { kind: target, target: { x: 3.2, y: 5.2 }, name: goal, alliance: true }
     steps:
       - |
         Set `distanceToHub` to the distance from the robot's hub-zone pose to the hub's center, with the
@@ -1074,6 +1409,19 @@ lessons:
     idea: |
       With the distance known, look up the scoring hood angle and flywheel speed. Feeding (passing fuel
       to a teammate) works the same way, with its own tables and its own distance.
+    interactive:
+      engine: curve
+      ask: The farthest shot you tested is 4 m, and the robot is at 5.5 m. What does the table say?
+      options: [It continues the line, The same as at 4 m, An error]
+      answer: 1
+      because: Past the last point there's nothing to draw a line to, so you get the last value. The shot will fall short, and nothing warns you.
+      todo: Drag the question past both ends.
+      with:
+        kind: table
+        x: { name: Distance, unit: m, max: 6 }
+        y: { name: Wheel speed, unit: rad/s, max: 250 }
+        points: [[1.5, 100], [2.5, 130], [3.2, 170], [4, 210]]
+        ask: 3
     steps:
       - |
         Look up the scoring and feeding hood angles and flywheel speeds from the right trees, using the
@@ -1093,8 +1441,21 @@ lessons:
       The shooter is two GompeiLib mechanisms: a **hood** (position) and a **flywheel** (speed).
       `ShooterGoal` says what both should do. The simple states:
 
-      - "**STOW**: hood down to its minimum angle; flywheel stopped."
-      - "**ZERO** and **STOP**: hood to 0; flywheel stopped."
+      - **STOW**: hood down to its minimum angle; flywheel stopped.
+      - **ZERO** and **STOP**: hood to 0; flywheel stopped.
+    interactive:
+      engine: states
+      ask: A launcher has a wheel and an arm. To park it, how many states do you change?
+      options: ["One", "Two", One for every motor]
+      answer: 0
+      because: One state says what both should do. Nobody can stop the wheel and forget the arm.
+      todo: Go through the states and compare the two ways of stopping.
+      with:
+        states:
+          - { name: LAUNCH, goals: { Arm: 45, Wheel: 300 } }
+          - { name: PARK, goals: { Arm: 10, Wheel: 0 } }
+          - { name: FLAT, goals: { Arm: 0, Wheel: 0 } }
+        outputs: [{ name: Arm, unit: °, min: 0, max: 60 }, { name: Wheel, unit: rad/s, min: 0, max: 400 }]
     steps:
       - |
         Fill in the shooter's STOW, ZERO and STOP cases: a hood goal and a stopped flywheel for each.
@@ -1114,6 +1475,20 @@ lessons:
       table lookup). **FIXED_SHOTS** uses preset numbers instead (shots from known spots on the field).
       The flywheel also gets a feedforward current (next lesson) to help it hold speed while fuel goes
       through.
+    interactive:
+      engine: states
+      ask: The launcher is in PRESET and the robot drives farther away. What does the arm do?
+      options: [Tilts for the new distance, Stays where it is, Drops to 0]
+      answer: 1
+      because: A preset is for one spot on the field. Only a state that looks up its goal every loop follows the robot.
+      todo: Drive back and forth in each state.
+      with:
+        states:
+          - { name: AUTO_AIM, goals: { Arm: live, Wheel: live } }
+          - { name: PRESET, goals: { Arm: 22, Wheel: 240 } }
+          - { name: PARK, goals: { Arm: 10, Wheel: 0 } }
+        outputs: [{ name: Arm, unit: °, min: 0, max: 60 }, { name: Wheel, unit: rad/s, min: 0, max: 400 }]
+        live: { label: Distance, unit: m, min: 1, max: 6, start: 2, to: { Arm: [8, 50], Wheel: [180, 360] } }
     steps:
       - |
         Fill in the SCORE, FEED and FIXED_SHOTS cases: hood angle and flywheel speed from RobotState (or
@@ -1158,6 +1533,21 @@ lessons:
       the speed has dropped. Horse adds a **feedforward**: extra current, but only while fuel is
       feeding (the hopper is running) **and** the flywheel has already fallen more than 5 rad/s below
       its goal. Otherwise, no extra current.
+    interactive:
+      engine: mechanism
+      ask: Balls go through the wheel one after another, and only feedback (kP) fights back. What happens to the speed?
+      options: [It stays at the goal, It sags and never catches up, It drops a little more with each ball until it stops]
+      answer: 1
+      because: Feedback pushes harder only once the speed is already low. Extra push while balls are going through gets the wheel back before the next one.
+      todo: Compare with and without the boost. Then stop feeding and see if the boost matters.
+      with:
+        unit: rad/s
+        seconds: 4.5
+        goals: [[0, 150]]
+        plant: { kS: 0.4, kV: 0.05, kA: 0.02 }
+        gains: { kS: 0.4, kV: 0.05, kP: 0.02 }
+        jam: { label: Feed balls, from: 2, to: 4, volts: 9, repeat: 0.3, "on": true }
+        boost: { label: Boost while feeding and slow, volts: 4, below: 5, whenLoaded: true }
     hints:
       - "`isHopperRunning` is a supplier. The flywheel can tell you its velocity and its velocity goal's setpoint."
       - |
@@ -1189,8 +1579,23 @@ lessons:
       Feeding fuel before the shooter is ready wastes it. `atGoal()` is true only when:
 
       - the shooter has actually **applied** the goal it was given, and
-      - "in the alliance zone (scoring): the flywheel is at speed **and** the hood is at its angle;"
-      - "otherwise (feeding): the flywheel and hood feeding checks are both true."
+      - in the alliance zone (scoring): the flywheel is at speed **and** the hood is at its angle;
+      - otherwise (feeding): the flywheel and hood feeding checks are both true.
+    interactive:
+      engine: mechanism
+      ask: The wheel only counts as ready within 1 rad/s of its goal. What goes wrong once balls flow?
+      options: [Nothing, It shoots too early, Ready flickers on and off]
+      answer: 2
+      because: Each ball knocks the wheel out of the tiny window. Too wide a window has the other problem, and says ready while the wheel is still speeding up.
+      todo: Change how close is close enough. Find a window that's quick but steady.
+      with:
+        unit: rad/s
+        seconds: 4.5
+        goals: [[0, 150]]
+        plant: { kS: 0.4, kV: 0.05, kA: 0.02 }
+        gains: { kS: 0.4, kV: 0.05, kP: 0.15 }
+        jam: { label: Feed balls, from: 2, to: 4, volts: 6, repeat: 0.4, "on": true }
+        ready: { start: 1, max: 40 }
     hints:
       - "`shooterGoal` vs. `appliedGoal`; `V3_HorseRobotState.isInAllianceZone()`."
       - |
@@ -1206,6 +1611,14 @@ lessons:
     idea: |
       The shooter takes a flywheel IO, a hood IO, and a way to know whether the hopper is running (so
       the feedforward knows).
+    interactive:
+      engine: io
+      ask: You're replaying a match, and your new code asks for twice the volts. What happens to the measured speed?
+      options: [It doubles, It stays what the log says, It drops to 0]
+      answer: 1
+      because: In a replay every measurement comes from the log. You can see what your code would have asked for, but not how the robot would have answered.
+      todo: Change the volts in each mode.
+      with: { subsystem: Launcher, io: WheelIO, plugs: { Sim: a physics model, Real: a real motor, Replay: a match log }, speed: 14 }
     steps:
       - |
         Build `shooter` in the SIM and real-robot cases: a flywheel IO, a hood IO, and a way to know
@@ -1247,6 +1660,17 @@ lessons:
       | `deployIntake` | INTAKE | IDLE |
       | `intakeCollect` | INTAKE | INTAKE |
       | `intakeStow` | STOW | IDLE |
+    interactive:
+      engine: commands
+      ask: One command takes 1 s and another takes 2 s. You run them together. When is the pair done?
+      options: [After 1 s, After 2 s, After 3 s]
+      answer: 1
+      because: Running together, the group waits for its slowest part. One after the other, the times add up.
+      todo: Tap Go in both versions.
+      with:
+        variants:
+          - { name: Together, bindings: [{ button: Go, how: onTrue, run: { parallel: [{ name: Lower the ramp, for: 1 }, { name: Spin the wheels, for: 2 }] } }] }
+          - { name: One after the other, bindings: [{ button: Go, how: onTrue, run: { sequence: [{ name: Lower the ramp, for: 1 }, { name: Spin the wheels, for: 2 }] } }] }
     hints:
       - |
         <Api name="Commands#parallel" /> runs commands together. The intake has `setExtensionState(...)` and `setRollerState(...)`.
@@ -1262,6 +1686,20 @@ lessons:
       To clear a jam, run everything backwards: extend the intake, run its rollers outward, and run
       the roller floor backward. The floor's backward speed is the normal run voltage, negated, as its
       override voltage.
+    interactive:
+      engine: commands
+      ask: Three commands run together, and each only sets a state. How long does the group run?
+      options: [Until you let go, About one loop, Until the motors get there]
+      answer: 1
+      because: Every part is done at once, so the group is too. The states stay changed, which means something else has to change them back.
+      todo: Tap Reverse, then tap Back to normal.
+      with:
+        variants:
+          - name: One
+            states: { Ramp: UP, Wheels: "OFF", Belt: "OFF" }
+            bindings:
+              - { button: Reverse, how: onTrue, run: { parallel: [{ name: Ramp down, once: true, sets: { Ramp: DOWN } }, { name: Wheels out, once: true, sets: { Wheels: OUT } }, { name: Belt back, once: true, sets: { Belt: BACK } }] } }
+              - { button: Back to normal, how: onTrue, run: { name: Everything normal, once: true, sets: { Ramp: UP, Wheels: "OFF", Belt: "OFF" } } }
     steps:
       - |
         Write `intakeSpit`: extend the intake, run its rollers outward, and run the roller floor
@@ -1281,6 +1719,14 @@ lessons:
     idea: |
       Before feeding fuel, the robot must face where RobotState says to aim. `V3_HorseDriveCommands`
       already has a helper that checks whether two angles are close enough.
+    interactive:
+      engine: field
+      ask: The robot faces 179°, and the goal is at −179°. How far does it have to turn?
+      options: ["358°", "2°", "180°"]
+      answer: 1
+      because: Angles wrap around, so 179° and −179° are neighbors. Plain subtraction misses that, which is why there's a helper for it.
+      todo: Turn the robot toward the goal, then a little past 180°. Compare the two answers.
+      with: { kind: target, target: { x: 0.8, y: 2.1 }, name: goal, tolerance: 3 }
     steps:
       - |
         Write `isAimedForShot()` with the existing helper in `V3_HorseDriveCommands` that checks whether
@@ -1319,6 +1765,21 @@ lessons:
          roller floor and "squish" the intake to push fuel up.
 
       That's a parallel group with a sequence inside.
+    interactive:
+      engine: commands
+      ask: The launcher gets ready, balls start moving, and then it's not ready anymore. Does the belt stop?
+      options: ["Yes, until it's ready again", "No, it keeps going", The whole command ends]
+      answer: 1
+      because: A wait in a sequence is a gate. Once it opens, the sequence moves on and never looks back at it.
+      todo: Click Launch to hold it, switch Ready on, then off again. Then let go of Launch.
+      with:
+        conditions: [Ready]
+        variants:
+          - name: One
+            states: { Wheel: "OFF", Belt: "OFF" }
+            bindings:
+              - { button: Launch, how: whileTrue, run: { parallel: [{ name: Spin the wheel, on: launcher, sets: { Wheel: FAST } }, { sequence: [{ until: Ready }, { name: Start the belt, once: true, sets: { Belt: "ON" } }, { name: Shake the bin }] }] } }
+              - { button: Launch, how: onFalse, run: { name: Stop it all, on: launcher, once: true, sets: { Wheel: "OFF", Belt: "OFF" } } }
     hints:
       - "`shooter.setGoal(...)` also accepts a supplier, so the goal can change as the robot moves."
       - |
@@ -1336,6 +1797,23 @@ lessons:
       - Write a small cleanup command
     idea: |
       When the driver lets go of a shoot button, both the shooter and the roller floor should stop.
+    interactive:
+      engine: commands
+      ask: You let go of the button and the command is cut off, but nothing sets the states back. What does the belt do?
+      options: [Stops, Keeps running]
+      answer: 1
+      because: Cutting off a command doesn't undo what it did. The belt still has its ON state, so it runs until something changes that.
+      todo: Hold Launch for a second and let go. Try both versions.
+      with:
+        variants:
+          - name: Nothing on release
+            states: { Wheel: "OFF", Belt: "OFF" }
+            bindings: [{ button: Launch, how: whileTrue, run: { parallel: [{ name: Spin the wheel, on: launcher, sets: { Wheel: FAST } }, { name: Run the belt, sets: { Belt: "ON" } }] } }]
+          - name: Clean up on release
+            states: { Wheel: "OFF", Belt: "OFF" }
+            bindings:
+              - { button: Launch, how: whileTrue, run: { parallel: [{ name: Spin the wheel, on: launcher, sets: { Wheel: FAST } }, { name: Run the belt, sets: { Belt: "ON" } }] } }
+              - { button: Launch, how: onFalse, run: { name: Stop both, on: launcher, once: true, sets: { Wheel: "OFF", Belt: "OFF" } } }
     steps:
       - |
         Write `stopShooter`, which stops both the shooter and the roller floor.
@@ -1353,6 +1831,18 @@ lessons:
       Sometimes the drivers shoot from a known spot (against the tower, in the corner), so they use
       preset numbers instead of the table. The sequence: set the fixed shot, wait until the shooter is
       ready, wait **one more second** to be safe, then feed (floor RUN, squish intake).
+    interactive:
+      engine: commands
+      ask: The wheel gets ready 2 s after you press. There's one more second of waiting in the sequence. When does the belt start?
+      options: [After 1 s, After 2 s, After 3 s]
+      answer: 2
+      because: A sequence starts each step when the one before it ends. The extra second only begins once the wheel is ready.
+      todo: Click Launch to hold it, then switch Wheel ready on after about 2 s.
+      with:
+        conditions: [Wheel ready]
+        variants:
+          - name: One
+            bindings: [{ button: Launch, how: whileTrue, run: { parallel: [{ name: Spin the wheel, on: launcher }, { sequence: [{ until: Wheel ready }, { wait: 1 }, { name: Run the belt }] }] } }]
     steps:
       - |
         Write `fixedShotCommand`: set the fixed shot, wait until the shooter is ready, wait one more
@@ -1388,6 +1878,18 @@ lessons:
       In auto, the robot should aim at the hub and score, but not forever: after `seconds` it has to
       move on. A **race** runs commands together and stops all of them when the *first* one finishes.
       Racing against a wait command is a time limit.
+    interactive:
+      engine: commands
+      ask: Aiming and launching never finish on their own. You add a 3 s wait and make the group end when everyone is done. When does it end?
+      options: [After 3 s, Never, Right away]
+      answer: 1
+      because: Two of the three never finish, so "everyone" never happens. Ending with the first one turns the wait into a time limit.
+      todo: Run both versions.
+      with:
+        seconds: 6
+        variants:
+          - { name: Ends when everyone is done, bindings: [{ button: Go, how: onTrue, run: { parallel: [{ name: Aim, on: drive }, { name: Launch, on: launcher }, { wait: 3 }] } }] }
+          - { name: Ends with the first one, bindings: [{ button: Go, how: onTrue, run: { race: [{ name: Aim, on: drive }, { name: Launch, on: launcher }, { wait: 3 }] } }] }
     hints:
       - |
         <Api name="Commands#race" /> stops everything when the first command finishes; <Api name="Commands#waitSeconds" /> finishes after a time.
@@ -1427,6 +1929,19 @@ lessons:
       | B | stow the intake | |
 
       Give each command a name like `"driver-leftBumper-true"` so you can tell in logs what pressed it.
+    interactive:
+      engine: commands
+      ask: You tap each button quickly. Which command is still running a second later?
+      options: [The hold button's, The press button's, Both, Neither]
+      answer: 1
+      because: One kind of binding cuts its command off when you let go. The other only starts it, and leaves it to finish by itself.
+      todo: Tap both buttons, then hold both.
+      with:
+        variants:
+          - name: One
+            bindings:
+              - { button: Hold button, how: whileTrue, run: { name: Open the gate, on: gate } }
+              - { button: Press button, how: onTrue, run: { name: Ring the bell, on: bell, for: 3 } }
     hints:
       - |
         <Api name="Trigger#whileTrue" /> runs while held (and cancels on release); <Api name="Trigger#onTrue" /> and <Api name="Trigger#onFalse" /> run once on press/release.
@@ -1444,6 +1959,20 @@ lessons:
     idea: |
       Holding the right bumper runs your score-or-feed command; releasing it stops the shooter. (The
       same bumper also makes the drive aim at the hub, from lesson 13.)
+    interactive:
+      engine: commands
+      ask: You tap the button so quickly that the launcher never gets ready. What happens when you let go?
+      options: [Nothing, The stop command still runs, The launcher waits to get ready first]
+      answer: 1
+      because: Letting go always triggers the release binding, however short the press was. So the launcher always gets stopped.
+      todo: Tap the button, then hold it for a while.
+      with:
+        variants:
+          - name: One
+            states: { Launcher: "OFF" }
+            bindings:
+              - { button: Launch, how: whileTrue, run: { name: Spin and launch, on: launcher, sets: { Launcher: FAST } } }
+              - { button: Launch, how: onFalse, run: { name: Stop the launcher, on: launcher, once: true, sets: { Launcher: "OFF" } } }
     steps:
       - |
         Bind the driver's right bumper: hold to run your score-or-feed command, release to stop the
@@ -1465,6 +1994,19 @@ lessons:
       If the gyro drifts, the drive team points the robot away from them and presses **D-pad down** to
       tell the code "this way is forward." The command keeps the robot's position and resets only its
       heading.
+    interactive:
+      engine: match
+      ask: A button's command needs the robot's position, but it's bound when the robot turns on. Which position does the command need?
+      options: [Where the robot was at the start, Where it is when the button is pressed, It doesn't matter]
+      answer: 1
+      because: Binding happens once, long before anyone presses. So you hand over a way to ask for the position, and the command asks when it runs.
+      todo: Match each piece to what it hands over.
+      with:
+        pairs:
+          - { piece: "clock.time()", job: The time when this line ran }
+          - { piece: "clock::time", job: A way to ask the time later }
+          - { piece: "clock::setTime", job: A way to hand the clock a new time later }
+          - { piece: "clock", job: "The whole clock, to do anything with" }
     steps:
       - |
         Bind the driver's D-pad down to the composite `resetHeading(...)` command, so the drive team can
@@ -1489,6 +2031,22 @@ lessons:
       | X | SIDE_TOWER |
 
       Release stops the shooter. **Start** sets the flywheel to 165 rad/s (a quick pre-spin).
+    interactive:
+      engine: commands
+      ask: You hold Near, press Far as well, then let go of Near but keep holding Far. What does the launcher do?
+      options: [Keeps going with the far shot, Stops, Goes back to the near shot]
+      answer: 1
+      because: Far took over from Near, but letting go of Near still runs its stop command, and that uses the launcher too. It's good to know before a driver finds out in a match.
+      todo: Click Near to hold it, then Far, then click Near again to let go.
+      with:
+        variants:
+          - name: One
+            states: { Launcher: "OFF" }
+            bindings:
+              - { button: Near, how: whileTrue, run: { name: Near shot, on: launcher, sets: { Launcher: NEAR } } }
+              - { button: Near, how: onFalse, run: { name: Stop, on: launcher, once: true, sets: { Launcher: "OFF" } } }
+              - { button: Far, how: whileTrue, run: { name: Far shot, on: launcher, sets: { Launcher: FAR } } }
+              - { button: Far, how: onFalse, run: { name: Stop, on: launcher, once: true, sets: { Launcher: "OFF" } } }
     steps:
       - |
         Bind Y, A and X to the three fixed shots (release stops the shooter), and Start to a flywheel
@@ -1512,6 +2070,21 @@ lessons:
       | Right bumper (held) | collect | rollers IDLE |
       | Left trigger (held) | rollers in | rollers IDLE |
       | Right trigger (held) | rollers out | rollers IDLE |
+    interactive:
+      engine: commands
+      ask: Two people each tap a button that sets the same wheels, one IN and then the other OUT. Which way do the wheels turn?
+      options: [IN, OUT, They stop]
+      answer: 1
+      because: A state remembers only the last thing it was told. With two controllers the last one wins, so drive teams agree on who does what.
+      todo: Hold Driver, then Operator. What happens when Driver lets go first?
+      with:
+        variants:
+          - name: One
+            states: { Wheels: IDLE }
+            bindings:
+              - { button: Driver, how: onTrue, run: { name: Wheels in, once: true, sets: { Wheels: IN } } }
+              - { button: Driver, how: onFalse, run: { name: Driver lets go, once: true, sets: { Wheels: IDLE } } }
+              - { button: Operator, how: onTrue, run: { name: Wheels out, once: true, sets: { Wheels: OUT } } }
     steps:
       - |
         Bind the operator's intake controls from the table below.
@@ -1542,6 +2115,19 @@ lessons:
       | Start | reset the intake's zero position |
       | Left stick click (held) | slowly move the intake in; release stops the extensions |
       | Right stick click (held) | slowly move the intake out; release stops the extensions |
+    interactive:
+      engine: commands
+      ask: A button makes the wheel a bit faster each time its command runs. You hold the button for 3 s. How many steps faster?
+      options: [One, Three, One every 20 ms]
+      answer: 0
+      because: A press counts once, however long it lasts. Holding only matters for bindings that run a command for as long as you hold.
+      todo: Hold the button, then tap it three times.
+      with:
+        variants:
+          - name: One
+            bindings:
+              - { button: Faster, how: onTrue, run: { name: One step faster, once: true } }
+              - { button: Crawl, how: whileTrue, run: { name: Crawl slowly, on: belt } }
     steps:
       - |
         Implement the operator's mid-match fixes from the controller map below, one binding per row.
@@ -1579,6 +2165,14 @@ lessons:
       Each camera (`CameraStaticLimelight`) needs: its IO (`CameraIOLimelight`), its config, the robot
       heading, the robot's speed, when the heading was last measured, and where to send pose
       measurements (RobotState's `addLocalizerVisionMeasurement`).
+    interactive:
+      engine: field
+      ask: The wheels slip during the lap. With a camera that sees the field's tags, how wrong does the guess get?
+      options: [Just as wrong, Wrong for a moment, Never wrong]
+      answer: 1
+      because: The wheels still slip, but each picture pulls the guess back. The wheels are good between pictures, and the camera is good over the whole match.
+      todo: Play the lap without the camera, then with it.
+      with: { kind: odometry, camera: true }
     hints:
       - "The configs are `V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG` and `LIMELIGHT_LEFT_CONFIG`."
       - "The tag layout supplier is `() -> FieldConstants.tagLayoutType.getLayout()`. The last two arguments are lists of consumers: `List.of(...)`."
@@ -1594,6 +2188,14 @@ lessons:
       A camera image taken while the robot spins quickly is blurry, and the pose it gives is wrong.
       So RobotState only accepts vision measurements while the robot is turning slower than
       **20 degrees per second**.
+    interactive:
+      engine: field
+      ask: Pictures taken during a fast spin are blurry, and the code uses them anyway. What happens to the guess?
+      options: [It gets better, It jumps away from the robot, Nothing]
+      answer: 1
+      because: A bad measurement is worse than none. The wheels can manage alone for a second, and the next sharp picture fixes the rest.
+      todo: Watch the spin in the middle of the lap, then stop using the camera while spinning.
+      with: { kind: odometry, camera: true, spin: true }
     steps:
       - |
         Write `addLocalizerVisionMeasurement`: hand the observations to `localization` only while the
@@ -1632,6 +2234,18 @@ lessons:
       Horse's simplest auto: tell RobotState where the robot starts (the path's first pose, flipped for
       red), drive the `BACK_UP_SHOOT` path, stop, score for up to 10 seconds, then stop the shooter.
       The path itself was drawn in PathPlanner and lives in `src/main/deploy/pathplanner/paths/`.
+    interactive:
+      engine: field
+      ask: Nobody tells the robot where it starts, so its guess is wrong. Where does it end up?
+      options: [At the end of the path, Off by as much as the guess was, Back at the start]
+      answer: 1
+      because: The robot follows the path in its own head perfectly. If that picture is shifted, so is the real robot.
+      todo: Play it, then tell the robot where it starts. Try red too.
+      with:
+        kind: path
+        reset: true
+        mirror: true
+        paths: [{ name: Back away, points: [[3.4, 2], [2.6, 3.4], [2.9, 5.2], [4.8, 6]] }]
     hints:
       - |
         <Api name="PathPlannerPath#getStartingHolonomicPose" /> is an Optional; <Api name="AutoBuilder#followPath" /> drives it.
@@ -1651,6 +2265,20 @@ lessons:
       pre-spinning at 165 rad/s, it drives path 1, stops, scores (for `shot1Seconds`), then does it all
       again with path 2 (for `shot2Seconds`). The paths are passed in, so one routine makes four autos
       (left/right × two path variants).
+    interactive:
+      engine: field
+      ask: An auto drives two paths, and the second starts where the first ends. How often do you tell the robot where it is?
+      options: [Before every path, "Once, at the start", Never]
+      answer: 1
+      because: After the first path the robot has been keeping track all along. Resetting in the middle would throw away what the wheels and cameras know.
+      todo: Play the whole auto and follow the steps.
+      with:
+        kind: path
+        reset: true
+        paths:
+          - name: Out and back twice
+            points: [[2.5, 2], [5.5, 1.4], [8, 2.6], [5.5, 3.2], [2.8, 3.4], [5, 5.4], [8, 5.2], [5.5, 4.2], [2.8, 4.4]]
+            steps: [First trip, Score, Second trip, Score again]
     steps:
       - |
         Write the double-dip routine: with the intake deployed and the flywheel pre-spinning at 165
@@ -1692,6 +2320,20 @@ lessons:
       | Left Outliers / Right Outliers | the same with `DOUBLE_DIP_2_OUTLIERS` |
       | Shooter Flywheel Torque SysId | the shooter's flywheel SysId routine |
       | Do Nothing (default) | nothing |
+    interactive:
+      engine: field
+      ask: A path says "GRAB" halfway along, but nobody told PathPlanner what GRAB means. What happens there?
+      options: [The robot stops, It drives right past, The auto is skipped]
+      answer: 1
+      because: A name nobody registered does nothing, so the robot comes back empty. That's why the names go in before any path loads.
+      todo: Pick an auto and play it. Then register the names and play it again.
+      with:
+        kind: path
+        events: Register the names first
+        paths:
+          - { name: Left, points: [[2.5, 5.8], [5.5, 7], [8, 5.8], [5, 5], [2.8, 4.8]], events: [{ at: 0.35, name: GRAB }, { at: 0.65, name: STOP }] }
+          - { name: Right, points: [[2.5, 2.2], [5.5, 1], [8, 2.2], [5, 3], [2.8, 3.2]], events: [{ at: 0.35, name: GRAB }, { at: 0.65, name: STOP }] }
+          - { name: Do nothing, points: [[2.5, 4], [2.6, 4]] }
     hints:
       - |
         <Api name="NamedCommands#registerCommand" />; the intake ones are your collect composite and rollers IDLE.

@@ -237,3 +237,65 @@ directly. That single choke point per device is the entire pattern in one senten
 "go talk to real hardware" happens, and everything else in the codebase, including simulation and replay, is
 completely decoupled from it.
 :::
+
+## Try It: Swap the Hardware
+
+A pared-down roller. The `Roller` class never finds out which kind of hardware it was given.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+
+class RollerIOInputs {
+  double velocity = 0.0;
+}
+
+interface RollerIO {
+  default void updateInputs(RollerIOInputs inputs) {}
+
+  default void setVoltage(double volts) {}
+}
+
+class RollerIOSim implements RollerIO {
+  private final PracticeMotor motor = new PracticeMotor();
+
+  @Override
+  public void updateInputs(RollerIOInputs inputs) {
+    inputs.velocity = motor.getVelocity();
+  }
+
+  @Override
+  public void setVoltage(double volts) {
+    motor.setVoltage(volts);
+  }
+}
+// #endsetup
+class Roller {
+  private final RollerIO io;
+  private final RollerIOInputs inputs = new RollerIOInputs();
+
+  Roller(RollerIO io) {
+    this.io = io;
+  }
+
+  void periodic() {
+    io.updateInputs(inputs);
+    Logger.recordOutput("Roller/Velocity", inputs.velocity);
+  }
+
+  void spin() {
+    io.setVoltage(6);
+  }
+}
+
+Roller roller = new Roller(new RollerIOSim());
+
+Practice.run(2, () -> {
+  roller.periodic();
+  roller.spin();
+});
+```
+
+**Try it:** Change `new RollerIOSim()` to `new RollerIO() {}`. Nothing crashes, but what does the graph show? That is what a replay, or a robot with that motor unplugged, looks like to the code above it.

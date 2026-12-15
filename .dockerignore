@@ -9,6 +9,8 @@ static
 docs
 platform/advantagescope-lite/.src
 platform/advantagescope-lite/dist
+platform/elastic-web
+platform/java-playground
 # training/.generated: the runner image needs maven/ and each course's snapshots, not these
 training/.generated/.check
 training/.generated/dev

@@ -2,7 +2,7 @@
 title: IO Layers
 ---
 
-import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { Interactive, LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
 import RollerIO from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIO.java';
 import RollerIOSim from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIOSim.java';
 import Roller from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/Roller.java';
@@ -26,14 +26,18 @@ import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/
 
 ## The problem
 
-On the XRP, `XRPDrive` created `XRPMotor` objects directly. That's fine for one robot. But 190 needs
-the *same* subsystem code to run:
+190 runs the *same* subsystem code on the real robot, in simulation, and in replay. If the subsystem
+says `new TalonFX(12)`, it only works where that motor is.
 
-- on the real robot (TalonFX motors over CAN),
-- in simulation (a physics model, no motors at all),
-- in replay (no hardware *and* no physics: values come from a log).
-
-If the subsystem says `new TalonFX(12)`, none of that is possible.
+<Interactive
+  engine="io"
+  ask="In a replay, you ask the roller for more volts. What does its measured speed do?"
+  options={['Goes up', "Stays what the log says", 'Drops to 0']}
+  answer={1}
+  because="The roller's code is the same in all three. What's plugged in decides where the numbers come from: a real motor, a physics model, or a match that already happened."
+  todo="Ask for some volts in each mode. On the real robot, unplug the motor too."
+  with={{ subsystem: 'Roller', io: 'RollerIO', plugs: { Real: 'a real motor', Sim: 'a physics model', Replay: 'a match log' }, speed: 17.5 }}
+/>
 
 ## The idea: an interface in the middle
 
@@ -46,9 +50,8 @@ flowchart LR
   IO --- P["RollerIO {}<br/>replay: does nothing"]
 ```
 
-An **interface** lists methods without saying how they work. The subsystem only ever talks to
-`RollerIO`; `RobotContainer` decides which implementation to plug in. This is the
-**hardware abstraction** pattern 190 uses on every mechanism. See
+An **interface** lists methods without saying how they work. The subsystem only talks to `RollerIO`,
+and `RobotContainer` picks what to plug in. Every 190 mechanism works this way. See
 [hardware abstraction](../../robot_code/HARDWARE_ABSTRACTION.md) and [interfaces](../../java/oop/INTERFACES.md).
 
 ## Step 1: The interface and its inputs
@@ -68,10 +71,9 @@ the log, and in replay, read them back.
 
 <Snippet code={RollerIOSim} region="sim" title="subsystems/roller/RollerIOSim.java" />
 
-`DCMotorSim` models a real motor's physics: apply volts, and it computes how fast the shaft spins
-given the motor's characteristics (`DCMotor.getKrakenX60(1)`), the gear ratio, and the inertia of
-what it's spinning. Every loop we apply the voltage, step the physics forward 20 ms, and copy the
-results into `inputs`, exactly where a real implementation would copy sensor readings.
+`DCMotorSim` works out how fast the shaft spins from the volts, the motor, the gear ratio, and how
+heavy the roller is. Every loop: apply the volts, step the physics 20 ms, and copy the results into
+`inputs`, where a real motor's readings would go.
 
 :::tip Clamp in the IO, not the subsystem
 A real motor can't exceed battery voltage, so the sim clamps to ±12 V too. Keeping the sim honest

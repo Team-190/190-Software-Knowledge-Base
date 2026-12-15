@@ -22,10 +22,22 @@ const config: Config = {
     //   TRAINING_API_URL=http://localhost:8787 npm start
     trainingApiUrl: process.env.TRAINING_API_URL ?? 'https://api.frc190code.com',
     advantageScopeUrl: process.env.ADVANTAGESCOPE_URL ?? 'https://ascope.frc190code.com',
+    // The browser build of Elastic (platform/elastic-web/build.sh, copied to static/elastic by CI).
+    elasticUrl: process.env.ELASTIC_URL ?? (existsSync('static/elastic/index.html') ? '/elastic/' : ''),
     // The browser build of PathPlanner (platform/pathplanner-web/build.sh, copied to
     // static/pathplanner by CI). The IDE offers PathPlanner only when that build is there.
     pathPlannerUrl: process.env.PATHPLANNER_URL ?? (existsSync('static/pathplanner/index.html') ? '/pathplanner/' : ''),
   },
+
+  // A page inside the IDE's lesson pane (src/components/training/ide/LessonPane.tsx) shows without the
+  // site's navigation. Marked before the first paint, so the navbar never flashes.
+  headTags: [
+    {
+      tagName: 'script',
+      attributes: {},
+      innerHTML: "if(window.parent!==window&&window.name.indexOf('frc190-lesson:')===0)document.documentElement.setAttribute('data-lesson-pane','')",
+    },
+  ],
 
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',

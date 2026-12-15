@@ -73,8 +73,9 @@ numMotors = 4; // Sets the numMotors variable to the integer value of 4
 A shortcut approach to creating a variable is to declare and initialize the variable 
 on the same line, like so:
 
-```java
+```java run
 int numMotors = 4; // Declares and initializes the numMotors variable
+System.out.println(numMotors);
 ```
 
 ## Strings
@@ -86,8 +87,9 @@ with quotes.
 Strings, while they are an object, can be declared
 and initialized the same way as a primitive variable.
 
-```java
+```java run
 String frcYear = "2026"; // Declaring a String with name frcYear and string literal of 2026
+System.out.println(frcYear);
 ```
 
 For more information about objects, such as Strings, check out the Object-Oriented Programming section.
@@ -100,7 +102,7 @@ For more information about objects, such as Strings, check out the Object-Orient
 
 When assigning a variable's value to a primitive variable, the value is copied.
 
-```java
+```java run
 int i = 1;
 int j = i; // The variable j would be equal to i, which is 1
 
@@ -108,15 +110,20 @@ i += 2;
 
 System.out.print(i + " " + j);
 ```
-Output:
+
+**Try it:** guess first, then run it.
+<details>
+<summary>What it prints</summary>
 
 ```text
 3 1
 ```
 
+</details>
+
 However, for a reference variable, the handle is copied, meaning that the reference type
 object isn't copied. Therefore, the object is "shared" between the two reference variables.
-```java
+```java run
 String greeting = "hi";
 String greeting2 = greeting;
 
@@ -125,12 +132,15 @@ greeting2 += ", hello";
 System.out.print(greeting);
 System.out.print(greeting2);
 ```
-Output:
+<details>
+<summary>What it prints</summary>
 
 ```text
 hi
 hi, hello
 ```
+
+</details>
 
 <img
 src={useBaseUrl("img/images/javafundamentals/reference-variable.gif")}
@@ -146,30 +156,36 @@ reference variables, their addresses are compared.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
 int i = 1;
 int j = 1;
 
 String greeting = new String("hi");
 String greeting2 = new String("hi");
 
-if (i == j)
+if (i == j) {
   System.out.println("i and j are equal");
-else
-  System.out.println("i and j are not equal);
- 
-if (greeting == greeting2)
+} else {
+  System.out.println("i and j are not equal");
+}
+
+if (greeting == greeting2) {
   System.out.println("the greetings are equal");
-else
-  System.out.println("the greetings are not equal);
+} else {
+  System.out.println("the greetings are not equal");
+}
 ```
 </details>
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 i and j are equal
 the greetings are not equal
 ```
+
+</details>
 
 To compare reference variables, you must use the `equals()` method. More on this in the Control Flow and 
 Object-Oriented Programming sections.

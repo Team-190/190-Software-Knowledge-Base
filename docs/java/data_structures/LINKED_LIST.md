@@ -22,7 +22,7 @@ and implements the same `List` interface. This means it supports all the same co
 methods, `add()`, `get()`, `remove()`, `size()`, and so on, with the same generic
 syntax used by `ArrayList`.
 
-```java
+```java run
 import java.util.LinkedList;
 
 LinkedList<Integer> autonWaypoints = new LinkedList<Integer>();
@@ -30,7 +30,12 @@ LinkedList<Integer> autonWaypoints = new LinkedList<Integer>();
 autonWaypoints.add(1);
 autonWaypoints.add(2);
 autonWaypoints.add(3);
+
+System.out.println(autonWaypoints.getFirst()); // Prints 1
+System.out.println(autonWaypoints); // Prints [1, 2, 3]
 ```
+
+**Try it:** add a waypoint at the front with `addFirst(0)`.
 
 For more information about interfaces, see the Object-Oriented Programming section.
 

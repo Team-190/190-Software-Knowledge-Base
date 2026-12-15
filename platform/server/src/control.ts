@@ -92,9 +92,12 @@ export class ControlServer {
     for (const s of this.clients) this.write(s, msg);
   }
 
-  /** Opens a file in VS Code now, and in the next window to connect within a minute. */
-  openFile(path: string, line?: number): void {
-    const msg = { type: 'openFile', path, line };
+  /**
+   * Opens a file in VS Code now, and in the next window to connect within a minute. `find`: jump to
+   * the first line containing this text (a lesson's `TODO(<id>)`), if it's still there.
+   */
+  openFile(path: string, line?: number, find?: string): void {
+    const msg = { type: 'openFile', path, line, find };
     this.pending = { msg, until: Date.now() + 60_000 };
     this.send(msg);
   }

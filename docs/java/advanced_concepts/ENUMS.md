@@ -25,8 +25,14 @@ enum ElevatorState {
 An enum is created much like any other class, and its constants are accessed using
 the enum name followed by the constant.
 
-```java
+```java run
+// #setup
+enum ElevatorState {
+    STOWED, INTAKING, SCORING
+}
+// #endsetup
 ElevatorState currentState = ElevatorState.STOWED;
+System.out.println(currentState); // Prints STOWED
 ```
 
 Unlike a plain `int` or `String`, an `ElevatorState` variable can only ever be one of
@@ -42,7 +48,21 @@ statements, see the Switch section.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
+// #setup
+enum ElevatorState {
+    STOWED, INTAKING, SCORING
+}
+
+class Elevator {
+    void setVoltage(double volts) {
+        System.out.println("Elevator set to " + volts + " volts");
+    }
+}
+
+Elevator elevator = new Elevator();
+ElevatorState currentState = ElevatorState.SCORING;
+// #endsetup
 switch (currentState) {
     case STOWED:
         elevator.setVoltage(0);
@@ -85,9 +105,29 @@ enum ElevatorState {
 ```
 </details>
 
-```java
+```java run
+// #setup
+enum ElevatorState {
+    STOWED(0),
+    INTAKING(-2),
+    SCORING(6);
+
+    private final double voltage;
+
+    ElevatorState(double voltage) {
+        this.voltage = voltage;
+    }
+
+    public double getVoltage() {
+        return voltage;
+    }
+}
+// #endsetup
 double voltage = ElevatorState.SCORING.getVoltage(); // Equal to 6
+System.out.println(voltage); // Prints 6.0
 ```
+
+**Try it:** print the voltage of every state with `for (ElevatorState state : ElevatorState.values())`.
 
 This pattern is extremely common in FRC robot code, since it lets you bundle a
 mechanism's named states directly together with the values (voltages, setpoints,

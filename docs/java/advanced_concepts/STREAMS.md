@@ -37,9 +37,18 @@ together. They aren't actually executed until a terminal operation is called.
 Keeps only the elements that match a given condition, provided as a lambda. For more
 information about lambda expressions, see the Lambda Expressions section.
 
-```java
-canIds.stream()
-      .filter(id -> id > 5); // Keeps only 7 and 12
+```java run
+// #setup
+import java.util.ArrayList;
+import java.util.List;
+
+ArrayList<Integer> canIds = new ArrayList<Integer>(List.of(3, 7, 12));
+// #endsetup
+long count = canIds.stream()
+      .filter(id -> id > 5) // Keeps only 7 and 12
+      .count();
+
+System.out.println(count); // Prints 2
 ```
 
 ### map()
@@ -63,27 +72,48 @@ collection, or a side effect.
 | `count()`         | Returns the number of elements                     |
 | `collect()`       | Gathers the results back into a collection          |
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+import java.util.List;
+
+ArrayList<Integer> canIds = new ArrayList<Integer>(List.of(3, 7, 12));
+// #endsetup
 canIds.stream()
       .filter(id -> id > 5)
       .forEach(id -> System.out.println(id));
 ```
 
-Output:
+**Try it:** put `.map(id -> "Motor " + id)` between `filter` and `forEach`.
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 7
 12
 ```
+
+</details>
 
 ## Chaining It All Together
 
 The real value of streams comes from chaining multiple operations into a single
 readable pipeline, instead of nesting loops and if-statements.
 
-```java
-ArrayList<Integer> highCanIds = canIds.stream()
+```java run
+// #setup
+import java.util.ArrayList;
+import java.util.List;
+
+ArrayList<Integer> canIds = new ArrayList<Integer>(List.of(3, 7, 12));
+import java.util.stream.Collectors;
+// #endsetup
+List<Integer> highCanIds = canIds.stream()
       .filter(id -> id > 5)
       .collect(Collectors.toList());
+
+System.out.println(highCanIds); // Prints [7, 12]
 ```
 
 This reads almost like a sentence: "take the CAN IDs, filter for the ones greater

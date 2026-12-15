@@ -48,7 +48,7 @@ Each value in an array is accessed using its **index**, which is its position in
 array. Java arrays are **zero-indexed**, meaning the first element is at index `0`,
 not `1`.
 
-```java
+```java run
 int[] canIDs = { 1, 2, 3, 4 };
 
 System.out.println(canIDs[0]); // Prints 1
@@ -65,7 +65,7 @@ alt="arrays"
 Trying to access an index that doesn't exist, either negative or beyond the array's
 last valid index, throws an `ArrayIndexOutOfBoundsException` at runtime.
 
-```java
+```java run throws
 int[] canIDs = { 1, 2, 3, 4 };
 
 System.out.println(canIDs[4]); // Throws ArrayIndexOutOfBoundsException
@@ -80,7 +80,7 @@ error**.
 Every array has a `length` field that tells you how many elements it can hold. Note
 that this is a field, not a method, so it's accessed without parentheses.
 
-```java
+```java run
 int[] canIDs = { 1, 2, 3, 4 };
 
 System.out.println(canIDs.length); // Prints 4
@@ -90,7 +90,7 @@ System.out.println(canIDs.length); // Prints 4
 hard-coding the number of elements. For more information about loops, see the Control
 Flow section.
 
-```java
+```java run
 int[] canIDs = { 1, 2, 3, 4 };
 
 for (int i = 0; i < canIDs.length; i++) {
@@ -98,12 +98,14 @@ for (int i = 0; i < canIDs.length; i++) {
 }
 ```
 
+**Try it:** change `<` to `<=`. Which error do you get, and on which trip around the loop?
+
 ## Multi-Dimensional Arrays
 
 Arrays can also hold other arrays, creating a grid-like, multi-dimensional structure.
 A common use case is representing a 2D grid of positions on the field.
 
-```java
+```java run
 int[][] fieldGrid = {
   { 0, 0, 0 },
   { 0, 1, 0 },

@@ -46,3 +46,31 @@ gravity, a drivetrain wheel fighting friction, that output can only come from a 
 since a P controller can't be persuaded to keep pushing once the error hits exactly zero. Erasing that leftover
 error without needing a nonzero error to sustain it is exactly the job of
 [Integral Control](./INTEGRAL.md).
+
+## Try It: Only Proportional
+
+This motor holds a speed using nothing but $k_P$.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.PIDController;
+// #endsetup
+double kP = 0.05;
+double kI = 0.0;
+double kD = 0.0;
+double goal = 100.0; // rad/s
+
+var motor = new PracticeMotor();
+var pid = new PIDController(kP, kI, kD);
+
+Practice.run(3, () -> {
+  motor.setVoltage(pid.calculate(motor.getVelocity(), goal));
+  Logger.recordOutput("Goal", goal);
+  Logger.recordOutput("Velocity", motor.getVelocity());
+});
+```
+
+**Try it:** Raise `kP` a little at a time. Does the motor ever reach the goal and stay there? What happens once `kP` is too big?

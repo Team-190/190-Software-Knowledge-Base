@@ -49,15 +49,30 @@ class Flywheel {
 Now, instead of creating a `Flywheel` and setting its voltage separately, both steps
 happen at once:
 
-```java
+```java run
+// #setup
+class Flywheel {
+    double voltage;
+
+    Flywheel(double startingVoltage) {
+        voltage = startingVoltage;
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel(12.0);
 System.out.println(shooterWheel.voltage);
 ```
 
-Output:
+**Try it:** make one with `new Flywheel()` and read what the compiler says.
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 12.0
 ```
+
+</details>
 
 ## The this Keyword
 
@@ -103,7 +118,20 @@ class Flywheel {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Flywheel {
+    double voltage;
+
+    Flywheel() {
+        this(6.0);
+    }
+
+    Flywheel(double voltage) {
+        this.voltage = voltage;
+    }
+}
+// #endsetup
 Flywheel defaultWheel = new Flywheel();
 Flywheel customWheel = new Flywheel(12.0);
 
@@ -111,11 +139,15 @@ System.out.println(defaultWheel.voltage);
 System.out.println(customWheel.voltage);
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 6.0
 12.0
 ```
+
+</details>
 
 Calling `this(...)` from inside a constructor lets one constructor delegate to another,
 so shared initialization logic doesn't have to be duplicated. When used this way,

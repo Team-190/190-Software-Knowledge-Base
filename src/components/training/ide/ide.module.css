@@ -553,20 +553,160 @@
 }
 
 .groups {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
+  overflow: hidden;
 }
 
-.groupWrap,
-.toolGroup {
-  min-width: 0;
+/* A hidden zone or tool: still mounted and full size, just not shown or clickable. */
+.offstage {
+  position: absolute !important;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.offstage * {
+  visibility: hidden !important;
+}
+
+.toolSlot {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
 }
 
-.toolGroup[hidden] {
-  display: none;
+/* ---- the bar above the zones ---- */
+.viewBar {
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--vs-border);
+  white-space: nowrap;
+}
+
+.viewBar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+}
+
+.viewBar button:hover {
+  background: #ffffff1a;
+}
+
+.viewTabs {
+  display: flex;
+  gap: 2px;
+}
+
+.viewTab {
+  color: var(--vs-muted) !important;
+}
+
+.ide .viewTabActive {
+  background: var(--vs-select);
+  color: #fff !important;
+}
+
+.zoneToggles {
+  display: flex;
+  gap: 2px;
+}
+
+.zoneToggles > button {
+  color: var(--vs-muted);
+}
+
+.zoneToggles > button[aria-pressed='true'] {
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--vs-accent);
+}
+
+.toolMenuWrap {
+  position: relative;
+}
+
+.toolMenu {
+  position: absolute;
+  right: 0;
+  top: 30px;
+  z-index: 20;
+  width: 320px;
+  padding: 4px;
+  background: var(--vs-widget);
+  border: 1px solid #454545;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0009;
+  white-space: normal;
+}
+
+.viewBar .toolMenu button {
+  display: flex;
+  width: 100%;
+  height: auto;
+  padding: 8px;
+  gap: 10px;
+  text-align: left;
+  white-space: normal;
+}
+
+.toolMenu strong,
+.toolMenu small {
+  display: block;
+}
+
+.toolMenu small {
+  color: var(--vs-muted);
+}
+
+.lessonFrame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #1b1b1d;
+}
+
+.lessonTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24em;
+}
+
+/* A closed tool, one click away. */
+.tabGhost {
+  flex: none;
+  width: 34px;
+  height: 35px;
+  opacity: 0.55;
+}
+
+.tabGhost:hover {
+  opacity: 1;
+  background: var(--vs-editor) !important;
+}
+
+@media (max-width: 760px) {
+  .titleBack {
+    font-size: 0 !important;
+  }
+}
+
+/* ---- zones: lesson, code, tool dock ---- */
+.toolGroup {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .group {
@@ -1132,18 +1272,6 @@ button.statusItem:hover {
   white-space: nowrap;
 }
 
-.ds {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.dsHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .dot {
   width: 9px;
   height: 9px;
@@ -1156,20 +1284,6 @@ button.statusItem:hover {
 
 .dotOff {
   background: #6e7681;
-}
-
-.modes {
-  display: flex;
-}
-
-.modeBtn {
-  flex: 1;
-  background: #313131;
-  color: #ccc;
-  border: 1px solid #3c3c3c;
-  padding: 0.3rem;
-  cursor: pointer;
-  font-size: 0.8rem;
 }
 
 .modeBtn:first-child {
@@ -1202,19 +1316,6 @@ button.statusItem:hover {
 .dsDisable {
   background: #c72e2e;
   color: #fff;
-}
-
-.enableRow {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-}
-
-.simValues {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
 }
 
 .simDevice {
@@ -1359,4 +1460,126 @@ button.statusItem:hover {
 .restartBanner {
   flex: none;
   border-left: 3px solid #cca700;
+}
+
+/* ---- Driver Station bar ---- */
+.dsWrap {
+  flex: none;
+  border-top: 1px solid var(--vs-border);
+  background: var(--vs-widget);
+}
+
+.dsBar {
+  min-height: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 5px 10px;
+}
+
+.dsSim,
+.dsDrive,
+.dsMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px !important;
+  border-radius: 4px;
+  background: #313131 !important;
+}
+
+.dsSim {
+  font-weight: 600 !important;
+}
+
+.dsSim:hover,
+.dsDrive:hover:not(:disabled),
+.dsMore:hover {
+  background: #3c3c3c !important;
+}
+
+.dsSim .codicon-debug-start {
+  color: #89d185;
+}
+
+.dsSim .codicon-debug-stop {
+  color: #f48771;
+}
+
+.dsStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 7.5em;
+  color: var(--vs-muted);
+}
+
+.dotEnabled {
+  background: #3fb950;
+  box-shadow: 0 0 0 3px #3fb95055;
+}
+
+.modes {
+  display: flex;
+}
+
+.modes .modeBtn {
+  height: 30px;
+  padding: 0 12px;
+  background: #313131;
+  color: #ccc;
+  border: 1px solid #3c3c3c;
+}
+
+.modes .modeActive {
+  background: #a01b11;
+  color: #fff;
+}
+
+.enableRow {
+  display: flex;
+  gap: 6px;
+}
+
+.enableRow .dsButton {
+  min-width: 84px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 4px;
+}
+
+.ide .dsDriving {
+  background: #0e639c !important;
+  color: #fff;
+  outline: 2px solid #4daafc;
+}
+
+.dsPanel {
+  max-height: 38vh;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--vs-border);
+  user-select: text;
+}
+
+.fitFrame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fitFrame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: 0 0;
 }

@@ -27,15 +27,19 @@ Arithmetic operators perform math operations on numeric values.
 Note that dividing two integers performs **integer division**, meaning the decimal
 portion of the result is truncated:
 
-```java
+```java run
 int result = 7 / 2; // Evaluates to 3, not 3.5
+System.out.println(result);
 ```
+
+**Try it:** change the `7` to `7.0` and `int` to `double`.
 
 The modulus operator `%` returns the remainder of a division, and is very useful for
 things like checking whether a number is even or odd:
 
-```java
+```java run
 int remainder = 7 % 2; // Evaluates to 1
+System.out.println(remainder);
 ```
 
 ## Relational Operators
@@ -84,9 +88,10 @@ arithmetic operation with an assignment.
 | `/=`     | `a = a / b`    |
 | `%=`     | `a = a % b`    |
 
-```java
+```java run
 int numMotors = 4;
 numMotors += 2; // numMotors is now equal to 6
+System.out.println(numMotors);
 ```
 
 ## Unary Operators
@@ -104,12 +109,15 @@ The increment and decrement operators can be used in two ways: **prefix** (`++i`
 **postfix** (`i++`). Both increment the variable, but they differ in the value the
 expression evaluates to.
 
-```java
+```java run
 int i = 1;
 int j = ++i; // i is incremented first, then assigned: i = 2, j = 2
 
 int m = 1;
 int n = m++; // m is assigned first, then incremented: m = 2, n = 1
+
+System.out.println(i + " " + j);
+System.out.println(m + " " + n);
 ```
 
 ## The Ternary Operator
@@ -123,8 +131,12 @@ only operator in Java that takes three operands.
 [condition] ? [value if true] : [value if false]
 ```
 
-```java
+```java run
+// #setup
+boolean isFast = true;
+// #endsetup
 int voltage = isFast ? 12 : 6;
+System.out.println(voltage);
 ```
 
 If `isFast` is `true`, `voltage` is set to `12`. Otherwise, `voltage` is set to `6`.

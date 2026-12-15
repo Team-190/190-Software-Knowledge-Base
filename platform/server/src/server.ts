@@ -30,7 +30,7 @@ declare module 'fastify' {
 /** How often open workspaces are checked for edits made in VS Code (which writes files directly). */
 const EDIT_POLL_MS = 5_000;
 /** The tools the IDE page opens beside VS Code. */
-const ToolId = z.enum(['ds', 'ascope', 'pathplanner', 'docs']);
+const ToolId = z.enum(['ds', 'ascope', 'elastic', 'pathplanner', 'docs']);
 
 /** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
 export type GitHubLike = Pick<
@@ -270,7 +270,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     const update = project.kind === 'course' ? pendingUpdates.get(studentRepoName(project.course, user.login).toLowerCase()) : undefined;
     return {
       project: { id: project.id, kind: project.kind, title: project.title, repo: repoOf(project, user.login), branch: w?.branch ?? 'main' },
-      lessons: project.kind === 'course' ? project.course.lessons.map((l) => ({ id: l.id, title: lessonTitle(l.id) })) : [],
+      lessons: project.kind === 'course' ? project.course.lessons.map((l) => ({ id: l.id, title: lessonTitle(l.id), blocks: l.blocks })) : [],
       simRunning: s.simRunning,
       hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')),
       toolchainUpdate: update && { url: update.url, title: update.title },
@@ -311,6 +311,13 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       case 'docs':
         ui({ action: 'docs', query: z.string().max(200).catch('').parse(req.query) });
         return { ok: true };
+      case 'lesson': {
+        // "Open lesson" above a TODO, or the Show Lesson command (no id: whatever the pane showed last).
+        const lesson = z.string().max(200).optional().parse(req.lesson || undefined);
+        if (lesson && !(project.kind === 'course' && project.course.lessons.some((l) => l.id === lesson))) throw new Error('That lesson is not part of this project.');
+        ui({ action: 'lesson', lesson });
+        return { ok: true };
+      }
       case 'navigate':
         ui({ action: 'navigate', to: z.enum(['welcome', 'back']).parse(req.to) });
         return { ok: true };
@@ -491,6 +498,18 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     };
     return { user, project, course, w };
   };
+
+  // "Show in my code" on a lesson page: opens the file in the student's VS Code, at `find` (the
+  // lesson's TODO) if it's still there.
+  app.post('/api/workspaces/:course/show', async (req, reply) => {
+    const r = await ws(req, reply);
+    if (!r) return;
+    const { file, find } = z.object({ file: z.string().max(512), find: z.string().max(200).optional() }).parse(req.body);
+    const s = runner.get(r.user.login, r.project.id);
+    if (!s || !(await r.w.tree()).some((e) => e.path === file)) return reply.code(404).send({ error: `${file} isn't in this project` });
+    s.control.openFile(file, undefined, find);
+    return { ok: true };
+  });
 
   app.get('/api/workspaces/:course/tree', async (req, reply) => {
     const c = await ws(req, reply);

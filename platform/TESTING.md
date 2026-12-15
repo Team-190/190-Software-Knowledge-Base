@@ -1,7 +1,7 @@
 # Still to test
 
 Features that are built but have not been tried for real yet. Tick an item off when it passes, and
-note anything that broke. Last updated 2026-12-10.
+note anything that broke. Last updated 2026-12-15.
 
 ## Pit computer
 
@@ -44,7 +44,21 @@ note anything that broke. Last updated 2026-12-10.
 - [ ] **Load test** with 6 Horse students: sandbox peak against `RUNNER_MEMORY`, warm-build p95,
   compared with 2026-12-10 (1.3 GiB peak, 6.9 GiB total).
 
+## Hands-on lessons (PLAN #12)
+
+Checked locally in headless Chrome and Firefox, at 1366×768 too.
+
+- [ ] **On the pit computer**: update it, then open Elastic, AdvantageScope and the Driver Station
+  during a sim through the tunnel. Elastic connects and can pick an auto.
+- [ ] **Load test** again, with Elastic open for each student.
+- [ ] **Safari** (or an iPad): a runnable snippet runs. If the browser is too old, it's a normal code block.
+- [ ] **A school laptop**: the first Run of a snippet takes less than 10 s, later ones less than 2 s.
+- [ ] **CI**: the playground compiler builds on GitHub, and the second run uses the cache.
+
 ## With students
+
+- [ ] **Hands-on lessons, before the other tracks get them.** Do students make a prediction or skip it?
+      Do they find the lesson and tools without help? Which exercises confuse them?
 
 - [ ] **A full run by a real student.** Sign in, create the repo, open a lesson, edit, build,
       simulate, and commit/push. The load test is scripted, so a real student hasn't done the whole

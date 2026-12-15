@@ -24,7 +24,7 @@ try {
 }
 ```
 
-```java
+```java run
 try {
     int result = 10 / 0; // Throws an ArithmeticException
     System.out.println("This line never runs");
@@ -33,10 +33,16 @@ try {
 }
 ```
 
-Output:
+**Try it:** change the `0` to a `2`. Which lines print now?
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 Cannot divide by zero!
 ```
+
+</details>
 
 ### Finally
 
@@ -44,7 +50,7 @@ An optional `finally` block can be added after the `catch` block. Code inside
 `finally` always runs, whether or not an exception was thrown, making it useful for
 cleanup work like closing a sensor connection.
 
-```java
+```java run
 try {
     int result = 10 / 0;
 } catch (ArithmeticException e) {
@@ -60,7 +66,13 @@ A single `try` block can be followed by multiple `catch` blocks, allowing differ
 exception types to be handled differently. Java also allows multiple types to be
 caught in one block using `|`.
 
-```java
+```java run
+// #setup
+static void riskyMethod() {
+    String name = null;
+    name.length(); // Throws a NullPointerException
+}
+// #endsetup
 try {
     riskyMethod();
 } catch (ArithmeticException e) {
@@ -70,7 +82,13 @@ try {
 }
 ```
 
-```java
+```java run
+// #setup
+static void riskyMethod() {
+    String name = null;
+    name.length(); // Throws a NullPointerException
+}
+// #endsetup
 try {
     riskyMethod();
 } catch (ArithmeticException | NullPointerException e) {
@@ -93,7 +111,10 @@ Java splits exceptions into two categories:
 The `throw` keyword is used to manually trigger an exception when something goes
 wrong in your own code.
 
-```java
+```java run throws
+// #setup
+double voltage = 13;
+// #endsetup
 if (voltage > 12) {
     throw new IllegalArgumentException("Voltage cannot exceed 12");
 }
@@ -123,7 +144,22 @@ public class SensorDisconnectedException extends RuntimeException {
 }
 ```
 
-```java
+```java run throws
+// #setup
+class SensorDisconnectedException extends RuntimeException {
+    SensorDisconnectedException(String message) {
+        super(message);
+    }
+}
+
+class Sensor {
+    boolean isConnected() {
+        return false;
+    }
+}
+
+Sensor sensor = new Sensor();
+// #endsetup
 if (!sensor.isConnected()) {
     throw new SensorDisconnectedException("Encoder disconnected on the elevator");
 }

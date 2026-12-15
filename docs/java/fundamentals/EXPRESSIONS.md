@@ -28,24 +28,34 @@ and stores it in the variable on the left side.
 
 Combine numeric values using arithmetic operators (`+`, `-`, `*`, `/`, `%`).
 
-```java
+```java run
 int totalMotors = 4 + 2; // Evaluates to 6
+System.out.println(totalMotors);
 ```
 
 ### Relational Expressions
 
 Compare two values and evaluate to a `boolean` (`true` or `false`).
 
-```java
+```java run
+// #setup
+double velocity = 6.2;
+// #endsetup
 boolean isFast = velocity > 5.0; // Evaluates to true or false
+System.out.println(isFast);
 ```
 
 ### Logical Expressions
 
 Combine boolean values using logical operators (`&&`, `||`, `!`).
 
-```java
+```java run
+// #setup
+boolean hasNote = true;
+boolean isAligned = false;
+// #endsetup
 boolean canShoot = hasNote && isAligned; // Evaluates to true or false
+System.out.println(canShoot);
 ```
 
 For more information about the specific operators used to build these expressions, see
@@ -62,8 +72,9 @@ When Java evaluates an expression made up of multiple operators, it doesn't just
 left to right. Instead, it follows a strict set of precedence rules, similar to the
 order of operations you learned in math class (PEMDAS). For example:
 
-```java
+```java run
 int result = 2 + 3 * 4; // Evaluates to 14, not 20
+System.out.println(result);
 ```
 
 Multiplication has a higher precedence than addition, so `3 * 4` is evaluated first,
@@ -74,8 +85,9 @@ giving `12`, and then `2` is added to get `14`.
 Just like in math, parentheses can be used to override the default precedence and
 force part of an expression to be evaluated first.
 
-```java
+```java run
 int result = (2 + 3) * 4; // Evaluates to 20
+System.out.println(result);
 ```
 
 It's good practice to use parentheses to make your intent clear, even when they aren't
@@ -86,9 +98,16 @@ strictly necessary. This makes code easier for other people (and future you) to 
 Expressions can be nested inside one another, since each expression simply evaluates
 down to a value that can then be used inside a larger expression.
 
-```java
+```java run
+// #setup
+int numMotors = 4;
+int numSensors = 3;
+// #endsetup
 int average = (numMotors + numSensors) / 2;
+System.out.println(average);
 ```
+
+**Try it:** 4 + 3 is 7, and half of that is 3.5. Why does it print 3? Change the `2` to `2.0` and read what the compiler says.
 
 Here, `numMotors + numSensors` is evaluated first, producing a value that is then used
 as the left-hand side of the division expression.

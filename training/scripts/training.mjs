@@ -39,6 +39,9 @@
 //                              write one docs page per lesson from training/<course>/lessons.yml
 //                              (+ shared/skills.yml); --check writes nothing and fails on invalid
 //                              lessons, unresolved API references, or out-of-date pages
+//   snippets [path] [--verbose]
+//                              compile and run every runnable snippet (```java run) in docs/ the way
+//                              the site does; fails on one that doesn't do what it should
 //   skills <course>            print a skill x lesson matrix (where each skill is introduced)
 //   apidocs                    javadoc every library students use (pinned versions) into
 //                              training/.generated/apidocs, plus one search index (index.json)
@@ -571,6 +574,7 @@ async function loadSkills() {
 function planTrack(course, spec) {
   const entry = (l) => spec.lessons[l.id] ?? spec.lessons[(l.blocks ?? [])[0]];
   const converted = course.lessons.some((l) => entry(l)?.skills?.length);
+  const interactives = !!spec.interactives;
   const firstUse = new Map();
   const uses = new Map();
   const plan = course.lessons.map((lesson, k) => {
@@ -582,7 +586,7 @@ function planTrack(course, spec) {
     for (const s of skills) uses.set(s, (uses.get(s) ?? 0) + 1);
     return { lesson, k, d, skills, fresh, prior };
   });
-  return { converted, plan, firstUse };
+  return { converted, interactives, plan, firstUse };
 }
 
 /** A lesson's steps, with plain strings as shorthand for `{ do }`. */
@@ -641,9 +645,29 @@ function fadingWarnings(course, track) {
   return warnings;
 }
 
-function validateTrack(course, spec, skills, track, index) {
+/** The most words an idea should have in a track with interactives; longer detail goes in `more`. Tables don't count. */
+const IDEA_WORDS = 80;
+function wordyWarnings(course, track) {
+  return track.plan.flatMap((p) => {
+    const prose = String(p.d?.idea ?? '').split('\n').filter((l) => !l.trim().startsWith('|')).join(' ');
+    const words = prose.split(/\s+/).filter((w) => /\w/.test(w)).length;
+    return words > IDEA_WORDS ? [`${course.id}/lessons.yml ${p.lesson.id}: the idea is ${words} words (aim for ${IDEA_WORDS}; put detail in "more")`] : [];
+  });
+}
+
+async function validateTrack(course, spec, skills, track, index) {
   const errors = [];
   const where = (p) => `${course.id}/lessons.yml ${p.lesson.id}`;
+  // A track with `interactives: true` has one in every lesson, of a kind that fits one of its skills.
+  const { problems, ENGINES } = await import('../../src/components/training/interactive/validate.ts');
+  for (const p of track.plan) {
+    if (!p.d || (!track.interactives && !p.d.interactive)) continue;
+    for (const e of problems(p.d.interactive)) errors.push(`${where(p)}: interactive: ${e}`);
+    const fits = p.skills.flatMap((s) => skills[s]?.engines ?? []);
+    const engine = p.d.interactive?.engine;
+    if (ENGINES.includes(engine) && !fits.includes(engine)) errors.push(`${where(p)}: interactive: "${engine}" doesn't fit this lesson's skills (${fits.join(', ') || 'none'}; see "engines" in skills.yml)`);
+  }
+  for (const [id, s] of Object.entries(skills)) for (const e of s.engines ?? []) if (!ENGINES.includes(e)) errors.push(`skills.yml ${id}: unknown engine "${e}"`);
   if (track.converted) {
     for (const p of track.plan) {
       if (!p.d) continue; // reported by renderLesson
@@ -733,7 +757,8 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
   const text = (t) => String(t ?? '').trim();
   const steps = stepsOf(d);
   const usesApi = track.converted || /<Api\s/.test(JSON.stringify(d));
-  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : [])];
+  const why = track.interactives && steps.some((s) => s.why);
+  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : []), ...(d.interactive ? ['Interactive'] : []), ...(why ? ['Why'] : [])];
   const quizBlock = d.quiz ? [`<Quiz questions={${JSON.stringify(d.quiz)}} />`, ''] : [];
 
   // The idea, then a short note on each skill that's new here, then where the others were first met.
@@ -760,7 +785,7 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
 
   const stepLines = steps.flatMap((s, i) => {
     const extra = [
-      ...(s.why ? [`*Why:* ${text(s.why)}`] : []),
+      ...(s.why ? [why ? `<Why>\n\n${text(s.why)}\n\n</Why>` : `*Why:* ${text(s.why)}`] : []),
       ...(s.look ? [`📖 <Api name="${s.look}" />`] : []),
       ...(s.checkpoint ? [`✅ **Check:** ${text(s.checkpoint)}`] : []),
     ];
@@ -782,6 +807,8 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
     '',
     text(d.idea),
     '',
+    ...(d.more ? ['<details>', '<summary>More about this</summary>', '', text(d.more), '', '</details>', ''] : []),
+    ...(d.interactive ? ['<Interactive', ...Object.entries(d.interactive).map(([key, v]) => `  ${key}={${JSON.stringify(v)}}`), '/>', ''] : []),
     ...newSkills,
     ...(before.length ? [`**You've done this before:** ${before.join(' · ')}`, ''] : []),
     '## Your task',
@@ -813,6 +840,7 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
     `  number={${k + 1}}`,
     `  total={${total}}`,
     `  time="${d.time ?? '20 min'}"`,
+    ...(track.interactives && lesson.unit ? [`  unit="${lesson.unit}"`] : []),
     `  objectives={[${(d.objectives ?? []).map((o) => `'${esc(o)}'`).join(', ')}]}`,
     prev
       ? `  prerequisites={[<a href="./${prev.doc.split('/').pop()}">${esc(titleOf(prev))}</a>]}`
@@ -861,7 +889,8 @@ async function pages(courseIds, { check = false } = {}) {
     const course = readCourse(courseId);
     const spec = await loadLessonSpec(course);
     const track = planTrack(course, spec);
-    errors.push(...validateTrack(course, spec, skills, track, index));
+    errors.push(...(await validateTrack(course, spec, skills, track, index)));
+    if (track.interactives) warnings.push(...wordyWarnings(course, track));
     if (track.converted) warnings.push(...fadingWarnings(course, track));
     const srcDir = path.join(course.dir, course.source);
     const files = walk(srcDir).filter((f) => f.endsWith('.java'));
@@ -891,7 +920,7 @@ async function pages(courseIds, { check = false } = {}) {
     }
     console.log(`${check ? 'checked' : 'wrote'} ${course.lessons.length} pages for ${courseId}`);
   }
-  if (warnings.length) console.warn(`\n${warnings.length} fading warning(s) (later lessons should spell out less):\n  ${warnings.join('\n  ')}`);
+  if (warnings.length) console.warn(`\n${warnings.length} warning(s) (later lessons should spell out less, and ideas stay short):\n  ${warnings.join('\n  ')}`);
   if (errors.length || stale.length) {
     if (errors.length) console.error(`\n${errors.length} problem(s):\n  ${errors.join('\n  ')}`);
     if (stale.length) console.error(`\nout of date (run \`npm run training -- pages\`):\n  ${stale.join('\n  ')}`);
@@ -1239,6 +1268,11 @@ async function main() {
     case 'pages':
       await pages(courses.length ? courses : pageCourses(), { check: args.includes('--check') });
       break;
+    case 'snippets': {
+      const { checkSnippets } = await import('./snippets.mjs');
+      if (await checkSnippets(path.resolve(TRAINING_DIR, '..'), { only: courses[0], verbose: args.includes('--verbose') })) process.exitCode = 1;
+      break;
+    }
     case 'skills':
       if (!courses[0]) throw new Error('usage: skills <course>');
       await skillsReport(courses[0]);

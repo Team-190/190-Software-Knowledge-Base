@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import RobotMap from './RobotMap';
 import styles from './training.module.css';
 
 type LessonHeaderProps = {
@@ -12,6 +13,8 @@ type LessonHeaderProps = {
   prerequisites?: ReactNode[];
   /** What they need on the table: XRP, USB cable, ... */
   equipment?: string[];
+  /** The part of the robot this lesson is about: lights it up in a small drawing. */
+  unit?: string;
 };
 
 export default function LessonHeader({
@@ -22,9 +25,11 @@ export default function LessonHeader({
   objectives,
   prerequisites,
   equipment,
+  unit,
 }: LessonHeaderProps): JSX.Element {
   return (
     <div className={styles.lessonHeader}>
+      {unit && <RobotMap unit={unit} />}
       <div className={styles.lessonMeta}>
         <span className={styles.badge}>
           {course} · Lesson {number} of {total}

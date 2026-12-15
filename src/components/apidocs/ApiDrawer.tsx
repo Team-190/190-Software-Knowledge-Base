@@ -1,5 +1,6 @@
 import Link from '@docusaurus/Link';
 import clsx from 'clsx';
+import { paneCourse, tellIde } from '@site/src/components/training/ide/lessonBridge';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '.';
 import ApiSearch from './ApiSearch';
@@ -36,6 +37,8 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
   const api = useMemo<DrawerApi>(
     () => ({
       openRef: (name) => {
+        // Beside the code in the IDE: its docs tab has more room than a drawer over the lesson.
+        if (paneCourse()) return tellIde({ frc190: 'docs', query: name.replace(/^\w+:/, '').replace('#', '.') });
         setState((s) => ({ ...s, open: true, query: '', missing: undefined }));
         loadApiIndex()
           .then((index) => {
@@ -45,7 +48,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
           })
           .catch(() => setState((s) => ({ ...s, missing: name })));
       },
-      openSearch: (query = '') => setState((s) => ({ ...s, open: true, query, missing: undefined, list: true })),
+      openSearch: (query = '') => paneCourse() ? tellIde({ frc190: 'docs', query }) : setState((s) => ({ ...s, open: true, query, missing: undefined, list: true })),
       close: () => setState((s) => ({ ...s, open: false })),
     }),
     [show],

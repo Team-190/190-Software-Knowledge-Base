@@ -8,13 +8,16 @@ Computers need programs to be organized in a predictable way so they know where 
 
 The Java program skeleton is as follows:
 
-```java
+```java run
 public class Main {
     public static void main(String[] args) {
         // Program code goes here
+        System.out.println("Hello, Team 190!");
     }
 }
 ```
+
+**Try it:** press Run. Then make it print your name too.
 
 Java standardizes an entry point where all programs written in the language start. This is the main method:
 ```public static void main(String[] args) {}```. As far as the skeleton goes, this is the entry for all Java programs. For more information about methods and classes, see the section about object oriented programming.

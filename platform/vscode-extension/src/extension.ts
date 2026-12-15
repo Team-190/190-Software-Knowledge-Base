@@ -8,12 +8,12 @@ import * as vscode from 'vscode';
  * per line. The protocol's other end is platform/server/src/control.ts.
  */
 
-type ToolId = 'ds' | 'ascope' | 'pathplanner' | 'docs';
+type ToolId = 'ds' | 'ascope' | 'elastic' | 'pathplanner' | 'docs';
 type Diagnostic = { file: string; line: number; column: number; severity: 'error' | 'warning'; message: string };
 type Hello = {
   type: 'hello';
   project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string };
-  lessons: { id: string; title: string }[];
+  lessons: { id: string; title: string; blocks?: string[] }[];
   simRunning: boolean;
   hasPaths: boolean;
   toolchainUpdate?: { url: string; title: string };
@@ -26,7 +26,7 @@ type ServerEvent =
   | { type: 'output'; stream: 'stdout' | 'stderr'; text: string }
   | { type: 'status'; state: 'building' | 'built' | 'build-failed' | 'sim-starting' | 'sim-running' | 'sim-stopped' }
   | { type: 'diagnostics'; diagnostics: Diagnostic[] }
-  | { type: 'openFile'; path: string; line?: number }
+  | { type: 'openFile'; path: string; line?: number; find?: string }
   | { type: 'toolchainUpdate'; update?: { url: string; title: string } }
   | { type: 'conflict'; branch?: string }
   | { type: 'git'; event: string; detail?: string };
@@ -134,6 +134,9 @@ export function activate(context: vscode.ExtensionContext): void {
   let debugAfterStart = false;
   let shownUpdate: string | undefined;
   let shownConflict: string | undefined;
+  /** The lesson list arrives with `hello`, maybe after a file is already open. */
+  const lensesChanged = new vscode.EventEmitter<void>();
+  context.subscriptions.push(lensesChanged);
   const javac = vscode.languages.createDiagnosticCollection('javac');
   context.subscriptions.push(javac);
 
@@ -150,14 +153,16 @@ export function activate(context: vscode.ExtensionContext): void {
   remoteItem.color = new vscode.ThemeColor('statusBarItem.remoteForeground');
   context.subscriptions.push(remoteItem);
   const toolItems: Record<ToolId, vscode.StatusBarItem> = {
-    ds: vscode.window.createStatusBarItem('frc190.ds', vscode.StatusBarAlignment.Right, 104),
-    ascope: vscode.window.createStatusBarItem('frc190.ascope', vscode.StatusBarAlignment.Right, 103),
+    ds: vscode.window.createStatusBarItem('frc190.ds', vscode.StatusBarAlignment.Right, 105),
+    ascope: vscode.window.createStatusBarItem('frc190.ascope', vscode.StatusBarAlignment.Right, 104),
+    elastic: vscode.window.createStatusBarItem('frc190.elastic', vscode.StatusBarAlignment.Right, 103),
     pathplanner: vscode.window.createStatusBarItem('frc190.pathplanner', vscode.StatusBarAlignment.Right, 102),
     docs: vscode.window.createStatusBarItem('frc190.docs', vscode.StatusBarAlignment.Right, 101),
   };
   const toolInfo: Record<ToolId, { text: string; tooltip: string; command: string; name: string }> = {
     ds: { text: '$(game) Driver Station', tooltip: 'Enable the simulated robot, pick a mode, drive', command: 'frc190.openDriverStation', name: 'Driver Station' },
     ascope: { text: '$(graph-line) AdvantageScope', tooltip: 'Live plots, field and 3D views of the simulator', command: 'frc190.openAdvantageScope', name: 'AdvantageScope' },
+    elastic: { text: '$(dashboard) Elastic', tooltip: 'The drive team dashboard: pick an auto, watch values live', command: 'frc190.openElastic', name: 'Elastic' },
     pathplanner: { text: '$(map) PathPlanner', tooltip: "Edit this robot's autonomous paths", command: 'frc190.openPathPlanner', name: 'PathPlanner' },
     docs: { text: '$(book) API Docs', tooltip: 'Search WPILib, vendor and GompeiLib javadoc', command: 'frc190.openApiDocs', name: 'API Docs' },
   };
@@ -169,6 +174,12 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(item);
   }
   context.subscriptions.push(simItem);
+  const lessonItem = vscode.window.createStatusBarItem('frc190.lesson', vscode.StatusBarAlignment.Right, 106);
+  lessonItem.name = 'Lesson';
+  lessonItem.text = '$(mortar-board) Lesson';
+  lessonItem.tooltip = 'Show the lesson beside your code';
+  lessonItem.command = 'frc190.showLesson';
+  context.subscriptions.push(lessonItem);
 
   const render = () => {
     remoteItem.text = `$(remote) FRC 190${hello ? `: ${hello.project.title}` : ''}`;
@@ -204,6 +215,8 @@ export function activate(context: vscode.ExtensionContext): void {
       if (control.connected && (id !== 'pathplanner' || hello?.hasPaths)) item.show();
       else item.hide();
     }
+    if (control.connected) lessonItem.show();
+    else lessonItem.hide();
     setContext('frc190.simRunning', simRunning);
   };
 
@@ -212,6 +225,7 @@ export function activate(context: vscode.ExtensionContext): void {
     switch (e.type) {
       case 'hello':
         hello = e;
+        lensesChanged.fire();
         simRunning = e.simRunning;
         setContext('frc190.isCourse', e.project.kind === 'course');
         setContext('frc190.hasPaths', e.hasPaths);
@@ -255,7 +269,7 @@ export function activate(context: vscode.ExtensionContext): void {
         showJavacErrors(e.diagnostics);
         break;
       case 'openFile':
-        void openFile(e.path, e.line);
+        void openFile(e.path, e.line, e.find);
         break;
       case 'toolchainUpdate':
         showToolchainUpdate(e.update);
@@ -275,12 +289,18 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push({ dispose: () => control.dispose() });
   render();
 
-  async function openFile(file: string, line?: number) {
+  async function openFile(file: string, line?: number, find?: string) {
     const uri = vscode.Uri.file(path.join(root(), file));
     try {
       const doc = await vscode.workspace.openTextDocument(uri);
-      const pos = new vscode.Position(Math.max(0, (line ?? 1) - 1), 0);
-      await vscode.window.showTextDocument(doc, { selection: new vscode.Range(pos, pos), preview: false });
+      // `find`: a lesson's TODO marker. Once the student has replaced it, keep their place in the file.
+      const at = find ? doc.getText().indexOf(find) : -1;
+      const target = at >= 0 ? doc.positionAt(at).with({ character: 0 }) : line ? new vscode.Position(line - 1, 0) : undefined;
+      const ed = await vscode.window.showTextDocument(doc, {
+        selection: target && new vscode.Range(target, target),
+        preview: false,
+      });
+      if (target) ed.revealRange(new vscode.Range(target, target), vscode.TextEditorRevealType.InCenter);
     } catch {
       // The file isn't in this lesson's snapshot (yet): nothing to show.
     }
@@ -402,8 +422,34 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   cmd('frc190.openDriverStation', () => openTool('ds'));
   cmd('frc190.openAdvantageScope', () => openTool('ascope'));
+  cmd('frc190.openElastic', () => openTool('elastic'));
   cmd('frc190.openPathPlanner', () => openTool('pathplanner'));
   cmd('frc190.openApiDocs', () => openTool('docs'));
+  cmd('frc190.showLesson', (lesson) =>
+    control.request('lesson', { lesson: typeof lesson === 'string' ? lesson : undefined }).catch(fail('Could not show the lesson')),
+  );
+
+  // "Open lesson" above each TODO(<lesson id>) the student hasn't written yet.
+  context.subscriptions.push(
+    vscode.languages.registerCodeLensProvider(
+      { language: 'java', scheme: 'file' },
+      {
+        provideCodeLenses(doc) {
+          const lessons = new Map((hello?.lessons ?? []).flatMap((l) => [l.id, ...(l.blocks ?? [])].map((id) => [id, l] as const)));
+          const lenses: vscode.CodeLens[] = [];
+          for (let i = 0; i < doc.lineCount; i++) {
+            const line = doc.lineAt(i);
+            const id = /\/\/\s*TODO\(([^)\s]+)\)/.exec(line.text)?.[1];
+            const lesson = id && lessons.get(id);
+            if (lesson) lenses.push(new vscode.CodeLens(line.range, { title: `$(mortar-board) Open lesson: ${lesson.title}`, command: 'frc190.showLesson', arguments: [lesson.id] }));
+          }
+          return lenses;
+        },
+        onDidChangeCodeLenses: lensesChanged.event,
+      },
+    ),
+  );
+
   cmd('frc190.startTool', async () => {
     const items = (Object.keys(toolInfo) as ToolId[])
       .filter((id) => id !== 'pathplanner' || hello?.hasPaths)

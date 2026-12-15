@@ -2,7 +2,7 @@
 title: From XRP to FRC
 ---
 
-import { LessonHeader, Quiz } from '@site/src/components/training';
+import { Interactive, LessonHeader, Quiz } from '@site/src/components/training';
 
 # 🚀 From XRP to FRC
 
@@ -19,9 +19,27 @@ import { LessonHeader, Quiz } from '@site/src/components/training';
   prerequisites={[<a href="../xrp_java_course/KEEPING_A_SCHEDULE">XRP Lesson 13: Keeping A Schedule</a>]}
 />
 
+<Interactive
+  engine="match"
+  ask="You can already program an XRP. How much of that do you have to learn again for a 120 lb robot?"
+  options={['Almost all of it', 'About half', 'Very little']}
+  answer={2}
+  because="The loop, subsystems and commands are the same. What's new is mostly bigger hardware, and tools for finding out what went wrong."
+  todo="Match what you know from the XRP to what does that job on a competition robot."
+  with={{
+    words: true,
+    pairs: [
+      { piece: 'A motor on port 0', job: 'A motor with a CAN ID' },
+      { piece: 'Your code runs on your laptop', job: "Your code runs on the robot's own computer" },
+      { piece: 'You print a number to see it', job: 'Every number goes into a log file' },
+      { piece: 'You try it on the table', job: 'You try it in the simulator first' },
+    ],
+  }}
+/>
+
 ## What stays the same
 
-Almost everything you learned on the XRP is exactly how competition code works:
+Almost everything:
 
 | XRP course | On 190's robots |
 | --- | --- |
@@ -35,36 +53,32 @@ Almost everything you learned on the XRP is exactly how competition code works:
 
 ### The robot controller
 
-The XRP's Pico just relays messages; your code ran on your laptop. A competition robot carries its
-own computer, **SystemCore** (it replaced the roboRIO in 2027), and your code is **deployed** onto
-it and runs there. See [robot controllers](../../hardware_context/robot_controller/ROBOT_CONTROLLER.mdx).
+A competition robot carries its own computer, **SystemCore**. Your code is **deployed** onto it and
+runs there. See [robot controllers](../../hardware_context/robot_controller/ROBOT_CONTROLLER.mdx).
 
 ### CAN instead of ports
 
-XRP motors were "port 0" and "port 1." FRC motor controllers sit on a shared wire called the
-**CAN bus**, and each device has a **CAN ID**. One cable daisy-chains dozens of motors and sensors,
-each reporting position, velocity, current, and temperature back to the code. See
+All the motors and sensors share one wire, the **CAN bus**. Each has its own number, a **CAN ID**,
+and reports back: position, speed, current, temperature. See
 [CAN bus](../../controls/hardware_communication/CAN_BUS.md).
 
 ### Vendor libraries
 
-WPILib doesn't include drivers for every company's hardware. Vendors ship **vendordeps**, JSON files
-in `vendordeps/` that pull in their libraries. 190 uses CTRE **Phoenix 6** (TalonFX motors, CANcoders,
+Companies ship the code for their own hardware as **vendordeps**: small files in `vendordeps/` that
+pull in a library. 190 uses CTRE **Phoenix 6** (TalonFX motors, CANcoders,
 Pigeon gyros), **AdvantageKit** for logging, and **PathPlanner** for autos.
 
 ### Logging everything: AdvantageKit
 
-On a real robot you can't `System.out.println` your way through a match. 190 uses **AdvantageKit**,
-which records every sensor input and output to a log file. With **replay**, you can re-run the
-exact match through modified code on your laptop. You'll set this up in
+**AdvantageKit** records everything the robot sees and does. With **replay**, you can run a past match
+through changed code on your laptop. You'll set this up in
 [IO Layers](./IO_LAYERS.mdx).
 
 ### Simulation first
 
-Robot time is scarce, and mistakes on a 120 lb robot are expensive. 190 writes every subsystem so it
-can run against a **physics simulator** first. In these trainings *everything* runs in simulation,
-in your browser. When you join the build season, the same code runs on the real robot by swapping
-one class.
+Mistakes on a 120 lb robot are expensive, so 190 tries everything in a **physics simulator** first.
+These trainings run completely in simulation, in your browser. The same code runs on the real robot
+by swapping one class.
 
 ## How these trainings work
 

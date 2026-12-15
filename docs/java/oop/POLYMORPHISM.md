@@ -39,15 +39,33 @@ class Flywheel extends Subsystem {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Subsystem {
+    void periodic() {
+        System.out.println("Generic subsystem update");
+    }
+}
+
+class Flywheel extends Subsystem {
+    @Override
+    void periodic() {
+        System.out.println("Flywheel-specific update");
+    }
+}
+// #endsetup
 Subsystem subsystem = new Flywheel(); // A Flywheel, stored as a Subsystem reference
 subsystem.periodic();
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Flywheel-specific update
 ```
+
+</details>
 
 Even though `subsystem` is declared as a `Subsystem`, it's actually holding a
 `Flywheel` object underneath, and Java remembers that.
@@ -72,7 +90,28 @@ class Intake extends Subsystem {
 }
 ```
 
-```java
+```java run
+// #setup
+class Subsystem {
+    void periodic() {
+        System.out.println("Generic subsystem update");
+    }
+}
+
+class Flywheel extends Subsystem {
+    @Override
+    void periodic() {
+        System.out.println("Flywheel-specific update");
+    }
+}
+
+class Intake extends Subsystem {
+    @Override
+    void periodic() {
+        System.out.println("Intake-specific update");
+    }
+}
+// #endsetup
 Subsystem[] subsystems = { new Flywheel(), new Intake() };
 
 for (Subsystem subsystem : subsystems) {
@@ -80,11 +119,17 @@ for (Subsystem subsystem : subsystems) {
 }
 ```
 
-Output:
+**Try it:** write a third subsystem and add it to the array. The loop does not change.
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 Flywheel-specific update
 Intake-specific update
 ```
+
+</details>
 
 The loop doesn't need to know or care whether each `subsystem` is actually a
 `Flywheel` or an `Intake`; it just calls `periodic()`, and polymorphism takes care of

@@ -55,17 +55,32 @@ class Flywheel {
 }
 ```
 
-```java
+```java run
+// #setup
+class Flywheel {
+    static int numFlywheels = 0;
+
+    Flywheel() {
+        numFlywheels++;
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 Flywheel intakeWheel = new Flywheel();
 
 System.out.println(Flywheel.numFlywheels);
 ```
 
-Output:
+**Try it:** remove `static` from the field and run it. What does the compiler say about `Flywheel.numFlywheels`?
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 2
 ```
+
+</details>
 
 Notice that `numFlywheels` is accessed using the class name (`Flywheel.numFlywheels`),
 not through an individual object. Since it's shared, both `Flywheel` objects
@@ -80,8 +95,12 @@ both defined on the `Math` class itself. Since they don't belong to any specific
 `Math` object, no object ever needs to be created to use them; they can be accessed
 directly through the class name.
 
-```java
+```java run
+// #setup
+double radius = 2.0;
+// #endsetup
 double area = Math.PI * radius * radius; // No Math object required
+System.out.println(area);
 ```
 
 ## When to Use static

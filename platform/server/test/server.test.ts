@@ -65,7 +65,8 @@ function fakeGitHub(): GitHub {
   } as unknown as GitHub;
 }
 
-const fakeSession = { touch() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile() {} }, build: async () => ({ ok: true, diagnostics: [] }) };
+const openedFiles: unknown[][] = [];
+const fakeSession = { touch() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile: (...a: unknown[]) => void openedFiles.push(a) }, build: async () => ({ ok: true, diagnostics: [] }) };
 const ended: string[] = [];
 const fakeRunner = {
   session: async () => fakeSession,
@@ -147,6 +148,41 @@ describe('server', () => {
     expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s|%ae', 'main')).toBe(
       'Lesson 4 done|1+alice@users.noreply.github.com',
     );
+  });
+
+  it('shows a lesson TODO in the open editor', async () => {
+    const cookies = cookieFor('alice', 1);
+    const show = (payload: object, as = cookies) => app.inject({ method: 'POST', url: '/api/workspaces/xrp/show', cookies: as, payload });
+    expect((await show({ file: ROBOT })).statusCode).toBe(409); // not open yet
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    openedFiles.length = 0;
+    expect((await show({ file: ROBOT, find: 'TODO(05-x)' })).statusCode).toBe(200);
+    expect(openedFiles).toEqual([[ROBOT, undefined, 'TODO(05-x)']]);
+    expect((await show({ file: '../../etc/passwd' })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: '/api/workspaces/xrp/show', payload: { file: ROBOT } })).statusCode).toBe(401);
+    expect(openedFiles).toHaveLength(1);
+  });
+
+  it('opens a lesson beside the code when the editor asks, and refuses unknown ones', async () => {
+    await app.ready();
+    const cookies = cookieFor('bob', 2);
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    const sent: unknown[] = [];
+    const sock = await app.injectWS(
+      '/api/workspaces/xrp/console',
+      { headers: { origin: 'https://frc190code.com', cookie: `${SESSION_COOKIE}=${cookies[SESSION_COOKIE]}` }, socket: { remoteAddress: '127.0.0.1' } } as never,
+      { onInit: (ws) => ws.on('message', (d) => sent.push(JSON.parse(String(d)))) },
+    );
+    const ask = (req: object) => (fakeSession as unknown as { onControl: (r: object) => Promise<unknown> }).onControl({ id: 1, ...req });
+    const lesson = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/xrp/course.json'), 'utf8')).lessons[0].id;
+    await ask({ type: 'lesson', lesson });
+    await ask({ type: 'openTool', tool: 'elastic' });
+    await expect(ask({ type: 'lesson', lesson: 'nope' })).rejects.toThrow(/not part of this project/);
+    await expect.poll(() => sent).toEqual([
+      { type: 'ui', action: 'lesson', lesson },
+      { type: 'ui', action: 'openTool', tool: 'elastic', auto: false },
+    ]);
+    sock.terminate();
   });
 
   it('accepts body-less POSTs forwarded as chunked with no Content-Type (Cloudflare Tunnel)', async () => {

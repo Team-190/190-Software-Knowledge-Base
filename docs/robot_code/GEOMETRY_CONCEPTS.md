@@ -173,3 +173,23 @@ covered fully in [Odometry](../vision_localization/ODOMETRY.md), and every visio
 ```Transform3d```s (robot to camera, camera to tag, tag to field) composed together, covered fully in [Pose
 Estimation](../vision_localization/POSE_ESTIMATION.md). Both are, underneath everything else on this page, just the
 ```plus()```/```minus()``` composition rules above applied to real sensor data.
+
+## Try It: Poses and Transforms
+
+These are WPILib's real classes, so the numbers match what a robot would compute.
+
+```java run
+// #setup
+import org.wpilib.math.geometry.*;
+// #endsetup
+Pose2d robot = new Pose2d(2.0, 3.0, Rotation2d.fromDegrees(90));
+
+// The camera sits half a meter in front of the robot's center
+Transform2d robotToCamera = new Transform2d(0.5, 0.0, Rotation2d.ZERO);
+Pose2d camera = robot.plus(robotToCamera);
+
+System.out.println("Robot:  " + robot);
+System.out.println("Camera: " + camera);
+```
+
+**Try it:** "In front" changed Y here, not X. Why? Turn the robot to 0 degrees, then 180, and predict the camera's pose each time.

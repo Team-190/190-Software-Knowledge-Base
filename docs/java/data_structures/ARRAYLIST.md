@@ -69,7 +69,10 @@ allowed to hold.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+// #endsetup
 ArrayList<Integer> scoredPieces = new ArrayList<Integer>();
 
 scoredPieces.add(1);
@@ -83,6 +86,8 @@ scoredPieces.remove(0);
 
 System.out.println(scoredPieces.size()); // Prints 2
 ```
+
+**Try it:** ask for `scoredPieces.get(5)` at the end. Read the last line of the error: it says what went wrong.
 </details>
 
 Unlike arrays, trying to `get()` or `set()` an index that's out of bounds still throws

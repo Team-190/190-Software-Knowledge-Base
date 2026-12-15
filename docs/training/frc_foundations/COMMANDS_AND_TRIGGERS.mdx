@@ -2,7 +2,7 @@
 title: Commands And Triggers
 ---
 
-import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { Interactive, LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
 import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/04-commands-and-triggers/files/src/main/java/first/robot/RobotContainer.java';
 
 # 🎮 Commands And Triggers
@@ -31,6 +31,27 @@ A **trigger** is a condition that can start and stop commands. Every controller 
 | `whileTrue(cmd)` | when the trigger becomes true | when it becomes false |
 | `onTrue(cmd)` | when the trigger becomes true | when the command finishes on its own |
 | `toggleOnTrue(cmd)` | on the first press | on the next press |
+
+<Interactive
+  engine="commands"
+  ask="You hold all three buttons for a second, then let go. Which commands are still running?"
+  options={['All three', "onTrue's and toggleOnTrue's", "Only onTrue's", 'None']}
+  answer={1}
+  because="Only `whileTrue` cares about you letting go. `onTrue` runs until its command is finished, and `toggleOnTrue` until you press again."
+  todo="Hold each button and let go. Then press the toggle button a second time."
+  with={{
+    variants: [
+      {
+        name: 'One',
+        bindings: [
+          { button: 'whileTrue', how: 'whileTrue', run: { name: 'Roll in', on: 'roller' } },
+          { button: 'onTrue', how: 'onTrue', run: { name: 'Blink for 3 s', on: 'lights', for: 3 } },
+          { button: 'toggleOnTrue', how: 'toggleOnTrue', run: { name: 'Run the fan', on: 'fan' } },
+        ],
+      },
+    ],
+  }}
+/>
 
 <Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
 

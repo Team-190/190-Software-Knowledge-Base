@@ -2,7 +2,7 @@
 title: Project Anatomy
 ---
 
-import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { Interactive, LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
 import Constants from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/Constants.java';
 import Robot from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/Robot.java';
 import RobotContainer from '!!raw-loader!@site/training/frc-foundations/base/src/main/java/first/robot/RobotContainer.java';
@@ -41,6 +41,24 @@ vendordeps/                  vendor libraries (Phoenix 6, AdvantageKit, ...)
 
 Compare it with the real thing: [2k26-SystemCore-Alpha](https://github.com/Team-190/2k26-SystemCore-Alpha/tree/main/src/main/java/first/robot)
 has the same skeleton, just with more subsystems and one `RobotContainer` per robot version.
+
+<Interactive
+  engine="match"
+  ask="Your driver wants slow mode on a different button. Which file do you open?"
+  options={['Main.java', 'Robot.java', 'RobotContainer.java']}
+  answer={2}
+  because="Buttons are connected in `RobotContainer`. If you know what each file is for, you can find your way around every robot 190 has built."
+  todo="Match each place to what you'd change there."
+  with={{
+    pairs: [
+      { piece: 'RobotContainer.java', job: 'Which button does what' },
+      { piece: 'Constants.java', job: 'The size of the robot' },
+      { piece: 'subsystems/arm/', job: 'How the arm moves' },
+      { piece: 'vendordeps/', job: "Adding a motor company's library" },
+      { piece: 'Robot.java', job: 'Where the log files go' },
+    ],
+  }}
+/>
 
 ## Modes: REAL, SIM, REPLAY
 

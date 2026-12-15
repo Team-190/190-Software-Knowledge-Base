@@ -1,0 +1,16 @@
+The runnable Java snippets on this site use these projects, unmodified except where noted.
+
+teavm-javac                 https://github.com/konsoletyper/teavm-javac
+TeaVM                       https://teavm.org
+  Copyright Alexey Andreev. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+OpenJDK (the Java compiler, inside compiler.wasm)
+  GNU General Public License, version 2, with the Classpath Exception, https://openjdk.org/legal/gplv2+ce.html
+  Source: https://github.com/openjdk/jdk25u at 6c48f4ed707bf0b15f9b6098de30db8aae6fa40f, with the
+  changes and build in teavm-javac at the commit in training/toolchain.json of
+  https://github.com/Team-190/190-Software-Knowledge-Base
+
+WPILib (robot.jar)          https://github.com/wpilibsuite/allwpilib
+  Copyright FIRST and other WPILib contributors. BSD 3-Clause,
+  https://github.com/wpilibsuite/allwpilib/blob/main/LICENSE.md
+  The classes that talk to robot hardware are replaced by stand-ins (platform/java-playground/kit).

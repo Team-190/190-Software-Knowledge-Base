@@ -228,3 +228,31 @@ disappears the moment the match ends and nothing was watching, while a ```.wpilo
 opened, replayed against, and re-examined at any point afterward. Treat the live view as something to watch *during*
 a match, and the on-disk log as the actual record of what happened, since it's the only one still around once the
 match is over.
+
+## Try It: Log Something
+
+`Logger.recordOutput` works here just like it does on the robot. The **Graph** tab stands in for AdvantageScope.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+
+enum IntakeState {
+  STOWED,
+  INTAKING
+}
+// #endsetup
+var motor = new PracticeMotor();
+
+Practice.run(4, () -> {
+  IntakeState state = Practice.between(1, 3) ? IntakeState.INTAKING : IntakeState.STOWED;
+  motor.setVoltage(state == IntakeState.INTAKING ? 8 : 0);
+
+  Logger.recordOutput("Intake/State", state);
+  Logger.recordOutput("Intake/Velocity", motor.getVelocity());
+});
+```
+
+**Try it:** Log the motor's voltage too, with `motor.getVoltage()`. How long after the voltage changes does the velocity catch up?

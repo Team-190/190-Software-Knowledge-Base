@@ -25,6 +25,8 @@ training/.generated/
 static/maven/
 static/apidocs/
 static/pathplanner/
+static/elastic/
+static/playground/
 __pycache__/
 
 # Windows installer build output (platform/windows/build.sh)

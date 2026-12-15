@@ -22,23 +22,37 @@ Before generics existed, collections like `ArrayList` stored everything as a gen
 `Object`, meaning you had to manually cast values back to their real type every time
 you retrieved them.
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+// #endsetup
 ArrayList list = new ArrayList(); // Raw type, no generics
 list.add("hello");
 
 String value = (String) list.get(0); // Manual cast required
+
+System.out.println(value);
 ```
+
+**Try it:** add `list.add(5);` and then read index 1 as a `String`. The mistake only shows up when the program runs.
 
 This was risky, since nothing stopped you from accidentally adding the wrong type of
 data into the list, which would only fail at runtime when the cast happened. Generics
 solve this by letting the compiler check types ahead of time.
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+// #endsetup
 ArrayList<String> list = new ArrayList<String>();
 list.add("hello");
 
 String value = list.get(0); // No cast needed, and adding an int would be a compile error
+
+System.out.println(value);
 ```
+
+**Try it:** add `list.add(5);` here too. This time the compiler catches it.
 
 ## Generic Type Parameters
 
@@ -73,9 +87,25 @@ public class Pair<T> {
 ```
 </details>
 
-```java
+```java run
+// #setup
+class Pair<T> {
+    private T first;
+    private T second;
+
+    Pair(T first, T second) {
+        this.first = first;
+        this.second = second;
+    }
+
+    T getFirst() {
+        return first;
+    }
+}
+// #endsetup
 Pair<Integer> canIds = new Pair<Integer>(3, 7);
 int firstCanId = canIds.getFirst(); // Equal to 3
+System.out.println(firstCanId);
 ```
 
 Here, `T` acts as a stand-in for whatever type is provided when the `Pair` is created.
@@ -92,11 +122,19 @@ public static <T> T getLast(ArrayList<T> list) {
 }
 ```
 
-```java
+```java run
+// #setup
+import java.util.ArrayList;
+
+static <T> T getLast(ArrayList<T> list) {
+    return list.get(list.size() - 1);
+}
+// #endsetup
 ArrayList<String> names = new ArrayList<String>();
 names.add("Gompei");
 
 String lastName = getLast(names); // Works for any type of ArrayList
+System.out.println(lastName);
 ```
 
 ## Bounded Type Parameters

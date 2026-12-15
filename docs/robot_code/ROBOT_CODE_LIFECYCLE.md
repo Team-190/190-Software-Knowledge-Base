@@ -158,3 +158,23 @@ methods will run, sensor data will stop updating, and the driver station will re
 need something to happen "over time" or "until a condition is met," let the periodic method's natural, repeated calls
 act as your loop instead of nesting another one inside it.
 :::
+
+## Try It: The 20 ms Loop
+
+`Practice.run` stands in for the robot: it calls this code once every 20 ms.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+// #endsetup
+int[] loops = { 0 };
+
+System.out.println("robotInit: runs once");
+
+Practice.run(0.1, () -> {
+  loops[0]++;
+  System.out.println("robotPeriodic: loop " + loops[0] + " at " + Practice.time() + " s");
+});
+```
+
+**Try it:** How many loops run in one full second? Work it out, then check.

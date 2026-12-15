@@ -184,3 +184,64 @@
 .findItFeedback {
   margin: 0.5rem 0 0;
 }
+
+/* Under a TODO, only beside the code in the IDE. */
+.showTodo {
+  margin: -0.5rem 0 1.25rem;
+}
+
+.why {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.why summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.why > div {
+  padding-left: 1.05rem;
+}
+
+.why p {
+  margin: 0.2rem 0;
+}
+
+.robotMap {
+  float: right;
+  width: 190px;
+  margin: 0 0 0.5rem 1.25rem;
+  text-align: center;
+}
+
+.robotMap svg {
+  display: block;
+  width: 100%;
+}
+
+.robotMap figcaption {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.part {
+  fill: none;
+  stroke: #7b7d82;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.here {
+  stroke: #6da7ec;
+  stroke-width: 3.5;
+}
+
+@media (max-width: 640px) {
+  .robotMap {
+    float: none;
+    margin: 0 auto 0.75rem;
+  }
+}

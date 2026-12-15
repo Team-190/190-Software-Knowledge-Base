@@ -54,7 +54,7 @@ removing from both ends efficiently.
 <details>
 <summary>Show code</summary>
 
-```java
+```java run
 import java.util.ArrayDeque;
 import java.util.Deque;
 
@@ -70,6 +70,8 @@ commandQueue.push(1);
 commandQueue.push(2);
 System.out.println(commandQueue.pop()); // Prints 2
 ```
+
+**Try it:** before you run it, guess what is left in `commandQueue` at the end. Then print it.
 </details>
 
 Since `Deque` supports operations on both ends, the same object can be used as either

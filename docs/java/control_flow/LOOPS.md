@@ -24,11 +24,13 @@ for ([initialization]; [condition]; [update]) {
 }
 ```
 
-```java
+```java run
 for (int i = 0; i < 5; i++) {
     System.out.println("Motor check " + i);
 }
 ```
+
+**Try it:** make it count down from 5 to 1 instead.
 
 The three parts of a `for` loop run in a specific order:
 
@@ -49,7 +51,7 @@ while ([condition]) {
 }
 ```
 
-```java
+```java run
 int velocity = 0;
 
 while (velocity < 10) {
@@ -74,7 +76,7 @@ do {
 } while ([condition]);
 ```
 
-```java
+```java run
 int attempts = 0;
 
 do {
@@ -97,7 +99,10 @@ Java also provides a special version of the `for` loop, called the enhanced for 
 (or "for-each" loop), which is used to iterate over every element in a collection,
 such as an array or `ArrayList`, without needing to manually track an index.
 
-```java
+```java run
+// #setup
+int[] motorIds = { 3, 7, 12 };
+// #endsetup
 for (int motorId : motorIds) {
     System.out.println("Motor ID: " + motorId);
 }

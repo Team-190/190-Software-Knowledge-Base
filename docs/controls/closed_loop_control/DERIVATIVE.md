@@ -46,3 +46,31 @@ That's the complete **PID controller**: proportional pushes toward the setpoint 
 corrects whatever proportional alone leaves behind, and derivative anticipates and softens the approach so the
 first two don't overshoot as badly. Actually finding good values for $k_P$, $k_I$, and $k_D$ for a specific
 mechanism is a hands-on process, covered next in [PID Tuning](./PID_TUNING.md).
+
+## Try It: Damping an Overshoot
+
+Now the motor turns to an *angle* instead of holding a speed, so it arrives still moving.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import frc190.practice.PracticeMotor;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.controller.PIDController;
+// #endsetup
+double kP = 6.0;
+double kI = 0.0;
+double kD = 0.0;
+double goal = 10.0; // radians
+
+var motor = new PracticeMotor();
+var pid = new PIDController(kP, kI, kD);
+
+Practice.run(2, () -> {
+  motor.setVoltage(pid.calculate(motor.getPosition(), goal));
+  Logger.recordOutput("Goal", goal);
+  Logger.recordOutput("Angle", motor.getPosition());
+});
+```
+
+**Try it:** Add `kD`, starting at `0.1`, until it arrives without swinging past. What does too much `kD` look like?

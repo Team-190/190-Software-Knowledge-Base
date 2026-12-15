@@ -28,6 +28,8 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 | `runner-image/` | Dockerfile for the student sandbox: JDK + a pre-warmed Gradle cache for every course. |
 | `advantagescope-lite/build.sh` | Builds AdvantageScope Lite at the tag in `training/toolchain.json`. |
 | `pathplanner-web/build.sh` | Builds PathPlanner for the browser at the commit in `training/toolchain.json` (plus `web-workspace.patch`); CI copies it to `static/pathplanner/`, where the IDE's PathPlanner pane loads it. See [PATHPLANNER_SPIKE.md](./PATHPLANNER_SPIKE.md). |
+| `elastic-web/build.sh` | Puts the official web build of Elastic (pinned by checksum in `training/toolchain.json`) and our `bridge.js` together. CI copies it to `static/elastic/`, where the IDE's Elastic tab loads it. |
+| `java-playground/build.sh` | Builds the Java compiler that runs in the browser (javac + TeaVM, pinned in `training/toolchain.json`) and the practice kit (real WPILib classes plus small stand-ins in `kit/`). CI copies it to `static/playground/`. `--kit` rebuilds only the kit. |
 | `docker-compose.yml` | Server + AdvantageScope Lite + Cloudflare Tunnel. |
 | `desktop/` | **The FRC 190 Training Server app** (Flutter, Windows + Linux): start/stop, start at boot, setup, settings and logs. The only thing people open; the installers put it in the Start menu / applications menu and nothing on PATH. |
 | `linux/` | The Linux package (`.deb`): systemd service, the app's helper (`frc190-training-ctl`, run through pkexec), the apt repo scripts. |
@@ -483,6 +485,39 @@ code a lesson teaches is wrapped in a student block:
     and how many times it was used before. `pages --check` (run in CI) fails on a lesson with no
     steps, an unknown skill, an API reference that no longer exists (e.g. after a version bump), a
     broken `/api/how-to` demo, or a stale generated page.
+- **An interactive in every lesson** (a track with `interactives: true` in its lessons.yml). Students
+  predict, try it, then see what happened, right after the idea. It shows how things *behave*, with
+  other names and numbers than the robot's; never the line to write or a tuned gain.
+  ```yaml
+  interactive:
+    engine: commands          # one from this lesson's skills (`engines` in skills.yml)
+    ask: You let go of the button. What does the belt do?
+    options: [Stops, Keeps running]
+    answer: 1
+    because: Cutting off a command doesn't undo what it did.
+    todo: Hold Launch, then let go.
+    with: { ... }             # the engine's settings
+  ```
+  Nine engines live in `src/components/training/interactive/`: `mechanism`, `io`, `commands`,
+  `states`, `field`, `loop`, `curve`, `match`, `units`. Each one's settings are the `Props` at the top
+  of its file, and the Horse lessons have an example of every one. `pages --check` fails if a lesson
+  has none, the engine doesn't fit its skills, or a setting is wrong. The physics and the command
+  scheduler are plain functions in `model/`, with tests (`npm test`); the scheduler is compared with
+  recordings of WPILib's own. **Check the team's code before you explain its behavior**: for
+  example, Horse's intake commands don't reserve the intake.
+- In those tracks, an `idea` over 80 words gets a warning (put detail in `more:`, a fold-out), each
+  step's `why` folds to one line, and the lesson's `unit` lights up a part in the header's drawing.
+- **Runnable snippets**: in any page under `docs/`, start a fence with ` ```java run `. Statements
+  don't need a class or `main`. Students can edit it, run it and reset it; nothing leaves their browser.
+  - Put imports, variables and helper classes the reader doesn't need to see between
+    `// #setup` and `// #endsetup`. `title="…"` names it; `input="4\nAda"` fills in what `Scanner` reads.
+  - Robot code works too: WPILib's math, units and commands, `Logger.recordOutput` (draws the
+    **Graph** tab), and `frc190.practice` (`Practice.run(seconds, () -> …)` is the 20 ms loop on fast
+    time; `PracticeMotor` is a simulated motor).
+  - `npm run training -- snippets [path]` runs them all, as CI does. A snippet has to run, and print what
+    its `// Prints …` comments say. Mark one that shouldn't: `run fails` (doesn't compile),
+    `run throws`, `run loops` (forever).
+  - To run it locally: `platform/java-playground/build.sh`, then copy `dist` to `static/playground`.
 - **API docs**: `npm run training -- apidocs` javadocs every library students use, at the pinned
   versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, delomboked GompeiLib), into
   `training/.generated/apidocs` and `static/apidocs`, with one search index (`index.json`). Rerun

@@ -7,10 +7,13 @@
 #   concept: the idea in a few sentences (markdown). Teach the idea; never the answer line.
 #   links:   knowledge-base pages, as paths under docs/
 #   api:     API docs references (checked against the docs index by `pages --check`)
+#   engines: interactives that show it (src/components/training/interactive); a lesson's `interactive`
+#            uses one from its skills
 #   howto:   notes for authors: generic steps for working it out from the docs (not shown to students)
 skills:
   robot-mode-switch:
     title: Choosing what to do by robot mode
+    engines: [io]
     concept: |
       The same code runs on the robot, in the simulator, and in log replay. A `switch` over an enum
       picks the right behavior for each case, and WPILib can tell you whether you're on real hardware.
@@ -23,6 +26,7 @@ skills:
 
   akit-logger-setup:
     title: Setting up AdvantageKit logging
+    engines: [io]
     concept: |
       AdvantageKit's `Logger` sends every input and output to **data receivers**: a file writer, a
       live NetworkTables publisher, or both. In replay it also reads a **replay source**. All of this
@@ -36,6 +40,7 @@ skills:
 
   robot-loop:
     title: The 20 ms robot loop
+    engines: [loop]
     concept: |
       `robotPeriodic()` runs every loop in every mode. Order matters: refresh sensors first, then the
       code that reads them, then the scheduler that runs commands.
@@ -47,6 +52,7 @@ skills:
 
   schedule-commands:
     title: Starting and stopping commands
+    engines: [commands]
     concept: |
       A command only runs once it's **scheduled**. Scheduling and canceling are how robot modes hand
       control to and from autonomous.
@@ -58,6 +64,7 @@ skills:
 
   constants-builders:
     title: Filling in constants with a builder
+    engines: [match, units]
     concept: |
       GompeiLib's config objects (`Gains`, motor constants, ...) are made with a **builder**: start
       with `builder()`, call one `with...` method per value, and finish with `build()`. Each `with...`
@@ -71,6 +78,7 @@ skills:
 
   unit-conversion:
     title: Converting units
+    engines: [units]
     concept: |
       Robot code works in SI units: meters, radians, seconds. Measurements from people (inches,
       degrees) get converted with WPILib's `Units` helpers, never by hand-typed constants.
@@ -81,6 +89,7 @@ skills:
 
   odometry:
     title: Feeding the pose estimator
+    engines: [field]
     concept: |
       GompeiLib's `Localization` keeps the robot's pose estimate. Odometry (wheels + gyro) and vision
       both add **observations** to it, each stamped with the time it was measured.
@@ -92,6 +101,7 @@ skills:
 
   io-sim-construct:
     title: Building a subsystem with simulated IO
+    engines: [io, mechanism]
     concept: |
       A subsystem talks to an **IO interface**, not to motors. In simulation you hand it the
       physics-model implementation (`...IOSim`); everything above the IO layer stays the same.
@@ -104,6 +114,7 @@ skills:
 
   io-real-construct:
     title: Swapping in hardware IO
+    engines: [io]
     concept: |
       On the real robot the same subsystem gets the hardware implementations of its IO interfaces
       (TalonFX, Pigeon 2, Limelight). It's the same constructor; only the IO objects change.
@@ -116,6 +127,7 @@ skills:
 
   method-references:
     title: Passing a method as a value
+    engines: [match]
     concept: |
       Some parameters want *a way to get* a value, not the value itself: a `Supplier`, `Consumer`,
       `BooleanSupplier`... You can pass an existing method with `Class::method`, or write a lambda
@@ -128,6 +140,7 @@ skills:
 
   joystick-shaping:
     title: Shaping joystick input
+    engines: [curve]
     concept: |
       Raw stick values drift near zero and feel twitchy. A **deadband** zeroes small values, and
       squaring the magnitude gives fine control at low speed without losing top speed.
@@ -139,6 +152,7 @@ skills:
 
   geometry:
     title: Angles and vectors with WPILib geometry
+    engines: [field]
     concept: |
       WPILib's geometry classes (`Rotation2d`, `Translation2d`, `Pose2d`) do the trigonometry for you:
       build a rotation from a direction, take its cosine and sine, subtract positions, and measure
@@ -151,6 +165,7 @@ skills:
 
   field-relative:
     title: Field-relative driving
+    engines: [field]
     concept: |
       Drivers think in field directions; the modules need robot directions. Rotating the velocity by
       the robot's heading converts between them. On the red alliance the field is mirrored, so the
@@ -163,6 +178,7 @@ skills:
 
   default-command:
     title: Default commands and controller mapping
+    engines: [commands]
     concept: |
       A **default command** runs whenever nothing else is using a subsystem. For a drivetrain it's
       joystick driving. Controller axes have their own sign conventions, so map them carefully.
@@ -175,6 +191,7 @@ skills:
 
   java-streams:
     title: Searching lists with streams
+    engines: [match]
     concept: |
       A **stream** processes a list as a pipeline: `filter` keeps some items, `map` turns each into
       something else, `findFirst` takes the first one left, and `orElse` gives a fallback.
@@ -187,6 +204,7 @@ skills:
 
   profiled-pid:
     title: Profiled PID control
+    engines: [mechanism]
     concept: |
       A `ProfiledPIDController` plans a smooth motion to the goal and follows it with PID. When the
       plan is stale (the goal jumped, or the feature was off for a while), **reset** it to where the
@@ -199,6 +217,7 @@ skills:
 
   state-machine-periodic:
     title: Turning a goal state into motor goals
+    engines: [states]
     concept: |
       190 subsystems keep a **goal state** (an enum). Commands only change the state; `periodic()`
       turns the current state into motor goals every loop with a `switch`. One `case` can cover several
@@ -211,6 +230,7 @@ skills:
 
   command-factory:
     title: Commands that change a state
+    engines: [commands]
     concept: |
       Since `periodic()` does the work, a command often just sets the goal state once and finishes.
       `Commands.runOnce` turns a short lambda into exactly that command.
@@ -221,6 +241,7 @@ skills:
 
   setpoint-maps:
     title: Maps from state to setpoint
+    engines: [states]
     concept: |
       Instead of a long `switch`, constants can hold a **Map** from each state to its `Setpoint`: a
       goal value the operator can nudge in steps, kept between a min and a max.
@@ -232,6 +253,7 @@ skills:
 
   measures:
     title: Typed units (Measures)
+    engines: [units]
     concept: |
       WPILib's **Measures** (`Distance`, `Voltage`, `AngularVelocity`, ...) carry their unit with
       them, so meters can't be mixed up with inches. Make them with unit constants (`Meters.of(...)`),
@@ -244,6 +266,7 @@ skills:
 
   latching:
     title: Remembering across loops (latching)
+    engines: [states]
     concept: |
       Some behavior depends on what happened *before*, not just now. A boolean field that keeps its
       value between loops lets the code remember that a condition was reached.
@@ -255,6 +278,7 @@ skills:
 
   interpolating-table:
     title: Lookup tables that interpolate
+    engines: [curve]
     concept: |
       Measured data points (distance → hood angle, distance → speed) go in an
       `InterpolatingTreeMap`. Asking for a key between two points returns a value in between.
@@ -266,6 +290,7 @@ skills:
 
   feedforward:
     title: Feedforward
+    engines: [mechanism]
     concept: |
       PID reacts *after* an error appears. **Feedforward** adds output before the error grows, from
       what you know is about to happen (fuel going through the shooter slows it down).
@@ -277,6 +302,7 @@ skills:
 
   readiness-checks:
     title: Readiness checks
+    engines: [mechanism, field]
     concept: |
       Before acting (feeding fuel, shooting) the robot checks that everything is ready. A readiness
       check combines conditions with `&&`, `||` and `? :`, and reuses helpers that already exist.
@@ -288,6 +314,7 @@ skills:
 
   parallel-commands:
     title: Running commands together
+    engines: [commands]
     concept: |
       `Commands.parallel(...)` runs several commands at the same time and finishes when all of them
       have. Composites like this coordinate several states or subsystems in one button.
@@ -299,6 +326,7 @@ skills:
 
   sequence-wait:
     title: Commands in order, waiting for conditions
+    engines: [commands]
     concept: |
       `Commands.sequence(...)` runs commands one after another. `waitUntil` and `waitSeconds` pause a
       sequence until something is true or some time has passed. Sequences and parallels nest.
@@ -310,6 +338,7 @@ skills:
 
   command-race:
     title: Time limits with a race
+    engines: [commands]
     concept: |
       `Commands.race(...)` runs commands together and stops *all* of them as soon as the first one
       finishes. Racing against a wait command is a time limit.
@@ -320,6 +349,7 @@ skills:
 
   trigger-binding:
     title: Binding commands to buttons
+    engines: [commands]
     concept: |
       A controller button is a `Trigger`. `whileTrue` runs a command while held (and cancels it on
       release), `onTrue`/`onFalse` run one once on press/release. The D-pad is reached through the
@@ -333,6 +363,7 @@ skills:
 
   vision-io:
     title: Wiring cameras into localization
+    engines: [io, field]
     concept: |
       Cameras see AprilTags and estimate the robot's pose. GompeiLib's `Vision` subsystem takes one
       object per camera; each camera passes its measurements on to whoever should use them.
@@ -344,6 +375,7 @@ skills:
 
   pathplanner-follow:
     title: Following a PathPlanner path
+    engines: [field]
     concept: |
       Paths are drawn in PathPlanner and loaded as `PathPlannerPath`s. `AutoBuilder` turns a path into
       a command that drives it. The robot must know where it starts, so reset its pose to the path's
@@ -356,6 +388,7 @@ skills:
 
   auto-chooser:
     title: Named commands and the auto chooser
+    engines: [field]
     concept: |
       PathPlanner paths can call **named commands** at points along the path; they must be registered
       before the paths load. The drive team picks an auto from a chooser published to the dashboard.

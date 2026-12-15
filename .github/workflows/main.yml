@@ -75,6 +75,21 @@ jobs:
         run: |
           platform/pathplanner-web/build.sh
           rm -rf static/pathplanner && cp -r platform/pathplanner-web/dist static/pathplanner
+      # Elastic at frc190code.com/elastic (the IDE's dashboard pane; platform/elastic-web/build.sh).
+      - name: Add Elastic for the web
+        run: |
+          platform/elastic-web/build.sh
+          rm -rf static/elastic && cp -r platform/elastic-web/dist static/elastic
+      # frc190code.com/playground: the Java compiler for runnable snippets takes minutes to build, and only changes with its pin.
+      - uses: actions/cache@v4
+        id: playground
+        with:
+          path: platform/java-playground/dist
+          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json') }}
+      - name: Build the Java playground
+        run: platform/java-playground/build.sh ${{ steps.playground.outputs.cache-hit == 'true' && '--kit' || '' }}
+      - name: Copy the Java playground into the site
+        run: rm -rf static/playground && cp -r platform/java-playground/dist static/playground
       - name: Build website
         run: npm run build
 

@@ -57,20 +57,42 @@ one object's data doesn't affect any other object made from the same class.
 Objects are created using the `new` keyword, which tells Java to allocate memory for a
 new instance of a class.
 
-```java
+```java run
+// #setup
+class Flywheel {
+    double voltage;
+
+    void spin() {
+        System.out.println("Spinning at " + voltage + " volts");
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 shooterWheel.voltage = 12.0;
 shooterWheel.spin();
 ```
 
-Output:
+<details>
+<summary>What it prints</summary>
+
 ```text
 Spinning at 12.0 volts
 ```
 
+</details>
+
 You can create as many independent objects from the same class as you want:
 
-```java
+```java run
+// #setup
+class Flywheel {
+    double voltage;
+
+    void spin() {
+        System.out.println("Spinning at " + voltage + " volts");
+    }
+}
+// #endsetup
 Flywheel shooterWheel = new Flywheel();
 Flywheel intakeWheel = new Flywheel();
 
@@ -81,11 +103,17 @@ System.out.println(shooterWheel.voltage);
 System.out.println(intakeWheel.voltage);
 ```
 
-Output:
+**Try it:** add `intakeWheel = shooterWheel;` before the two prints. Why do both lines match now?
+
+<details>
+<summary>What it prints</summary>
+
 ```text
 12.0
 6.0
 ```
+
+</details>
 
 Even though `shooterWheel` and `intakeWheel` were both built from the `Flywheel`
 class, they're independent objects, each with their own `voltage` field.

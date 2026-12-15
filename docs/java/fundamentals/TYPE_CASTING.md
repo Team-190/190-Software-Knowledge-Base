@@ -21,9 +21,10 @@ larger one, since no data is lost in the process.
 byte -> short -> int -> long -> float -> double
 ```
 
-```java
+```java run
 int numMotors = 4;
 double numMotorsAsDouble = numMotors; // Automatically widened to a double
+System.out.println(numMotorsAsDouble); // Prints 4.0
 ```
 
 Since a `double` can represent every value an `int` can (and more), Java doesn't
@@ -48,9 +49,10 @@ The general formula for explicitly casting a value is:
 ([data type]) [value]
 ```
 
-```java
+```java run
 double velocity = 5.75;
 int velocityAsInt = (int) velocity; // Explicitly narrowed to an int, equal to 5
+System.out.println(velocityAsInt);
 ```
 
 Notice that narrowing a `double` to an `int` doesn't round the value, it simply
@@ -61,10 +63,13 @@ truncates (cuts off) the decimal portion.
 Narrowing casting can also cause **overflow** if the value doesn't fit within the
 range of the smaller data type. For example:
 
-```java
+```java run
 int bigNumber = 130;
 byte smallNumber = (byte) bigNumber; // Overflows, equal to -126
+System.out.println(smallNumber);
 ```
+
+**Try it:** which is the biggest `bigNumber` that still comes out right?
 
 Since a `byte` can only hold values from `-128` to `127`, casting `130` into a `byte`
 causes it to wrap around past the maximum value and come out the other side.
@@ -74,12 +79,14 @@ causes it to wrap around past the maximum value and come out the other side.
 The `char` data type is stored internally as a number (its Unicode code point), so it
 can be cast to and from numeric types as well.
 
-```java
+```java run
 char letter = 'A';
 int letterAsInt = letter; // Widened to an int, equal to 65
 
 int number = 66;
 char numberAsChar = (char) number; // Narrowed to a char, equal to 'B'
+
+System.out.println(letterAsInt + " " + numberAsChar);
 ```
 
 ## Casting Reference Types

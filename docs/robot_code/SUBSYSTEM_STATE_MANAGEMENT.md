@@ -316,3 +316,50 @@ own ```periodic()```. Reaching into an IO layer directly from some unrelated cal
 entirely (Pattern B's ```periodic()``` has no idea the hardware just received a command it didn't send) and defeats
 the command scheduler's subsystem-requirement guarantees, which exist specifically to stop two different commands
 from fighting over the same hardware in the same cycle.
+
+## Try It: Commands Changing a State
+
+WPILib's real command scheduler, running a small intake. The driver holds the button from 1 s to 3 s.
+
+```java run
+// #setup
+import frc190.practice.Practice;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
+// #endsetup
+enum IntakeState { STOWED, INTAKING }
+
+class Intake extends SubsystemBase {
+  private IntakeState state = IntakeState.STOWED;
+
+  Command intake() {
+    return runOnce(() -> state = IntakeState.INTAKING);
+  }
+
+  Command stow() {
+    return runOnce(() -> state = IntakeState.STOWED);
+  }
+
+  @Override
+  public void periodic() {
+    double volts = switch (state) {
+      case STOWED -> 0;
+      case INTAKING -> 8;
+    };
+    Logger.recordOutput("Intake/State", state);
+    Logger.recordOutput("Intake/Volts", volts);
+  }
+}
+
+Intake intake = new Intake();
+Trigger button = new Trigger(() -> Practice.between(1, 3));
+
+button.onTrue(intake.intake());
+
+Practice.run(4, () -> CommandScheduler.getInstance().run());
+```
+
+**Try it:** Letting go of the button does nothing yet. Add a line so the intake stows on release.
