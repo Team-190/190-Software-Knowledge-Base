@@ -63,11 +63,11 @@ public class Robot extends LoggedRobot {
   @Override
   public void robotPeriodic() {
     // Refresh all registered CTRE status signals before any subsystem reads its inputs
-    // #student 03-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the container, and the command scheduler (order matters).
+    // #student 03-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the command scheduler, and the container (order matters).
     PhoenixUtil.refreshAll();
     VirtualSubsystem.periodicAll();
-    robotContainer.robotPeriodic();
     CommandScheduler.getInstance().run();
+    robotContainer.robotPeriodic();
     // #else
     // CommandScheduler.getInstance().run();
     // #endstudent

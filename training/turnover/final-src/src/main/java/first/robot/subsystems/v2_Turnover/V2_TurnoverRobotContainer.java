@@ -16,6 +16,7 @@ import org.wpilib.framework.RobotBase;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
 import org.wpilib.command2.button.RobotModeTriggers;
 import org.wpilib.command2.button.Trigger;
 import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIO;
@@ -329,6 +330,17 @@ public class V2_TurnoverRobotContainer implements RobotContainer {
                 PathAdjustmentMode.RIGHT_TRENCH);
           }
         };
+
+    // Update the pose as soon as the subsystems have read their sensors. The scheduler runs subsystems
+    // in the order they're registered, then buttons and commands, so commands always get this loop's pose.
+    CommandScheduler.getInstance()
+        .registerSubsystem(
+            new Subsystem() {
+              @Override
+              public void periodic() {
+                updateRobotState();
+              }
+            });
 
     autoChooser = new LoggedNetworkChooser<>("Autonomous Modes");
     configureButtonBindings();
@@ -1076,8 +1088,8 @@ public class V2_TurnoverRobotContainer implements RobotContainer {
     // #endstudent
   }
 
-  @Override
-  public void robotPeriodic() {
+  /** Runs every loop, after every subsystem's periodic() and before any command. */
+  private void updateRobotState() {
     // #student robotstate-update Every loop, hand RobotState what it needs from the subsystems: gyro, yaw rate, module positions, turret, robot speed, intake stowed, shoot button held.
     V2_TurnoverRobotState.periodic(
         drive.getRawGyroRotation(),
@@ -1090,6 +1102,10 @@ public class V2_TurnoverRobotContainer implements RobotContainer {
         driver.rightBumper().getAsBoolean());
     // #else
     // #endstudent
+  }
+
+  @Override
+  public void robotPeriodic() {
     fuelSimulator.updateSim();
     Logger.recordOutput(
         "Mechanism 3d", V2_TurnoverMechanism3d.getPoses(Rotation2d.ZERO, intake, shooter));

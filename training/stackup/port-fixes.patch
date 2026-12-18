@@ -1,6 +1,6 @@
 diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/main/java/first/robot/commands/AutonomousCommands.java
---- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-03 12:53:54.925405419 -0500
-+++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-03 12:53:55.924502325 -0500
+--- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:28.075298076 -0500
++++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:29.698751009 -0500
 @@ -158,6 +158,7 @@
        FunnelCSB funnel,
        V1_StackUpManipulator manipulator,
@@ -20,8 +20,8 @@ diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/mai
  
    public static final Command autoARight(
 diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
---- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:54.926256017 -0500
-+++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:55.924574088 -0500
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:28.076576217 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:29.698623237 -0500
 @@ -69,6 +69,7 @@
       */
      public static final Command intakeCoral(
@@ -59,8 +59,8 @@ diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main
  
      /**
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-03 12:53:54.921662826 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-03 12:53:55.924345870 -0500
+--- a/src/main/java/first/robot/Constants.java	2026-12-17 15:15:28.068503096 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-17 15:15:29.698789337 -0500
 @@ -8,6 +8,7 @@
    public static final RobotType ROBOT = RobotType.V1_STACKUP_SIM;
  
@@ -80,8 +80,8 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
  
    public enum Mode {
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-03 12:53:54.923183959 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-03 12:53:55.925452751 -0500
+--- a/src/main/java/first/robot/Robot.java	2026-12-17 15:15:28.071560318 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-17 15:15:29.698372473 -0500
 @@ -103,6 +103,7 @@
      }
  
@@ -183,8 +183,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
 diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
---- a/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:54.924271205 -0500
-+++ b/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:55.924428826 -0500
+--- a/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:28.073503006 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:29.698501215 -0500
 @@ -7,7 +7,14 @@
  import first.robot.FieldConstants.Reef.ReefState;
  import first.robot.subsystems.shared.drive.DriveConstants;
@@ -370,8 +370,8 @@ diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robo
    public enum RobotMode {
      DISABLED,
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
---- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:54.930486125 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:55.924905320 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:28.083582871 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:29.699133870 -0500
 @@ -1,192 +1,135 @@
  package first.robot.subsystems.shared.drive;
  
@@ -692,8 +692,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +          .build();
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:54.935279991 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:55.924992362 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:28.091406446 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:29.699418019 -0500
 @@ -1,33 +1,95 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1004,8 +1004,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstan
  
      public static ElevatorPositions getPosition(ReefState state) {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:54.934532061 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:55.925017143 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:28.090192998 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:29.699455529 -0500
 @@ -1,14 +1,15 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1553,8 +1553,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b
  
    public ElevatorCSB getCSB() {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-03 12:53:54.937225606 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-03 12:53:55.925095389 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:28.094808527 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:29.699564158 -0500
 @@ -1,161 +1,90 @@
  package first.robot.subsystems.shared.funnel;
  
@@ -1795,8 +1795,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.j
    @RequiredArgsConstructor
    public enum FunnelState {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-03 12:53:54.936786274 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-03 12:53:55.925114718 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:28.094051797 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:29.699613892 -0500
 @@ -2,210 +2,119 @@
  
  import static org.wpilib.units.Units.*;
@@ -2142,8 +2142,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src
  
    public FunnelCSB getCSB() {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:55.881818866 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:55.925195903 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:29.598545585 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:29.699751464 -0500
 @@ -3,19 +3,12 @@
  import org.wpilib.math.util.Units;
  
@@ -2166,8 +2166,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.j
      public static final double MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT = 0.00015;
    }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:54.944311550 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:55.925218077 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:28.102641568 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:29.699779419 -0500
 @@ -1,303 +1,69 @@
  package first.robot.subsystems.shared.vision;
  
@@ -2531,8 +2531,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.j
 +      List.of(LIMELIGHT_CENTER, LIMELIGHT_LEFT, LIMELIGHT_RIGHT);
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java
---- a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-03 12:53:54.946005806 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-03 12:53:55.925361960 -0500
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-17 15:15:28.105574220 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-17 15:15:29.700029797 -0500
 @@ -47,8 +47,12 @@
     */
    @AutoLogOutput(key = "Manipulator/Has Coral")
@@ -2591,8 +2591,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_Stack
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-03 12:53:54.945430014 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-03 12:53:55.925255458 -0500
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-17 15:15:28.104571752 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-17 15:15:29.699828438 -0500
 @@ -11,30 +11,41 @@
  import first.robot.commands.CompositeCommands.SharedCommands;
  import first.robot.commands.CompositeCommands.V1_StackUpCompositeCommands;

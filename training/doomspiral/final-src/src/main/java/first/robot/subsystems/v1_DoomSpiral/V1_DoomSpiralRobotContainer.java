@@ -9,7 +9,9 @@ import org.wpilib.networktables.BooleanEntry;
 import org.wpilib.networktables.NetworkTable;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
 import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.command2.button.RobotModeTriggers;
 import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIO;
@@ -329,6 +331,17 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
         V1_DoomSpiralConstants.DRIVE_CONSTANTS,
         V1_DoomSpiralRobotState::getGlobalPose,
         V1_DoomSpiralRobotState::resetPose);
+    // Update the pose as soon as the subsystems have read their sensors. The scheduler runs subsystems
+    // in the order they're registered, then buttons and commands, so commands always get this loop's pose.
+    CommandScheduler.getInstance()
+        .registerSubsystem(
+            new Subsystem() {
+              @Override
+              public void periodic() {
+                updateRobotState();
+              }
+            });
+
     autoChooser = new BetterAutoChooser(V1_DoomSpiralRobotState::resetPose);
     returnToMidChooser = new LoggedNetworkBoolean("ReturnToNeutralZone", true);
 
@@ -768,15 +781,18 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
                 .ignoringDisable(true));
   }
 
-  @Override
-  public void robotPeriodic() {
-    autoChooser.update();
-
+  /** Runs every loop, after every subsystem's periodic() and before any command. */
+  private void updateRobotState() {
     // #student robotstate-update Every loop, hand RobotState the gyro heading, yaw rate, module positions, and the drive.
     V1_DoomSpiralRobotState.periodic(
         drive.getRawGyroRotation(), drive.getYawVelocity(), drive.getModulePositions(), drive);
     // #else
     // #endstudent
+  }
+
+  @Override
+  public void robotPeriodic() {
+    autoChooser.update();
 
     Logger.recordOutput(
         "Mechanism 3d",

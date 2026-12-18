@@ -34,7 +34,6 @@ public class V1_DoomSpiralSwank extends SubsystemBase {
     io.updateInputs(inputs);
     Logger.processInputs("Swank", inputs);
 
-    // #student swank-periodic Manual voltage in OPEN_LOOP_VOLTAGE_CONTROL; in OPEN_LOOP_AUTO_ENABLE only when on the bump at the right angle; nothing when IDLE.
     switch (currentState) {
       case OPEN_LOOP_VOLTAGE_CONTROL:
         io.setVoltage(voltageGoal);
@@ -47,37 +46,26 @@ public class V1_DoomSpiralSwank extends SubsystemBase {
       case IDLE:
         break;
     }
-    // #else
-    // #endstudent
   }
 
   public Command setVoltage(double voltage) {
-    // #student swank-commands While running: manual voltage control at this voltage.
     return run(
         () -> {
           currentState = OPEN_LOOP_VOLTAGE_CONTROL;
           voltageGoal = voltage;
         });
-    // #else
-    // return runOnce(() -> {});
-    // #endstudent
   }
 
   public Command stop() {
-    // #student swank-commands While running: IDLE, voltage 0.
     return run(
         () -> {
           currentState = IDLE;
           voltageGoal = 0;
         });
-    // #else
-    // return runOnce(() -> {});
-    // #endstudent
   }
 
   @AutoLogOutput(key = "Swank/BumpAngle")
   public boolean checkBumpAngle() {
-    // #student swank-bump-angle Is the robot facing roughly sideways (within 30° of +90° or -90°)?
 
     boolean frontCheck =
         Math.abs(
@@ -93,14 +81,10 @@ public class V1_DoomSpiralSwank extends SubsystemBase {
             < Math.PI / 6;
 
     return (frontCheck && backCheck);
-    // #else
-    // return false;
-    // #endstudent
   }
 
   @AutoLogOutput(key = "Swank/BumpPosition")
   public boolean checkBumpPosition() {
-    // #student swank-bump-position Is the robot in a bump zone (between the start/end lines of the left or right bump) and near a hub line?
     boolean withinLeftBumpStart =
         V1_DoomSpiralRobotState.getGlobalPose().getY()
             < FieldConstants.LinesHorizontal.leftBumpStart;
@@ -124,13 +108,9 @@ public class V1_DoomSpiralSwank extends SubsystemBase {
 
     return ((withinLeftBumpStart && withinLeftBumpEnd)
         || (withinRightBumpStart && withinRightBumpEnd) && withinRange);
-    // #else
-    // return false;
-    // #endstudent
   }
 
   public double getSwankVoltage() {
-    // #student swank-voltage Which way to push: depends on which way the robot is turned and which side of the hub it is on (both flip on the opponent half).
     boolean isTurnedLeft = V1_DoomSpiralRobotState.getHeading().getRadians() > Math.PI / 2;
     boolean onOpponentSide =
         V1_DoomSpiralRobotState.getGlobalPose().getX() > FieldConstants.LinesVertical.center;
@@ -147,8 +127,5 @@ public class V1_DoomSpiralSwank extends SubsystemBase {
     } else {
       return SWANK_VOLTAGE;
     }
-    // #else
-    // return 0.0;
-    // #endstudent
   }
 }

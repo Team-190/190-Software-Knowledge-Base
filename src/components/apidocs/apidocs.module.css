@@ -237,7 +237,11 @@
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: var(--ifm-code-border-radius);
   padding: 0.05rem 0.35rem;
-  white-space: nowrap;
+  /* Moves to the next line whole, and only breaks if it's wider than the page. */
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   cursor: pointer;
   color: #f0a29b;
 }

@@ -213,11 +213,11 @@ public class Robot extends LoggedRobot {
     // finished or interrupted commands, and running subsystem periodic() methods.
     // This must be called from the robot's periodic block in order for anything in
     // the Command-based framework to work.
-    // #student shared-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the container, and the command scheduler (order matters).
+    // #student shared-robot-periodic Every 20 ms: refresh CTRE signals, run virtual subsystems, the command scheduler, and the container (order matters).
     PhoenixUtil.refreshAll();
     VirtualSubsystem.periodicAll();
-    robotContainer.robotPeriodic();
     CommandScheduler.getInstance().run();
+    robotContainer.robotPeriodic();
     // #else
     // CommandScheduler.getInstance().run();
     // #endstudent

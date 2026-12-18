@@ -209,7 +209,7 @@ public final class DriveCommands {
     omegaController.enableContinuousInput(-Math.PI, Math.PI);
     omegaController.setTolerance(
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
-        0);
+        AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
 
     driveConstants.autoAlignConstants.rotationGains().onChange(g ->
             omegaController.setPID(
@@ -235,8 +235,7 @@ public final class DriveCommands {
                         AutoAlignCommand.calculate(
                                 omegaController,
                                 hubSetpoint.getAsDouble(),
-                                rotationSupplier.get().getRadians(),
-                                drive.getMeasuredChassisVelocities().omega)
+                                rotationSupplier.get().getRadians())
                             + hubFeedforward.getAsDouble()),
                 Pair.of(
                     cardinalDirectionAlign,
@@ -244,8 +243,7 @@ public final class DriveCommands {
                         AutoAlignCommand.calculate(
                             omegaController,
                             lastCardinalDirection,
-                            rotationSupplier.get().getRadians(),
-                            drive.getMeasuredChassisVelocities().omega))),
+                            rotationSupplier.get().getRadians()))),
             slowMode,
             slowFactor));
   }
@@ -276,7 +274,7 @@ public final class DriveCommands {
     omegaController.enableContinuousInput(-Math.PI, Math.PI);
     omegaController.setTolerance(
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
-        0);
+        AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
 
     driveConstants.autoAlignConstants.rotationGains().onChange(g ->
             omegaController.setPID(
@@ -300,8 +298,7 @@ public final class DriveCommands {
                     AutoAlignCommand.calculate(
                         omegaController,
                         lastCardinalDirection,
-                        rotationSupplier.get().getRadians(),
-                        drive.getMeasuredChassisVelocities().omega))),
+                        rotationSupplier.get().getRadians()))),
         slowMode,
         () -> slowFactor);
   }
@@ -337,12 +334,12 @@ public final class DriveCommands {
   public static Command incrementSlowFactor() {
     return Commands.runOnce(
         () -> {
-          slowFactor = Math.max(slowFactor + 0.05, 1.0);
+          slowFactor = Math.min(slowFactor + 0.05, 1.0);
         });
   }
 
   public static Command decrementSlowFactor() {
-    return Commands.runOnce(() -> slowFactor = Math.min(slowFactor - 0.05, 0.0));
+    return Commands.runOnce(() -> slowFactor = Math.max(slowFactor - 0.05, 0.0));
   }
 
   public static Command rotateToAngle(
@@ -367,15 +364,14 @@ public final class DriveCommands {
 
     omegaController.setTolerance(
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
-        0);
+        AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
     return Commands.run(
             () ->
                 drive.runVelocity(
                     new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
                             omegaController,
                             targetRotation.get().getRadians(),
-                            currentRotation.get().getRadians(),
-                            drive.getMeasuredChassisVelocities().omega)).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
+                            currentRotation.get().getRadians())).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
         .beforeStarting(ShotCalculator::clear);
   }
 
@@ -433,7 +429,7 @@ public final class DriveCommands {
     omegaController.enableContinuousInput(-Math.PI, Math.PI);
     omegaController.setTolerance(
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
-        0);
+        AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
     return Commands.run(
         () -> {
           // #student drive-aim-at-hub Turn in place toward the hub angle from RobotState: no x/y speed, rotation from the PID helper, converted to robot-relative.
@@ -441,8 +437,7 @@ public final class DriveCommands {
               new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
                       omegaController,
                       V1_DoomSpiralRobotState.getRobotToHubAngle().getRadians(),
-                      V1_DoomSpiralRobotState.getHeading().getRadians(),
-                      drive.getMeasuredChassisVelocities().omega)).toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
+                      V1_DoomSpiralRobotState.getHeading().getRadians())).toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
           // #else
           // #endstudent
         });

@@ -1,0 +1,104 @@
+{
+  "reef-robot-mode": [
+    "RobotBase"
+  ],
+  "reef-logging": [
+    "Logger",
+    "WPILOGWriter",
+    "NT4Publisher",
+    "WPILOGReader",
+    "LogFileUtil",
+    "Logger#addDataReceiver",
+    "LogFileUtil#findReplayLog",
+    "Logger#setReplaySource",
+    "LogFileUtil#addPathSuffix"
+  ],
+  "reef-robot-periodic": [
+    "PhoenixUtil",
+    "VirtualSubsystem",
+    "CommandScheduler",
+    "CommandScheduler#getInstance",
+    "CommandScheduler#run"
+  ],
+  "reef-auto-teleop": [
+    "CommandScheduler",
+    "Command",
+    "CommandScheduler#schedule"
+  ],
+  "reef-drive-gains": [
+    "Gains",
+    "Gains.GainsBuilder",
+    "Gains#builder"
+  ],
+  "reef-bumpers": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-deadband": [
+    "MathUtil#applyDeadband",
+    "Rotation2d"
+  ],
+  "reef-square-inputs": [],
+  "reef-max-speed": [],
+  "reef-rotation-modes": [],
+  "reef-field-relative": [
+    "ChassisVelocities",
+    "MatchState",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "reef-choreo-follow": [
+    "ChassisVelocities"
+  ],
+  "reef-localizers": [
+    "Timer",
+    "Timer#getTimestamp"
+  ],
+  "reef-reset-pose": [],
+  "reef-vision-measurements": [],
+  "reef-closest-tag": [],
+  "reef-toggle-post": [],
+  "reef-limelights": [],
+  "reef-elevator-gearing": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-elevator-periodic": [],
+  "reef-elevator-reef-height": [],
+  "reef-elevator-at-goal": [],
+  "reef-funnel-sensors": [],
+  "reef-funnel-seed": [],
+  "reef-funnel-debounce": [],
+  "red-funnel-auto-close": [],
+  "red-intake-slide": [],
+  "red-intake-periodic": [],
+  "red-intake-has-coral": [],
+  "red-intake-homing": [],
+  "red-manipulator-roller-sim": [],
+  "red-manipulator-has-algae": [],
+  "red-manipulator-hold": [],
+  "red-manipulator-at-goal": [],
+  "red-manipulator-homing": [],
+  "reef-climber-ready": [],
+  "reef-climber-release": [
+    "Subsystem#runEnd",
+    "Command#until"
+  ],
+  "reef-climber-winch": [],
+  "reef-ss-pose-command": [],
+  "reef-ss-action": [],
+  "reef-ss-edge-command": [],
+  "reef-ss-edge-allowed": [],
+  "reef-ss-bfs": [],
+  "reef-ss-run-goal": [],
+  "reef-ss-step": [],
+  "reef-ss-run-action": [],
+  "reef-ss-set-goal": [],
+  "reef-align-error": [],
+  "reef-align-pid": [],
+  "reef-align-rotate-back": [],
+  "reef-align-bug": [],
+  "red-intake-sequence": [],
+  "red-score-sequence": [],
+  "red-algae-sequence": [],
+  "red-autos": []
+}

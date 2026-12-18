@@ -2,7 +2,8 @@
 title: Commands And Triggers
 ---
 
-import { Interactive, LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { OneButtonThreeWays } from '@site/src/components/training/lessons/foundations/4-commands-and-triggers';
 import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/04-commands-and-triggers/files/src/main/java/first/robot/RobotContainer.java';
 
 # 🎮 Commands And Triggers
@@ -24,7 +25,10 @@ import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/
 ## Triggers
 
 A **trigger** is a condition that can start and stop commands. Every controller button is one:
-`driver.a()` is a trigger that's true while A is held.
+`driver.a()` is a trigger that's true while A is held. There are three common ways to bind a command to
+one. Which of them notice when you let go?
+
+<OneButtonThreeWays />
 
 | Binding | Starts the command… | Stops it… |
 | --- | --- | --- |
@@ -32,31 +36,10 @@ A **trigger** is a condition that can start and stop commands. Every controller 
 | `onTrue(cmd)` | when the trigger becomes true | when the command finishes on its own |
 | `toggleOnTrue(cmd)` | on the first press | on the next press |
 
-<Interactive
-  engine="commands"
-  ask="You hold all three buttons for a second, then let go. Which commands are still running?"
-  options={['All three', "onTrue's and toggleOnTrue's", "Only onTrue's", 'None']}
-  answer={1}
-  because="Only `whileTrue` cares about you letting go. `onTrue` runs until its command is finished, and `toggleOnTrue` until you press again."
-  todo="Hold each button and let go. Then press the toggle button a second time."
-  with={{
-    variants: [
-      {
-        name: 'One',
-        bindings: [
-          { button: 'whileTrue', how: 'whileTrue', run: { name: 'Roll in', on: 'roller' } },
-          { button: 'onTrue', how: 'onTrue', run: { name: 'Blink for 3 s', on: 'lights', for: 3 } },
-          { button: 'toggleOnTrue', how: 'toggleOnTrue', run: { name: 'Run the fan', on: 'fan' } },
-        ],
-      },
-    ],
-  }}
-/>
-
 <Snippet code={RobotContainer} region="bindings" title="RobotContainer.java" />
 
-`runVoltage` uses `runEnd`, so cancelling it (releasing the button) runs the "end" action and stops
-the roller. That's why `whileTrue` is safe here.
+`runVoltage` never finishes by itself. It uses `runEnd`, so when something cancels it, its "end" action
+runs and stops the roller.
 
 Triggers aren't just buttons. Any `BooleanSupplier` works: `new Trigger(() -> roller.hasGamePiece())`
 can start a command the moment a sensor sees a game piece. 190's robots use this constantly.

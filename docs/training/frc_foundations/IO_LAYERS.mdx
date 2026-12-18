@@ -2,7 +2,8 @@
 title: IO Layers
 ---
 
-import { Interactive, LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { WhichWay } from '@site/src/components/training/lessons/foundations/3-io-layers';
 import RollerIO from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIO.java';
 import RollerIOSim from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/RollerIOSim.java';
 import Roller from '!!raw-loader!@site/training/frc-foundations/lessons/03-io-layers/files/src/main/java/first/robot/subsystems/roller/Roller.java';
@@ -29,29 +30,14 @@ import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/
 190 runs the *same* subsystem code on the real robot, in simulation, and in replay. If the subsystem
 says `new TalonFX(12)`, it only works where that motor is.
 
-<Interactive
-  engine="io"
-  ask="In a replay, you ask the roller for more volts. What does its measured speed do?"
-  options={['Goes up', "Stays what the log says", 'Drops to 0']}
-  answer={1}
-  because="The roller's code is the same in all three. What's plugged in decides where the numbers come from: a real motor, a physics model, or a match that already happened."
-  todo="Ask for some volts in each mode. On the real robot, unplug the motor too."
-  with={{ subsystem: 'Roller', io: 'RollerIO', plugs: { Real: 'a real motor', Sim: 'a physics model', Replay: 'a match log' }, speed: 17.5 }}
-/>
-
 ## The idea: an interface in the middle
 
-```mermaid
-flowchart LR
-  S["Roller (subsystem logic)"] -->|"setVoltage(8)"| IO{{"RollerIO (interface)"}}
-  IO -->|"updateInputs(inputs)"| S
-  IO --- R["RollerIOTalonFX<br/>real motor"]
-  IO --- M["RollerIOSim<br/>physics model"]
-  IO --- P["RollerIO {}<br/>replay: does nothing"]
-```
+The roller never talks to a motor. It talks to a socket, `RollerIO`, and something gets plugged into it:
 
-An **interface** lists methods without saying how they work. The subsystem only talks to `RollerIO`,
-and `RobotContainer` picks what to plug in. Every 190 mechanism works this way. See
+<WhichWay />
+
+That socket is an **interface**: it lists methods without saying how they work. `RobotContainer` picks what
+to plug in. Every 190 mechanism works this way. See
 [hardware abstraction](../../robot_code/HARDWARE_ABSTRACTION.md) and [interfaces](../../java/oop/INTERFACES.md).
 
 ## Step 1: The interface and its inputs
@@ -84,9 +70,9 @@ about physical limits means fewer surprises on the real robot.
 
 <Snippet code={Roller} region="periodic" title="subsystems/roller/Roller.java" />
 
-`Logger.processInputs` is the heart of AdvantageKit. In REAL and SIM it **records** the inputs; in
-REPLAY it **overwrites** them with logged values. The rest of the subsystem can't tell the
-difference.
+`Logger.processInputs` is the arrow between the inputs and the log. In REAL and SIM it **records** the
+inputs. In REPLAY it turns around, and **overwrites** them with logged values. The rest of the subsystem
+can't tell the difference.
 
 <Snippet code={Roller} region="commands" title="subsystems/roller/Roller.java" />
 

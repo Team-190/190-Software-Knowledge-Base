@@ -464,49 +464,51 @@ code a lesson teaches is wrapped in a student block:
 - Page text lives in `training/<course>/lessons.yml` (idea, steps, escalating hints, check, quiz).
   `npm run training -- pages <course>` writes the MDX pages and the overview's lesson table. Pages
   show only the starter view of the code (`<Todo>`), never the solution.
-- **One format, fading guidance** (a track is converted once its lessons list `skills`). Every
-  lesson page has the same layout: the idea, the task as numbered `steps`, hints, and how to check.
-  Each lesson lists the skills it uses from `training/shared/skills.yml` (title, concept,
-  knowledge-base `links`, `api` references). The first lesson to use a skill shows a short
-  "New: <skill>" note (`#skill-<id>`); later lessons link back to it ("You've done this before").
+- **One format, fading guidance.** Every lesson page has the same layout: the idea, the task as
+  numbered `steps`, hints, and how to check.
   - `steps:` is a list of `{title?, do, why?, look?, checkpoint?}` (a plain string is shorthand for
     `{do}`). Phrase steps as *find / decide / write*, never the answer line. `look` is an API
-    reference shown as a 📖 link.
+    reference shown as a 📖 link. A lesson can also have its own `look:` list: those show only in the
+    IDE's Docs tab.
   - **Write less as the track goes on.** Early lessons: 4–6 small steps, with `why` and 📖 links.
     Middle: 2–4 steps; `why` and links only for what's new. Late: 1–3 goal-level steps ("wire it the
-    way you wired the roller floor"). `pages --check` *warns* (doesn't fail) when a lesson whose
-    skills were all used 3+ times before has more than 3 steps or any `why`, when a lesson in the
-    last third has more than 4 steps, or when a step links a page already linked for the same skill.
+    way you wired the roller floor").
   - In any text, `<Api name="TalonFX#setControl" />` links into the docs. References are `Class`,
     `Class#member`, `Class.member`, `Outer.Inner`, a fully qualified name, or `lib:Class`; a bare
     member name picks the most general overload, and inherited members resolve. Point hints at the
     docs instead of naming the method outright, except in the last hint.
-  - `npm run training -- skills <track>` prints steps per lesson and, per skill, where it's new (N)
-    and how many times it was used before. `pages --check` (run in CI) fails on a lesson with no
-    steps, an unknown skill, an API reference that no longer exists (e.g. after a version bump), a
-    broken `/api/how-to` demo, or a stale generated page.
-- **An interactive in every lesson** (a track with `interactives: true` in its lessons.yml). Students
-  predict, try it, then see what happened, right after the idea. It shows how things *behave*, with
-  other names and numbers than the robot's; never the line to write or a tuned gain.
-  ```yaml
-  interactive:
-    engine: commands          # one from this lesson's skills (`engines` in skills.yml)
-    ask: You let go of the button. What does the belt do?
-    options: [Stops, Keeps running]
-    answer: 1
-    because: Cutting off a command doesn't undo what it did.
-    todo: Hold Launch, then let go.
-    with: { ... }             # the engine's settings
-  ```
-  Nine engines live in `src/components/training/interactive/`: `mechanism`, `io`, `commands`,
-  `states`, `field`, `loop`, `curve`, `match`, `units`. Each one's settings are the `Props` at the top
-  of its file, and the Horse lessons have an example of every one. `pages --check` fails if a lesson
-  has none, the engine doesn't fit its skills, or a setting is wrong. The physics and the command
-  scheduler are plain functions in `model/`, with tests (`npm test`); the scheduler is compared with
-  recordings of WPILib's own. **Check the team's code before you explain its behavior**: for
-  example, Horse's intake commands don't reserve the intake.
-- In those tracks, an `idea` over 80 words gets a warning (put detail in `more:`, a fold-out), each
-  step's `why` folds to one line, and the lesson's `unit` lights up a part in the header's drawing.
+- **A visual of its own in every lesson** (a track with `visuals: true` in its lessons.yml, or a list of
+  the units that are done; every unit of every robot has one now).
+  Each one is made for that lesson. Don't build a kit and fit lessons into it: we tried that twice, and
+  students couldn't follow it.
+  - Start from what a student will get wrong, then pick the form that shows it: a drawing, an
+    animation, a map, a labeled controller, a simulator. If a drawing is enough, it's a drawing. With
+    the text covered, it should still make the point.
+  - It lives in `src/components/training/lessons/<course>/<lesson id>.tsx`. The text places it where it
+    belongs (`<Gearbox />` in the idea or a step) and `pages` adds the import. Foundations' are in
+    `lessons/foundations/`, imported by hand in each page.
+  - **Lessons several robots share** have theirs in the folder named like the shared lessons
+    (`lessons/rebuilt_2026/`, `lessons/reefscape_2025/`). When a lesson teaches the same thing as Horse's, use Horse's visual again:
+    `export { GiantRobot } from '../horse/06-bumpers'`. Shared text fills in each robot's own facts:
+    `{{Robot}}` and the others come from `names:` in that robot's lessons.yml.
+  - Wrap it in `<Frame>` (`lessons/Frame.tsx`) and describe it in words with `aria-label`. Respect
+    reduced motion: `useCalm()` while drawing, `calm()` only in clicks and effects. Colors, arrows and
+    labels come from `figure/art.tsx`; field geometry and motor physics from `model/` (tested).
+  - Never show the line to write or the robot's tuned gains, and **check the team's code before you
+    explain its behavior**: for example, Horse's intake commands don't reserve the intake.
+  - A lesson with a closed loop or a motion profile also gets a **tuner** for its own (made-up)
+    mechanism: a `<Simulator>` around a `<Bench>`, with `useTuning` for the gain boxes. Its
+    "Step by step" tab unlocks one gain at a time (`simulator/guide.ts`). Every tuner shows all seven
+    gains, and the physics has friction and delay, so measure what each step claims before writing it.
+    Lesson 24 (slide) and lesson 33 (flywheel, volts or amps) are good examples.
+  - Run `npm run build` after changing one. The dev site hides errors that only happen when pages are
+    drawn on the server, such as using `window`.
+- **What `pages --check` (run in CI) does.** It fails on an API reference that no longer exists (e.g.
+  after a version bump), a broken `/api/how-to` demo, or a stale generated page; and in a track with
+  `visuals: true`, on a lesson with no steps, or with a visual that's missing, unused or not described.
+  In those tracks it also *warns* about an `idea` over 80 words (put detail in `more:`, a fold-out) and
+  more than 4 steps in the last third of the track. There, each step's `why` folds to one line and the
+  lesson's `unit` lights up a part in the header's drawing.
 - **Runnable snippets**: in any page under `docs/`, start a fence with ` ```java run `. Statements
   don't need a class or `main`. Students can edit it, run it and reset it; nothing leaves their browser.
   - Put imports, variables and helper classes the reader doesn't need to see between

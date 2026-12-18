@@ -2,7 +2,8 @@
 title: Tuning With AdvantageScope
 ---
 
-import { Interactive, LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { TwoCopies } from '@site/src/components/training/lessons/foundations/5-tuning';
 import Roller from '!!raw-loader!@site/training/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/subsystems/roller/Roller.java';
 import RobotContainer from '!!raw-loader!@site/training/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/RobotContainer.java';
 
@@ -29,22 +30,6 @@ a *speed*, two pieces work together:
 - **Feedforward** (kS, kV) predicts the volts you'll need: `volts = kS·sign(v) + kV·v`.
 - **Feedback** (kP) corrects what's left: `volts += kP·(setpoint − measured)`.
 
-<Interactive
-  engine="mechanism"
-  ask="You use only kP, and turn it up and up. Does the roller settle at its goal?"
-  options={['Yes, once kP is big enough', 'No, it falls short until it starts to shake']}
-  answer={1}
-  because="kP only pushes while there's an error, so it always leaves some. Turned up too far, it overreacts every 20 ms. kV knows the volts in advance, and leaves kP almost nothing to fix."
-  todo="Try only kP first. Then put it back to 0, raise kV, and finish with a little kP. Does it still hold when something jams?"
-  with={{
-    unit: 'rad/s',
-    goals: [[0, 100], [2, 150]],
-    plant: { kS: 0, kV: 0.057, kA: 0.00056 },
-    knobs: { kV: { start: 0, max: 0.1, step: 0.001 }, kP: { start: 0, max: 0.1, step: 0.002 } },
-    jam: { label: 'Jam something in the roller', from: 3, to: 3.6, volts: 1.5 },
-  }}
-/>
-
 You met P control on the XRP. Feedforward is new: see
 [feedforward](../../controls/open_loop_control/FEEDFORWARD.md).
 
@@ -66,11 +51,11 @@ loop:
 `SimpleMotorFeedforward` stores its gains when it's created, so we only make a new one when `kS`
 or `kV` actually changes. `PIDController` has a setter, so we just call it every loop.
 
-:::caution Tuned values are not saved
-Tunables live in memory. Restart the robot code and they're back to the numbers in the source.
-When you find good gains, **copy them into the code** (in AdvantageScope, right-click the slider icon
-→ *Copy Tuned Values*) and commit.
-:::
+A tuned number isn't saved anywhere until you save it:
+
+<TwoCopies />
+
+In AdvantageScope, right-click the slider icon → *Copy Tuned Values*, paste them into the code, and commit.
 
 ## The tuning routine
 
@@ -87,12 +72,13 @@ The auto steps between two speeds forever, so you can watch the response while y
 4. Click the **slider icon** next to the sidebar search to turn on tuning mode. The fields under
    `Tunables/Roller` become editable.
 5. With every gain at 0 the roller doesn't move. Raise **kV** until the velocity lands close to
-   the setpoint *with kP still at 0*.
+   the setpoint *with kP still at 0*. Leave **kS** at 0: it's for
+   friction, and this simulation has none.
 6. Now add a little **kP** to remove what's left. Raise it until the error is near zero; stop before
    the line starts to oscillate.
 
 <Hint>A Kraken X60 spins about 628 rad/s at 12 V with no load. Through the 3:1 gearbox that's about
-209 rad/s at the roller. So kV ≈ 12 ÷ 209 ≈ 0.057 V per rad/s. Try that, then fine-tune by eye.</Hint>
+209 rad/s at the roller. How many volts is that for each rad/s? Start there, then fine-tune by eye.</Hint>
 
 </Exercise>
 

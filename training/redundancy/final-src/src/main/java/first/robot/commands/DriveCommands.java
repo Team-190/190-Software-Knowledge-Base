@@ -43,8 +43,20 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.Units;
+import org.wpilib.system.Timer;
 
 public final class DriveCommands {
+  /**
+   * "No acceleration limit" for TrapezoidProfile. 2k25 used Double.POSITIVE_INFINITY, but WPILib
+   * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
+   */
+  private static final double UNLIMITED_ACCELERATION = 1e6;
+
+  /** How slow the turn has to be to count as done, in rad/s. */
+  private static final double TURN_VELOCITY_TOLERANCE = Units.degreesToRadians(5.0);
+
+  private static double lastTurnTimestamp = Double.NEGATIVE_INFINITY;
+
   @Getter private static final ProfiledPIDController alignXController;
   @Getter private static final ProfiledPIDController alignYController;
   private static final ProfiledPIDController alignHeadingController;
@@ -61,7 +73,7 @@ public final class DriveCommands {
             DriveConstants.AUTO_ALIGN_CONSTANTS.xGains().kD().get(),
             new TrapezoidProfile.Constraints(
                 DriveConstants.AUTO_ALIGN_CONSTANTS.xConstraints().maxVelocity().get().in(MetersPerSecond),
-                Double.POSITIVE_INFINITY));
+                UNLIMITED_ACCELERATION));
     alignYController =
         new ProfiledPIDController(
             DriveConstants.AUTO_ALIGN_CONSTANTS.yGains().kP().get(),
@@ -69,7 +81,7 @@ public final class DriveCommands {
             DriveConstants.AUTO_ALIGN_CONSTANTS.yGains().kD().get(),
             new TrapezoidProfile.Constraints(
                 DriveConstants.AUTO_ALIGN_CONSTANTS.yConstraints().maxVelocity().get().in(MetersPerSecond),
-                Double.POSITIVE_INFINITY));
+                UNLIMITED_ACCELERATION));
     alignHeadingController =
         new ProfiledPIDController(
             DriveConstants.AUTO_ALIGN_CONSTANTS.rotationGains().kP().get(),
@@ -77,7 +89,7 @@ public final class DriveCommands {
             DriveConstants.AUTO_ALIGN_CONSTANTS.rotationGains().kD().get(),
             new TrapezoidProfile.Constraints(
                 DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().maxVelocity().get().in(RadiansPerSecond),
-                Double.POSITIVE_INFINITY));
+                UNLIMITED_ACCELERATION));
 
     autoHeadingController =
         new PIDController(
@@ -104,9 +116,8 @@ public final class DriveCommands {
 
     alignHeadingController.enableContinuousInput(-Math.PI, Math.PI);
     alignHeadingController.setTolerance(
-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
-    alignHeadingController.setTolerance(
-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
+        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians),
+        TURN_VELOCITY_TOLERANCE);
 
     autoHeadingController.enableContinuousInput(-Math.PI, Math.PI);
     autoHeadingController.setTolerance(Units.degreesToRadians(1.0));
@@ -228,15 +239,23 @@ public final class DriveCommands {
         drive, xSupplier, ySupplier, omegaSupplier, rotateToReef, () -> false, () -> false);
   }
 
-  private static double bargeAlignTheta() {
-    double thetaSpeed = 0.0;
+  /**
+   * The rotation speed that turns the robot toward a heading, or 0 once it's there. A new turn (the
+   * last one was more than 0.1 s ago) is planned from where the robot faces now, not from where the
+   * last turn ended.
+   */
+  private static double turnToward(double goalRadians) {
+    double heading = RobotState.getRobotPoseReef().getRotation().getRadians();
+    double timestamp = Timer.getTimestamp();
+    if (timestamp - lastTurnTimestamp > 0.1) alignHeadingController.reset(heading);
+    lastTurnTimestamp = timestamp;
 
-    if (!alignHeadingController.atSetpoint())
-      thetaSpeed =
-          alignHeadingController.calculate(
-              RobotState.getRobotPoseReef().getRotation().getRadians(),
-              RobotState.getRobotPoseField().getX() < FieldConstants.fieldLength / 2 ? 0 : Math.PI);
-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
+    double thetaSpeed = alignHeadingController.calculate(heading, goalRadians);
+    return alignHeadingController.atGoal() ? 0.0 : thetaSpeed;
+  }
+
+  private static double bargeAlignTheta() {
+    double thetaSpeed = turnToward(RobotState.getRobotPoseField().getX() < FieldConstants.fieldLength / 2 ? 0 : Math.PI);
 
     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
 
@@ -244,14 +263,7 @@ public final class DriveCommands {
   }
 
   private static double climberAlignTheta() {
-    double thetaSpeed = 0.0;
-
-    if (!alignHeadingController.atSetpoint())
-      thetaSpeed =
-          alignHeadingController.calculate(
-              RobotState.getRobotPoseReef().getRotation().getRadians(),
-              !AllianceFlipUtil.shouldFlip() ? 0 : Math.PI);
-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
+    double thetaSpeed = turnToward(!AllianceFlipUtil.shouldFlip() ? 0 : Math.PI);
 
     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
 
@@ -357,6 +369,14 @@ public final class DriveCommands {
     return Commands.runOnce(
             () -> {
               RobotState.setAutoAligning(true);
+              // #student reef-align-bug Start the X and Y controllers fresh for this align. These resets send the robot the wrong way: find out why, and fix them.
+              // X and Y plan from the robot (0) toward the error, so every align starts at 0
+              alignXController.reset(0.0);
+              alignYController.reset(0.0);
+              // #else
+              // alignXController.reset(RobotState.getRobotPoseReef().getX());
+              // alignYController.reset(RobotState.getRobotPoseReef().getY());
+              // #endstudent
             })
         .andThen(
             Commands.run(
@@ -407,53 +427,9 @@ public final class DriveCommands {
                         // double ey_prime = 0.0;
                         // #endstudent
 
-                        // #student reef-align-bug The robot's measured speed in the same post-aligned frame (read the lesson: something here is off).
-                        ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-                        double vx_prime =
-                            measuredSpeeds.vx
-                                    * Math.cos(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians())
-                                + measuredSpeeds.vy
-                                    * Math.sin(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians());
-
-                        double vy_prime =
-                            -measuredSpeeds.vx
-                                    * Math.sin(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians())
-                                + measuredSpeeds.vy
-                                    * Math.cos(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians());
-                        // #else
-                        // ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-                        // double vx_prime = 0.0;
-                        // double vy_prime = 0.0;
-                        // #endstudent
-
-                        // #student reef-align-pid Drive each error to zero with its PID controller; once at the setpoint, hold the controller there.
-                        if (!alignXController.atSetpoint()) {
-                          xSpeed = alignXController.calculate(0, ex_prime);
-                        } else {
-                          alignXController.reset(ex_prime, vx_prime);
-                        }
-                        if (!alignYController.atSetpoint()) {
-                          ySpeed = alignYController.calculate(0, ey_prime);
-
-                        } else {
-                          alignYController.reset(ey_prime, vy_prime);
-                        }
+                        // #student reef-align-pid Drive each error to zero with its PID controller.
+                        xSpeed = alignXController.calculate(0, ex_prime);
+                        ySpeed = alignYController.calculate(0, ey_prime);
                         // #else
                         // #endstudent
 
@@ -512,10 +488,6 @@ public final class DriveCommands {
                 .finallyDo(
                     () -> {
                       drive.runVelocity(new ChassisVelocities());
-                      alignHeadingController.reset(
-                          RobotState.getRobotPoseReef().getRotation().getRadians());
-                      alignXController.reset(RobotState.getRobotPoseReef().getX());
-                      alignYController.reset(RobotState.getRobotPoseReef().getY());
                       RobotState.setAutoAligning(false);
                     }));
   }
@@ -524,6 +496,14 @@ public final class DriveCommands {
     return Commands.runOnce(
             () -> {
               RobotState.setAutoAligning(true);
+              // #student reef-align-bug Start the X and Y controllers fresh for this align. These resets send the robot the wrong way: find out why, and fix them.
+              // X and Y plan from the robot (0) toward the error, so every align starts at 0
+              alignXController.reset(0.0);
+              alignYController.reset(0.0);
+              // #else
+              // alignXController.reset(RobotState.getRobotPoseReef().getX());
+              // alignYController.reset(RobotState.getRobotPoseReef().getY());
+              // #endstudent
             })
         .andThen(
             Commands.run(
@@ -569,47 +549,8 @@ public final class DriveCommands {
                                             .getRotation()
                                             .getRadians());
 
-                        ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-                        double vx_prime =
-                            measuredSpeeds.vx
-                                    * Math.cos(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians())
-                                + measuredSpeeds.vy
-                                    * Math.sin(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians());
-
-                        double vy_prime =
-                            -measuredSpeeds.vx
-                                    * Math.sin(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians())
-                                + measuredSpeeds.vy
-                                    * Math.cos(
-                                        RobotState.getReefAlignData()
-                                            .algaeSetpoint()
-                                            .getRotation()
-                                            .getRadians());
-
-
-                        if (!alignXController.atSetpoint()) {
-                          xSpeed = alignXController.calculate(0, ex_prime);
-                        } else {
-                          alignXController.reset(ex_prime, vx_prime);
-                        }
-                        if (!alignYController.atSetpoint()) {
-                          ySpeed = alignYController.calculate(0, ey_prime);
-
-                        } else {
-                          alignYController.reset(ey_prime, vy_prime);
-                        }
+                        xSpeed = alignXController.calculate(0, ex_prime);
+                        ySpeed = alignYController.calculate(0, ey_prime);
 
                         // Re-rotate the speeds into field relative coordinate frame
                         double adjustedXSpeed =
@@ -662,28 +603,18 @@ public final class DriveCommands {
                 .finallyDo(
                     () -> {
                       drive.runVelocity(new ChassisVelocities());
-                      alignHeadingController.reset(
-                          RobotState.getRobotPoseReef().getRotation().getRadians());
-                      alignXController.reset(RobotState.getRobotPoseReef().getX());
-                      alignYController.reset(RobotState.getRobotPoseReef().getY());
                       RobotState.setAutoAligning(false);
                     }));
   }
 
   private static double reefThetaSpeedCalculate() {
-    double thetaSpeed = 0.0;
-
     alignHeadingController.setTolerance(
-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
+        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians),
+        TURN_VELOCITY_TOLERANCE);
 
     alignHeadingController.enableContinuousInput(-Math.PI, Math.PI);
 
-    if (!alignHeadingController.atSetpoint())
-      thetaSpeed =
-          alignHeadingController.calculate(
-              RobotState.getRobotPoseReef().getRotation().getRadians(),
-              RobotState.getReefAlignData().coralSetpoint().getRotation().getRadians());
-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
+    double thetaSpeed = turnToward(RobotState.getReefAlignData().coralSetpoint().getRotation().getRadians());
 
     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
 

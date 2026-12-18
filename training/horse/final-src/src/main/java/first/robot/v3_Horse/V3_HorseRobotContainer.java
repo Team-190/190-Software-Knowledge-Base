@@ -51,7 +51,9 @@ import java.util.Map;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
 import org.wpilib.command2.button.CommandNiDsXboxController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableInstance;
@@ -197,7 +199,7 @@ public class V3_HorseRobotContainer implements RobotContainer {
                   new GenericRollerIOSim(V3_HorseRollerFloorConstants.ROLLER_FLOOR_CONSTANTS));
           // #else
           // #endstudent
-          // #student 26-intake-wiring Build the intake in simulation: sim IO for the three rollers and both extensions, plus the driver's right trigger.
+          // #student 26-intake-wiring Build the intake in simulation: sim IO for the intake roller's two motors, the kicker and both extensions, plus the driver's right trigger.
           intake =
               new V3_HorseIntake(
                   new GenericRollerIOSim(V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS),
@@ -259,6 +261,18 @@ public class V3_HorseRobotContainer implements RobotContainer {
     if (vision == null) {
       vision = new Vision(() -> FieldConstants.tagLayoutType.getLayout());
     }
+
+    // Update the pose as soon as the drive has read its wheels. The scheduler runs subsystems in the
+    // order they're registered, then buttons and commands, so commands always get this loop's pose.
+    CommandScheduler.getInstance()
+        .registerSubsystem(
+            new Subsystem() {
+              @Override
+              public void periodic() {
+                V3_HorseRobotState.periodic(
+                    drive.getRawGyroRotation(), drive.getYawVelocity(), drive.getModulePositions());
+              }
+            });
 
     autoChooser = new LoggedNetworkChooser<>("Autonomous Modes");
     configureButtonBindings();
@@ -336,7 +350,7 @@ public class V3_HorseRobotContainer implements RobotContainer {
   }
 
   private void configureButtonBindings() {
-    // #student 13-default-command Make the drive's default command a joystick drive: left stick moves, right stick X turns (mind the signs!).
+    // #student 13-default-command Make the drive's default command a joystick drive: left stick moves, right stick X turns (mind the signs!). Clicking the left stick is slow mode.
     drive.setDefaultCommand(
         V3_HorseDriveCommands.joystickDriveRotationLock(
                 drive,
@@ -349,7 +363,8 @@ public class V3_HorseRobotContainer implements RobotContainer {
                 () -> V3_HorseRobotState.getAimAngle().getRadians(),
                 () -> 0.0,
                 driver.leftTrigger(),
-                () -> V3_HorseRobotState.getCardinalDirection())
+                () -> V3_HorseRobotState.getCardinalDirection(),
+                driver.leftStick()) // Slow mode while held
             .withName("joystickDriveRotationLock"));
     // #else
     // #endstudent
@@ -521,9 +536,6 @@ public class V3_HorseRobotContainer implements RobotContainer {
 
   @Override
   public void robotPeriodic() {
-    V3_HorseRobotState.periodic(
-        drive.getRawGyroRotation(), drive.getYawVelocity(), drive.getModulePositions(), drive);
-
     Logger.recordOutput(
         "Mechanism3D",
         V3_HorseMechanism3D.getPoses(

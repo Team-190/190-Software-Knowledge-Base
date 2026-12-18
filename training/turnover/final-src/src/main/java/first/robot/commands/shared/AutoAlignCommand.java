@@ -9,6 +9,7 @@ import org.wpilib.math.controller.ProfiledPIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.math.util.Units;
 import org.wpilib.command2.Command;
 import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
 import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants.AutoAlignConstants;
@@ -22,6 +23,14 @@ public class AutoAlignCommand extends Command {
    * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
    */
   private static final double UNLIMITED_ACCELERATION = 1e6;
+
+  /**
+   * How slow the robot has to be moving to count as "there", in m/s and rad/s. These can't be 0:
+   * WPILib checks that the speed is less than the tolerance, so 0 would never be reached.
+   */
+  public static final double LINEAR_VELOCITY_TOLERANCE = 0.1;
+
+  public static final double ANGULAR_VELOCITY_TOLERANCE = Units.degreesToRadians(5.0);
 
   private final SwerveDrive drive;
   private final Pose2d targetPose;
@@ -83,12 +92,15 @@ public class AutoAlignCommand extends Command {
                 constants.rotationConstraints().maxVelocity().get().in(RadiansPerSecond),
                 UNLIMITED_ACCELERATION));
 
-    alignXController.setTolerance(constants.xConstraints().goalTolerance().get().in(Meters), 0);
-    alignYController.setTolerance(constants.xConstraints().goalTolerance().get().in(Meters), 0);
+    alignXController.setTolerance(
+        constants.xConstraints().goalTolerance().get().in(Meters), LINEAR_VELOCITY_TOLERANCE);
+    alignYController.setTolerance(
+        constants.yConstraints().goalTolerance().get().in(Meters), LINEAR_VELOCITY_TOLERANCE);
 
     alignHeadingController.enableContinuousInput(-Math.PI, Math.PI);
     alignHeadingController.setTolerance(
-        constants.rotationConstraints().goalTolerance().get().in(Radians), 0);
+        constants.rotationConstraints().goalTolerance().get().in(Radians),
+        ANGULAR_VELOCITY_TOLERANCE);
     speeds = new ChassisVelocities();
   }
 
@@ -109,26 +121,21 @@ public class AutoAlignCommand extends Command {
   public void execute() {
 
     if (valid.getAsBoolean()) {
-      ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-
       double adjustedXSpeed =
           calculate(
               alignXController,
               targetPose.getX(),
-              robotPose.get().getX(),
-              measuredSpeeds.vx);
+              robotPose.get().getX());
       double adjustedYSpeed =
           calculate(
               alignYController,
               targetPose.getY(),
-              robotPose.get().getY(),
-              measuredSpeeds.vy);
+              robotPose.get().getY());
       double adjustedThetaSpeed =
           calculate(
               alignHeadingController,
               targetPose.getRotation().getRadians(),
-              robotPose.get().getRotation().getRadians(),
-              measuredSpeeds.omega);
+              robotPose.get().getRotation().getRadians());
       speeds =
           new ChassisVelocities(adjustedXSpeed, adjustedYSpeed, adjustedThetaSpeed).toRobotRelative(robotPose.get().getRotation());
 
@@ -156,25 +163,21 @@ public class AutoAlignCommand extends Command {
   }
 
   /**
-   * Calculates the PID output for the given setpoint, measurement, and speed. If the controller is
-   * not at the setpoint, calculate the PID output. Otherwise, reset the controller with the given
-   * measurement and speed.
+   * Runs the controller one step toward the goal. Once it's at the goal (the profile is finished,
+   * and the robot is close and nearly still), the output is 0 so the robot rests there. The
+   * controller still runs every loop, so it notices if the robot gets pushed away.
    *
    * @param controller The profiled PID controller to use.
-   * @param setpoint The setpoint of the controller.
+   * @param goal Where the motion should end.
    * @param measurement The current measurement.
-   * @param speed The current speed.
-   * @return The calculated PID output.
+   * @return The PID output, or 0 at the goal.
    */
   public static double calculate(
-      ProfiledPIDController controller, double setpoint, double measurement, double speed) {
-    // #student shared-align-calculate PID output toward the setpoint, unless already at the setpoint: then reset the controller (with the current speed) and output 0.
-    double pidOutput = 0.0;
+      ProfiledPIDController controller, double goal, double measurement) {
+    // #student shared-align-calculate Run the controller toward the goal every loop. Return its output, or 0 once it's at the goal.
+    double pidOutput = controller.calculate(measurement, goal);
 
-    if (!controller.atSetpoint()) pidOutput = controller.calculate(measurement, setpoint);
-    else controller.reset(measurement, speed);
-
-    return pidOutput;
+    return controller.atGoal() ? 0.0 : pidOutput;
     // #else
     // return 0.0;
     // #endstudent

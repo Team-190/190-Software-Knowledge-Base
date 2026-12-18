@@ -179,7 +179,7 @@ public class V3_HorseIntake extends SubsystemBase {
     // #else
     // #endstudent
     updateGainSlots();
-    // #student 23-intake-roller-goals Give all three rollers the voltage goal for the current rollerState.
+    // #student 23-intake-roller-goals Give the intake roller's two motors and the kicker the voltage goal for the current rollerState.
     leftIntakeRoller.setVoltageGoal(V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.get(rollerState));
     rightIntakeRoller.setVoltageGoal(V3_HorseIntakeConstants.INTAKE_ROLLER_STATES.get(rollerState));
     kickerRoller.setVoltageGoal(V3_HorseIntakeConstants.KICKER_ROLLER_STATES.get(rollerState));

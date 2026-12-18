@@ -3,6 +3,7 @@ title: Reading API Docs
 ---
 
 import { LessonHeader, Quiz, Api, FindIt } from '@site/src/components/training';
+import { ReadTheLine } from '@site/src/components/training/lessons/foundations/6-reading-api-docs';
 
 # 📖 Reading API Docs
 
@@ -52,13 +53,11 @@ pick, which part of the page to read, and how to read the line you find. Watch t
 
 ## Reading a signature
 
-A method's line in the Method Summary tells you almost everything:
+A method's line in the docs tells you almost everything you need to call it:
 
-```text
-static Optional<Pose2d>   getStartingHolonomicPose()
-^^^^^^ ^^^^^^^^^^^^^^^^   ^^^^^^^^^^^^^^^^^^^^^^^^ ^^
-static  what you get back  name                     what you pass in (nothing)
-```
+<ReadTheLine />
+
+What to look for:
 
 - **Return type.** `void` gives nothing back. `boolean` is a yes/no. A class name is an object you
   can keep calling methods on.

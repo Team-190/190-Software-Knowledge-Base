@@ -37,13 +37,12 @@
 //                              training/.generated/maven and write shared/vendordeps/GompeiLib.json
 //   bump-gompeilib <commit>    re-pin GompeiLib to <commit>, rebuild it, then check every course
 //   pages [course...] [--check]
-//                              write one docs page per lesson from training/<course>/lessons.yml
-//                              (+ shared/skills.yml); --check writes nothing and fails on invalid
-//                              lessons, unresolved API references, or out-of-date pages
+//                              write one docs page per lesson from training/<course>/lessons.yml;
+//                              --check writes nothing and fails on invalid lessons,
+//                              unresolved API references, or out-of-date pages
 //   snippets [path] [--verbose]
 //                              compile and run every runnable snippet (```java run) in docs/ the way
 //                              the site does; fails on one that doesn't do what it should
-//   skills <course>            print a skill x lesson matrix (where each skill is introduced)
 //   apidocs                    javadoc every library students use (pinned versions) into
 //                              training/.generated/apidocs, plus one search index (index.json)
 
@@ -563,7 +562,6 @@ async function bumpGompeilib(commit) {
 }
 
 const DOCS_DIR = path.join(TRAINING_DIR, '..', 'docs');
-const SKILLS_PATH = path.join(SHARED_DIR, 'skills.yml');
 const APIREFS_DIR = path.join(TRAINING_DIR, '..', 'static', 'apirefs');
 /** Regions a /api/how-to demo step can point at (training/shared/apidocs/bridge.js). */
 const TOUR_REGIONS = ['title', 'declaration', 'inheritance', 'description', 'nested', 'fields', 'constructors', 'methods', 'inherited', 'details', 'search'];
@@ -594,35 +592,30 @@ async function loadLessonSpec(course) {
     const more = yaml.load(fs.readFileSync(path.join(TRAINING_DIR, shared), 'utf8'));
     spec.lessons = { ...more.lessons, ...spec.lessons };
   }
-  return spec;
-}
-
-async function loadSkills() {
-  const { default: yaml } = await import('js-yaml');
-  return yaml.load(fs.readFileSync(SKILLS_PATH, 'utf8')).skills ?? {};
+  // {{Robot}} and the like in shared text: each robot's lessons.yml says what they stand for, in `names`.
+  const fill = (v) => {
+    if (typeof v === 'string')
+      return v.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+        if (spec.names?.[name] === undefined) throw new Error(`${course.id}/lessons.yml: "names" has no ${name}`);
+        return spec.names[name];
+      });
+    if (Array.isArray(v)) return v.map(fill);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]));
+    return v;
+  };
+  return { ...spec, lessons: fill(spec.lessons) };
 }
 
 /**
- * Skill use per track. A track is "converted" once any lesson lists `skills`. Walking the lessons
- * in order, records where each skill is first used (that lesson explains it) and how many times
- * each skill was used before each lesson (later uses should spell out less: see fadingWarnings).
+ * The lessons in order, with their page text. `visuals: true` in lessons.yml marks a track whose
+ * lessons each have their own visual, and a list of units marks the units that do so far. A track
+ * without it keeps the plain page.
  */
 function planTrack(course, spec) {
-  const entry = (l) => spec.lessons[l.id] ?? spec.lessons[(l.blocks ?? [])[0]];
-  const converted = course.lessons.some((l) => entry(l)?.skills?.length);
-  const interactives = !!spec.interactives;
-  const firstUse = new Map();
-  const uses = new Map();
-  const plan = course.lessons.map((lesson, k) => {
-    const d = entry(lesson);
-    const skills = d?.skills ?? [];
-    const fresh = skills.filter((s) => !firstUse.has(s));
-    for (const s of fresh) firstUse.set(s, k);
-    const prior = Object.fromEntries(skills.map((s) => [s, uses.get(s) ?? 0]));
-    for (const s of skills) uses.set(s, (uses.get(s) ?? 0) + 1);
-    return { lesson, k, d, skills, fresh, prior };
-  });
-  return { converted, interactives, plan, firstUse };
+  const plan = course.lessons.map((lesson, k) => ({ lesson, k, d: spec.lessons[lesson.id] ?? spec.lessons[(lesson.blocks ?? [])[0]] }));
+  const units = Array.isArray(spec.visuals) ? spec.visuals : undefined;
+  for (const u of units ?? []) if (!plan.some((p) => p.lesson.unit === u)) throw new Error(`${course.id}/lessons.yml: "visuals" lists "${u}", but no lesson is in that unit`);
+  return { visuals: !!spec.visuals, plan, illustrated: plan.filter((p) => (units ? units.includes(p.lesson.unit) : spec.visuals)) };
 }
 
 /** A lesson's steps, with plain strings as shorthand for `{ do }`. */
@@ -630,14 +623,13 @@ function stepsOf(d) {
   return (d?.steps ?? []).map((s) => (typeof s === 'string' ? { do: s } : s));
 }
 
-/** Every API reference a lesson uses: its skills', its own `look`, its steps', and <Api> tags in its text. */
-function lessonApiRefs(p, skills) {
+/** Every API reference a lesson uses: its own `look`, its steps', and <Api> tags in its text. */
+function lessonApiRefs(p) {
   const d = p.d ?? {};
   const steps = stepsOf(d);
   const texts = [d.idea, d.check, ...(d.hints ?? []), ...steps.flatMap((s) => [s.do, s.why, s.checkpoint])];
   return [
     ...new Set([
-      ...p.skills.flatMap((s) => skills[s]?.api ?? []),
       ...(d.look ?? []),
       ...steps.map((s) => s.look).filter(Boolean),
       ...texts.flatMap((t) => [...String(t ?? '').matchAll(API_TAG)].map((m) => m[1])),
@@ -645,70 +637,58 @@ function lessonApiRefs(p, skills) {
   ];
 }
 
-/** How many earlier uses of every skill make a lesson "late": it should be a short, goal-level task. */
-const LATE_USES = 3;
-const LATE_MAX_STEPS = 3;
-/** In the last third of a track, even a lesson with something new should be a few broad steps. */
-const LAST_THIRD_MAX_STEPS = 4;
-
 /**
- * Guidance fades because authors write less, not because the page changes format. These are
- * warnings (printed, never failing): a late lesson that still spells everything out, or a docs
- * link students already followed for the same skill.
+ * A lesson's own visuals: the components its file exports, and the ones its text uses. The file is
+ * src/components/training/lessons/<course>/<lesson id>.tsx, or the same in the folder named like the
+ * course's shared lessons. `export { X } from '../horse/...'` uses another track's visual again.
  */
-function fadingWarnings(course, track) {
-  const warnings = [];
-  const where = (p) => `${course.id}/lessons.yml ${p.lesson.id}`;
-  const looked = new Map(); // skill -> refs already linked from steps
-  for (const p of track.plan) {
-    if (!p.d || !p.skills.length) continue;
-    const steps = stepsOf(p.d);
-    const late = p.skills.every((s) => p.prior[s] >= LATE_USES);
-    if (late && steps.length > LATE_MAX_STEPS) warnings.push(`${where(p)}: every skill used ${LATE_USES}+ times before, but ${steps.length} steps (aim for ${LATE_MAX_STEPS} or fewer)`);
-    if (p.k >= Math.floor((track.plan.length * 2) / 3) && steps.length > LAST_THIRD_MAX_STEPS) warnings.push(`${where(p)}: in the last third of the track, but ${steps.length} steps (aim for ${LAST_THIRD_MAX_STEPS} or fewer)`);
-    if (late && steps.some((s) => s.why)) warnings.push(`${where(p)}: every skill used ${LATE_USES}+ times before, but a step still explains *why*`);
-    for (const s of steps) {
-      if (!s.look) continue;
-      const seen = p.skills.find((id) => looked.get(id)?.has(s.look));
-      if (seen) warnings.push(`${where(p)}: step links ${s.look}, already linked for ${seen} in an earlier lesson`);
-    }
-    for (const id of p.skills) {
-      const set = looked.get(id) ?? new Set();
-      for (const s of steps) if (s.look) set.add(s.look);
-      looked.set(id, set);
-    }
-  }
-  return warnings;
+function lessonVisuals(course, p) {
+  const dirs = [course.id, ...(course.sharedLessons ?? []).map((f) => path.dirname(f))];
+  const file = dirs.map((d) => `src/components/training/lessons/${d}/${p.lesson.id}.tsx`).find((f) => fs.existsSync(path.join(TRAINING_DIR, '..', f)));
+  if (!file) return { names: [], used: [] };
+  const code = fs.readFileSync(path.join(TRAINING_DIR, '..', file), 'utf8');
+  const names = [
+    ...[...code.matchAll(/^export function ([A-Z]\w*)/gm)].map((m) => m[1]),
+    ...[...code.matchAll(/^export \{([^}]*)\} from/gm)].flatMap((m) => m[1].split(',').map((n) => n.trim().split(' as ').pop())),
+  ];
+  const text = JSON.stringify(p.d);
+  // One made from another lesson's visual is described there.
+  return { file, names, used: names.filter((n) => new RegExp(`<${n}\\b`).test(text)), described: /aria-label=|from '\.\.\/\w+\/|from '\.\//.test(code) };
 }
 
-/** The most words an idea should have in a track with interactives; longer detail goes in `more`. Tables don't count. */
+/** In the last third of a track, a lesson should be a few broad steps: guidance fades because authors write less. */
+const LAST_THIRD_MAX_STEPS = 4;
+function fadingWarnings(course, track) {
+  return track.illustrated
+    .filter((p) => p.k >= Math.floor((track.plan.length * 2) / 3) && stepsOf(p.d).length > LAST_THIRD_MAX_STEPS)
+    .map((p) => `${course.id}/lessons.yml ${p.lesson.id}: in the last third of the track, but ${stepsOf(p.d).length} steps (aim for ${LAST_THIRD_MAX_STEPS} or fewer)`);
+}
+
+/** The most words an idea should have in a track with visuals; longer detail goes in `more`. Tables don't count. */
 const IDEA_WORDS = 80;
 function wordyWarnings(course, track) {
-  return track.plan.flatMap((p) => {
-    const prose = String(p.d?.idea ?? '').split('\n').filter((l) => !l.trim().startsWith('|')).join(' ');
+  return track.illustrated.flatMap((p) => {
+    const prose = String(p.d?.idea ?? '').split('\n###')[0].split('\n').filter((l) => !l.trim().startsWith('|')).join(' ');
     const words = prose.split(/\s+/).filter((w) => /\w/.test(w)).length;
     return words > IDEA_WORDS ? [`${course.id}/lessons.yml ${p.lesson.id}: the idea is ${words} words (aim for ${IDEA_WORDS}; put detail in "more")`] : [];
   });
 }
 
-async function validateTrack(course, spec, skills, track, index) {
+function validateTrack(course, track, index) {
   const errors = [];
   const where = (p) => `${course.id}/lessons.yml ${p.lesson.id}`;
-  // A track with `interactives: true` has one in every lesson, of a kind that fits one of its skills.
-  const { problems, ENGINES } = await import('../../src/components/training/interactive/validate.ts');
+  // A lesson with a file of its own visuals uses each of them, and describes them in words too.
   for (const p of track.plan) {
-    if (!p.d || (!track.interactives && !p.d.interactive)) continue;
-    for (const e of problems(p.d.interactive)) errors.push(`${where(p)}: interactive: ${e}`);
-    const fits = p.skills.flatMap((s) => skills[s]?.engines ?? []);
-    const engine = p.d.interactive?.engine;
-    if (ENGINES.includes(engine) && !fits.includes(engine)) errors.push(`${where(p)}: interactive: "${engine}" doesn't fit this lesson's skills (${fits.join(', ') || 'none'}; see "engines" in skills.yml)`);
+    const v = p.d && lessonVisuals(course, p);
+    if (!v?.file) continue;
+    if (!v.names.length) errors.push(`${where(p)}: ${v.file} exports no component`);
+    for (const n of v.names) if (!v.used.includes(n)) errors.push(`${where(p)}: <${n} /> isn't in the lesson's text`);
+    if (!v.described) errors.push(`${where(p)}: ${v.file} has no aria-label (say in words what it shows)`);
   }
-  for (const [id, s] of Object.entries(skills)) for (const e of s.engines ?? []) if (!ENGINES.includes(e)) errors.push(`skills.yml ${id}: unknown engine "${e}"`);
-  if (track.converted) {
-    for (const p of track.plan) {
+  if (track.visuals) {
+    for (const p of track.illustrated) {
       if (!p.d) continue; // reported by renderLesson
-      if (!p.skills.length) errors.push(`${where(p)}: no skills (every lesson in a converted track needs at least one)`);
-      for (const s of p.skills) if (!skills[s]) errors.push(`${where(p)}: unknown skill "${s}" (add it to training/shared/skills.yml)`);
+      if (!lessonVisuals(course, p).file) errors.push(`${where(p)}: needs its own visual (src/components/training/lessons/${course.id}/${p.lesson.id}.tsx, or in its shared lessons' folder)`);
       const steps = stepsOf(p.d);
       if (!steps.length) errors.push(`${where(p)}: no steps`);
       for (const [i, s] of steps.entries()) if (!String(s.do ?? '').trim()) errors.push(`${where(p)}: step ${i + 1} has no "do"`);
@@ -717,7 +697,7 @@ async function validateTrack(course, spec, skills, track, index) {
   }
   if (index) {
     for (const p of track.plan) {
-      for (const ref of lessonApiRefs(p, skills)) if (!index.resolve(ref)) errors.push(`${where(p)}: API reference "${ref}" isn't in the docs index`);
+      for (const ref of lessonApiRefs(p)) if (!index.resolve(ref)) errors.push(`${where(p)}: API reference "${ref}" isn't in the docs index`);
     }
   }
   return errors;
@@ -765,21 +745,15 @@ function docLink(fromDoc, target) {
   return rel.startsWith('.') ? rel : `./${rel}`;
 }
 
-function docTitle(target) {
-  const file = path.join(DOCS_DIR, target);
-  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  return /^title:\s*["']?(.+?)["']?\s*$/m.exec(text)?.[1] ?? /^#\s+(.+)$/m.exec(text)?.[1]?.replace(/^[^\w]+/, '') ?? path.basename(target).replace(/\.mdx?$/, '');
-}
-
 /** Indents every line after the first, so multi-paragraph text stays inside a list item. */
 const indent = (t, by = '   ') => String(t).replace(/\n/g, `\n${by}`).replace(/\n\s+\n/g, '\n\n');
 
 /**
- * One page per lesson, the same layout for every lesson: the idea (with a short note for each
- * skill met here for the first time), the task as numbered steps, hints, and how to check. Early
- * lessons have more, smaller steps; later ones fewer and broader. The YAML decides, not the page.
+ * One page per lesson, the same layout for every lesson: the idea, the task as numbered steps,
+ * hints, and how to check. Early lessons have more, smaller steps; later ones fewer and broader.
+ * The YAML decides, not the page.
  */
-function renderLesson(course, spec, skills, track, p, filesFor) {
+function renderLesson(course, spec, track, p, filesFor) {
   const { lesson, k, d } = p;
   if (!d) throw new Error(`lessons.yml has no entry for ${lesson.id}`);
   const courseId = course.id;
@@ -792,32 +766,11 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
   const short = (f) => f.replace(/^src\/main\/java\/first\/robot\//, '');
   const text = (t) => String(t ?? '').trim();
   const steps = stepsOf(d);
-  const usesApi = track.converted || /<Api\s/.test(JSON.stringify(d));
-  const why = track.interactives && steps.some((s) => s.why);
-  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : []), ...(d.interactive ? ['Interactive'] : []), ...(why ? ['Why'] : [])];
+  const usesApi = /<Api\s/.test(JSON.stringify(d)) || (d.steps ?? []).some((x) => x.look);
+  const why = track.visuals && steps.some((s) => s.why);
+  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : []), ...(why ? ['Why'] : [])];
+  const visuals = lessonVisuals(course, p);
   const quizBlock = d.quiz ? [`<Quiz questions={${JSON.stringify(d.quiz)}} />`, ''] : [];
-
-  // The idea, then a short note on each skill that's new here, then where the others were first met.
-  const newSkills = track.converted
-    ? p.fresh.flatMap((id) => {
-        const s = skills[id];
-        return [
-          `### New: ${s.title} {#skill-${id}}`,
-          '',
-          text(s.concept),
-          '',
-          ...((s.links ?? []).length ? [`Read more: ${s.links.map((l) => `[${docTitle(l)}](${docLink(lesson.doc + '.mdx', l)})`).join(' · ')}`, ''] : []),
-        ];
-      })
-    : [];
-  const before = track.converted
-    ? p.skills
-        .filter((id) => !p.fresh.includes(id) && skills[id])
-        .map((id) => {
-          const at = track.firstUse.get(id);
-          return `[${skills[id].title}](./${path.basename(course.lessons[at].doc)}#skill-${id}) (lesson ${at + 1})`;
-        })
-    : [];
 
   const stepLines = steps.flatMap((s, i) => {
     const extra = [
@@ -844,9 +797,6 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
     text(d.idea),
     '',
     ...(d.more ? ['<details>', '<summary>More about this</summary>', '', text(d.more), '', '</details>', ''] : []),
-    ...(d.interactive ? ['<Interactive', ...Object.entries(d.interactive).map(([key, v]) => `  ${key}={${JSON.stringify(v)}}`), '/>', ''] : []),
-    ...newSkills,
-    ...(before.length ? [`**You've done this before:** ${before.join(' · ')}`, ''] : []),
     '## Your task',
     '',
     ...lf.map((fb, i) => `<Todo code={Code${i}} lesson="${fb.split('|')[1]}" file="${short(fb.split('|')[0])}" />\n`),
@@ -864,9 +814,10 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
     `sidebar_label: "${k + 1}. ${d.title.replace(/"/g, '\\"')}"`,
     '---',
     '',
-    `{/* Generated by \`npm run training -- pages ${courseId}\` from training/${courseId}/lessons.yml${(course.sharedLessons ?? []).map((f) => ` + training/${f}`).join('')}${track.converted ? ' + training/shared/skills.yml' : ''}. Edit those, not this file. */}`,
+    `{/* Generated by \`npm run training -- pages ${courseId}\` from training/${courseId}/lessons.yml${(course.sharedLessons ?? []).map((f) => ` + training/${f}`).join('')}. Edit those, not this file. */}`,
     '',
     `import { ${components.join(', ')} } from '@site/src/components/training';`,
+    ...(visuals.used.length ? [`import { ${visuals.used.join(', ')} } from '@site/${visuals.file.replace(/\.tsx$/, '')}';`] : []),
     ...lf.map((fb, i) => `import Code${i} from '!!raw-loader!@site/training/${courseId}/${course.source}/${fb.split('|')[0]}';`),
     '',
     `# ${d.title}`,
@@ -876,7 +827,7 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
     `  number={${k + 1}}`,
     `  total={${total}}`,
     `  time="${d.time ?? '20 min'}"`,
-    ...(track.interactives && lesson.unit ? [`  unit="${lesson.unit}"`] : []),
+    ...(track.visuals && lesson.unit ? [`  unit="${lesson.unit}"`] : []),
     `  objectives={[${(d.objectives ?? []).map((o) => `'${esc(o)}'`).join(', ')}]}`,
     prev
       ? `  prerequisites={[<a href="./${prev.doc.split('/').pop()}">${esc(titleOf(prev))}</a>]}`
@@ -896,14 +847,11 @@ function renderLesson(course, spec, skills, track, p, filesFor) {
 /**
  * Writes one docs page per lesson from training/<course>/lessons.yml (for "source" courses).
  * Every page explains the idea, shows the TODO the student starts with (never the answer), gives
- * progressive hints, and says how to check the result. Every page has the same layout; in a
- * converted track (lessons list `skills`) the first lesson to use a skill explains it, later ones
- * link back to it, and `--check` warns when late lessons still spell out too much (fadingWarnings).
+ * progressive hints, and says how to check the result. Every page has the same layout.
  *
  * With `check`, writes nothing: fails if anything is invalid or any generated file is stale.
  */
 async function pages(courseIds, { check = false } = {}) {
-  const skills = await loadSkills();
   const index = await loadApiIndexForChecks();
   if (!index) {
     const msg = 'API docs index not built (run `npm run training -- apidocs`): API references were not checked';
@@ -925,20 +873,19 @@ async function pages(courseIds, { check = false } = {}) {
     const course = readCourse(courseId);
     const spec = await loadLessonSpec(course);
     const track = planTrack(course, spec);
-    errors.push(...(await validateTrack(course, spec, skills, track, index)));
-    if (track.interactives) warnings.push(...wordyWarnings(course, track));
-    if (track.converted) warnings.push(...fadingWarnings(course, track));
+    errors.push(...validateTrack(course, track, index));
+    if (track.visuals) warnings.push(...wordyWarnings(course, track), ...fadingWarnings(course, track));
     const srcDir = path.join(course.dir, course.source);
     const files = walk(srcDir).filter((f) => f.endsWith('.java'));
     const filesFor = (id) =>
       files.filter((f) => new RegExp(`//\\s*#student\\s+${id}(\\s|$)`, 'm').test(fs.readFileSync(path.join(srcDir, f), 'utf8')));
     const refs = {};
     for (const p of track.plan) {
-      write(path.join(DOCS_DIR, `${p.lesson.doc}.mdx`), renderLesson(course, spec, skills, track, p, filesFor));
-      if (track.converted) refs[p.lesson.id] = lessonApiRefs(p, skills);
+      write(path.join(DOCS_DIR, `${p.lesson.doc}.mdx`), renderLesson(course, spec, track, p, filesFor));
+      if (track.visuals) refs[p.lesson.id] = lessonApiRefs(p);
     }
     // The IDE's Docs tab lists the current lesson's references (src/components/training/ide/Workspace.tsx).
-    if (track.converted) write(path.join(APIREFS_DIR, `${courseId}.json`), JSON.stringify(refs, null, 2) + '\n');
+    if (track.visuals) write(path.join(APIREFS_DIR, `${courseId}.json`), JSON.stringify(refs, null, 2) + '\n');
 
     // The overview's lesson table (between {/* lessons:start */} and {/* lessons:end */}), grouped by unit.
     const overview = path.join(DOCS_DIR, path.dirname(course.lessons[0].doc), 'OVERVIEW.mdx');
@@ -967,29 +914,6 @@ async function pages(courseIds, { check = false } = {}) {
 /** Courses whose lesson pages come from lessons.yml. */
 function pageCourses() {
   return listCourses().filter((id) => fs.existsSync(path.join(TRAINING_DIR, id, 'lessons.yml')) && readCourse(id).source);
-}
-
-/** Skill × lesson matrix for authors: where each skill is introduced (N) and how many times it was used before each later lesson (1-9, + for more). */
-async function skillsReport(courseId) {
-  const skills = await loadSkills();
-  const course = readCourse(courseId);
-  const spec = await loadLessonSpec(course);
-  const track = planTrack(course, spec);
-  const ids = [...track.firstUse.keys()];
-  const width = Math.max(...ids.map((s) => s.length), 10);
-  const n = course.lessons.length;
-  const ruler = Array.from({ length: n }, (_, k) => ((k + 1) % 10 === 0 ? String(((k + 1) / 10) % 10) : ' ')).join('');
-  console.log(`${course.title}: N = skill first used (explained there), 1-9 = earlier uses, + = 10 or more\n`);
-  console.log(`${''.padEnd(width)}  ${ruler}`);
-  console.log(`${'steps'.padEnd(width)}  ${track.plan.map((p) => { const n = stepsOf(p.d).length; return n > 9 ? '+' : String(n); }).join('')}`);
-  for (const id of ids) {
-    const row = track.plan.map((p) => (!p.skills.includes(id) ? ' ' : p.prior[id] === 0 ? 'N' : p.prior[id] > 9 ? '+' : String(p.prior[id]))).join('');
-    console.log(`${id.padEnd(width)}  ${row}${skills[id] ? '' : '   (not in skills.yml!)'}`);
-  }
-  const untagged = track.plan.filter((p) => !p.skills.length).map((p) => p.lesson.id);
-  const unused = Object.keys(skills).filter((s) => !track.firstUse.has(s));
-  if (untagged.length) console.log(`\nuntagged lessons: ${untagged.join(', ')}`);
-  if (unused.length) console.log(`\ncatalog skills this track doesn't use: ${unused.join(', ')}`);
 }
 
 /**
@@ -1312,10 +1236,6 @@ async function main() {
       if (await checkSnippets(path.resolve(TRAINING_DIR, '..'), { only: courses[0], verbose: args.includes('--verbose') })) process.exitCode = 1;
       break;
     }
-    case 'skills':
-      if (!courses[0]) throw new Error('usage: skills <course>');
-      await skillsReport(courses[0]);
-      break;
     case 'gompeilib':
       buildGompeilib();
       break;

@@ -57,8 +57,10 @@ Checked locally in headless Chrome and Firefox, at 1366×768 too.
 
 ## With students
 
-- [ ] **Hands-on lessons, before the other tracks get them.** Do students make a prediction or skip it?
-      Do they find the lesson and tools without help? Which exercises confuse them?
+- [ ] **Hands-on lessons, before the other tracks get them.** Which lesson
+      visuals don't help? Can they follow a tuner's "Step by step" tab? Do they find the lesson and
+      tools without help?
+- [ ] **Tuners on a phone and a touch laptop**: the gain boxes and the graph work by touch.
 
 - [ ] **A full run by a real student.** Sign in, create the repo, open a lesson, edit, build,
       simulate, and commit/push. The load test is scripted, so a real student hasn't done the whole

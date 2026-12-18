@@ -2,7 +2,8 @@
 title: From XRP to FRC
 ---
 
-import { Interactive, LessonHeader, Quiz } from '@site/src/components/training';
+import { LessonHeader, Quiz } from '@site/src/components/training';
+import { OneWire, WhereItRuns } from '@site/src/components/training/lessons/foundations/1-from-xrp-to-frc';
 
 # 🚀 From XRP to FRC
 
@@ -17,24 +18,6 @@ import { Interactive, LessonHeader, Quiz } from '@site/src/components/training';
     'Know why 190 simulates almost everything before it touches the robot',
   ]}
   prerequisites={[<a href="../xrp_java_course/KEEPING_A_SCHEDULE">XRP Lesson 13: Keeping A Schedule</a>]}
-/>
-
-<Interactive
-  engine="match"
-  ask="You can already program an XRP. How much of that do you have to learn again for a 120 lb robot?"
-  options={['Almost all of it', 'About half', 'Very little']}
-  answer={2}
-  because="The loop, subsystems and commands are the same. What's new is mostly bigger hardware, and tools for finding out what went wrong."
-  todo="Match what you know from the XRP to what does that job on a competition robot."
-  with={{
-    words: true,
-    pairs: [
-      { piece: 'A motor on port 0', job: 'A motor with a CAN ID' },
-      { piece: 'Your code runs on your laptop', job: "Your code runs on the robot's own computer" },
-      { piece: 'You print a number to see it', job: 'Every number goes into a log file' },
-      { piece: 'You try it on the table', job: 'You try it in the simulator first' },
-    ],
-  }}
 />
 
 ## What stays the same
@@ -53,13 +36,21 @@ Almost everything:
 
 ### The robot controller
 
-A competition robot carries its own computer, **SystemCore**. Your code is **deployed** onto it and
-runs there. See [robot controllers](../../hardware_context/robot_controller/ROBOT_CONTROLLER.mdx).
+A competition robot carries its own computer, **SystemCore**, and your code runs there. Cut the Wi-Fi
+on each robot to see why that matters:
+
+<WhereItRuns />
+
+More: [robot controllers](../../hardware_context/robot_controller/ROBOT_CONTROLLER.mdx).
 
 ### CAN instead of ports
 
-All the motors and sensors share one wire, the **CAN bus**. Each has its own number, a **CAN ID**,
-and reports back: position, speed, current, temperature. See
+On the XRP, each motor has its own port. Here, all the motors and sensors share one wire, the **CAN
+bus**, so each one needs its own number, a **CAN ID**.
+
+<OneWire />
+
+Motors also report back on the same wire: position, speed, current, temperature. More:
 [CAN bus](../../controls/hardware_communication/CAN_BUS.md).
 
 ### Vendor libraries

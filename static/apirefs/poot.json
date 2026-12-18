@@ -1,0 +1,116 @@
+{
+  "reef-robot-mode": [
+    "RobotBase"
+  ],
+  "reef-logging": [
+    "Logger",
+    "WPILOGWriter",
+    "NT4Publisher",
+    "WPILOGReader",
+    "LogFileUtil",
+    "Logger#addDataReceiver",
+    "LogFileUtil#findReplayLog",
+    "Logger#setReplaySource",
+    "LogFileUtil#addPathSuffix"
+  ],
+  "reef-robot-periodic": [
+    "PhoenixUtil",
+    "VirtualSubsystem",
+    "CommandScheduler",
+    "CommandScheduler#getInstance",
+    "CommandScheduler#run"
+  ],
+  "reef-auto-teleop": [
+    "CommandScheduler",
+    "Command",
+    "CommandScheduler#schedule"
+  ],
+  "reef-drive-gains": [
+    "Gains",
+    "Gains.GainsBuilder",
+    "Gains#builder"
+  ],
+  "reef-bumpers": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-deadband": [
+    "MathUtil#applyDeadband",
+    "Rotation2d"
+  ],
+  "reef-square-inputs": [],
+  "reef-max-speed": [],
+  "reef-rotation-modes": [],
+  "reef-field-relative": [
+    "ChassisVelocities",
+    "MatchState",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "reef-choreo-follow": [
+    "ChassisVelocities"
+  ],
+  "reef-localizers": [
+    "Timer",
+    "Timer#getTimestamp"
+  ],
+  "reef-reset-pose": [],
+  "reef-vision-measurements": [],
+  "poot-reef-txty": [],
+  "reef-closest-tag": [],
+  "reef-toggle-post": [],
+  "poot-score-side": [
+    "MathUtil#angleModulus"
+  ],
+  "poot-cameras": [],
+  "reef-elevator-gearing": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-elevator-periodic": [],
+  "reef-elevator-reef-height": [],
+  "reef-elevator-at-goal": [],
+  "poot-intake-pivot": [
+    "Rotation2d#fromDegrees"
+  ],
+  "poot-intake-sensors": [],
+  "poot-intake-has-coral": [],
+  "poot-intake-rollers": [],
+  "poot-intake-at-goal": [],
+  "poot-manipulator-continuous": [],
+  "poot-manipulator-sim-ff": [
+    "ArmFeedforward"
+  ],
+  "poot-manipulator-sim-control": [],
+  "poot-manipulator-side": [],
+  "poot-manipulator-at-goal": [],
+  "poot-manipulator-hold": [],
+  "poot-manipulator-slots": [],
+  "poot-climber-climbed": [],
+  "poot-climber-release": [
+    "Commands#sequence",
+    "Command#finallyDo"
+  ],
+  "poot-climber-winch": [
+    "Commands#parallel"
+  ],
+  "reef-ss-pose-command": [],
+  "poot-pose-wait": [],
+  "reef-ss-action": [],
+  "reef-ss-edge-command": [],
+  "poot-dot-edges": [],
+  "reef-ss-edge-allowed": [],
+  "reef-ss-bfs": [],
+  "reef-ss-run-goal": [],
+  "reef-ss-step": [],
+  "reef-ss-run-action": [],
+  "reef-ss-set-goal": [],
+  "reef-align-error": [],
+  "reef-align-pid": [],
+  "reef-align-rotate-back": [],
+  "reef-align-bug": [],
+  "poot-intake-sequence": [],
+  "poot-score-sequence": [],
+  "poot-dynamic-height": [],
+  "poot-bindings-intake": [],
+  "poot-autos": []
+}

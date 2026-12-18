@@ -1,0 +1,7 @@
+/* A dark edge around text, so it reads on top of a drawing. */
+.halo {
+  paint-order: stroke;
+  stroke: #1e1e1e;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}

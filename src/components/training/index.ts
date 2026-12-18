@@ -2,7 +2,6 @@ export { default as Api } from './Api';
 export { default as Exercise } from './Exercise';
 export { default as FindIt } from './FindIt';
 export { default as Hint } from './Hint';
-export { default as Interactive } from './interactive/Interactive';
 export { default as LessonHeader } from './LessonHeader';
 export { default as Quiz } from './Quiz';
 export { default as RobotMap } from './RobotMap';

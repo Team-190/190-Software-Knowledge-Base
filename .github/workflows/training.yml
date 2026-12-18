@@ -99,8 +99,8 @@ jobs:
       # The API docs index lets `pages --check` verify every <Api> reference, and the build serve /apidocs.
       - run: npm run training -- gompeilib
       - run: npm run training -- apidocs
-      # Lesson pages are generated: fail if lessons.yml/skills.yml are invalid (missing guide or brief,
-      # unknown skill, an API reference that no longer exists after a version bump) or a page is stale.
+      # Lesson pages are generated: fail if a lessons.yml is invalid (no steps, a missing visual,
+      # an API reference that no longer exists after a version bump) or a page is stale.
       - run: npm run training -- pages --check
       - run: npm test
       # The Java compiler for runnable snippets takes minutes to build, and only changes with its pin.

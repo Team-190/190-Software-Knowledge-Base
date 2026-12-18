@@ -1,0 +1,250 @@
+{
+  "shared-robot-mode": [
+    "RobotBase"
+  ],
+  "shared-logging": [
+    "Logger",
+    "WPILOGWriter",
+    "NT4Publisher",
+    "WPILOGReader",
+    "LogFileUtil",
+    "Logger#addDataReceiver",
+    "LogFileUtil#findReplayLog",
+    "Logger#setReplaySource",
+    "LogFileUtil#addPathSuffix"
+  ],
+  "shared-robot-periodic": [
+    "PhoenixUtil",
+    "VirtualSubsystem",
+    "CommandScheduler",
+    "CommandScheduler#getInstance",
+    "CommandScheduler#run"
+  ],
+  "shared-auto-teleop": [
+    "CommandScheduler",
+    "Command",
+    "CommandScheduler#cancelAll",
+    "CommandScheduler#schedule"
+  ],
+  "drive-gains": [
+    "Gains",
+    "Gains.GainsBuilder",
+    "Gains#builder"
+  ],
+  "bumpers": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "robotstate-update": [
+    "SwerveDrive"
+  ],
+  "odometry": [
+    "Localization",
+    "Timer",
+    "Timer#getTimestamp"
+  ],
+  "sim-drive": [
+    "SwerveDrive",
+    "GyroIO",
+    "SwerveModuleIOSim"
+  ],
+  "real-drive": [
+    "GyroIOPigeon2",
+    "SwerveModuleIOTalonFX"
+  ],
+  "shared-deadband": [
+    "MathUtil#applyDeadband",
+    "Rotation2d"
+  ],
+  "shared-field-velocities": [
+    "Rotation2d",
+    "Rotation2d#getCos",
+    "Rotation2d#getSin",
+    "SwerveDrive#getMaxLinearSpeedMetersPerSec"
+  ],
+  "shared-robot-relative": [
+    "ChassisVelocities",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "shared-drive-overrides": [
+    "Pair"
+  ],
+  "shared-align-calculate": [
+    "ProfiledPIDController",
+    "ProfiledPIDController#calculate",
+    "ProfiledPIDController#atGoal"
+  ],
+  "default-command": [
+    "SubsystemBase#setDefaultCommand",
+    "CommandGamepad",
+    "Trigger"
+  ],
+  "bindings-cardinal": [
+    "Trigger#onTrue",
+    "Commands#runOnce"
+  ],
+  "shared-reset-heading": [
+    "Commands#runOnce",
+    "Command#ignoringDisable"
+  ],
+  "bindings-driver-basics": [
+    "SwerveDrive",
+    "Trigger#onTrue"
+  ],
+  "shared-fourbar-periodic": [
+    "Setpoint",
+    "Setpoint#getNewSetpoint"
+  ],
+  "shared-fourbar-coupler-angle": [],
+  "shared-fourbar-joints": [],
+  "shared-fourbar-mechanism": [
+    "LoggedMechanismLigament2d"
+  ],
+  "shared-intake-roller-states": [],
+  "shared-intake-deploy-stow": [],
+  "shared-intake-collect": [],
+  "shared-intake-at-goal": [],
+  "shared-intake-agitate": [
+    "Command#until"
+  ],
+  "intake-wiring": [
+    "GenericRollerIOSim"
+  ],
+  "clopper-periodic": [],
+  "clopper-side-rollers": [],
+  "clopper-jam-detect": [
+    "Trigger#debounce",
+    "Debouncer",
+    "Commands#run",
+    "Command#withTimeout"
+  ],
+  "clopper-set-voltage": [],
+  "clopper-feed": [],
+  "clopper-override": [
+    "Commands#startEnd"
+  ],
+  "clopper-wiring": [
+    "GenericRollerIOTalonFXSim",
+    "GenericRollerIOTalonFX"
+  ],
+  "shared-turret-angle-to-goal": [
+    "Pose2d#transformBy",
+    "Translation2d#getAngle"
+  ],
+  "shared-turret-closest": [],
+  "shared-turret-auto-aim": [],
+  "shared-turret-out-of-range": [],
+  "shared-turret-wrap-detect": [],
+  "shared-turret-unwrap": [],
+  "shared-turret-feedforward": [
+    "SimpleMotorFeedforward#calculate",
+    "ChassisVelocities#toFieldRelative"
+  ],
+  "shared-turret-crt": [],
+  "shared-hood-goals": [],
+  "shared-hood-periodic": [],
+  "shared-hood-sim": [
+    "TalonFXSimState",
+    "SingleJointedArmSim"
+  ],
+  "shared-hood-zero": [
+    "Commands#sequence",
+    "Command#until"
+  ],
+  "robotstate-distance": [
+    "Pose2d#transformBy",
+    "Translation2d#getNorm"
+  ],
+  "robotstate-alliance-zone": [
+    "Rectangle2d#contains"
+  ],
+  "robotstate-hub-zone-pose": [],
+  "robotstate-feed-target": [],
+  "drive-aim-error": [],
+  "robotstate-shot-tables": [
+    "InterpolatingTreeMap",
+    "InverseInterpolator",
+    "Interpolator"
+  ],
+  "shotcalc-moving": [
+    "ChassisVelocities#toTwist2d",
+    "Twist2d#exp"
+  ],
+  "shotcalc-lookahead": [],
+  "shotcalc-smoothing": [],
+  "shotcalc-turret-velocity": [],
+  "robotstate-shot-results": [],
+  "robotstate-hood-tuck": [],
+  "robotstate-prohibit-shot": [],
+  "shooter-safety": [],
+  "shooter-stow": [],
+  "shooter-score": [],
+  "shooter-feed": [],
+  "shooter-fixed-shot": [],
+  "shooter-overrides": [],
+  "shooter-goals": [
+    "Subsystem#runOnce",
+    "Subsystem#run"
+  ],
+  "shooter-at-goal": [],
+  "shooter-wiring": [
+    "GenericFlywheelIOTalonFXSim"
+  ],
+  "composite-hold": [],
+  "composite-run-hopper": [],
+  "composite-score-or-feed": [],
+  "composite-fixed-shot": [],
+  "composite-hold-and-intake": [],
+  "bindings-driver-shoot": [
+    "Trigger#whileTrue",
+    "Trigger#onFalse"
+  ],
+  "bindings-fixed-shots": [],
+  "bindings-driver-intake": [],
+  "bindings-unjam": [
+    "Trigger#or"
+  ],
+  "bindings-operator-intake-position": [
+    "Trigger#onTrue"
+  ],
+  "bindings-operator-intake-manual": [],
+  "bindings-operator-clopper-override": [],
+  "bindings-operator-clopper-tuning": [],
+  "bindings-operator-shoot": [],
+  "bindings-operator-shooter-tuning": [],
+  "bindings-operator-turret": [],
+  "vision-wiring": [],
+  "robotstate-vision": [
+    "Units#degreesToRadians"
+  ],
+  "autos-named-score": [
+    "NamedCommands#registerCommand"
+  ],
+  "autos-named-agitate": [
+    "Command#alongWith",
+    "Commands#waitSeconds"
+  ],
+  "autos-named-intake": [],
+  "autos-chooser": [
+    "LoggedNetworkChooser#add"
+  ],
+  "autos-half": [
+    "PathPlannerPath#getStartingHolonomicPose",
+    "AutoBuilder#followPath",
+    "Commands#sequence"
+  ],
+  "autos-depot": [
+    "Commands#deadline",
+    "AutoBuilder#followPath"
+  ],
+  "autos-op": [
+    "Command#alongWith",
+    "Commands#waitSeconds"
+  ],
+  "autos-feed": [],
+  "autos-path-correction": [
+    "Command#onlyWhile",
+    "Command#withTimeout",
+    "Commands#parallel"
+  ]
+}

@@ -1,5 +1,10 @@
 # Guided-first lessons + built-in API docs
 
+> **Revised again 2026-12-17.** Skills are gone: no `skills.yml`, no `skills:` on lessons, no `skills`
+> command, no "New:" or "You've done this before" notes. Each lesson explains what it needs in its own
+> words and has its own visual. Everything about skills below is history; [README](./README.md)
+> ("Writing lessons") says how it works now.
+
 > **Revised 2026-12-05 after review.** The first version was too busy for students, and splitting
 > lessons into walkthroughs and assignments felt disjointed. Changes:
 > - **One lesson format.** `guide`, `brief` and `mode` are gone; every lesson has `steps`. Guidance

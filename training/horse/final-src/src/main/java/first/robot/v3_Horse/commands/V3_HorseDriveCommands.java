@@ -187,7 +187,8 @@ public final class V3_HorseDriveCommands {
       DoubleSupplier hubSetpoint,
       DoubleSupplier hubFeedforward,
       BooleanSupplier cardinalDirectionAlign,
-      Supplier<Rotation2d> cardinalDirection) {
+      Supplier<Rotation2d> cardinalDirection,
+      BooleanSupplier slowMode) {
     ProfiledPIDController omegaController = createTunedOmegaController(driveConstants);
     DoubleSupplier hubOmega = omegaHijack(drive, omegaController, rotationSupplier, hubSetpoint);
     DoubleSupplier cardinalOmega =
@@ -206,35 +207,8 @@ public final class V3_HorseDriveCommands {
         List.of(
             Pair.of(pointAtHub, () -> hubOmega.getAsDouble() + hubFeedforward.getAsDouble()),
             Pair.of(cardinalDirectionAlign, cardinalOmega)),
-        () -> false,
-        () -> 1.0);
-  }
-
-  public static Command joystickDriveRotationLock(
-      SwerveDrive drive,
-      SwerveDriveConstants driveConstants,
-      DoubleSupplier xSupplier,
-      DoubleSupplier ySupplier,
-      DoubleSupplier omegaSupplier,
-      Supplier<Rotation2d> rotationSupplier,
-      BooleanSupplier pointAtHub,
-      DoubleSupplier hubSetpoint,
-      DoubleSupplier hubFeedforward,
-      BooleanSupplier cardinalDirectionAlign,
-      Supplier<Rotation2d> cardinalDirection,
-      BooleanSupplier climbSlowMode) {
-    return joystickDriveRotationLock(
-        drive,
-        driveConstants,
-        xSupplier,
-        ySupplier,
-        omegaSupplier,
-        rotationSupplier,
-        pointAtHub,
-        hubSetpoint,
-        hubFeedforward,
-        cardinalDirectionAlign,
-        cardinalDirection);
+        slowMode,
+        () -> slowFactor);
   }
 
   public static Command joystickDriveWithCardinalDirection(
@@ -357,8 +331,7 @@ public final class V3_HorseDriveCommands {
                             V3_HorseAutoAlignCommands.calculate(
                                 omegaController,
                                 V3_HorseRobotState.getAimAngle().getRadians(),
-                                V3_HorseRobotState.getHeading().getRadians(),
-                                drive.getMeasuredChassisVelocities().omega))
+                                V3_HorseRobotState.getHeading().getRadians()))
                         .toRobotRelative(V3_HorseRobotState.getHeading())),
             drive));
   }
@@ -450,7 +423,8 @@ public final class V3_HorseDriveCommands {
                     .in(RadiansPerSecondPerSecond)));
     omegaController.enableContinuousInput(-Math.PI, Math.PI);
     omegaController.setTolerance(
-        constants.rotationConstraints().goalTolerance().get().in(Radians), 0);
+        constants.rotationConstraints().goalTolerance().get().in(Radians),
+        V3_HorseAutoAlignCommands.ANGULAR_VELOCITY_TOLERANCE);
     return omegaController;
   }
 
@@ -473,7 +447,7 @@ public final class V3_HorseDriveCommands {
       if (timestamp - lastRunTimestamp[0] > 0.1) omegaController.reset(measurement, omega);
       lastRunTimestamp[0] = timestamp;
       return V3_HorseAutoAlignCommands.calculate(
-          omegaController, goalRadians.getAsDouble(), measurement, omega);
+          omegaController, goalRadians.getAsDouble(), measurement);
       // #else
       // return 0.0;
       // #endstudent

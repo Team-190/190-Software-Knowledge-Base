@@ -1,0 +1,99 @@
+{
+  "reef-robot-mode": [
+    "RobotBase"
+  ],
+  "reef-logging": [
+    "Logger",
+    "WPILOGWriter",
+    "NT4Publisher",
+    "WPILOGReader",
+    "LogFileUtil",
+    "Logger#addDataReceiver",
+    "LogFileUtil#findReplayLog",
+    "Logger#setReplaySource",
+    "LogFileUtil#addPathSuffix"
+  ],
+  "reef-robot-periodic": [
+    "PhoenixUtil",
+    "VirtualSubsystem",
+    "CommandScheduler",
+    "CommandScheduler#getInstance",
+    "CommandScheduler#run"
+  ],
+  "reef-auto-teleop": [
+    "CommandScheduler",
+    "Command",
+    "CommandScheduler#schedule"
+  ],
+  "reef-drive-gains": [
+    "Gains",
+    "Gains.GainsBuilder",
+    "Gains#builder"
+  ],
+  "reef-bumpers": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-deadband": [
+    "MathUtil#applyDeadband",
+    "Rotation2d"
+  ],
+  "reef-square-inputs": [],
+  "reef-max-speed": [],
+  "reef-rotation-modes": [],
+  "reef-field-relative": [
+    "ChassisVelocities",
+    "MatchState",
+    "ChassisVelocities#toRobotRelative"
+  ],
+  "reef-choreo-follow": [
+    "ChassisVelocities"
+  ],
+  "reef-localizers": [
+    "Timer",
+    "Timer#getTimestamp"
+  ],
+  "reef-reset-pose": [],
+  "reef-vision-measurements": [],
+  "reef-closest-tag": [],
+  "reef-toggle-post": [],
+  "reef-limelights": [],
+  "reef-elevator-gearing": [
+    "org.wpilib.math.util.Units",
+    "Units#inchesToMeters"
+  ],
+  "reef-elevator-periodic": [],
+  "reef-elevator-reef-height": [],
+  "reef-elevator-at-goal": [],
+  "stack-elevator-command": [
+    "Subsystem#runOnce"
+  ],
+  "stack-elevator-voltage": [
+    "Subsystem#runEnd"
+  ],
+  "reef-funnel-sensors": [],
+  "reef-funnel-seed": [],
+  "reef-funnel-debounce": [],
+  "stack-funnel-intake": [
+    "Commands#race",
+    "Command#finallyDo",
+    "Commands#sequence"
+  ],
+  "stack-manipulator-has-coral": [],
+  "stack-manipulator-intake": [],
+  "stack-manipulator-rotations": [],
+  "stack-manipulator-algae-arm": [],
+  "reef-climber-ready": [],
+  "reef-climber-release": [
+    "Subsystem#runEnd",
+    "Command#until"
+  ],
+  "reef-climber-winch": [],
+  "reef-align-error": [],
+  "reef-align-pid": [],
+  "reef-align-rotate-back": [],
+  "reef-align-bug": [],
+  "stack-intake-sequence": [],
+  "stack-score-sequence": [],
+  "stack-auto": []
+}

@@ -304,31 +304,6 @@
       "unit": "Climber"
     },
     {
-      "id": "swank-periodic",
-      "doc": "training/doomspiral/swank-periodic",
-      "unit": "Swank"
-    },
-    {
-      "id": "swank-commands",
-      "doc": "training/doomspiral/swank-commands",
-      "unit": "Swank"
-    },
-    {
-      "id": "swank-bump-angle",
-      "doc": "training/doomspiral/swank-bump-angle",
-      "unit": "Swank"
-    },
-    {
-      "id": "swank-bump-position",
-      "doc": "training/doomspiral/swank-bump-position",
-      "unit": "Swank"
-    },
-    {
-      "id": "swank-voltage",
-      "doc": "training/doomspiral/swank-voltage",
-      "unit": "Swank"
-    },
-    {
       "id": "bindings-driver-shoot",
       "doc": "training/doomspiral/bindings-driver-shoot",
       "unit": "Controls"

@@ -202,11 +202,6 @@
       "unit": "Reef auto-align"
     },
     {
-      "id": "reef-align-bug",
-      "doc": "training/stackup/align-bug",
-      "unit": "Reef auto-align"
-    },
-    {
       "id": "reef-align-pid",
       "doc": "training/stackup/align-pid",
       "unit": "Reef auto-align"
@@ -214,6 +209,11 @@
     {
       "id": "reef-align-rotate-back",
       "doc": "training/stackup/align-rotate-back",
+      "unit": "Reef auto-align"
+    },
+    {
+      "id": "reef-align-bug",
+      "doc": "training/stackup/align-bug",
       "unit": "Reef auto-align"
     },
     {

@@ -6,7 +6,6 @@ import edu.wpi.team190.gompeilib.core.logging.Trace;
 import edu.wpi.team190.gompeilib.core.state.localization.FieldZone;
 import edu.wpi.team190.gompeilib.core.state.localization.Localization;
 import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
-import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
 import edu.wpi.team190.gompeilib.subsystems.vision.data.VisionPoseObservation;
 import first.robot.FieldConstants;
 import first.robot.util.AllianceFlipUtil;
@@ -211,8 +210,7 @@ public class V3_HorseRobotState {
   public static void periodic(
       Rotation2d robotHeading,
       double robotYawVelocity,
-      SwerveModulePosition[] modulePositions,
-      SwerveDrive drive) {
+      SwerveModulePosition[] modulePositions) {
     V3_HorseRobotState.robotYawVelocity = robotYawVelocity;
 
     // #student 07-odometry Tell the localization where the wheels are now (time, heading, module positions) so it can update the pose.
@@ -223,6 +221,7 @@ public class V3_HorseRobotState {
     Pose2d robotHubZonePose = getHubZonePose();
 
     Logger.recordOutput(NTPrefixes.POSE_DATA + "Global Pose", getGlobalPose());
+    Logger.recordOutput(NTPrefixes.POSE_DATA + "Bumpers", getBumperOutline(getGlobalPose()));
     Logger.recordOutput(NTPrefixes.POSE_DATA + "Hub Zone Pose", robotHubZonePose);
     Logger.recordOutput(NTPrefixes.POSE_DATA + "Tower Zone Pose", getTowerZonePose());
     Translation2d hubTranslation =
@@ -301,6 +300,19 @@ public class V3_HorseRobotState {
 
   public static void resetPose(Pose2d pose) {
     localization.resetPose(pose);
+  }
+
+  /** The four corners of the bumpers on the field, back to the first one to close the outline. */
+  private static Pose2d[] getBumperOutline(Pose2d robot) {
+    double x = V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.bumperLength() / 2.0;
+    double y = V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.bumperWidth() / 2.0;
+    return new Pose2d[] {
+      robot.transformBy(new Transform2d(x, y, Rotation2d.ZERO)),
+      robot.transformBy(new Transform2d(x, -y, Rotation2d.ZERO)),
+      robot.transformBy(new Transform2d(-x, -y, Rotation2d.ZERO)),
+      robot.transformBy(new Transform2d(-x, y, Rotation2d.ZERO)),
+      robot.transformBy(new Transform2d(x, y, Rotation2d.ZERO))
+    };
   }
 
   public static Rotation2d getHeading() {

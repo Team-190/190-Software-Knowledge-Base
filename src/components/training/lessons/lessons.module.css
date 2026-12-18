@@ -1,0 +1,272 @@
+/* Plumbing shared by the lessons' own visuals (one file per lesson, next to this one). */
+.frame {
+  border-color: #ffffff2e;
+}
+.frame figcaption {
+  padding: 0.7rem 1.1rem;
+  background: #26282c;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.inside {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  padding: 1rem;
+}
+/* Drawn 330 units wide: about as narrow as it's ever shown, so 12-unit text stays readable. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  align-items: center;
+  justify-content: center;
+}
+.choice {
+  display: flex;
+}
+.choice.choice button {
+  border-radius: 0;
+  padding: 0.4rem 0.9rem;
+}
+.choice.choice button + button {
+  margin-left: -1px;
+}
+.choice.choice button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.choice.choice button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.choice.choice button[aria-pressed='true'] {
+  background: #1c5cab;
+  border-color: #86b6ef;
+}
+.choice.choice button:focus-visible {
+  position: relative;
+}
+.frame button.code {
+  font-family: var(--ifm-font-family-monospace);
+}
+/* Two lines' worth, so the page doesn't jump when the words change. */
+.say {
+  min-height: 2.9em;
+  margin: 0;
+  max-width: 30rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.counts {
+  display: flex;
+  gap: 2rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.counts div {
+  text-align: center;
+}
+.counts dt {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.counts dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.handle {
+  cursor: grab;
+}
+.handle:focus:not(:focus-visible) {
+  outline: none;
+}
+.handle:active {
+  cursor: grabbing;
+}
+/* Lesson 19: real buttons, lined up with the wires in the drawing under them. */
+.pads {
+  position: relative;
+  height: 2.9rem;
+}
+.pads span {
+  position: absolute;
+  left: 1.2%;
+  top: 0.75rem;
+  font-size: 0.95rem;
+}
+.frame .pads button {
+  position: absolute;
+  top: 0;
+  left: 41.2%;
+  width: 6rem;
+  height: 2.9rem;
+  margin-left: -3rem;
+  border: 2px solid #b8f5d8;
+  border-bottom-width: 5px;
+  border-radius: 12px;
+  background: #1f7a53;
+  font-weight: 800;
+}
+.frame .pads button + button {
+  left: 80%;
+  border-color: #f3b9ae;
+  background: #9c3b2e;
+}
+.frame .pads button:active {
+  border-bottom-width: 2px;
+  padding-top: 0.45rem;
+}
+/* A slider with a word at each end. */
+.slide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  align-items: center;
+  width: 100%;
+  max-width: 24rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.slide[data-off] {
+  opacity: 0.45;
+}
+.slide input {
+  width: 100%;
+  accent-color: #3987e5;
+}
+.slide input:focus-visible {
+  outline: 2px solid #86b6ef;
+  outline-offset: 3px;
+}
+.big {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.big span {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+}
+/* Buttons that are too wide for one line on a phone wrap into two rows. */
+@container bench (max-width: 480px) {
+  .choice {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+/* A number beside a slider that doesn't push it around as it changes. */
+.reading {
+  min-width: 4.2rem;
+  text-align: right;
+}
+.table {
+  display: table;
+  width: auto;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.table :is(th, td) {
+  padding: 0.3rem 0.9rem;
+  text-align: right;
+}
+.table tr[data-on] {
+  background: #1c3f6b;
+}
+/* Something that has its own layout, inside a frame that centers things. */
+.full {
+  width: 100%;
+  min-width: 0;
+}
+/* Keeps two sliders in a row the same length. */
+.named {
+  min-width: 4.2rem;
+}
+/* Lesson 3: jobs to reorder, lined up with the rows of the drawing beside them. */
+.jobs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.jobs svg {
+  flex: none;
+}
+.jobs ol {
+  margin: 0;
+  padding: 26px 0 0;
+  list-style: none;
+}
+.jobs.jobs li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 46px;
+  margin: 0;
+  line-height: 1.2;
+}
+.jobs b,
+.jobs small {
+  display: block;
+  white-space: nowrap;
+}
+.jobs b {
+  font-size: 0.9rem;
+}
+.jobs small {
+  color: var(--muted);
+}
+.jobs button {
+  padding: 0.3rem 0.5rem;
+}
+.jobs button[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+/* The operator's button panel: 8 rows of 10, with letters and numbers along the edges. */
+.panel {
+  display: grid;
+  grid-template-columns: 1rem repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  max-width: 460px;
+  padding: 0.4rem;
+  border-radius: 8px;
+  background: #1b1c1f;
+  text-align: center;
+}
+.panel i {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+.panel span,
+.panel.panel button {
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px;
+  background: #2a2c30;
+}
+.panel.panel button {
+  min-width: 0;
+  border-color: #86b6ef;
+  background: #1c3f6b;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
+}

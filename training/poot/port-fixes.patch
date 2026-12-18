@@ -1,6 +1,6 @@
 diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplanner/settings.json
 --- a/src/main/deploy/pathplanner/settings.json	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/settings.json	2026-12-03 12:53:47.363512556 -0500
++++ b/src/main/deploy/pathplanner/settings.json	2026-12-17 15:15:15.018266778 -0500
 @@ -0,0 +1,32 @@
 +{
 +  "robotWidth": 0.851,
@@ -35,8 +35,8 @@ diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplan
 +  "robotFeatures": []
 +}
 diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
---- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:47.280685270 -0500
-+++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-03 12:53:47.361706057 -0500
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:14.883698932 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:15.015199192 -0500
 @@ -4,6 +4,7 @@
  import first.robot.FieldConstants.Reef.ReefState;
  import first.robot.RobotState;
@@ -97,9 +97,69 @@ diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main
    }
  }
 diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/java/first/robot/commands/DriveCommands.java
---- a/src/main/java/first/robot/commands/DriveCommands.java	2026-12-03 12:53:47.282314001 -0500
-+++ b/src/main/java/first/robot/commands/DriveCommands.java	2026-12-03 12:53:47.361657664 -0500
-@@ -126,6 +126,7 @@
+--- a/src/main/java/first/robot/commands/DriveCommands.java	2026-12-17 15:15:14.885814052 -0500
++++ b/src/main/java/first/robot/commands/DriveCommands.java	2026-12-17 15:15:15.015118965 -0500
+@@ -43,8 +43,20 @@
+ import org.wpilib.math.trajectory.TrapezoidProfile;
+ import org.wpilib.math.util.MathUtil;
+ import org.wpilib.math.util.Units;
++import org.wpilib.system.Timer;
+ 
+ public final class DriveCommands {
++  /**
++   * "No acceleration limit" for TrapezoidProfile. 2k25 used Double.POSITIVE_INFINITY, but WPILib
++   * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
++   */
++  private static final double UNLIMITED_ACCELERATION = 1e6;
++
++  /** How slow the turn has to be to count as done, in rad/s. */
++  private static final double TURN_VELOCITY_TOLERANCE = Units.degreesToRadians(5.0);
++
++  private static double lastTurnTimestamp = Double.NEGATIVE_INFINITY;
++
+   @Getter private static final ProfiledPIDController alignXController;
+   @Getter private static final ProfiledPIDController alignYController;
+   private static final ProfiledPIDController alignHeadingController;
+@@ -61,7 +73,7 @@
+             DriveConstants.AUTO_ALIGN_CONSTANTS.xGains().kD().get(),
+             new TrapezoidProfile.Constraints(
+                 DriveConstants.AUTO_ALIGN_CONSTANTS.xConstraints().maxVelocity().get().in(MetersPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+     alignYController =
+         new ProfiledPIDController(
+             DriveConstants.AUTO_ALIGN_CONSTANTS.yGains().kP().get(),
+@@ -69,7 +81,7 @@
+             DriveConstants.AUTO_ALIGN_CONSTANTS.yGains().kD().get(),
+             new TrapezoidProfile.Constraints(
+                 DriveConstants.AUTO_ALIGN_CONSTANTS.yConstraints().maxVelocity().get().in(MetersPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+     alignHeadingController =
+         new ProfiledPIDController(
+             DriveConstants.AUTO_ALIGN_CONSTANTS.rotationGains().kP().get(),
+@@ -77,7 +89,7 @@
+             DriveConstants.AUTO_ALIGN_CONSTANTS.rotationGains().kD().get(),
+             new TrapezoidProfile.Constraints(
+                 DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().maxVelocity().get().in(RadiansPerSecond),
+-                Double.POSITIVE_INFINITY));
++                UNLIMITED_ACCELERATION));
+ 
+     autoHeadingController =
+         new PIDController(
+@@ -104,9 +116,8 @@
+ 
+     alignHeadingController.enableContinuousInput(-Math.PI, Math.PI);
+     alignHeadingController.setTolerance(
+-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
+-    alignHeadingController.setTolerance(
+-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
++        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians),
++        TURN_VELOCITY_TOLERANCE);
+ 
+     autoHeadingController.enableContinuousInput(-Math.PI, Math.PI);
+     autoHeadingController.setTolerance(Units.degreesToRadians(1.0));
+@@ -126,6 +137,7 @@
      return Commands.run(
          () -> {
            // Apply deadband
@@ -107,7 +167,7 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
            double linearMagnitude =
                MathUtil.applyDeadband(
                    Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
-@@ -136,9 +137,17 @@
+@@ -136,9 +148,17 @@
  
            double omega =
                MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DriveConstants.DRIVER_DEADBAND);
@@ -125,7 +185,7 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
  
            // Calcaulate new linear velocity
            Translation2d linearVelocity =
-@@ -147,19 +156,29 @@
+@@ -147,19 +167,29 @@
                    .getTranslation();
  
            // Get robot relative vel
@@ -155,7 +215,7 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
            angular =
                (bargeAlign.getAsBoolean())
                    ? bargeAlignTheta()
-@@ -168,7 +187,11 @@
+@@ -168,7 +198,11 @@
                        : rotateToReef.getAsBoolean()
                            ? reefThetaSpeedCalculate()
                            : omega * DriveConstants.DRIVE_CONFIG.maxAngularVelocity();
@@ -167,7 +227,7 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
            ChassisVelocities chassisSpeeds =
                new ChassisVelocities(
                        climbSpeed.getAsBoolean() ? fieldRelativeXVel * 0.25 : fieldRelativeXVel,
-@@ -180,6 +203,10 @@
+@@ -180,6 +214,10 @@
                                .getRotation()
                                .plus(new Rotation2d(Math.PI))
                            : RobotState.getRobotPoseField().getRotation());
@@ -178,7 +238,70 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
  
            Logger.recordOutput("Drive/JoystickDrive/xSpeed", chassisSpeeds.vx);
            Logger.recordOutput("Drive/JoystickDrive/ySpeed", chassisSpeeds.vy);
-@@ -340,6 +367,7 @@
+@@ -201,15 +239,23 @@
+         drive, xSupplier, ySupplier, omegaSupplier, rotateToReef, () -> false, () -> false);
+   }
+ 
+-  private static double bargeAlignTheta() {
+-    double thetaSpeed = 0.0;
++  /**
++   * The rotation speed that turns the robot toward a heading, or 0 once it's there. A new turn (the
++   * last one was more than 0.1 s ago) is planned from where the robot faces now, not from where the
++   * last turn ended.
++   */
++  private static double turnToward(double goalRadians) {
++    double heading = RobotState.getRobotPoseReef().getRotation().getRadians();
++    double timestamp = Timer.getTimestamp();
++    if (timestamp - lastTurnTimestamp > 0.1) alignHeadingController.reset(heading);
++    lastTurnTimestamp = timestamp;
++
++    double thetaSpeed = alignHeadingController.calculate(heading, goalRadians);
++    return alignHeadingController.atGoal() ? 0.0 : thetaSpeed;
++  }
+ 
+-    if (!alignHeadingController.atSetpoint())
+-      thetaSpeed =
+-          alignHeadingController.calculate(
+-              RobotState.getRobotPoseReef().getRotation().getRadians(),
+-              RobotState.getRobotPoseField().getX() < FieldConstants.fieldLength / 2 ? 0 : Math.PI);
+-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
++  private static double bargeAlignTheta() {
++    double thetaSpeed = turnToward(RobotState.getRobotPoseField().getX() < FieldConstants.fieldLength / 2 ? 0 : Math.PI);
+ 
+     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
+ 
+@@ -217,14 +263,7 @@
+   }
+ 
+   private static double climberAlignTheta() {
+-    double thetaSpeed = 0.0;
+-
+-    if (!alignHeadingController.atSetpoint())
+-      thetaSpeed =
+-          alignHeadingController.calculate(
+-              RobotState.getRobotPoseReef().getRotation().getRadians(),
+-              !AllianceFlipUtil.shouldFlip() ? 0 : Math.PI);
+-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
++    double thetaSpeed = turnToward(!AllianceFlipUtil.shouldFlip() ? 0 : Math.PI);
+ 
+     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
+ 
+@@ -330,6 +369,14 @@
+     return Commands.runOnce(
+             () -> {
+               RobotState.setAutoAligning(true);
++              // #student reef-align-bug Start the X and Y controllers fresh for this align. These resets send the robot the wrong way: find out why, and fix them.
++              // X and Y plan from the robot (0) toward the error, so every align starts at 0
++              alignXController.reset(0.0);
++              alignYController.reset(0.0);
++              // #else
++              // alignXController.reset(RobotState.getRobotPoseReef().getX());
++              // alignYController.reset(RobotState.getRobotPoseReef().getY());
++              // #endstudent
+             })
+         .andThen(
+             Commands.run(
+@@ -340,6 +387,7 @@
                          double xSpeed = 0.0;
                          double ySpeed = 0.0;
  
@@ -186,37 +309,59 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
                          double ex =
                              RobotState.getReefAlignData().coralSetpoint().getX()
                                  - RobotState.getRobotPoseReef().getX();
-@@ -374,7 +402,12 @@
+@@ -374,49 +422,19 @@
                                              .coralSetpoint()
                                              .getRotation()
                                              .getRadians());
+-
+-                        ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
+-                        double vx_prime =
+-                            measuredSpeeds.vx
+-                                    * Math.cos(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians())
+-                                + measuredSpeeds.vy
+-                                    * Math.sin(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians());
+-
+-                        double vy_prime =
+-                            -measuredSpeeds.vx
+-                                    * Math.sin(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians())
+-                                + measuredSpeeds.vy
+-                                    * Math.cos(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians());
+-
+-                        if (!alignXController.atSetpoint()) {
+-                          xSpeed = alignXController.calculate(0, ex_prime);
+-                        } else {
+-                          alignXController.reset(ex_prime, vx_prime);
+-                        }
+-                        if (!alignYController.atSetpoint()) {
+-                          ySpeed = alignYController.calculate(0, ey_prime);
+-
+-                        } else {
+-                          alignYController.reset(ey_prime, vy_prime);
+-                        }
 +                        // #else
 +                        // double ex_prime = 0.0;
 +                        // double ey_prime = 0.0;
 +                        // #endstudent
- 
-+                        // #student reef-align-bug The robot's measured speed in the same post-aligned frame (read the lesson: something here is off).
-                         ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-                         double vx_prime =
-                             measuredSpeeds.vx
-@@ -403,7 +436,13 @@
-                                             .algaeSetpoint()
-                                             .getRotation()
-                                             .getRadians());
-+                        // #else
-+                        // ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
-+                        // double vx_prime = 0.0;
-+                        // double vy_prime = 0.0;
-+                        // #endstudent
- 
-+                        // #student reef-align-pid Drive each error to zero with its PID controller; once at the setpoint, hold the controller there.
-                         if (!alignXController.atSetpoint()) {
-                           xSpeed = alignXController.calculate(0, ex_prime);
-                         } else {
-@@ -415,8 +454,11 @@
-                         } else {
-                           alignYController.reset(ey_prime, vy_prime);
-                         }
++
++                        // #student reef-align-pid Drive each error to zero with its PID controller.
++                        xSpeed = alignXController.calculate(0, ex_prime);
++                        ySpeed = alignYController.calculate(0, ey_prime);
 +                        // #else
 +                        // #endstudent
  
@@ -225,7 +370,7 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
                          double adjustedXSpeed =
                              xSpeed
                                      * Math.cos(
-@@ -443,6 +485,10 @@
+@@ -443,6 +461,10 @@
                                              .coralSetpoint()
                                              .getRotation()
                                              .getRadians());
@@ -236,9 +381,117 @@ diff -ruN a/src/main/java/first/robot/commands/DriveCommands.java b/src/main/jav
  
                          speeds =
                              new ChassisVelocities(
+@@ -466,10 +488,6 @@
+                 .finallyDo(
+                     () -> {
+                       drive.runVelocity(new ChassisVelocities());
+-                      alignHeadingController.reset(
+-                          RobotState.getRobotPoseReef().getRotation().getRadians());
+-                      alignXController.reset(RobotState.getRobotPoseReef().getX());
+-                      alignYController.reset(RobotState.getRobotPoseReef().getY());
+                       RobotState.setAutoAligning(false);
+                     }));
+   }
+@@ -478,6 +496,14 @@
+     return Commands.runOnce(
+             () -> {
+               RobotState.setAutoAligning(true);
++              // #student reef-align-bug Start the X and Y controllers fresh for this align. These resets send the robot the wrong way: find out why, and fix them.
++              // X and Y plan from the robot (0) toward the error, so every align starts at 0
++              alignXController.reset(0.0);
++              alignYController.reset(0.0);
++              // #else
++              // alignXController.reset(RobotState.getRobotPoseReef().getX());
++              // alignYController.reset(RobotState.getRobotPoseReef().getY());
++              // #endstudent
+             })
+         .andThen(
+             Commands.run(
+@@ -523,47 +549,8 @@
+                                             .getRotation()
+                                             .getRadians());
+ 
+-                        ChassisVelocities measuredSpeeds = drive.getMeasuredChassisVelocities();
+-                        double vx_prime =
+-                            measuredSpeeds.vx
+-                                    * Math.cos(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians())
+-                                + measuredSpeeds.vy
+-                                    * Math.sin(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians());
+-
+-                        double vy_prime =
+-                            -measuredSpeeds.vx
+-                                    * Math.sin(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians())
+-                                + measuredSpeeds.vy
+-                                    * Math.cos(
+-                                        RobotState.getReefAlignData()
+-                                            .algaeSetpoint()
+-                                            .getRotation()
+-                                            .getRadians());
+-
+-
+-                        if (!alignXController.atSetpoint()) {
+-                          xSpeed = alignXController.calculate(0, ex_prime);
+-                        } else {
+-                          alignXController.reset(ex_prime, vx_prime);
+-                        }
+-                        if (!alignYController.atSetpoint()) {
+-                          ySpeed = alignYController.calculate(0, ey_prime);
+-
+-                        } else {
+-                          alignYController.reset(ey_prime, vy_prime);
+-                        }
++                        xSpeed = alignXController.calculate(0, ex_prime);
++                        ySpeed = alignYController.calculate(0, ey_prime);
+ 
+                         // Re-rotate the speeds into field relative coordinate frame
+                         double adjustedXSpeed =
+@@ -616,28 +603,18 @@
+                 .finallyDo(
+                     () -> {
+                       drive.runVelocity(new ChassisVelocities());
+-                      alignHeadingController.reset(
+-                          RobotState.getRobotPoseReef().getRotation().getRadians());
+-                      alignXController.reset(RobotState.getRobotPoseReef().getX());
+-                      alignYController.reset(RobotState.getRobotPoseReef().getY());
+                       RobotState.setAutoAligning(false);
+                     }));
+   }
+ 
+   private static double reefThetaSpeedCalculate() {
+-    double thetaSpeed = 0.0;
+-
+     alignHeadingController.setTolerance(
+-        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians));
++        DriveConstants.AUTO_ALIGN_CONSTANTS.rotationConstraints().goalTolerance().get().in(Radians),
++        TURN_VELOCITY_TOLERANCE);
+ 
+     alignHeadingController.enableContinuousInput(-Math.PI, Math.PI);
+ 
+-    if (!alignHeadingController.atSetpoint())
+-      thetaSpeed =
+-          alignHeadingController.calculate(
+-              RobotState.getRobotPoseReef().getRotation().getRadians(),
+-              RobotState.getReefAlignData().coralSetpoint().getRotation().getRadians());
+-    else alignHeadingController.reset(RobotState.getRobotPoseReef().getRotation().getRadians());
++    double thetaSpeed = turnToward(RobotState.getReefAlignData().coralSetpoint().getRotation().getRadians());
+ 
+     Logger.recordOutput("Drive/thetaSpeed", thetaSpeed);
+ 
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-03 12:53:47.273995610 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-03 12:53:47.361729166 -0500
+--- a/src/main/java/first/robot/Constants.java	2026-12-17 15:15:14.874772035 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-17 15:15:15.015238314 -0500
 @@ -8,6 +8,7 @@
    public static final RobotType ROBOT = RobotType.V3_POOT_SIM;
  
@@ -270,8 +523,8 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
 -  }
  }
 diff -ruN a/src/main/java/first/robot/FieldConstants.java b/src/main/java/first/robot/FieldConstants.java
---- a/src/main/java/first/robot/FieldConstants.java	2026-12-03 12:53:47.274686045 -0500
-+++ b/src/main/java/first/robot/FieldConstants.java	2026-12-03 12:53:47.361440969 -0500
+--- a/src/main/java/first/robot/FieldConstants.java	2026-12-17 15:15:14.875706348 -0500
++++ b/src/main/java/first/robot/FieldConstants.java	2026-12-17 15:15:15.014769078 -0500
 @@ -135,10 +135,13 @@
        double adjustYBranch =
            Units.inchesToMeters(6.469); // Offset Y setpoint by center of tag to reef branch
@@ -301,8 +554,8 @@ diff -ruN a/src/main/java/first/robot/FieldConstants.java b/src/main/java/first/
        //   }
  
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-03 12:53:47.275416002 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-03 12:53:47.361478153 -0500
+--- a/src/main/java/first/robot/Robot.java	2026-12-17 15:15:14.876720752 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-17 15:15:15.014839820 -0500
 @@ -1,9 +1,9 @@
  package first.robot;
  
@@ -415,8 +668,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
 diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
---- a/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:47.276380545 -0500
-+++ b/src/main/java/first/robot/RobotState.java	2026-12-03 12:53:47.361531519 -0500
+--- a/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:14.878070182 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:15.014915291 -0500
 @@ -6,7 +6,21 @@
  import first.robot.FieldConstants.Reef.ReefPose;
  import first.robot.FieldConstants.Reef.ReefState;
@@ -622,8 +875,8 @@ diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robo
    public enum RobotMode {
      DISABLED,
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
---- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:47.283827945 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-03 12:53:47.361817538 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:14.888043199 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:15.015399228 -0500
 @@ -1,190 +1,135 @@
  package first.robot.subsystems.shared.drive;
  
@@ -942,8 +1195,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +          .build();
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/Drive.java b/src/main/java/first/robot/subsystems/shared/drive/Drive.java
---- a/src/main/java/first/robot/subsystems/shared/drive/Drive.java	2026-12-03 12:53:47.283316826 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/Drive.java	2026-12-03 12:53:47.361844139 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/Drive.java	2026-12-17 15:15:14.887280811 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/Drive.java	2026-12-17 15:15:15.015443279 -0500
 @@ -1,98 +1,40 @@
 -// Copyright 2021-2024 FRC 6328
 -// http://github.com/Mechanical-Advantage
@@ -1315,7 +1568,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/Drive.java b/src/m
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java b/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java
---- a/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java	2026-12-03 12:53:47.283947528 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java	2026-12-17 15:15:14.888239466 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,30 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -1349,7 +1602,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/GyroIO.java b/src/
 -  public default void updateInputs(GyroIOInputs inputs) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java b/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java
---- a/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java	2026-12-03 12:53:47.284155743 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java	2026-12-17 15:15:14.888522833 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,64 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -1417,7 +1670,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/GyroIOPigeon2.java
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java b/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java
---- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java	2026-12-03 12:53:47.284756028 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java	2026-12-17 15:15:14.889351109 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,72 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -1493,7 +1746,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIO.java b/sr
 -  public default void setFeedforward(double drive_Ks, double drive_Kv) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java b/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java	2026-12-03 12:53:47.285150459 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java	2026-12-17 15:15:14.889894919 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,159 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -1656,7 +1909,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOSim.java b
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.java	2026-12-03 12:53:47.285996232 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.java	2026-12-17 15:15:14.891043695 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,309 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -1969,7 +2222,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/ModuleIOTalonFX.ja
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/Module.java b/src/main/java/first/robot/subsystems/shared/drive/Module.java
---- a/src/main/java/first/robot/subsystems/shared/drive/Module.java	2026-12-03 12:53:47.284543740 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/Module.java	2026-12-17 15:15:14.889027327 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/Module.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,161 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -2134,7 +2387,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/Module.java b/src/
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThread.java b/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThread.java
---- a/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThread.java	2026-12-03 12:53:47.286378233 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThread.java	2026-12-17 15:15:14.891615068 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThread.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,163 +0,0 @@
 -// Copyright 2021-2024 FRC 6328
@@ -2301,8 +2554,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/PhoenixOdometryThr
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:47.288652881 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-03 12:53:47.361907641 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:14.894745561 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:15.015550363 -0500
 @@ -1,33 +1,84 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -2602,7 +2855,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstan
  
      public static ElevatorPositions getPosition(ReefState state) {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java	2026-12-03 12:53:47.288814303 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java	2026-12-17 15:15:14.894997130 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,70 +0,0 @@
 -package first.robot.subsystems.shared.elevator;
@@ -2676,7 +2929,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIO.java
 -  public default void updateConstraints(double maxAcceleration, double cruisingVelocity) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.java	2026-12-03 12:53:47.289067287 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.java	2026-12-17 15:15:14.895390310 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,110 +0,0 @@
 -package first.robot.subsystems.shared.elevator;
@@ -2790,7 +3043,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOSim.j
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalonFX.java	2026-12-03 12:53:47.289712344 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalonFX.java	2026-12-17 15:15:14.896223568 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,268 +0,0 @@
 -package first.robot.subsystems.shared.elevator;
@@ -3062,8 +3315,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorIOTalon
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:47.287903847 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-03 12:53:47.361934592 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:14.893718713 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:15.015608914 -0500
 @@ -1,16 +1,15 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -3591,8 +3844,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:47.290831065 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-03 12:53:47.362017517 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:14.897713890 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:15.015780754 -0500
 @@ -5,39 +5,6 @@
  public class CameraConstants {
    public static final double BLINK_TIME = 0.067;
@@ -3634,7 +3887,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.j
      public static final double HORIZONTAL_FOV = Units.degreesToRadians(82.0);
      public static final double VERTICAL_FOV = Units.degreesToRadians(46.2);
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java b/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java	2026-12-03 12:53:47.290881238 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java	2026-12-17 15:15:14.897775178 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,6 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -3644,7 +3897,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraDuty.java b
 -  REEF_LOCALIZATION
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVision.java b/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVision.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVision.java	2026-12-03 12:53:47.291886271 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVision.java	2026-12-17 15:15:14.899152424 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVision.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,381 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -4029,7 +4282,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOGompeiVis
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java b/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java	2026-12-03 12:53:47.291091367 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java	2026-12-17 15:15:14.898051474 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,104 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -4137,7 +4390,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIO.java b/s
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/Camera.java b/src/main/java/first/robot/subsystems/shared/vision/Camera.java
---- a/src/main/java/first/robot/subsystems/shared/vision/Camera.java	2026-12-03 12:53:47.290642789 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/Camera.java	2026-12-17 15:15:14.897463592 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/Camera.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,190 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -4331,7 +4584,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/Camera.java b/src
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraType.java b/src/main/java/first/robot/subsystems/shared/vision/CameraType.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraType.java	2026-12-03 12:53:47.292118323 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraType.java	2026-12-17 15:15:14.899452616 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraType.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,67 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -4402,8 +4655,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraType.java b
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:47.292912398 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-03 12:53:47.362040316 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:14.900539042 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:15.015820047 -0500
 @@ -1,13 +1,11 @@
  package first.robot.subsystems.shared.vision;
  
@@ -4861,7 +5114,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.j
 +      List.of(BACK_BOTTOM_LEFT, BACK_RIGHT, FRONT_RIGHT, FRONT_LEFT);
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/Vision.java b/src/main/java/first/robot/subsystems/shared/vision/Vision.java
---- a/src/main/java/first/robot/subsystems/shared/vision/Vision.java	2026-12-03 12:53:47.292288192 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/Vision.java	2026-12-17 15:15:14.899674676 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/Vision.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,70 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -4935,8 +5188,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/Vision.java b/src
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java	2026-12-03 12:53:47.294467384 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java	2026-12-03 12:53:47.362128044 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java	2026-12-17 15:15:14.902544702 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberConstants.java	2026-12-17 15:15:15.015970172 -0500
 @@ -1,12 +1,36 @@
  package first.robot.subsystems.v3_Poot.climber;
  
@@ -4984,8 +5237,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberC
      MOTOR_PARAMETERS =
          new MotorParameters(DCMotor.getKrakenX60Foc(1), 16.0, 0.81, Units.inchesToMeters(1.78));
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java	2026-12-03 12:53:47.294598593 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java	2026-12-03 12:53:47.362150920 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java	2026-12-17 15:15:14.902727644 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIO.java	2026-12-17 15:15:15.016008052 -0500
 @@ -1,8 +1,11 @@
  package first.robot.subsystems.v3_Poot.climber;
  
@@ -5043,8 +5296,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberI
 -  }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java	2026-12-03 12:53:47.294772091 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java	2026-12-03 12:53:47.362169045 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java	2026-12-17 15:15:14.902948757 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOSim.java	2026-12-17 15:15:15.016037916 -0500
 @@ -1,15 +1,12 @@
  package first.robot.subsystems.v3_Poot.climber;
  
@@ -5117,8 +5370,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberI
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java	2026-12-03 12:53:47.295116872 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java	2026-12-03 12:53:47.362186878 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java	2026-12-17 15:15:14.903392729 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberIOTalonFX.java	2026-12-17 15:15:15.016069267 -0500
 @@ -8,7 +8,6 @@
  import com.ctre.phoenix6.controls.VoltageOut;
  import com.ctre.phoenix6.hardware.TalonFX;
@@ -5260,8 +5513,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimberI
 -  }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java	2026-12-03 12:53:47.294342075 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java	2026-12-03 12:53:47.362205881 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java	2026-12-17 15:15:14.902388171 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.java	2026-12-17 15:15:15.016100437 -0500
 @@ -1,5 +1,9 @@
  package first.robot.subsystems.v3_Poot.climber;
  
@@ -5368,8 +5621,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/climber/V3_PootClimber.
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java	2026-12-03 12:53:47.299335852 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java	2026-12-03 12:53:47.362414833 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java	2026-12-17 15:15:14.909050689 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeConstants.java	2026-12-17 15:15:15.016450461 -0500
 @@ -1,106 +1,110 @@
  package first.robot.subsystems.v3_Poot.superstructure.intake;
  
@@ -5615,7 +5868,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
    public static enum IntakeRollerState {
      STOP(0.0, 0.0),
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIO.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIO.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIO.java	2026-12-03 12:53:47.299550725 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIO.java	2026-12-17 15:15:14.909318745 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,94 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.intake;
@@ -5713,7 +5966,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
 -  public default void updateIntakeConstraints(double maxAcceleration, double cruisingVelocity) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOSim.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOSim.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOSim.java	2026-12-03 12:53:47.299936965 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOSim.java	2026-12-17 15:15:14.909815072 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,156 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.intake;
@@ -5873,7 +6126,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOTalonFX.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOTalonFX.java	2026-12-03 12:53:47.300965328 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOTalonFX.java	2026-12-17 15:15:14.911141003 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,360 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.intake;
@@ -6237,8 +6490,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java	2026-12-03 12:53:47.298974145 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java	2026-12-03 12:53:47.362468196 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java	2026-12-17 15:15:14.908572094 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntake.java	2026-12-17 15:15:15.016521347 -0500
 @@ -2,6 +2,10 @@
  
  import static org.wpilib.units.Units.*;
@@ -6533,7 +6786,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIOCANrange.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIOCANrange.java
 --- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIOCANrange.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIOCANrange.java	2026-12-03 12:53:47.362441141 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIOCANrange.java	2026-12-17 15:15:15.016492129 -0500
 @@ -0,0 +1,34 @@
 +package first.robot.subsystems.v3_Poot.superstructure.intake;
 +
@@ -6571,7 +6824,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIO.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIO.java
 --- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIO.java	2026-12-03 12:53:47.362487850 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V3_PootIntakeSensorIO.java	2026-12-17 15:15:15.016555364 -0500
 @@ -0,0 +1,15 @@
 +package first.robot.subsystems.v3_Poot.superstructure.intake;
 +
@@ -6590,7 +6843,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/intake/V
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorArmIOSim.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorArmIOSim.java
 --- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorArmIOSim.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorArmIOSim.java	2026-12-03 12:53:47.362583806 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorArmIOSim.java	2026-12-17 15:15:15.016715901 -0500
 @@ -0,0 +1,145 @@
 +package first.robot.subsystems.v3_Poot.superstructure.manipulator;
 +
@@ -6738,8 +6991,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java	2026-12-03 12:53:47.302346406 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java	2026-12-03 12:53:47.362604047 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java	2026-12-17 15:15:14.912968281 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorConstants.java	2026-12-17 15:15:15.016749156 -0500
 @@ -1,208 +1,122 @@
  package first.robot.subsystems.v3_Poot.superstructure.manipulator;
  
@@ -7057,7 +7310,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
    @RequiredArgsConstructor
    public static enum ManipulatorArmState {
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIO.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIO.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIO.java	2026-12-03 12:53:47.302532874 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIO.java	2026-12-17 15:15:14.913213713 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,81 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.manipulator;
@@ -7142,7 +7395,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 -  public default void setSlot(int slot) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOSim.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOSim.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOSim.java	2026-12-03 12:53:47.302966620 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOSim.java	2026-12-17 15:15:14.913801499 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,204 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.manipulator;
@@ -7350,7 +7603,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOTalonFX.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOTalonFX.java	2026-12-03 12:53:47.303742940 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOTalonFX.java	2026-12-17 15:15:14.914901466 -0500
 +++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,313 +0,0 @@
 -package first.robot.subsystems.v3_Poot.superstructure.manipulator;
@@ -7667,8 +7920,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java	2026-12-03 12:53:47.301680275 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java	2026-12-03 12:53:47.362561568 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java	2026-12-17 15:15:14.912079479 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulator.java	2026-12-17 15:15:15.016679180 -0500
 @@ -1,11 +1,18 @@
  package first.robot.subsystems.v3_Poot.superstructure.manipulator;
  
@@ -7987,7 +8240,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIOCANrange.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIOCANrange.java
 --- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIOCANrange.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIOCANrange.java	2026-12-03 12:53:47.362538083 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIOCANrange.java	2026-12-17 15:15:15.016639978 -0500
 @@ -0,0 +1,24 @@
 +package first.robot.subsystems.v3_Poot.superstructure.manipulator;
 +
@@ -8015,7 +8268,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIO.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIO.java
 --- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIO.java	2026-12-03 12:53:47.362624409 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipulator/V3_PootManipulatorSensorIO.java	2026-12-17 15:15:15.016781884 -0500
 @@ -0,0 +1,13 @@
 +package first.robot.subsystems.v3_Poot.superstructure.manipulator;
 +
@@ -8031,8 +8284,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/manipula
 +  public default void updateInputs(V3_PootManipulatorSensorIOInputs inputs) {}
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java	2026-12-03 12:53:47.297220389 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java	2026-12-03 12:53:47.362317678 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java	2026-12-17 15:15:14.906199028 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureAction.java	2026-12-17 15:15:15.016812562 -0500
 @@ -52,8 +52,11 @@
     * @param manipulator The manipulator subsystem
     */
@@ -8046,8 +8299,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootS
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java	2026-12-03 12:53:47.297580765 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java	2026-12-03 12:53:47.362642715 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java	2026-12-17 15:15:14.906679913 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructureEdges.java	2026-12-17 15:15:15.016288268 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.v3_Poot.superstructure;
  
@@ -8086,8 +8339,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootS
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java	2026-12-03 12:53:47.296999165 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java	2026-12-03 12:53:47.362337153 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java	2026-12-17 15:15:14.905897398 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructure.java	2026-12-17 15:15:15.016327019 -0500
 @@ -1,10 +1,13 @@
  package first.robot.subsystems.v3_Poot.superstructure;
  
@@ -8223,8 +8476,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootS
        tolerance = currentState.getPose().getFlyByArmTolerance();
      }
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java	2026-12-03 12:53:47.297949878 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java	2026-12-03 12:53:47.362292165 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java	2026-12-17 15:15:14.907183139 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootSuperstructurePose.java	2026-12-17 15:15:15.016241010 -0500
 @@ -2,6 +2,7 @@
  
  import first.robot.subsystems.shared.elevator.Elevator;
@@ -8263,8 +8516,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/superstructure/V3_PootS
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java b/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java	2026-12-03 12:53:47.294086699 -0500
-+++ b/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java	2026-12-03 12:53:47.362663377 -0500
+--- a/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java	2026-12-17 15:15:14.902060584 -0500
++++ b/src/main/java/first/robot/subsystems/v3_Poot/V3_PootRobotContainer.java	2026-12-17 15:15:15.016845719 -0500
 @@ -10,14 +10,35 @@
  import first.robot.commands.CompositeCommands.SharedCommands;
  import first.robot.commands.CompositeCommands.V3_PootCompositeCommands;
