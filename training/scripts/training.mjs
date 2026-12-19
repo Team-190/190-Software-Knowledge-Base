@@ -636,14 +636,19 @@ function buildGompeilib() {
   // script adds a -sources.jar, so IDEs (and the web IDE's language server) show GompeiLib's code.
   const sourcesInit = path.join(SHARED_DIR, 'gradle', 'sources-jar.init.gradle');
   const publish = ['-I', sourcesInit, 'publishToMavenLocal', '-x', 'test', '--quiet', `-PreleaseVersion=${version}`, `-Dmaven.repo.local=${MAVEN_DIR}`];
-  try {
-    run('./gradlew', publish, libDir);
-  } catch {
-    // Usually Maven Central's 429 (Too Many Requests) when many CI jobs start with a cold Gradle
-    // cache at once. Gradle keeps what it already downloaded, so one late retry fetches the rest.
-    console.warn('GompeiLib build failed; retrying in 60 s');
-    execFileSync('sleep', ['60']);
-    run('./gradlew', publish, libDir);
+  // A failure is usually Maven Central's 429 (Too Many Requests) when many CI jobs start with a cold
+  // Gradle cache at once. Gradle keeps what it already downloaded, so later retries fetch the rest;
+  // the rate limit can outlast one minute, so back off.
+  const waits = [60, 180, 300];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      run('./gradlew', publish, libDir);
+      break;
+    } catch (err) {
+      if (attempt >= waits.length) throw err;
+      console.warn(`GompeiLib build failed; retrying in ${waits[attempt]} s`);
+      execFileSync('sleep', [String(waits[attempt])]);
+    }
   }
 
   const vendordep = {

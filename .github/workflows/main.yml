@@ -29,6 +29,18 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.tc.outputs.java }}
+      # Without a Gradle cache this job downloads everything from Maven Central while training.yml's
+      # jobs do too, and Central answers 429 (Too Many Requests). Starts from training.yml's caches.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-pages-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          restore-keys: |
+            gradle-pages-
+            gradle-apidocs-
+            gradle-
       # Serve the pinned GompeiLib at frc190code.com/maven (GompeiLib.json points there), so
       # students' laptops can build training repos without a GitHub token.
       - name: Build GompeiLib Maven repo
