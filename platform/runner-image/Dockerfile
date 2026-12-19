@@ -65,7 +65,8 @@ COPY --chown=runner:runner training/shared/gradle/ide.init.gradle /home/runner/.
 ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 
 # Pre-warm the Gradle cache with every course's final snapshot so student containers can build
-# with --offline (they have no internet). Running the sim (`run`) briefly also pulls the sim natives.
+# with --offline (they have no internet). Running the sim (`run`) briefly also pulls the sim natives,
+# and `test` pulls JUnit and its launcher for Check my lesson (tracks without tests just compile them).
 # frc190DownloadSources also caches each library's -sources.jar, which the language server attaches
 # so students can open WPILib, vendor and GompeiLib classes as real code (not decompiled).
 COPY --chown=runner:runner training/shared/gradle/download-sources.init.gradle /tmp/download-sources.init.gradle
@@ -74,6 +75,7 @@ RUN set -e; for d in /tmp/warm/*/final; do \
       cd "$d"; \
       ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 180 ./gradlew --no-daemon --console=plain run || true; \
+      ./gradlew --no-daemon --console=plain test || true; \
     done; \
     rm -rf /tmp/warm
 

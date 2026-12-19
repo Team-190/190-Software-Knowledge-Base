@@ -1,31 +1,15 @@
 package first.robot;
 
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.RobotState;
-import choreo.Choreo;
 import com.ctre.phoenix6.SignalLogger;
 import com.pathplanner.lib.pathfinding.Pathfinding;
-import org.wpilib.math.util.MathShared;
-import org.wpilib.math.util.MathSharedStore;
-import org.wpilib.net.WebServer;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.framework.IterativeRobotBase;
-import org.wpilib.system.Filesystem;
-import org.wpilib.system.RobotController;
-import org.wpilib.system.Timer;
-import org.wpilib.system.Watchdog;
-import org.wpilib.util.Alert;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
 import edu.wpi.team190.gompeilib.core.GompeiLib;
 import edu.wpi.team190.gompeilib.core.robot.RobotContainer;
+import edu.wpi.team190.gompeilib.core.robot.RobotMode;
 import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
 import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
 import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
 import first.robot.util.*;
-import java.io.File;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -35,6 +19,19 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.framework.IterativeRobotBase;
+import org.wpilib.math.util.MathShared;
+import org.wpilib.math.util.MathSharedStore;
+import org.wpilib.net.WebServer;
+import org.wpilib.system.Filesystem;
+import org.wpilib.system.RobotController;
+import org.wpilib.system.Timer;
+import org.wpilib.system.Watchdog;
+import org.wpilib.util.Alert;
 
 /**
  * The VM is configured to automatically run this class, and to call the functions corresponding to
@@ -51,7 +48,9 @@ public class Robot extends LoggedRobot {
   private final Timer disabledTimer = new Timer();
   private final Alert logReceiverQueueAlert =
       new Alert(
-          "Alerts", "Logging queue exceeded capacity, data will NOT be logged.", Alert.Level.MEDIUM);
+          "Alerts",
+          "Logging queue exceeded capacity, data will NOT be logged.",
+          Alert.Level.MEDIUM);
   private final Elastic.Notification lowBatteryAlert =
       new Elastic.Notification(
           Elastic.NotificationLevel.WARNING,
@@ -64,6 +63,35 @@ public class Robot extends LoggedRobot {
     super(Constants.LOOP_PERIOD_SECONDS);
     GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
     robotInit();
+  }
+
+  /** Tells AdvantageKit where this mode's logs go. Runs before {@code Logger.start()}. */
+  public static void addDataReceivers(RobotMode mode) {
+    // #student shared-logging Add AdvantageKit data receivers for this mode: where should logs go on the robot, in sim, and in replay?
+    switch (mode) {
+      case REAL:
+        // Running on a real robot, log to a USB stick ("/U/logs")
+        Logger.addDataReceiver(new WPILOGWriter());
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+
+      case SIM:
+        // Running a physics simulator, log to NT
+        // setUseTiming(false);
+        Logger.addDataReceiver(new NT4Publisher());
+        // setting up maple sim field
+        break;
+
+      case REPLAY:
+        // Replaying a log, set up replay source
+        String logPath = LogFileUtil.findReplayLog();
+        Logger.setReplaySource(new WPILOGReader(logPath));
+        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+        break;
+    }
+    // #else
+    // Logger.addDataReceiver(new NT4Publisher());
+    // #endstudent
   }
 
   public static boolean isJitting() {
@@ -98,32 +126,10 @@ public class Robot extends LoggedRobot {
     }
 
     // Set up data receivers & replay source
-    // #student shared-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
-    switch (Constants.getMode()) {
-      case REAL:
-        // Running on a real robot, log to a USB stick ("/U/logs")
-        Logger.addDataReceiver(new WPILOGWriter());
-        Logger.addDataReceiver(new NT4Publisher());
-        break;
-
-      case SIM:
-        // Running a physics simulator, log to NT
-        // setUseTiming(false);
-        Logger.addDataReceiver(new NT4Publisher());
-        // setting up maple sim field
-        break;
-
-      case REPLAY:
-        // Replaying a log, set up replay source
-        setUseTiming(false); // Run as fast as possible
-        String logPath = LogFileUtil.findReplayLog();
-        Logger.setReplaySource(new WPILOGReader(logPath));
-        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
-        break;
+    addDataReceivers(Constants.getMode());
+    if (Constants.getMode() == RobotMode.REPLAY) {
+      setUseTiming(false); // Replay runs as fast as possible
     }
-    // #else
-    // Logger.addDataReceiver(new NT4Publisher());
-    // #endstudent
 
     // Start AdvantageKit logger
     Logger.start();
@@ -163,13 +169,6 @@ public class Robot extends LoggedRobot {
         Filesystem.getDeployDirectory().getPath()
             + "/"
             + RobotConfig.ROBOT.name().toLowerCase().replaceFirst("_sim", "");
-    try {
-      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
-      m.setAccessible(true);
-      m.invoke(null, new File(DEPLOY_DIR + "/choreo"));
-    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
-      throw new RuntimeException(e);
-    }
     // Log active commands
     Map<String, Integer> commandCounts = new HashMap<>();
     BiConsumer<Command, Boolean> logCommandFunction =

@@ -17,7 +17,7 @@ import Code0 from '!!raw-loader!@site/training/stackup/final-src/src/main/java/f
   total={42}
   time="25 min"
   unit="Autos"
-  objectives={['Build a long command sequence', 'Use a trajectory\'s start pose']}
+  objectives={['Build a long command sequence', 'Use a path\'s start pose']}
   prerequisites={[<a href="./score-sequence">Score command</a>]}
 />
 
@@ -49,13 +49,13 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-A Choreo trajectory has `getInitialPose(flipped)`. It returns an `Optional`.
+`AutoPaths.load(name)` gives a PathPlanner path. It has `getStartingHolonomicPose()`, which returns an `Optional`.
 
 </Hint>
 
 <Hint title="Hint 2">
 
-`AllianceFlipUtil.shouldFlip()` says whether to flip.
+`AllianceFlipUtil.apply(pose)` flips a pose for red, and leaves it alone for blue.
 
 </Hint>
 

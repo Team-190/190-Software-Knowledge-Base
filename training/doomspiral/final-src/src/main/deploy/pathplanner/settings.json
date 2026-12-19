@@ -2,7 +2,7 @@
   "robotWidth": 0.905,
   "robotLength": 0.775,
   "holonomicMode": true,
-  "pathFolders": [],
+  "pathFolders": ["Choreo"],
   "autoFolders": [],
   "defaultMaxVel": 3.0,
   "defaultMaxAccel": 3.0,

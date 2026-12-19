@@ -77,14 +77,16 @@ training/<course>/        ──▶ npm run training -- build   → per-lesson s
 ```
 
 Poot is made from `2k25-Robot-Code` by `training/tools/port-2k25-robot.sh <track>`, which runs
-`port_2k25.py` (prune the other robots, rename packages, GompeiLib tunables, migrate Choreo
-trajectories to schema v3), then applies the track's `port-fixes.patch` (the GompeiLib rebuild).
+`port_2k25.py` (prune the other robots, rename packages, GompeiLib tunables, convert the Choreo
+trajectories to PathPlanner paths), then applies the track's `port-fixes.patch` (the GompeiLib rebuild).
+After editing a track's `final-src` by hand, `training/tools/regen-patch.sh <track>` rewrites its
+`port-fixes.patch` and checks that the port reproduces `final-src` (2025 and 2026 tracks alike).
 `training/tools/sim-smoke.mjs` runs a project headless and fails on exceptions or on mechanisms that
 never move (`--expect-change`); `--auto <name>` picks a routine on the auto chooser.
 
 The robot tracks Turnover and DoomSpiral are made from `2k26-Robot-Code` by
-`training/tools/port-2k26-robot.sh`. That script runs `port_2k26.py` (package and GompeiLib
-renames), then applies the track's `port-fixes.patch`. It rebuilds the same output every time, so
+`training/tools/port-2k26-robot.sh <track>`. That script runs `port_2k26.py` (package and GompeiLib
+renames, Choreo trajectories converted to PathPlanner paths), then applies the track's `port-fixes.patch`. It rebuilds the same output every time, so
 when the team's code changes, re-running the port picks the change up.
 
 ## Status
@@ -120,8 +122,16 @@ when the team's code changes, re-running the port picks the change up.
 
   Turnover and DoomSpiral share 34 lessons on code both robots use (drive, four-bar, intake,
   turret, hood, climber); the page text for these is in `training/rebuilt_2026/shared-lessons.yml`.
+- **PathPlanner-only autos (2026-12-19).** Every robot track's autos are Java sequences of PathPlanner
+  paths, as in Horse. `training/tools/choreo2pathplanner.py` (run by both porters) turns each Choreo
+  trajectory into a `.path` in the `Choreo` folder of the PathPlanner pane. Each path stays within 3 cm of
+  the Choreo samples (it adds waypoints until it does), and keeps the Choreo speed limits, stop points
+  and events. The 2025 robots' `Drive.followPath` uses PathPlanner's `FollowPathCommand` with the reef
+  pose (lesson `reef-path-follow`, which replaces `reef-choreo-follow`). `AutoChooser` and DoomSpiral's
+  `BetterAutoChooser` publish a WPILib `Selectable` at `/Autonomous Modes`, which Elastic 2027 can select from.
+  ChoreoLib is gone from the toolchain.
 - **Verification (2025 tracks).** `npm run training -- check poot redundancy stackup`: 159 snapshots
-  compile. `training/tools/sim-smoke.mjs` runs each finished robot headless through a Choreo auto and
+  compile. `training/tools/sim-smoke.mjs` runs each finished robot headless through an auto and
   teleop and checks the drive, elevator and manipulator actually move; each fully stubbed robot also runs
   without exceptions. Site build and typecheck pass.
 - **Verification (last run).** `npm run training -- check` passes: 248 snapshots compile. The site
@@ -145,7 +155,8 @@ when the team's code changes, re-running the port picks the change up.
 
 | 10 | **Automatic updates** | **Built 2026-12-10, not yet run on the pit computer.** The server's own supervisor (`start.sh`; on Windows also `frc190-training.exe run`) checks every 2 min for new images and releases, warns the IDE (15 s countdown, then back to the knowledge base), saves every open workspace on shutdown, and installs by itself (`frc190svc` is now an admin). The IDE shows the running versions (`/api/version`). Sign-in now requires a GitHub profile Name; the Welcome page has Sign Out and ← Knowledge Base. |
 | 11 | **Real VS Code (code-server)** | **Built 2026-12-13, not yet on the pit computer.** Replaces the Monaco IDE and the hand-made LSP bridge (`lsp.ts` on both sides, removed). Gate spike passed in headless Chrome: code-server behind the proxy in an iframe, "Java: Ready" with 0 problems on Horse final (Lombok, GompeiLib, AdvantageKit), 1.7 GiB with the sim. Local end-to-end: lesson link opens the file, F5 simulates and the page opens DS + AdvantageScope, edits made in VS Code autosave and push, Debug starts JDWP. GitHub tokens are no longer stored in `.git/config` (students have a terminal). Left: Firefox, a team repo, a breakpoint hit by hand, the load test, the sandbox-to-sandbox isolation check (TESTING.md). |
-| 12 | **Hands-on lessons** | **Built 2026-12-15, visuals redone 2026-12-17, waiting for students to try it.** From feedback that pages were text-dense, tools clunky to switch between, and lessons cut off from the IDE. Done: the three-zone IDE page with views, Elastic, the lesson beside the code with links both ways (Show in my code, Open lesson above each TODO); 105 runnable snippets in the docs (Java compiled in the browser, checked in CI); a visual made for each of the 53 Horse lessons and 6 Foundations lessons, with step-by-step tuning simulators where Horse uses closed loops. These replaced two rounds of shared widgets and pictures that were hard to follow; the nine widget engines, the picture kit and the skill catalog are gone (README → Writing lessons). Next, after the review: XRP, Turnover, DoomSpiral, Poot, Redundancy, StackUp. DoomSpiral's `BetterAutoChooser` publishes the old chooser format, which Elastic 2027 can't select from; fix it with that track. |
+| 12 | **Hands-on lessons** | **Built 2026-12-15, visuals redone 2026-12-17, waiting for students to try it.** From feedback that pages were text-dense, tools clunky to switch between, and lessons cut off from the IDE. Done: the three-zone IDE page with views, Elastic, the lesson beside the code with links both ways (Show in my code, Open lesson above each TODO); 105 runnable snippets in the docs (Java compiled in the browser, checked in CI); a visual made for each of the 53 Horse lessons and 6 Foundations lessons, with step-by-step tuning simulators where Horse uses closed loops. These replaced two rounds of shared widgets and pictures that were hard to follow; the nine widget engines, the picture kit and the skill catalog are gone (README → Writing lessons). Next, after the review: XRP, Turnover, DoomSpiral, Poot, Redundancy, StackUp. DoomSpiral's `BetterAutoChooser` now publishes a `Selectable` that Elastic 2027 can select from (fixed 2026-12-19). |
+| 13 | **PathPlanner autos, AdvantageScope visuals, per-lesson tests** | **In progress (approved 2026-12-18).** (1) **Done 2026-12-19**: every robot's autos are PathPlanner (see Done above). (0) Spike done 2026-12-19 ([ADVANTAGESCOPE_EMBED_SPIKE.md](./ADVANTAGESCOPE_EMBED_SPIKE.md)): it worked, but lesson pages don't use it (see 3). (2) **Per-lesson tests for all 53 Horse lessons built 2026-12-19, waiting for review**: JUnit tests tagged per lesson in the student repo, `npm run training -- tests` in CI (earlier lessons pass, this one fails), and **Check my lesson** in VS Code and the lesson pane, which records passes in `.frc190/progress.json` (README "Writing lessons"). (3) **Changed 2026-12-19: AdvantageScope stays out of the lesson pages** (the visuals keep their drawings). Instead each lesson with code to write has its own layout for the IDE's AdvantageScope pane (`training/<course>/ascope/`, README "Writing lessons"); all of Horse's are built (unit 1 checked live in a stand-in IDE; the rest checked against the keys `final` publishes in sim), waiting for review. To reach the student's code, Horse got small seams: the container builds each subsystem in a static `real…()`/`sim…()` method, lesson 10 is two helpers, lesson 29 is `hubDistance(...)`. Turnover and DoomSpiral: tests for their first 33 lessons (setup, drive, controls, four-bar, intake, hood) built 2026-12-19, with the same kind of seams (`modeFor`, `addDataReceivers`, static `real…`/`sim…` builders in the container, `shapeStick`/`shapeTurn` in the shared `DriveCommands`), kept in `port-fixes.patch`; their layouts aren't written yet. Next: the rest of the 2026 tracks, then the 2025 ones, after review. |
 
 What's built but not yet tested for real is tracked in [TESTING.md](./TESTING.md).
 
@@ -201,7 +212,8 @@ noted here, not filed upstream.
 - **GompeiLib `GenericRoller`** exposes no position, so Poot's climber winch (which ends a climb at
   -400 rad) stays team IO.
 - **2025 robots on WPILib 2027 (`2k25-Robot-Code` main):** the Choreo trajectories are schema v1 and
-  the 2027 ChoreoLib only loads v3, so no 2025 auto loads. The porter migrates them.
+  the 2027 ChoreoLib only loads v3, so no 2025 auto loads. Moot in training: the porter converts every
+  trajectory to a PathPlanner path (`training/tools/choreo2pathplanner.py`) and no track uses ChoreoLib.
 - **Poot:**
   - Intake sim builds `ArmFeedforward(kS, kA, kV, kA)`.
   - Climber sim drives one `DCMotorSim` with both the winch and roller voltage, so the roller
@@ -214,7 +226,7 @@ noted here, not filed upstream.
   - StackUp has no trajectory folder on main: it was lost when `deploy/` was split per robot. Its
     A-D paths are identical to Redundancy's, so the port uses those (`port.json` `deployFrom`).
   - StackUp loads its trajectories while its container is built, before `Robot` points Choreo at
-    `deploy/<robot>/choreo`, so none load. The ports set Choreo's folder first.
+    `deploy/<robot>/choreo`, so none load. Moot in training: its autos load PathPlanner paths.
   - Redundancy's `algaeArmAtGoal()` has no `Math.abs`, so the arm counts as at its goal whenever
     it is below it.
   - Redundancy's manipulator sim builds `ArmFeedforward(kS, kV, ...)`, in the wrong order.
@@ -227,4 +239,4 @@ noted here, not filed upstream.
   manipulator roller (which detects algae from them) and StackUp's manipulator (which counts roller
   turns) stay team IO.
 - **Browser Driver Station** sent no alliance station, so autos that flip by alliance (Poot's
-  Choreo routines) never started. It now sends blue 1.
+  routines) never started. It now sends blue 1.

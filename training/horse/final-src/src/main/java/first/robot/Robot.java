@@ -5,6 +5,7 @@
 package first.robot;
 
 import edu.wpi.team190.gompeilib.core.GompeiLib;
+import edu.wpi.team190.gompeilib.core.robot.RobotMode;
 import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
 import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
 import first.robot.util.Elastic;
@@ -27,8 +28,18 @@ public class Robot extends LoggedRobot {
   public Robot() {
 
     // Set up data receivers & replay source
-    // #student 02-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
-    switch (Constants.getMode()) {
+    addDataReceivers(Constants.getMode());
+
+    // Start AdvantageKit logger
+    Logger.start();
+    GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
+    robotContainer = new V3_HorseRobotContainer();
+  }
+
+  /** Tells AdvantageKit where this mode's logs go. Runs before {@code Logger.start()}. */
+  public static void addDataReceivers(RobotMode mode) {
+    // #student 02-logging Add AdvantageKit data receivers for this mode: where should logs go on the robot, in sim, and in replay?
+    switch (mode) {
       case REAL:
         // Running on a real robot, log to a USB stick ("/U/logs")
         Logger.addDataReceiver(new WPILOGWriter());
@@ -53,11 +64,6 @@ public class Robot extends LoggedRobot {
     // #else
     // Logger.addDataReceiver(new NT4Publisher());
     // #endstudent
-
-    // Start AdvantageKit logger
-    Logger.start();
-    GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
-    robotContainer = new V3_HorseRobotContainer();
   }
 
   @Override

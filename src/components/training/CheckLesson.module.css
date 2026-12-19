@@ -1,0 +1,48 @@
+.box {
+  margin: 0.5rem 0 1.25rem;
+}
+.note {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+}
+.passed {
+  margin-left: 0.75rem;
+  color: var(--ifm-color-success-darkest);
+  font-size: 0.9rem;
+}
+.good {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--ifm-color-success-darkest);
+  font-weight: 600;
+}
+.bad {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--ifm-color-danger-darkest);
+  font-weight: 600;
+}
+.list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+.list li {
+  margin: 0.25rem 0;
+}
+.ok > span {
+  color: var(--ifm-color-success);
+}
+.fail > span {
+  color: var(--ifm-color-danger);
+}
+.why {
+  margin-left: 1.3rem;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-800);
+}
+[data-theme='dark'] .passed,
+[data-theme='dark'] .good {
+  color: var(--ifm-color-success-lightest);
+}
+[data-theme='dark'] .bad {
+  color: var(--ifm-color-danger-lightest);
+}

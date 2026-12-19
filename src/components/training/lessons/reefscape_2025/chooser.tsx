@@ -8,7 +8,7 @@ import type { Path25 } from './paths25';
 
 const SHADES = [GREEN, '#3987e5', '#c9a227', '#b26cd9'];
 
-/** The dashboard's auto menu. The new entry only shows up once it's added; picking it shows the paths its routine drives. */
+/** The dashboard's auto menu. The new entry only shows up once it's added; picking it shows the paths its auto drives. */
 export function AutoMenu({ robot, entry, others, paths }: { robot: string; entry: string; others: string[]; paths: { name: string; seconds: number; points: Path25 }[] }): JSX.Element {
   const [added, setAdded] = useState(false);
   const [pick, setPick] = useState(others[0]);
@@ -17,7 +17,7 @@ export function AutoMenu({ robot, entry, others, paths }: { robot: string; entry
   const total = paths.reduce((a, p) => a + p.seconds, 0);
   return (
     <Frame>
-      <Check label="Add the routine to the chooser" on={added} set={(v) => { setAdded(v); setPick(v ? entry : others[0]); }} />
+      <Check label="Add the auto to the chooser" on={added} set={(v) => { setAdded(v); setPick(v ? entry : others[0]); }} />
       <label className={s.slide}>
         <span>Auto</span>
         <select value={pick} onChange={(e) => setPick(e.target.value)}>
@@ -41,7 +41,7 @@ export function AutoMenu({ robot, entry, others, paths }: { robot: string; entry
           </g>
         )}
       </Half25>
-      <Say>{!added ? 'The menu only lists what the container added. Nobody can pick this auto yet.' : chosen ? 'Picked. The routine is built from its function when auto starts, then drives these paths, scoring at the reef between them.' : 'Pick the new one from the menu.'}</Say>
+      <Say>{!added ? 'The menu only lists what the container added. Nobody can pick this auto yet.' : chosen ? 'Picked. Its command is built from its function, then auto drives these paths, scoring at the reef between them.' : 'Pick the new one from the menu.'}</Say>
     </Frame>
   );
 }

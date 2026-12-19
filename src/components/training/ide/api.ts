@@ -1,3 +1,4 @@
+import type { LessonCheckResult } from './lessonBridge';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 /** What the training server runs (GET /api/version): shown in the IDE's status bar and Help: About. */
@@ -131,6 +132,10 @@ export class Api {
   startSim = (course: string) =>
     this.req<{ ok: boolean; diagnostics: Diagnostic[] }>('POST', `/api/workspaces/${course}/sim/start`);
   stopSim = (course: string) => this.req('POST', `/api/workspaces/${course}/sim/stop`);
+  /** Check my lesson: runs that lesson's tests on the student's code. */
+  checkLesson = (course: string, lesson: string) => this.req<LessonCheckResult>('POST', `/api/workspaces/${course}/check-lesson`, { lesson });
+  /** The lessons whose check has passed (.frc190/progress.json). */
+  progress = (course: string) => this.req<{ passed: string[] }>('GET', `/api/workspaces/${course}/progress`);
   applyToolchainUpdate = (course: string) => this.req('POST', `/api/workspaces/${course}/toolchain-update/apply`);
 
   wsUrl(path: string): string {

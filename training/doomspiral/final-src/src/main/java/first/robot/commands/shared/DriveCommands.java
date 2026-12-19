@@ -3,17 +3,6 @@ package first.robot.commands.shared;
 import static org.wpilib.units.Units.Radians;
 import static org.wpilib.units.Units.RadiansPerSecond;
 
-import org.wpilib.math.util.MathUtil;
-import org.wpilib.util.Pair;
-import org.wpilib.math.controller.ProfiledPIDController;
-import org.wpilib.math.filter.SlewRateLimiter;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.kinematics.ChassisVelocities;
-import org.wpilib.math.trajectory.TrapezoidProfile;
-import org.wpilib.math.util.Units;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.Commands;
 import edu.wpi.team190.gompeilib.core.logging.Trace;
 import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
 import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDriveConstants;
@@ -31,6 +20,18 @@ import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.Setter;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.math.controller.ProfiledPIDController;
+import org.wpilib.math.filter.SlewRateLimiter;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.util.Units;
+import org.wpilib.util.Pair;
 
 public final class DriveCommands {
   /**
@@ -38,7 +39,6 @@ public final class DriveCommands {
    * 2027's TrapezoidProfile computes infinity * 0 = NaN with it, so use a huge finite number.
    */
   private static final double UNLIMITED_ACCELERATION = 1e6;
-
 
   @Setter private static double lastCardinalDirection = 0.0;
   @Getter private static double slowFactor = 0.5;
@@ -82,22 +82,12 @@ public final class DriveCommands {
     return Commands.run(
         () -> {
           // Apply deadband
-          // #student shared-deadband Turn the sticks into a magnitude and a direction: deadband them, and square the magnitude for finer control.
-          double linearMagnitude =
-              MathUtil.applyDeadband(
-                  Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
-                  driveConstants.driverDeadband);
-          Rotation2d linearDirection =
-              new Rotation2d(xSupplier.getAsDouble(), ySupplier.getAsDouble());
-
-          double omega =
-              MathUtil.applyDeadband(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
-          linearMagnitude *= linearMagnitude;
-          // #else
-          // double linearMagnitude = 0.0;
-          // Rotation2d linearDirection = Rotation2d.ZERO;
-          // double omega = 0.0;
-          // #endstudent
+          Translation2d linear =
+              shapeStick(
+                  xSupplier.getAsDouble(), ySupplier.getAsDouble(), driveConstants.driverDeadband);
+          double linearMagnitude = linear.getNorm();
+          Rotation2d linearDirection = linear.getAngle().orElse(Rotation2d.ZERO);
+          double omega = shapeTurn(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
 
           // Calculate new linear velocities
 
@@ -146,9 +136,11 @@ public final class DriveCommands {
 
           // #student shared-robot-relative The speeds are field-relative; the drive needs robot-relative. Convert using the robot's heading (flipped for red).
           ChassisVelocities chassisSpeeds =
-              new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular).toRobotRelative(AllianceFlipUtil.apply(rotationSupplier.get()));
+              new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular)
+                  .toRobotRelative(AllianceFlipUtil.apply(rotationSupplier.get()));
           // #else
-          // ChassisVelocities chassisSpeeds = new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular);
+          // ChassisVelocities chassisSpeeds = new ChassisVelocities(fieldRelativeXVel,
+          // fieldRelativeYVel, angular);
           // #endstudent
 
           Logger.recordOutput("Drive/JoystickDrive/chassisSpeeds", chassisSpeeds);
@@ -211,11 +203,15 @@ public final class DriveCommands {
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
         AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
 
-    driveConstants.autoAlignConstants.rotationGains().onChange(g ->
-            omegaController.setPID(
-                driveConstants.autoAlignConstants.rotationGains().kP().get(),
-                0,
-                driveConstants.autoAlignConstants.rotationGains().kD().get()));
+    driveConstants
+        .autoAlignConstants
+        .rotationGains()
+        .onChange(
+            g ->
+                omegaController.setPID(
+                    driveConstants.autoAlignConstants.rotationGains().kP().get(),
+                    0,
+                    driveConstants.autoAlignConstants.rotationGains().kD().get()));
 
     return Commands.sequence(
         Commands.runOnce(ShotCalculator::clear),
@@ -276,11 +272,15 @@ public final class DriveCommands {
         driveConstants.autoAlignConstants.rotationConstraints().goalTolerance().get().in(Radians),
         AutoAlignCommand.ANGULAR_VELOCITY_TOLERANCE);
 
-    driveConstants.autoAlignConstants.rotationGains().onChange(g ->
-            omegaController.setPID(
-                driveConstants.autoAlignConstants.rotationGains().kP().get(),
-                0,
-                driveConstants.autoAlignConstants.rotationGains().kD().get()));
+    driveConstants
+        .autoAlignConstants
+        .rotationGains()
+        .onChange(
+            g ->
+                omegaController.setPID(
+                    driveConstants.autoAlignConstants.rotationGains().kP().get(),
+                    0,
+                    driveConstants.autoAlignConstants.rotationGains().kD().get()));
 
     return joystickDrive(
         drive,
@@ -368,11 +368,41 @@ public final class DriveCommands {
     return Commands.run(
             () ->
                 drive.runVelocity(
-                    new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
-                            omegaController,
-                            targetRotation.get().getRadians(),
-                            currentRotation.get().getRadians())).toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
+                    new ChassisVelocities(
+                            0.0,
+                            0.0,
+                            AutoAlignCommand.calculate(
+                                omegaController,
+                                targetRotation.get().getRadians(),
+                                currentRotation.get().getRadians()))
+                        .toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
         .beforeStarting(ShotCalculator::clear);
+  }
+
+  /**
+   * How hard the driver is pushing the drive stick, and which way: a vector whose length goes from
+   * 0 (not pushed, or only pushed a little) to 1 (all the way).
+   */
+  public static Translation2d shapeStick(double x, double y, double deadband) {
+    // #student shared-deadband Turn the stick into a magnitude and a direction: deadband the magnitude, and square it for finer control.
+    double linearMagnitude = MathUtil.applyDeadband(Math.hypot(x, y), deadband);
+    Rotation2d linearDirection = new Rotation2d(x, y);
+    linearMagnitude *= linearMagnitude;
+    return new Translation2d(linearMagnitude, linearDirection);
+    // #else
+    // return Translation2d.ZERO;
+    // #endstudent
+  }
+
+  /**
+   * How hard the driver is pushing the turn stick, from -1 to 1, with small pushes counted as none.
+   */
+  public static double shapeTurn(double omega, double deadband) {
+    // #student shared-deadband Deadband the turn stick too.
+    return MathUtil.applyDeadband(omega, deadband);
+    // #else
+    // return 0.0;
+    // #endstudent
   }
 
   public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {
@@ -434,15 +464,18 @@ public final class DriveCommands {
         () -> {
           // #student drive-aim-at-hub Turn in place toward the hub angle from RobotState: no x/y speed, rotation from the PID helper, converted to robot-relative.
           drive.runVelocity(
-              new ChassisVelocities(0.0, 0.0, AutoAlignCommand.calculate(
-                      omegaController,
-                      V1_DoomSpiralRobotState.getRobotToHubAngle().getRadians(),
-                      V1_DoomSpiralRobotState.getHeading().getRadians())).toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
+              new ChassisVelocities(
+                      0.0,
+                      0.0,
+                      AutoAlignCommand.calculate(
+                          omegaController,
+                          V1_DoomSpiralRobotState.getRobotToHubAngle().getRadians(),
+                          V1_DoomSpiralRobotState.getHeading().getRadians()))
+                  .toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
           // #else
           // #endstudent
         });
   }
-
 
   public static Command wheelRadiusCharacterization(
       SwerveDrive drive, SwerveDriveConstants driveConstants) {

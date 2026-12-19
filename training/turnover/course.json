@@ -1,4 +1,6 @@
 {
+  "tests": true,
+  "ascope": { "liveMode": "nt4-akit" },
   "title": "Turnover",
   "templateRepo": "Team-190/turnover-training-template",
   "studentRepoPrefix": "turnover-",
@@ -9,7 +11,6 @@
     "AdvantageKit",
     "Phoenix6",
     "PathplannerLib",
-    "ChoreoLib",
     "GompeiLib"
   ],
   "lessons": [

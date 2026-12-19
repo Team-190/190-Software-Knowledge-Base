@@ -20,7 +20,7 @@ const MENU: Record<string, Timed[]> = {
   'Left Trench Anti Bucks Crosses': [ANTI_BUCKS_CROSSES],
   'Right Trench Anti Bucks Crosses': [other(ANTI_BUCKS_CROSSES)],
 };
-/** Picking an auto only gets it ready. It waits until autonomous makes its routine active. */
+/** Picking an auto only gets it ready. Its command waits until autonomous starts it. */
 export function PickThenWait(): JSX.Element {
   const [auto, setAuto] = useState('Left Trench Simple');
   const [on, setOn] = useState<'off' | 'auto'>('off');
@@ -70,12 +70,12 @@ export function PickThenWait(): JSX.Element {
         <Parts
           rows={[
             { name: 'Gains and preview', does: 'set when you picked it', is: 'good' },
-            { name: 'routine.active()', does: on === 'auto' ? 'true' : 'false', is: on === 'auto' ? 'good' : 'off' },
+            { name: 'Autonomous', does: on === 'auto' ? 'started' : 'not yet', is: on === 'auto' ? 'good' : 'off' },
             { name: 'Your sequence', does: on === 'auto' ? 'running' : 'waiting', is: on === 'auto' ? 'on' : 'off' },
           ]}
         />
       </svg>
-      <Say>{on === 'auto' ? 'The routine became active, so its trigger started your sequence.' : 'It’s picked, and nothing moves. Switch to Autonomous.'}</Say>
+      <Say>{on === 'auto' ? 'Autonomous started, so the chooser scheduled your sequence.' : 'It’s picked, and nothing moves. Switch to Autonomous.'}</Say>
     </Frame>
   );
 }

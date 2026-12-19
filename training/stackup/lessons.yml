@@ -219,7 +219,7 @@ lessons:
     time: 25 min
     objectives:
       - Build a long command sequence
-      - Use a trajectory's start pose
+      - Use a path's start pose
     idea: |
       StackUp's autos are one long `Commands.sequence`. Step through the 4 Piece Left auto:
 
@@ -233,6 +233,6 @@ lessons:
         do: Follow `autoARight`, with the LEFT paths and the other posts.
         checkpoint: "**Build** succeeds."
     hints:
-      - "A Choreo trajectory has `getInitialPose(flipped)`. It returns an `Optional`."
-      - "`AllianceFlipUtil.shouldFlip()` says whether to flip."
+      - "`AutoPaths.load(name)` gives a PathPlanner path. It has `getStartingHolonomicPose()`, which returns an `Optional`."
+      - "`AllianceFlipUtil.apply(pose)` flips a pose for red, and leaves it alone for blue."
     check: Pick "4 Piece Left" in the IDE and enable autonomous. StackUp drives its paths.

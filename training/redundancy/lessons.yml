@@ -286,10 +286,10 @@ lessons:
     title: Adding an auto
     time: 10 min
     objectives:
-      - Register a routine on a chooser
+      - Register an auto on a chooser
     idea: |
       Autos are picked from a menu on the dashboard: the IDE's Auto dropdown. Each entry is a name, and a function that
-      builds the routine when auto starts:
+      builds the auto's command once it's picked:
 
       <RedundancyMenu />
     steps:
@@ -299,5 +299,5 @@ lessons:
           intake, the superstructure and the cameras.
         checkpoint: "**Build** succeeds."
     hints:
-      - "`autoChooser.addRoutine(name, () -> ...)`. The cameras are `vision.getCameras()`."
+      - "`autoChooser.addCmd(name, () -> ...)`. The cameras are `vision.getCameras()`."
     check: Pick it in the IDE and enable autonomous. Redundancy follows its paths (`Auto/Setpoint`).

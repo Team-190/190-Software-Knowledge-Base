@@ -1,18 +1,17 @@
 package first.robot;
 
 import edu.wpi.team190.gompeilib.core.GompeiLib;
-import choreo.Choreo;
+import com.pathplanner.lib.util.FlippingUtil;
 import com.ctre.phoenix6.SignalLogger;
 import first.robot.FieldConstants.Reef.ReefState;
 import first.robot.RobotState.RobotMode;
 import first.robot.subsystems.v1_StackUp.V1_StackUpRobotContainer;
 import first.robot.util.Alert;
+import first.robot.util.AllianceFlipUtil;
 import first.robot.util.Alert.AlertType;
 import first.robot.util.CanivoreReader;
 import first.robot.util.PhoenixUtil;
 import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
-import java.io.File;
-import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -26,7 +25,6 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.math.util.MathShared;
 import org.wpilib.math.util.MathSharedStore;
-import org.wpilib.system.Filesystem;
 import org.wpilib.system.RobotController;
 import org.wpilib.system.Timer;
 
@@ -137,19 +135,10 @@ public class Robot extends LoggedRobot {
     canivoreErrorTimer.restart();
     disabledTimer.reset();
     disabledTimer.start();
-    // Each robot's Choreo trajectories are in deploy/<robot>/choreo. Point Choreo there before the
-    // robot container is built: some autos load their trajectories while it is constructed.
-    try {
-      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
-      m.setAccessible(true);
-      m.invoke(
-          null,
-          new File(
-              Filesystem.getDeployDirectory(),
-              Constants.ROBOT.name().toLowerCase().replaceFirst("_sim", "") + "/choreo"));
-    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
-      throw new RuntimeException(e);
-    }
+    // PathPlanner flips and mirrors paths across the field. It assumes the 2026 field, so give it
+    // Reefscape's (2025) size before any auto is built.
+    FlippingUtil.fieldSizeX = AllianceFlipUtil.fieldLength;
+    FlippingUtil.fieldSizeY = AllianceFlipUtil.fieldWidth;
 
     RobotController.setBrownoutVoltages(6, 6.5);
     // Instantiate our RobotContainer. This will perform all our button bindings,

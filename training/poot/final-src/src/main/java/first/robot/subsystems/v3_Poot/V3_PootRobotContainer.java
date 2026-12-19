@@ -51,7 +51,7 @@ import first.robot.subsystems.v3_Poot.superstructure.intake.V3_PootIntakeConstan
 import first.robot.subsystems.v3_Poot.superstructure.manipulator.V3_PootManipulator;
 import first.robot.subsystems.v3_Poot.superstructure.manipulator.V3_PootManipulatorConstants.ManipulatorRollerState;
 import first.robot.util.ControllerUtil;
-import first.robot.util.LoggedChoreo.ChoreoChooser;
+import first.robot.util.AutoChooser;
 import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
 import org.wpilib.tunable.Tunable;
 import org.littletonrobotics.junction.Logger;
@@ -83,7 +83,7 @@ public class V3_PootRobotContainer implements RobotContainer {
       ControllerUtil.withoutDeadband(new CommandXboxController(1));
 
   // Auto chooser
-  private final ChoreoChooser autoChooser = new ChoreoChooser();
+  private final AutoChooser autoChooser = new AutoChooser();
 
   public V3_PootRobotContainer() {
 
@@ -385,23 +385,23 @@ public class V3_PootRobotContainer implements RobotContainer {
     autoChooser.addCmd(
         "Wheel Radius Characterization", () -> DriveCommands.wheelRadiusCharacterization(drive));
     // #student poot-autos Add the 4-piece right auto ("4 Piece Right Early Madtown") to the chooser.
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Right Early Madtown",
         () -> AutonomousCommands.autoERight(drive, superstructure, intake, manipulator));
     // #else
     // #endstudent
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Right Late Madtown",
         () -> AutonomousCommands.autoERightBack(drive, superstructure, intake, manipulator));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Left Early Madtown",
         () -> AutonomousCommands.autoELeft(drive, superstructure, intake, manipulator));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Left Late Madtown",
         () -> AutonomousCommands.autoELeftBack(drive, superstructure, intake, manipulator));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "Algae", () -> AutonomousCommands.autoFLeft(drive, superstructure, intake, manipulator));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "1 piece do nothing",
         () -> AutonomousCommands.autoFLeftMinimal(drive, superstructure, intake, manipulator));
     Tunables.publish("Autonomous Modes", autoChooser);

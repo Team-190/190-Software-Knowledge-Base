@@ -4,7 +4,7 @@ import org.wpilib.math.shape.Rectangle2d;
 import org.wpilib.driverstation.MatchState;
 import static org.wpilib.units.Units.*;
 
-import choreo.auto.AutoTrajectory;
+import com.pathplanner.lib.path.PathPlannerPath;
 import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.*;
 import org.wpilib.math.interpolation.InterpolatingTreeMap;
@@ -32,9 +32,9 @@ import first.robot.commands.shared.DriveCommands;
 import first.robot.subsystems.v2_Turnover.shooter.V2_TurnoverShooterConstants;
 import first.robot.subsystems.v2_Turnover.shooter.V2_TurnoverShotCalculator;
 import first.robot.util.AllianceFlipUtil;
+import first.robot.util.AutoPaths;
 import first.robot.util.HubActivePeriod;
 import first.robot.util.NTPrefixes;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -530,12 +530,9 @@ public class V2_TurnoverRobotState {
     field.getObject("trajectory").setPoses(trajectory);
   }
 
-  public static void setAutoTrajectory(AutoTrajectory... trajectories) {
-    setAutoTrajectory(
-        Arrays.stream(trajectories)
-            .flatMap(traj -> Arrays.stream(traj.getRawTrajectory().getPoses()))
-            .map(AllianceFlipUtil::apply)
-            .toArray(Pose2d[]::new));
+  /** Shows the auto's paths on the field (flipped for red). */
+  public static void setAutoTrajectory(PathPlannerPath... paths) {
+    setAutoTrajectory(AutoPaths.poses(paths));
   }
 
   public static void setAutoTrajectory() {

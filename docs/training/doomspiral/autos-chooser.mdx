@@ -23,8 +23,8 @@ import Code0 from '!!raw-loader!@site/training/doomspiral/final-src/src/main/jav
 
 ## The idea
 
-DoomSpiral's autos are drawn in **Choreo**. Each one is a **routine** that waits until it becomes active, and your code
-hangs on that:
+DoomSpiral's autos are drawn in **PathPlanner**. Each one is a **command** built from its paths, and the chooser holds it
+until Autonomous starts:
 
 <PickThenWait />
 
@@ -34,7 +34,7 @@ hangs on that:
 
 <Exercise title="The auto chooser" course="doomspiral" lesson="autos-chooser" file="src/main/java/first/robot/subsystems/v1_DoomSpiral/V1_DoomSpiralRobotContainer.java">
 
-1. **Add every auto.** In `configureAutos()`, add a routine configuration for each name in the menu, from its class's
+1. **Add every auto.** In `configureAutos()`, add a configuration for each name in the menu, from its class's
    `getAutoRoutine(...)`. Most of them also take the return-to-mid chooser and the path-adjustment supplier.
 
    ✅ **Check:** Simulate. `Autonomous Modes` lists your autos.

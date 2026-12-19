@@ -15,7 +15,7 @@ import org.wpilib.math.util.Units;
 /**
  * StackUp's drivetrain, described for GompeiLib's {@code SwerveDrive}. The module layout, gear ratios
  * and gains come from the CTRE Tuner X file ({@link TunerConstantsV1_StackUp}); mass, MOI and wheel
- * friction come from StackUp's Choreo project.
+ * friction are in deploy/pathplanner/settings.json (first measured for StackUp's Choreo project).
  */
 public class DriveConstants {
   public static final DriveConfig DRIVE_CONFIG =
@@ -74,7 +74,7 @@ public class DriveConstants {
   //     Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
   // #endstudent
 
-  /** Choreo trajectory following (see {@link Drive#choreoDrive}). */
+  /** Path following in auto (see {@link Drive#followPath}). */
   public static final Gains AUTO_TRANSLATION_GAINS =
       Gains.builder().withPrefix("Drive/Auto/Translation").withKP(10.0).withKD(0.0).build();
 

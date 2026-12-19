@@ -12,6 +12,8 @@
     "GompeiLib"
   ],
   "source": "final-src",
+  "tests": true,
+  "ascope": { "liveMode": "nt4-akit" },
   "solutionsRepo": "Team-190/horse-training-solutions",
   "lessons": [
     {

@@ -17,14 +17,14 @@ import Code0 from '!!raw-loader!@site/training/redundancy/final-src/src/main/jav
   total={55}
   time="10 min"
   unit="Autos"
-  objectives={['Register a routine on a chooser']}
+  objectives={['Register an auto on a chooser']}
   prerequisites={[<a href="./algae-sequence">Algae from the reef</a>]}
 />
 
 ## The idea
 
 Autos are picked from a menu on the dashboard: the IDE's Auto dropdown. Each entry is a name, and a function that
-builds the routine when auto starts:
+builds the auto's command once it's picked:
 
 <RedundancyMenu />
 
@@ -47,7 +47,7 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-`autoChooser.addRoutine(name, () -> ...)`. The cameras are `vision.getCameras()`.
+`autoChooser.addCmd(name, () -> ...)`. The cameras are `vision.getCameras()`.
 
 </Hint>
 

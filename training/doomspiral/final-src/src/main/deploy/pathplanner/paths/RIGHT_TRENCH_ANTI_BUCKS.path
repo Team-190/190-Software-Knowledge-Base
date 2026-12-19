@@ -1,0 +1,348 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 4.428,
+        "y": 0.3954
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 5.1408,
+        "y": 0.4176
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 6.5666,
+        "y": 0.446
+      },
+      "prevControl": {
+        "x": 5.8536,
+        "y": 0.434
+      },
+      "nextControl": {
+        "x": 6.9854,
+        "y": 0.453
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 7.8317,
+        "y": 0.4929
+      },
+      "prevControl": {
+        "x": 7.4153,
+        "y": 0.4391
+      },
+      "nextControl": {
+        "x": 7.9377,
+        "y": 0.5066
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 8.527,
+        "y": 0.9034
+      },
+      "prevControl": {
+        "x": 8.5256,
+        "y": 0.8015
+      },
+      "nextControl": {
+        "x": 8.5364,
+        "y": 1.6011
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 8.527,
+        "y": 3.0138
+      },
+      "prevControl": {
+        "x": 8.5664,
+        "y": 2.3172
+      },
+      "nextControl": {
+        "x": 8.5246,
+        "y": 3.0557
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 8.0724,
+        "y": 2.7257
+      },
+      "prevControl": {
+        "x": 8.0957,
+        "y": 2.7445
+      },
+      "nextControl": {
+        "x": 7.8128,
+        "y": 2.5157
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 7.3373,
+        "y": 2.0416
+      },
+      "prevControl": {
+        "x": 7.5786,
+        "y": 2.2721
+      },
+      "nextControl": {
+        "x": 6.9659,
+        "y": 1.6868
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 6.2276,
+        "y": 0.9724
+      },
+      "prevControl": {
+        "x": 6.5973,
+        "y": 1.329
+      },
+      "nextControl": {
+        "x": 6.0348,
+        "y": 0.7865
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 5.5037,
+        "y": 0.394
+      },
+      "prevControl": {
+        "x": 5.7843,
+        "y": 0.4304
+      },
+      "nextControl": {
+        "x": 5.5033,
+        "y": 0.394
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 5.5027,
+        "y": 0.3939
+      },
+      "prevControl": {
+        "x": 5.5031,
+        "y": 0.3939
+      },
+      "nextControl": {
+        "x": 5.017,
+        "y": 0.3309
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.005,
+        "y": 0.3891
+      },
+      "prevControl": {
+        "x": 4.4946,
+        "y": 0.3915
+      },
+      "nextControl": {
+        "x": 3.7475,
+        "y": 0.3879
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.2327,
+        "y": 0.3803
+      },
+      "prevControl": {
+        "x": 3.4901,
+        "y": 0.3844
+      },
+      "nextControl": {
+        "x": 3.1341,
+        "y": 0.3787
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 2.9094,
+        "y": 0.3876
+      },
+      "prevControl": {
+        "x": 3.0068,
+        "y": 0.3595
+      },
+      "nextControl": {
+        "x": 2.6522,
+        "y": 0.4617
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.0215,
+        "y": 0.9591
+      },
+      "prevControl": {
+        "x": 2.9464,
+        "y": 0.8475
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 1,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 2,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 3,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 4,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 5,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 6,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 7,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 8,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 9,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 10,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 11,
+      "rotationDegrees": 90.0
+    },
+    {
+      "waypointRelativePos": 12,
+      "rotationDegrees": 90.0
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Max turn 0 deg/s",
+      "minWaypointRelativePos": 3,
+      "maxWaypointRelativePos": 4,
+      "constraints": {
+        "maxVelocity": 3.7,
+        "maxAcceleration": 9.5,
+        "maxAngularVelocity": 0.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
+      "name": "Max turn 0 deg/s",
+      "minWaypointRelativePos": 8,
+      "maxWaypointRelativePos": 12,
+      "constraints": {
+        "maxVelocity": 3.7,
+        "maxAcceleration": 9.5,
+        "maxAngularVelocity": 0.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
+      "name": "Max speed 0.55 m/s",
+      "minWaypointRelativePos": 2,
+      "maxWaypointRelativePos": 4,
+      "constraints": {
+        "maxVelocity": 0.55,
+        "maxAcceleration": 9.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
+      "name": "Max speed 2 m/s",
+      "minWaypointRelativePos": 6,
+      "maxWaypointRelativePos": 9,
+      "constraints": {
+        "maxVelocity": 2.0,
+        "maxAcceleration": 9.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.7,
+    "maxAcceleration": 9.5,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": 159.36
+  },
+  "reversed": false,
+  "folder": "Choreo",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": 90.0
+  },
+  "useDefaultConstraints": false
+}

@@ -1,51 +1,39 @@
 package first.robot.util;
 
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.MatchState;
-
-import choreo.auto.AutoRoutine;
-import choreo.util.ChoreoAlert;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.networktables.NetworkTable;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.networktables.StringArrayPublisher;
-import org.wpilib.networktables.StringPublisher;
-import org.wpilib.networktables.StringSubscriber;
-import org.wpilib.util.Alert;
-import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.framework.RobotBase;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
-import org.wpilib.command2.Commands;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.Setter;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.tunable.ComplexTunable;
+import org.wpilib.tunable.TunableConfig;
+import org.wpilib.tunable.TunableOption;
+import org.wpilib.tunable.TunableTable;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.util.Alert;
 
 /**
- * An Choreo specific {@code SendableChooser} that allows for the selection of {@link AutoRoutine}s
- * at runtime via a <a
- * href="https://docs.wpilib.org/en/stable/docs/software/dashboards/index.html#dashboards">Dashboard</a>.
+ * The autonomous chooser on the dashboard: named auto commands, each built only when it is picked
+ * (while disabled, once the alliance is known), so starting auto never waits on loading paths.
  *
- * <p>This chooser takes a <a href="https://en.wikipedia.org/wiki/Lazy_loading">lazy loading</a>
- * approach to {@link AutoRoutine}s, only generating the {@link AutoRoutine} when it is selected.
- * This approach has the benefit of not loading all autos on startup, but also not loading the auto
- * during auto start causing a delay.
- *
- * <p>Once the {@link BetterAutoChooser} is made you can add {@link AutoRoutine}s to it using {@link
- * #addRoutine} or add {@link Command}s to it using {@link #addCmd}. Similar to {@code
- * SendableChooser} this chooser can be added to the {@code SmartDashboard} using {@code
- * SmartDashboard.putData(Sendable)}.
- *
- * <p>You can set the Robot's autonomous command to the chooser's chosen auto routine via <code>
- * RobotModeTriggers.autonomous.whileTrue(chooser.autoSchedulingCmd());</code>
+ * <p>On top of a plain chooser it can put the robot at the picked auto's starting pose, and run a
+ * command as soon as an auto is picked (for example, to show its path in AdvantageScope).
  */
-public class BetterAutoChooser {
+public class BetterAutoChooser implements ComplexTunable {
   private final String DO_NOTHING_NAME;
   private static final Alert selectedNonexistentAuto =
-      ChoreoAlert.alert("Selected an auto that isn't an option", Alert.Level.HIGH);
+      new Alert(
+          "BetterAutoChooser.selectedNonexistentAuto",
+          "Selected an auto that isn't an option",
+          Alert.Level.HIGH);
 
   private final HashMap<String, Supplier<Command>> autoRoutines = new HashMap<>();
   private final HashMap<String, Supplier<Pose2d>> startingPoses = new HashMap<>();
@@ -157,53 +145,9 @@ public class BetterAutoChooser {
     return nameAtGeneration;
   }
 
-  /**
-   * Add an AutoRoutine to the chooser.
-   *
-   * <p>This is done to load AutoRoutines when and only when they are selected, in order to save
-   * memory and file loading time for unused AutoRoutines.
-   *
-   * <p>The generators are only run when the DriverStation is disabled and the alliance is known.
-   *
-   * <p>One way to keep this clean is to make an `Autos` class that all of your subsystems/resources
-   * are <a href="https://en.wikipedia.org/wiki/Dependency_injection">dependency injected</a> into.
-   * Then create methods inside that class that take an {@link AutoFactory} and return an {@link
-   * AutoRoutine}.
-   *
-   * <h3>Example:</h3>
-   *
-   * <pre><code>
-   * BetterAutoChooser chooser;
-   * Autos autos = new Autos(swerve, shooter, intake, feeder);
-   * public Robot() {
-   *   chooser = new BetterAutoChooser("/Choosers");
-   *   SmartDashboard.putData(chooser);
-   *   // fourPieceRight is a method that accepts an AutoFactory and returns an AutoRoutine.
-   *   chooser.addRoutine("4 Piece right", autos::fourPieceRight);
-   *   chooser.addRoutine("4 Piece Left", autos::fourPieceLeft);
-   *   chooser.addRoutine("3 Piece Close", autos::threePieceClose);
-   * }
-   * </code></pre>
-   *
-   * @param name The name of the auto routine.
-   * @param generator The function that generates the auto routine.
-   * @return This {@link BetterAutoChooser} instance, to allow for method chaining.
-   */
-  public BetterAutoChooser addRoutine(String name, Supplier<AutoRoutine> generator) {
-    autoRoutines.put(name, () -> generator.get().cmd());
-    options = autoRoutines.keySet().toArray(new String[0]);
-    return this;
-  }
-
-  public BetterAutoChooser addRoutine(
-      String name, Supplier<AutoRoutine> generator, Supplier<Pose2d> startingPose) {
-    startingPoses.put(name, startingPose);
-    return addRoutine(name, generator);
-  }
-
   public BetterAutoChooser addRoutineConfig(String name, AutoRoutineConfiguration config) {
     onSelectCommand.put(name, config.prerunCmd());
-    return addRoutine(name, config.autoRoutine(), config.startingPose());
+    return addCmd(name, config.autoCommand(), config.startingPose());
   }
 
   /**
@@ -220,9 +164,9 @@ public class BetterAutoChooser {
    * BetterAutoChooser chooser;
    * Autos autos = new Autos(swerve, shooter, intake, feeder);
    * public Robot() {
-   *   chooser = new BetterAutoChooser("/Choosers");
-   *   SmartDashboard.putData(chooser);
-   *   // fourPieceLeft is a method that accepts an AutoFactory and returns a command.
+   *   chooser = new BetterAutoChooser();
+   *   chooser.publish("Autonomous Modes");
+   *   // fourPieceLeft is a method that returns a command.
    *   chooser.addCmd("4 Piece left", autos::fourPieceLeft);
    *   chooser.addCmd("Just Shoot", shooter::shoot);
    * }
@@ -231,7 +175,6 @@ public class BetterAutoChooser {
    * @param name The name of the autonomous command.
    * @param generator The function that generates an autonomous command.
    * @return This {@link BetterAutoChooser} instance, to allow for method chaining.
-   * @see BetterAutoChooser#addRoutine
    */
   public BetterAutoChooser addCmd(String name, Supplier<Command> generator) {
     autoRoutines.put(name, generator);
@@ -264,38 +207,53 @@ public class BetterAutoChooser {
     return generatedCommand;
   }
 
-  // WPILib 2027 removed Sendable and SmartDashboard.putData. publish() and update() write the same
-  // "String Chooser" topics under /SmartDashboard/<name> directly, so dashboards still see it.
-  private StringArrayPublisher optionsPublisher;
-  private StringPublisher activePublisher;
-  private StringSubscriber selectedSubscriber;
-  private String lastRequested;
-
-  /** Publishes this chooser to NetworkTables at /SmartDashboard/{@code name}. */
+  /**
+   * Publishes this chooser as a {@code Selectable} at /{@code name}, the format Elastic's ComboBox
+   * Chooser and the IDE's Auto menu read (like Horse's and Turnover's {@code
+   * LoggedNetworkChooser}).
+   */
   public void publish(String name) {
-    NetworkTable table = NetworkTableInstance.getDefault().getTable("SmartDashboard").getSubTable(name);
-    table.getStringTopic(".type").publish().set("String Chooser");
-    table.getBooleanTopic(".controllable").publish().set(true);
-    table.getStringTopic("default").publish().set(DO_NOTHING_NAME);
-    optionsPublisher = table.getStringArrayTopic("options").publish();
-    activePublisher = table.getStringTopic("active").publish();
-    selectedSubscriber = table.getStringTopic("selected").subscribe(DO_NOTHING_NAME);
+    Tunables.publish(name, this);
   }
 
-  /** Call every loop: picks up a new selection from the dashboard and publishes the state. */
+  /** Call every loop: rebuilds the picked auto if the alliance changed. */
   public void update() {
-    if (optionsPublisher == null) return;
-    optionsPublisher.set(options);
-    String requested = selectedSubscriber.get();
-    if (!requested.equals(lastRequested)) {
-      lastRequested = requested;
-      select(requested);
-    }
-    activePublisher.set(select(selected));
+    select(selected);
   }
 
+  @Override
+  public void publishTunable(TunableTable table) {
+    table.publishValue(
+        "default",
+        () -> DO_NOTHING_NAME,
+        null,
+        String.class,
+        TunableConfig.of(TunableOption.IMMUTABLE));
+    table.publishValue(
+        "options", () -> options, null, String[].class, TunableConfig.of(TunableOption.IMMUTABLE));
+    table.publishValue(
+        "selected",
+        () -> selected,
+        this::select,
+        String.class,
+        TunableConfig.of(TunableOption.ROBUST));
+    table.publishValue(
+        "active",
+        () -> select(selected),
+        null,
+        String.class,
+        TunableConfig.of(TunableOption.IMMUTABLE));
+  }
+
+  @Override
+  public String getTunableType() {
+    return "Selectable";
+  }
+
+  /**
+   * An auto for {@link #addRoutineConfig}: its command, where it starts, and what to run once
+   * picked.
+   */
   public record AutoRoutineConfiguration(
-      Supplier<AutoRoutine> autoRoutine,
-      Supplier<Pose2d> startingPose,
-      Supplier<Command> prerunCmd) {}
+      Supplier<Command> autoCommand, Supplier<Pose2d> startingPose, Supplier<Command> prerunCmd) {}
 }

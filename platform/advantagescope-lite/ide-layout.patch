@@ -1,0 +1,57 @@
+diff --git a/src/main/lite/main.ts b/src/main/lite/main.ts
+index 71d72db..ed5884d 100644
+--- a/src/main/lite/main.ts
++++ b/src/main/lite/main.ts
+@@ -331,6 +331,17 @@ async function openUploadAsset() {
+   port.postMessage(null);
+ }
+ 
++/** FRC 190 training platform: `origin` is this site (this host, or under its parent domain). */
++function frc190SameSite(origin: string): boolean {
++  try {
++    const host = new URL(origin).hostname;
++    const parent = location.hostname.split(".").slice(1).join(".");
++    return host === location.hostname || (parent.includes(".") && (host === parent || host.endsWith("." + parent)));
++  } catch {
++    return false;
++  }
++}
++
+ async function initHub() {
+   // Create message ports
+   const channel = new MessageChannel();
+@@ -386,6 +397,34 @@ async function initHub() {
+   if (state !== null) sendMessage(hubPort, "restore-state", state);
+   sendMessage(hubPort, "show-when-ready");
+ 
++  // FRC 190 training platform: inside the web IDE (`nt` set), the IDE sends the layout for the lesson
++  // the student has open: AdvantageScope's own Export Layout file (or a bare hub state), and the live
++  // mode its keys are written for. Only the frame's parent may, and only from this site.
++  if (new URLSearchParams(location.search).has("nt")) {
++    window.addEventListener("message", (event) => {
++      if (event.source !== window.parent || !frc190SameSite(event.origin)) return;
++      const message = event.data;
++      if (!message || typeof message !== "object" || message.type !== "frc190-layout") return;
++      const layout = message.layout;
++      const hubState = Array.isArray(layout?.hubs) ? layout.hubs[0]?.state : layout;
++      if (!hubState || typeof hubState !== "object" || typeof hubState.tabs !== "object") return;
++      if (LITE_ALLOWED_LIVE_MODES.includes(message.liveMode)) {
++        let livePrefs = DISTRIBUTION === Distribution.LiteDS ? DEFAULT_PREFS_LITEDS : DEFAULT_PREFS;
++        let livePrefsRaw = localStorage.getItem(LocalStorageKeys.PREFS);
++        if (livePrefsRaw !== null) mergePreferences(livePrefs, JSON.parse(livePrefsRaw));
++        if (livePrefs.liveMode !== message.liveMode) {
++          livePrefs.liveMode = message.liveMode;
++          localStorage.setItem(LocalStorageKeys.PREFS, JSON.stringify(livePrefs));
++          sendMessage(hubPort, "set-preferences", livePrefs);
++          sendMessage(hubPort, "start-live", "robot");
++        }
++      }
++      sendMessage(hubPort, "restore-state", hubState);
++    });
++    // Nothing secret in it, and the IDE's origin isn't known here: any parent may hear it.
++    window.parent.postMessage({ type: "frc190-ready" }, "*");
++  }
++
+   // Add cursor event handlers
+   HUB_FRAME.contentWindow?.addEventListener("contextmenu", (event) => {
+     event.preventDefault();

@@ -1,0 +1,109 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 7.1525,
+        "y": 0.4605
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 6.1229,
+        "y": 0.5223
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.0391,
+        "y": 0.9683
+      },
+      "prevControl": {
+        "x": 4.953,
+        "y": 0.4246
+      },
+      "nextControl": {
+        "x": 3.8146,
+        "y": 1.1019
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.4587,
+        "y": 1.5163
+      },
+      "prevControl": {
+        "x": 3.5765,
+        "y": 1.2751
+      },
+      "nextControl": {
+        "x": 3.3244,
+        "y": 1.7914
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.6249,
+        "y": 2.2812
+      },
+      "prevControl": {
+        "x": 3.4234,
+        "y": 2.0735
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 1,
+      "rotationDegrees": 175.85
+    },
+    {
+      "waypointRelativePos": 2,
+      "rotationDegrees": 166.17
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Max speed 2 m/s",
+      "minWaypointRelativePos": 2,
+      "maxWaypointRelativePos": 3,
+      "constraints": {
+        "maxVelocity": 2.0,
+        "maxAcceleration": 6.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.97,
+    "maxAcceleration": 6.5,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 2.0,
+    "rotation": 148.78
+  },
+  "reversed": false,
+  "folder": "Choreo",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": 180.0
+  },
+  "useDefaultConstraints": false
+}

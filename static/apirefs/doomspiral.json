@@ -54,7 +54,8 @@
   ],
   "shared-deadband": [
     "MathUtil#applyDeadband",
-    "Rotation2d"
+    "Rotation2d",
+    "Translation2d"
   ],
   "shared-field-velocities": [
     "Rotation2d",
@@ -200,8 +201,7 @@
   ],
   "autos-chooser": [],
   "autos-depot": [
-    "AutoTrajectory#resetOdometry",
-    "AutoTrajectory#cmd",
+    "AutoBuilder#followPath",
     "Command#onlyWhile",
     "Command#withTimeout"
   ],

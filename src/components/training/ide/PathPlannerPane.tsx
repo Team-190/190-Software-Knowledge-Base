@@ -4,8 +4,8 @@ import styles from './ide.module.css';
 
 /** What PathPlanner may change in the student's project: its own folder, nothing else. */
 const WRITABLE = 'src/main/deploy/pathplanner/';
-/** What it reads: its folder, plus Choreo trajectories it can show. */
-const READABLE = ['src/main/deploy/pathplanner/', 'src/main/deploy/choreo/'];
+/** What it reads: the same folder (every training robot's autos are PathPlanner paths). */
+const READABLE = [WRITABLE];
 
 /**
  * The browser build of PathPlanner (platform/pathplanner-web) in an iframe. It has no file system

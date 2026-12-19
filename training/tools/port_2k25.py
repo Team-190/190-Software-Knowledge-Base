@@ -215,7 +215,7 @@ for f in sorted(seen):
     dest = outp / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(text)
-# Deploy files: only this robot's folder (Robot.java points Choreo at deploy/<robot>/choreo).
+# Deploy files: only this robot's folder.
 # --deploy-from <robot>: this robot's deploy folder is missing on main (StackUp's trajectories were
 # never moved when the deploy folder was split per robot), so use that robot's, which has them.
 deploy_robot = sys.argv[sys.argv.index('--deploy-from') + 1] if '--deploy-from' in sys.argv else robot
@@ -224,26 +224,21 @@ shutil.rmtree(Path(out) / 'src/main/deploy', ignore_errors=True)
 if d.exists():
     shutil.copytree(d, Path(out) / 'src/main/deploy' / robot.lower())
 
-def migrate_choreo(choreo_dir):
-    """2025 Choreo wrote .traj schema version 1; the 2027 ChoreoLib only loads version 3. The only
-    difference ChoreoLib's loader sees is the version number (samples, splits and event markers are
-    unchanged); v3 also embeds the robot config, which Choreo copies from the project file, so do
-    the same here."""
+# Autos: the training tracks use PathPlanner only. Every Choreo trajectory becomes a PathPlanner
+# path with the same route (choreo2pathplanner.py), PathPlanner's robot config is made from the
+# Choreo project's, and the Choreo folder goes away. port-fixes.patch rewrites the Java autos.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import choreo2pathplanner as c2p
+pathplanner_dir = Path(out) / 'src/main/deploy/pathplanner'
+for choreo_dir in sorted((Path(out) / 'src/main/deploy').glob('*/choreo')):
     chor = next(choreo_dir.glob('*.chor'), None)
-    config = None
-    if chor:
-        val = lambda v: {k: val(x) for k, x in v.items()} if isinstance(v, dict) and 'val' not in v else (v['val'] if isinstance(v, dict) else v)
-        config = {k: val(v) for k, v in json.loads(chor.read_text())['config'].items()}
-    for traj in sorted(choreo_dir.glob('*.traj')):
-        data = json.loads(traj.read_text())
-        if data.get('version') != 1: continue
-        data['version'] = 3
-        if config is not None:
-            data['trajectory'] = {'config': config, **data['trajectory']}
-        traj.write_text(json.dumps(data, indent=1) + '\n')
-
-for choreo_dir in (Path(out) / 'src/main/deploy').glob('*/choreo'):
-    migrate_choreo(choreo_dir)
+    if not (pathplanner_dir / 'settings.json').exists() and chor:
+        pathplanner_dir.mkdir(parents=True, exist_ok=True)
+        (pathplanner_dir / 'settings.json').write_text(json.dumps(c2p.settings_from_chor(json.loads(chor.read_text())['config']), indent=2) + '\n')
+    look = c2p.convert_dir(choreo_dir, pathplanner_dir, log=lambda line: None)
+    if look:
+        print(f'warning: converted paths that need a look: {", ".join(look)}', file=sys.stderr)
+    shutil.rmtree(choreo_dir)
 print(f'{len(seen)} files -> {out}')
 
 # --reuse-fixes-from <track>: shared files (drive, vision, util, ...) are rebuilt on GompeiLib once,
@@ -276,7 +271,14 @@ if '--reuse-fixes-from' in sys.argv:
         od, md = other / 'final-src/src/main/deploy', Path(out) / 'src/main/deploy'
         for f in od.rglob('*'):
             rel = f.relative_to(od)
-            if f.is_file() and not re.match(r'v\d_', rel.parts[0]) and not (md / rel).exists():
+            # (not paths: each robot's come from its own Choreo trajectories)
+            if f.is_file() and not re.match(r'v\d_', rel.parts[0]) and rel.parts[:2] != ('pathplanner', 'paths') and not (md / rel).exists():
                 (md / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, md / rel); n += 1
     print(f'reused {n} rebuilt files from {other.name}')
+
+# Folders left empty (a robot's deploy folder once its Choreo folder is gone, util/LoggedChoreo once
+# the rebuild's deletions are reused): drop them, so the port and final-src have the same folders.
+for d in sorted((p for p in Path(out).rglob('*') if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+    if not any(d.iterdir()):
+        d.rmdir()

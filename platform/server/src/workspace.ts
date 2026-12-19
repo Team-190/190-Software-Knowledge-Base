@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { simpleGit, type SimpleGit } from 'simple-git';
 import { HIDDEN_SEGMENTS, resolveInWorkspace, type PathPolicy } from './paths.js';
@@ -61,6 +62,9 @@ type Options = {
  * One student's working copy of one course repo. All git operations are serialized through a
  * promise chain so a webhook-triggered pull can never interleave with an autosave commit.
  */
+/** Where Check my lesson records passed lessons (lesson-tests.ts PROGRESS_PATH). */
+const PROGRESS_FILE = '.frc190/progress.json';
+
 export class Workspace {
   private git!: SimpleGit;
   private queue: Promise<unknown> = Promise.resolve();
@@ -176,6 +180,24 @@ export class Workspace {
     this.markDirty();
   }
 
+  /**
+   * Writes a file the server owns (outside the student's writable paths, e.g. `.frc190/progress.json`)
+   * and (re)starts the autosave timer. Only for fixed, server-chosen paths: never a client's.
+   */
+  async writeServerFile(rel: typeof PROGRESS_FILE, content: string): Promise<void> {
+    const abs = path.join(this.root, rel);
+    await this.serialize(async () => {
+      await fs.mkdir(path.dirname(abs), { recursive: true });
+      await fs.writeFile(abs, content);
+    });
+    this.markDirty();
+  }
+
+  /** Reads a server-owned file, or undefined if it doesn't exist yet. */
+  async readServerFile(rel: typeof PROGRESS_FILE): Promise<string | undefined> {
+    return fs.readFile(path.join(this.root, rel), 'utf8').catch(() => undefined);
+  }
+
   async deleteFile(rel: string): Promise<void> {
     const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
     await this.serialize(() => fs.rm(abs, { force: true }));
@@ -184,7 +206,9 @@ export class Workspace {
 
   /** What a commit picks up: src/ for a course; for a team repo everything the IDE can write. */
   private commitPaths(): string[] {
-    if (this.policy === 'course') return ['src'];
+    // Check my lesson's progress file (server-written) is committed too, once it exists: git refuses a
+    // pathspec that matches nothing.
+    if (this.policy === 'course') return existsSync(path.join(this.root, PROGRESS_FILE)) ? ['src', PROGRESS_FILE] : ['src'];
     return [
       '.',
       ...[...HIDDEN_SEGMENTS].map((seg) => `:(exclude,glob)**/${seg}/**`),

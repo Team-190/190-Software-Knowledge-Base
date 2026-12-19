@@ -46,8 +46,9 @@
     "MatchState",
     "ChassisVelocities#toRobotRelative"
   ],
-  "reef-choreo-follow": [
-    "ChassisVelocities"
+  "reef-path-follow": [
+    "FollowPathCommand",
+    "PPHolonomicDriveController"
   ],
   "reef-localizers": [
     "Timer",

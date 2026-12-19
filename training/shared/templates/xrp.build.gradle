@@ -35,8 +35,13 @@ dependencies {
 }
 
 test {
-    useJUnitPlatform()
+    // Each lesson's tests carry the lesson's id as a JUnit tag. `./gradlew test -Plesson=<id>` runs only
+    // that lesson's (the IDE's Check my lesson); -Plesson also takes a tag expression, e.g. "01-a | 02-b".
+    useJUnitPlatform {
+        if (project.hasProperty('lesson')) includeTags project.property('lesson')
+    }
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+    testLogging { events 'failed'; exceptionFormat 'full' }
 }
 
 // Simulation configuration (e.g. environment variables).

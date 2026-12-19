@@ -408,19 +408,21 @@ lessons:
     check: |
       Turn the robot a quarter turn and push "up". It still moves away from you. Then set the simulator to red: "up" now
       goes the other way on the field.
-  reef-choreo-follow:
+  reef-path-follow:
     title: Following a path
     time: 25 min
-    look: [ChassisVelocities]
+    look: [FollowPathCommand, PPHolonomicDriveController]
     objectives:
       - Combine feedforward and feedback
+      - Follow a PathPlanner path against the right pose
     idea: |
-      In auto, the robot follows paths drawn in **Choreo**. Every loop, Choreo hands `choreoDrive` one **sample**: where
-      the robot should be right now, and how fast it should be moving. You need both halves:
+      In auto, the robot follows paths drawn in **PathPlanner**. Every loop, the path says where the robot should be
+      right now, and how fast it should be moving. Following it takes both halves:
 
       <SpeedAndFix />
 
-      The plan's speed is the **feedforward**. The correction is the **feedback**.
+      The plan's speed is the **feedforward**. The correction is the **feedback**. PathPlanner's
+      `PPHolonomicDriveController` does both for you, if you tell it where the robot is.
 
       ### Tuning the correction
 
@@ -428,25 +430,27 @@ lessons:
 
       <PathTuner />
     steps:
-      - title: Where are we?
+      - title: Which pose?
         do: |
-          In `Drive.choreoDrive`, read the robot's pose. Autos end at the reef, so use RobotState's **reef** pose.
-      - title: Three corrections
+          Find the TODO in `Drive.followPath`. Every auto path ends at the reef, so the follower should measure the robot
+          with RobotState's **reef** pose. The field pose is good everywhere, but not as exact next to the reef.
+      - title: The follower
         do: |
-          `DriveCommands` has a controller for x, one for y and one for the heading. Give each where the robot is, and
-          where the sample says it should be.
-        why: Each controller only knows one direction, so each one's answer goes with one speed.
-      - title: Add and drive
+          Return a PathPlanner command that follows `path`. Give it where the robot is, how fast it's going, what to do
+          with the speeds it asks for, and the controller and robot config already in `Drive`.
+        look: FollowPathCommand
+        why: The command reads the path, the pose and the speed every loop, and the controller turns them into speeds.
+      - title: Red and blue
         do: |
-          Add each correction to the sample's speed. Make the result robot-relative with the sample's heading, and run it.
+          The paths are drawn for blue. Tell the follower when to flip them, and which subsystem it uses.
         checkpoint: "**Build** succeeds."
     hints:
-      - "The controllers have getters, named like `getAutoXController()`."
-      - "`calculate(measurement, setpoint)`: the robot's number first."
-      - "The sample's heading is a plain number in radians. `Rotation2d` has a method for that."
+      - "The pose and the measured speed are suppliers: method references like `RobotState::getRobotPoseReef` work."
+      - "What to do with the speeds is a function of two things: the speeds, and feedforwards you can ignore here."
+      - "`AllianceFlipUtil` already knows when to flip. The last argument is the subsystem the command uses: this one."
     check: |
-      Build. You'll see it drive a path when you write an auto. Log `sample.getPose()` as `Auto/Setpoint`, so you can
-      compare it with the robot in AdvantageScope.
+      Build. You'll see it drive a path when you write an auto. The follower logs the path as `Auto/Trajectory` and where
+      the robot should be as `Auto/Setpoint`, so you can compare them with the robot in AdvantageScope.
   reef-localizers:
     title: Keeping track of the robot
     time: 15 min

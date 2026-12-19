@@ -57,7 +57,7 @@ import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyI
 import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulator;
 import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorConstants.ManipulatorRollerState;
 import first.robot.util.ControllerUtil;
-import first.robot.util.LoggedChoreo.ChoreoChooser;
+import first.robot.util.AutoChooser;
 import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
 import org.wpilib.tunable.Tunable;
 import org.littletonrobotics.junction.Logger;
@@ -89,7 +89,7 @@ public class V2_RedundancyRobotContainer implements RobotContainer {
       ControllerUtil.withoutDeadband(new CommandXboxController(1));
 
   // Auto chooser
-  private final ChoreoChooser autoChooser = new ChoreoChooser();
+  private final AutoChooser autoChooser = new AutoChooser();
 
   public V2_RedundancyRobotContainer() {
 
@@ -391,7 +391,7 @@ public class V2_RedundancyRobotContainer implements RobotContainer {
   }
 
   private void configureAutos() {
-    AutonomousCommands.loadAutoTrajectories(drive);
+    AutonomousCommands.bindEvents();
 
     autoChooser.addCmd(
         "Drive FF Characterization", () -> DriveCommands.feedforwardCharacterization(drive));
@@ -407,62 +407,62 @@ public class V2_RedundancyRobotContainer implements RobotContainer {
                 superstructure.runGoal(V2_RedundancySuperstructureStates.L3),
                 manipulator.sysIdRoutine(superstructure)));
     // #student red-autos Add the 4-piece left auto to the chooser.
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Left",
         () ->
             AutonomousCommands.autoALeft(
                 drive, intake, superstructure, vision.getCameras()));
     // #else
     // #endstudent
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Right",
         () ->
             AutonomousCommands.autoARight(
                 drive, intake, superstructure, vision.getCameras()));
 
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Left Nashoba",
         () ->
             AutonomousCommands.autoALeftNashoba(
                 drive, intake, superstructure, vision.getCameras()));
 
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "4 Piece Left D.A.V.E.",
         () ->
             AutonomousCommands.autoALeftDAVE(
                 drive, intake, superstructure, vision.getCameras()));
 
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "3 Piece Left",
         () ->
             AutonomousCommands.autoCLeft(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "3 Piece Left Push",
         () ->
             AutonomousCommands.autoCLeftPush(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "3 Piece Right",
         () ->
             AutonomousCommands.autoCRight(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "3 Piece Right Push",
         () ->
             AutonomousCommands.autoCRightPush(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "2 Piece Left",
         () ->
             AutonomousCommands.autoBLeft(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "2 Piece Right",
         () ->
             AutonomousCommands.autoBRight(
                 drive, intake, superstructure, vision.getCameras()));
-    autoChooser.addRoutine(
+    autoChooser.addCmd(
         "1 Piece Center",
         () ->
             AutonomousCommands.autoDCenter(drive, superstructure, vision.getCameras()));

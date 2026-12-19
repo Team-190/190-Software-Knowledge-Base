@@ -8,6 +8,7 @@ import { EventEmitter } from 'node:events';
 import type { Config } from './config.js';
 import { ControlServer, type ControlHandler } from './control.js';
 import { parseJavacOutput, type Diagnostic } from './diagnostics.js';
+import { readLessonResults, type LessonCheck } from './lesson-tests.js';
 import type { PathPolicy } from './paths.js';
 import { DEFAULT_USER_SETTINGS, machineSettings, type JdkRuntime } from './vscode-settings.js';
 
@@ -352,6 +353,36 @@ export class Session extends EventEmitter {
       this.emitEvent({ type: 'diagnostics', diagnostics });
       this.emitEvent({ type: 'status', state: code === 0 ? 'built' : 'build-failed' });
       return { ok: code === 0, diagnostics };
+    } finally {
+      release();
+    }
+  }
+
+  /**
+   * "Check my lesson": runs only that lesson's JUnit tests (`test -Plesson=<id>`), streaming Gradle's
+   * output like a build, and reads the results back from build/test-results.
+   */
+  async checkLesson(lesson: string): Promise<LessonCheck & { diagnostics: Diagnostic[] }> {
+    this.touch();
+    const release = await this.builds.acquire();
+    try {
+      this.emitEvent({ type: 'status', state: 'building' });
+      await fs.rm(path.join(this.hostWorkspace, 'build', 'test-results', 'test'), { recursive: true, force: true });
+      const p = this.gradle(['test', `-Plesson=${lesson}`]);
+      let out = '';
+      const onData = (stream: 'stdout' | 'stderr') => (d: Buffer) => {
+        out += d;
+        this.emitEvent({ type: 'output', stream, text: d.toString() });
+      };
+      p.stdout!.on('data', onData('stdout'));
+      p.stderr!.on('data', onData('stderr'));
+      await new Promise((resolve) => p.on('close', resolve));
+      const diagnostics = parseJavacOutput(out, this.local ? this.hostWorkspace : CONTAINER_WORKSPACE);
+      this.emitEvent({ type: 'diagnostics', diagnostics });
+      const tests = await readLessonResults(this.hostWorkspace);
+      const ran = tests !== undefined;
+      this.emitEvent({ type: 'status', state: ran ? 'built' : 'build-failed' });
+      return { ran, ok: ran && tests.length > 0 && tests.every((t) => t.ok), tests: tests ?? [], diagnostics };
     } finally {
       release();
     }

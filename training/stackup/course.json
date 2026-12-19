@@ -9,7 +9,6 @@
     "AdvantageKit",
     "Phoenix6",
     "PathplannerLib",
-    "ChoreoLib",
     "GompeiLib"
   ],
   "libraries": [
@@ -77,8 +76,8 @@
       "unit": "Drive"
     },
     {
-      "id": "reef-choreo-follow",
-      "doc": "training/stackup/choreo-follow",
+      "id": "reef-path-follow",
+      "doc": "training/stackup/path-follow",
       "unit": "Drive"
     },
     {

@@ -14,14 +14,16 @@ lessons:
     time: 15 min
     look: [RobotBase]
     steps:
-      - title: Find your TODO
+      - title: Find your TODOs
         do: |
-          Open `Constants.java` in the IDE and find `getMode()`. Read the `TODO(01-robot-mode)` comment
-          and the placeholder under it. The placeholder always returns the same mode; your job is to
+          Open `Constants.java` in the IDE. There are two `TODO(01-robot-mode)` comments: one in
+          `getMode()`, and one in `modeFor(robot, isReal)`, which `getMode()` asks. Read both, and the
+          placeholders under them. `modeFor`'s placeholder always returns the same mode; your job is to
           make it decide.
       - title: Know your cases
         do: |
-          Open `RobotConfig.java` and find the type of `ROBOT`. List every value it can have. Next to
+          Open `RobotConfig.java` and find the type of `ROBOT` (it's also the type of `modeFor`'s
+          `robot`). List every value it can have. Next to
           each one, write (in a comment, or on paper) which mode or modes it can mean. Use the picture.
         why: Deciding what each case does *before* typing is how you avoid a switch that compiles but is wrong.
       - title: Read your first API page
@@ -31,10 +33,13 @@ lessons:
           `boolean` and answers your question. Read its description to be sure.
         look: RobotBase
         checkpoint: You can name the method and say what it returns on a laptop running the simulator.
+      - title: Pass both clues
+        do: |
+          In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
       - title: Write the switch
         do: |
-          Write a `switch` on the robot type with one `case` per value. For the case that can mean two
-          modes, use the method you found and a `? :` to choose between them.
+          In `modeFor`, write a `switch` on `robot` with one `case` per value. For the case that can mean
+          two modes, use `isReal` and a `? :` to choose between them.
       - title: Cover every path
         do: |
           Add a `default` so the method always returns something, even if someone adds a new robot
@@ -53,13 +58,16 @@ lessons:
       It has two clues: `RobotConfig.ROBOT`, which says what this build is for, and WPILib, which knows if
       it's running on real hardware. Look closely: one clue alone isn't always enough.
     hints:
-      - A `switch (RobotConfig.ROBOT)` with one `case` per robot type reads nicely here.
+      - A `switch (robot)` with one `case` per robot type reads nicely here.
       - |
         <Api name="RobotBase" />'s Method Summary (Static Methods tab) has a method that tells you whether the code is on real hardware.
       - "Each case can `return` straight away. One of them needs a `? :` (ternary) to choose between two modes."
     check: |
       **Build**, then **Simulate**. The console should print no errors and AdvantageKit should log
       that it's running in SIM. (Your project's `RobotConfig.ROBOT` is set to `V3_Horse_SIM`.)
+
+      Then run **Check my lesson**. Its tests ask `modeFor` about every robot type, on and off real
+      hardware, which the simulator alone can't show you.
 
   02-logging:
     title: Where do the logs go?
@@ -68,8 +76,9 @@ lessons:
     steps:
       - title: Find the mode switch
         do: |
-          In `Robot.java`'s constructor, find the `switch (Constants.getMode())` with your TODO inside.
-          Notice `Logger.start()` *below* it: everything you add has to happen before that line.
+          In `Robot.java`, find `addDataReceivers(mode)` with the `switch (mode)` and your TODO inside.
+          The constructor calls it just *before* `Logger.start()`: receivers have to be added before the
+          logger starts.
       - title: Meet the Logger
         do: |
           Open AdvantageKit's `Logger` in the docs. Find the method that adds a **data receiver**, and
@@ -87,7 +96,9 @@ lessons:
           replay, another makes a new file name next to it. Then find the class that *reads* a log
           (its name mirrors the writer's).
         look: LogFileUtil
-        why: The new log gets a suffix so you can compare the original and the replayed run side by side.
+        why: |
+          The new log gets a suffix so you can compare the original and the replayed run side by side.
+          Inside it, the replayed code's answers are under `ReplayOutputs/`, next to the match's `RealOutputs/`.
       - title: Write it
         do: Fill in all three cases.
         checkpoint: |
@@ -112,10 +123,13 @@ lessons:
         <Api name="Logger#addDataReceiver" /> adds a receiver. AdvantageKit gives you <Api name="WPILOGWriter" /> (files) and <Api name="NT4Publisher" /> (live).
       - |
         For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setReplaySource" /> with a <Api name="WPILOGReader" />, and <Api name="LogFileUtil#addPathSuffix" /> for the new file name.
-      - "The receivers are added *before* `Logger.start()`, which is already below your TODO."
+      - "`addDataReceivers` runs *before* `Logger.start()`, so the receivers are in place when logging begins."
     check: |
       Simulate, then open **📈 AdvantageScope**. You should see `AdvantageKit/...` fields appear
       live. (Until you finish this lesson, only live data works, which is what the placeholder does.)
+
+      Then run **Check my lesson**: it checks which receivers each mode adds. (Replay isn't tested,
+      because finding the log to replay asks you for a file.)
 
   03-robot-periodic:
     title: The 20 ms loop
@@ -167,6 +181,8 @@ lessons:
       Build and simulate. Nothing visible changes yet (there are no subsystems), but the console must
       stay error-free. Later lessons depend on this loop.
 
+      Then run **Check my lesson**: it runs one loop and checks what ran, and in which order.
+
   04-auto-and-teleop:
     title: Starting and stopping autonomous
     time: 15 min
@@ -207,6 +223,9 @@ lessons:
     check: |
       Build and simulate. Enable **Autonomous** then **Teleop**: no errors in the console. (The auto
       does nothing yet; you'll build the autos at the end of the track.)
+
+      Then run **Check my lesson**. Its test puts a practice auto on the chooser, so it can check that
+      your code starts it in autonomous and stops it in teleop.
 
   05-drive-gains:
     title: Drive gains
@@ -258,7 +277,7 @@ lessons:
       - "The Tuner X gains are fields: `V3_HorseTunerConstants.driveGains.kP` and so on."
     check: |
       Build. After the next few lessons the robot drives; with zero gains it wouldn't move at all.
-
+      Then run **Check my lesson**: it compares your gains with the swerve tuner's.
   06-bumpers:
     title: How big is the robot?
     time: 10 min
@@ -289,7 +308,7 @@ lessons:
       Build. Then check your numbers against the picture: about 0.87 and 0.82, not 34 and 32. Once the robot
       drives (lesson 13), AdvantageScope can draw them on its field: `RealOutputs/RobotState/Pose Data/Bumpers`
       is the outline of the bumpers.
-
+      Then run **Check my lesson**: it checks both bumper sizes.
   07-odometry:
     title: Where am I? (odometry)
     time: 20 min
@@ -332,14 +351,17 @@ lessons:
     check: |
       Nothing moves yet: the drive doesn't exist. After lesson 8 you'll see the pose change as you
       drive.
-
+      Then run **Check my lesson**: it rolls the wheels forward and sideways, and checks the pose
+      follows.
   08-sim-drive:
     title: A drivetrain in the simulator
     time: 25 min
     look: [SwerveDrive, GyroIO, SwerveModuleIOSim]
     steps:
-      - title: Find the SIM case
-        do: In `V3_HorseRobotContainer`, find the TODO in the `V3_Horse_SIM` case.
+      - title: Find the SIM drive
+        do: |
+          In `V3_HorseRobotContainer`, find `simDrive()`. The `V3_Horse_SIM` case of the switch calls it,
+          so whatever it returns is the drive in the simulator.
       - title: Read the constructor
         do: |
           Open `SwerveDrive` and find its constructor. Write its parameters down as a numbered list:
@@ -384,7 +406,8 @@ lessons:
     check: |
       Simulate, enable **Teleop**. The drive exists now, but it won't move until you write the joystick
       drive (lessons 10–13). Check that `AdvantageKit/Drive/Module0/...` fields appear in AdvantageScope.
-
+      Then run **Check my lesson**: it drives your simulated drivetrain forward and checks that its
+      wheels roll.
   09-real-drive:
     title: A drivetrain on the real robot
     time: 15 min
@@ -392,7 +415,8 @@ lessons:
     steps:
       - title: Start from the sim version
         do: |
-          Copy your SIM drive into the `V3_Horse` case. Everything that isn't IO stays the same.
+          Copy what `simDrive()` returns into `realDrive()`, which the `V3_Horse` case calls. Everything
+          that isn't IO stays the same.
       - title: The real gyro
         do: |
           Open `GyroIO`'s page and look for "All Known Implementing Classes". Find the Pigeon 2 one and
@@ -428,14 +452,17 @@ lessons:
       Build. You can't test this one in the simulator: on the real robot, `RobotConfig.ROBOT =
       V3_Horse` uses this code. That's why it's a separate lesson: real-robot code you must get right
       by reading carefully.
-
+      Then run **Check my lesson**: it builds your real drivetrain (with no robot attached) and checks
+      which parts it uses.
   10-deadband:
     title: Joystick deadband
     time: 20 min
     look: [MathUtil#applyDeadband, Rotation2d]
     steps:
       - title: Find the placeholders
-        do: In `V3_HorseDriveCommands.joystickDrive(...)`, find `linearMagnitude`, `linearDirection` and `omega`.
+        do: |
+          In `V3_HorseDriveCommands`, find `shapeStick(...)` and `shapeTurn(...)`. `joystickDrive(...)` calls
+          both every loop, with the sticks and the deadband size.
       - title: The stick as a vector
         do: |
           The left stick's x and y make a vector. Its length is how hard the driver pushes. Java's
@@ -451,8 +478,13 @@ lessons:
         do: |
           `Rotation2d` can be built straight from an (x, y) direction. Check its constructors.
         look: Rotation2d
+      - title: Hand it back
+        do: |
+          `shapeStick` returns one `Translation2d`: an arrow as long as the squared push, pointing the way
+          the stick points. Check its constructors for one that takes a length and a direction.
+        look: Translation2d
       - title: Rotation input
-        do: Apply the same deadband to the rotation stick for `omega`.
+        do: In `shapeTurn`, apply the same deadband to the turning stick.
         checkpoint: "**Build** succeeds. You'll drive with it after lesson 13."
     objectives:
       - Explain why joysticks need a deadband
@@ -473,7 +505,8 @@ lessons:
         A <Api name="Rotation2d" /> has a constructor that takes an (x, y) pair.
     check: |
       You'll be able to test this after lesson 13. For now: Build.
-
+      Then run **Check my lesson**: it pushes the sticks a little, halfway and all the way, and checks
+      what comes out.
   11-field-velocities:
     title: From stick to speed
     time: 15 min
@@ -506,7 +539,10 @@ lessons:
         <Api name="Rotation2d#getCos" /> and <Api name="Rotation2d#getSin" /> split a direction into x and y.
       - |
         The drive knows its own limits: <Api name="SwerveDrive#getMaxLinearSpeedMetersPerSec" /> and the angular one next to it.
-    check: Build. Tested together with the next two lessons.
+    check: |
+      Build. Tested together with the next two lessons.
+      Then run **Check my lesson**: it pushes each stick all the way and halfway, and checks the speeds
+      asked for.
 
   12-robot-relative:
     title: Field-relative to robot-relative
@@ -548,7 +584,7 @@ lessons:
     check: |
       After the next lesson: drive in a circle while spinning. The robot should keep moving in the
       stick's direction on the field while it rotates.
-
+      Then run **Check my lesson**: it drives forward facing different ways, and on the red alliance.
   13-default-command:
     title: Drive with the controller
     time: 20 min
@@ -604,7 +640,8 @@ lessons:
       Simulate, enable **Teleop**, tick **WASD + Q/E joystick**, and drive. In AdvantageScope's 2D
       field (`RealOutputs/RobotState/Pose Data/Global Pose`), W should drive away from the blue wall.
       Spin with Q/E while holding W: the robot should keep going the same way on the field.
-
+      Then run **Check my lesson**: it pushes the sticks on the simulated robot and watches it move and
+      turn.
   14-drive-overrides:
     title: Overrides and slow mode
     time: 25 min
@@ -651,7 +688,8 @@ lessons:
       Simulate with a gamepad. Click and hold the left stick while driving: the robot moves at about half
       speed. Hold the **right bumper** while driving: the robot should turn to aim on its own. (Aiming works
       fully after lesson 16.)
-
+      Then run **Check my lesson**: it turns overrides and slow mode on and off, and checks which speed
+      wins.
   15-align-calculate:
     title: A PID helper that knows when to stop
     time: 20 min
@@ -695,7 +733,9 @@ lessons:
       - |
         There's `atSetpoint()` and <Api name="ProfiledPIDController#atGoal" />. Read both descriptions. Only one of them waits for the plan to finish.
       - "`calculate(measurement, goal)`: the measurement comes first. The helper's own parameters are the other way around."
-    check: Build. You'll see it work in the next lesson.
+    check: |
+      Build. You'll see it work in the next lesson.
+      Then run **Check my lesson**: it runs your helper near and far from a goal.
 
   16-point-at-hub:
     title: Point at the hub
@@ -726,7 +766,7 @@ lessons:
     check: |
       Simulate, drive around, and hold the **right bumper**: the robot turns its back to the hub and keeps
       it there as you drive. Let go, turn away, press again: it turns back smoothly, without a jerk.
-
+      Then run **Check my lesson**: it asks the robot to face left, right, and where it already faces.
   17-rollerfloor-hardware:
     title: "Roller floor: the hardware"
     time: 10 min
@@ -767,7 +807,9 @@ lessons:
       - |
         The `with...` methods are on <Api name="GenericRollerConstants" />'s builder.
       - If your ratio is less than 1, the floor would turn faster than the motor. Is that what you saw?
-    check: Build. The roller floor isn't wired in yet.
+    check: |
+      Build. The roller floor isn't wired in yet.
+      Then run **Check my lesson**: it checks the CAN IDs, the follower, and the gear ratio.
 
   18-rollerfloor-states:
     title: "Roller floor: states"
@@ -805,7 +847,10 @@ lessons:
     hints:
       - "The class already has `runRollerFloor(setpoint)` and `stopRollerFloor()`, and two setpoint fields."
       - "`V3_HorseRobotState.setHopperRunning(boolean)` is the light. Every case needs to set it, or it keeps its old value."
-    check: Build. Test it after the next two lessons.
+    check: |
+      Build. Test it after the next two lessons.
+      Then run **Check my lesson**: it puts the roller floor in each state and checks the voltage and
+      the hopper flag.
 
   19-rollerfloor-command:
     title: "Roller floor: a command"
@@ -835,7 +880,9 @@ lessons:
       - A lambda is code to run later. It looks like `() -> somethingToDo`.
       - |
         <Api name="Commands#runOnce" /> makes a command from a lambda that runs one time.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it runs your command and checks the goal changed.
 
   20-rollerfloor-wiring:
     title: "Roller floor: wiring it in"
@@ -853,12 +900,12 @@ lessons:
     steps:
       - title: Look back
         do: |
-          Open your drive code from [lesson 8](./sim-drive) and [lesson 9](./real-drive). In the same two
-          places, find the TODOs for the roller floor.
+          Open your drive code from [lesson 8](./sim-drive) and [lesson 9](./real-drive). Next to
+          `simDrive()` and `realDrive()`, find `simRollerFloor()` and `realRollerFloor()`.
       - title: The simulated one
-        do: Build `rollerFloor` in the SIM case. Work from the inside out, like the picture.
+        do: Return the roller floor from `simRollerFloor()`. Work from the inside out, like the picture.
       - title: The real one
-        do: Do the same in the real robot's case. Change only the middle piece.
+        do: Do the same in `realRollerFloor()`. Change only the middle piece.
         checkpoint: "**Build** succeeds."
     hints:
       - |
@@ -868,7 +915,7 @@ lessons:
     check: |
       Simulate. AdvantageKit fields for the roller floor appear. Nothing makes it run yet (that's the
       commands unit); its state stays STOP.
-
+      Then run **Check my lesson**: it builds the roller floor for the real robot and for the simulator.
   21-intake-roller-voltages:
     title: "Intake: roller voltages for each state"
     time: 20 min
@@ -914,7 +961,9 @@ lessons:
       - |
         The shape of a <Api name="Setpoint" /> is `new Setpoint<>(start, step, min, max)`. The `<>` lets Java work out that these are volts.
       - "The steps come from `LEFT_INTAKE_ROLLER_CONSTANTS` and `KICKER_ROLLER_CONSTANTS`."
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it checks that every roller state has a voltage.
 
   22-intake-extension-positions:
     title: "Intake: extension positions"
@@ -948,7 +997,9 @@ lessons:
       - It's the same shape as the roller maps, with distances where the voltages were.
       - |
         `Meters.of(...)` makes a distance (<Api name="org.wpilib.units.Units" />). All four numbers need it.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it checks both extensions' positions.
 
   23-intake-roller-goals:
     title: "Intake: drive the rollers"
@@ -969,7 +1020,10 @@ lessons:
       - "`map.get(key)` looks something up."
       - |
         All three are `GenericRoller` objects, which have <Api name="GenericRoller#setVoltageGoal" />.
-    check: Build. You'll see the rollers spin after lesson 26.
+    check: |
+      Build. You'll see the rollers spin after lesson 26.
+      Then run **Check my lesson**: it changes the roller state and checks the voltages on the next
+      loop.
 
   24-intake-extension-states:
     title: "Intake: move the extensions"
@@ -1013,7 +1067,10 @@ lessons:
       - "One `case` can list several values: `case A, B:`."
       - |
         Extensions have <Api name="Extension#setPositionGoal" />. Setpoints have <Api name="Setpoint#setSetpoint" />.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it changes the extension state and checks where both extensions are
+      sent.
 
   25-intake-commands:
     title: "Intake: commands"
@@ -1033,7 +1090,9 @@ lessons:
       - Write those four. They work like the roller floor's command in lesson 19. `extakeRollers` is already in the file if you want to see one.
     hints:
       - Each command changes one field, once.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it runs each command and checks what the intake does.
 
   26-intake-wiring:
     title: "Intake: wiring it in"
@@ -1053,19 +1112,19 @@ lessons:
     steps:
       - title: The simulated one
         do: |
-          In the SIM case, build `intake` with five simulated IOs and the trigger. Check each one's
-          constants against its number in the picture.
+          In `simIntake(manualExtend)`, return the intake with five simulated IOs and the trigger. Check
+          each one's constants against its number in the picture.
       - title: The real one
-        do: Do the same in the real robot's case, with hardware IO.
+        do: Do the same in `realIntake(manualExtend)`, with hardware IO.
         checkpoint: "**Build** succeeds. Read both lists once more: left with left, right with right."
     hints:
       - |
         Rollers use <Api name="GenericRollerIOSim" /> and extensions use <Api name="ExtensionIOSim" />. The real ones end in `TalonFX`. The constants are in `V3_HorseIntakeConstants`.
-      - "A supplier is a lambda that returns a value: `() -> something()`. The controller has a method that returns how far the right trigger is squeezed."
+      - "The trigger is already a supplier: the container passes `() -> driver.getRightTriggerAxis()` in as `manualExtend`. Pass it straight on."
     check: |
       Simulate. Intake fields appear under `AdvantageKit/Intake/...`. You'll drive it with buttons in
       the commands unit.
-
+      Then run **Check my lesson**: it builds the intake for the real robot and for the simulator.
   27-intake-manual-extend:
     title: "Intake: manual extend that remembers"
     time: 30 min
@@ -1105,7 +1164,7 @@ lessons:
     check: |
       After the commands unit: with the intake out, squeeze the right trigger quickly all the way and let
       go. The intake should keep going in, and stay there. Then try half a squeeze: it should go back out.
-
+      Then run **Check my lesson**: it pulls the trigger and lets go at different points.
   28-shot-table:
     title: "Shooter: the shot table"
     time: 20 min
@@ -1160,7 +1219,9 @@ lessons:
         <Api name="InterpolatingTreeMap#put" /> adds an entry: the key first, then the value.
       - |
         Meters and radians per second come from <Api name="org.wpilib.units.Units" />, and each has an `of(...)`. The angle comes from <Api name="Rotation2d#fromDegrees" />.
-    check: Build. The next two lessons use the maps.
+    check: |
+      Build. The next two lessons use the maps.
+      Then run **Check my lesson**: it checks the measured shots, and a distance between two of them.
 
   29-distance-to-hub:
     title: "Shooter: distance to the hub"
@@ -1181,21 +1242,23 @@ lessons:
       The hub's position also has a height. The tape runs flat along the floor, so leave the height out.
     steps:
       - |
-        In `V3_HorseRobotState`, find the two ends of the tape: the robot's **hub-zone pose** (its position,
-        as seen by the cameras that watch the hub), and the hub's top center in `FieldConstants`.
+        In `V3_HorseRobotState`, find `hubDistance(robot)`. `robot` is one end of the tape: the robot's
+        **hub-zone pose** (its position, as seen by the cameras that watch the hub). The other end is the
+        hub's top center in `FieldConstants`.
       - Drop the hub's height, and flip it for red.
       - |
-        Set `distanceToHub` to the distance between the two spots.
+        Return the distance between the two spots. RobotState calls `hubDistance` every loop to keep
+        `distanceToHub` up to date.
     hints:
       - |
         <Api name="Translation3d#toTranslation2d" /> drops the height.
       - |
-        <Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `distanceToHub` is a `Distance`, so give that number its unit.
+        <Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `hubDistance` returns a `Distance`, so give that number its unit.
     check: |
       Simulate and drive around. Graph `RealOutputs/RobotState/Pose Data/Distance To Hub` in
       AdvantageScope. It should shrink as you drive toward your hub. Then switch to red in the Driver
       Station and check it again.
-
+      Then run **Check my lesson**: it measures from a few places on both alliances.
   30-shot-lookup:
     title: "Shooter: look up the shot"
     time: 10 min
@@ -1221,7 +1284,7 @@ lessons:
     check: |
       Build. If the robot aims wrong later, look here first: using the hub distance for feeding compiles
       just fine.
-
+      Then run **Check my lesson**: it moves the robot and checks the score and feed shots.
   31-shooter-stop-states:
     title: "Shooter: stopping states"
     time: 15 min
@@ -1246,7 +1309,9 @@ lessons:
         The hood's lowest angle is in `V3_HorseShooterConstants.HOOD_CONSTANTS`. `Rotation2d` already has a name for 0.
       - |
         Look at <Api name="GenericHood#setPositionGoal" /> and <Api name="GenericFlywheel#stop" />.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it puts the shooter in each stopping state.
 
   32-shooter-score-states:
     title: "Shooter: scoring states"
@@ -1281,7 +1346,7 @@ lessons:
       - "The fixed shot's values are tunable, so `.get()` reads them. Its angle is an `Angle`, but the hood wants a `Rotation2d`. Degrees can take you from one to the other."
     check: |
       After lesson 35: start a shot, and the hood and flywheel go to the table's numbers for where you are.
-
+      Then run **Check my lesson**: it puts the shooter in the score, feed and fixed-shot states.
   33-hopper-feedforward:
     title: "Shooter: help the flywheel recover"
     time: 30 min
@@ -1332,7 +1397,7 @@ lessons:
         <Api name="Measure#lt" /> means "less than". The line to be under is the goal, minus 5 rad/s.
     check: |
       Build. Read it back: with the hopper stopped, can it ever return the extra current?
-
+      Then run **Check my lesson**: it feeds fuel with the flywheel slow and at speed.
   34-shooter-at-goal:
     title: "Shooter: are we ready?"
     time: 30 min
@@ -1368,7 +1433,9 @@ lessons:
       - "All of them have to pass, so join them with `&&`. `zone ? scoring : feeding` picks between the two kinds."
       - |
         A <Api name="Trigger" /> can be read as a `boolean`. Put parentheses around each side of the `? :`.
-    check: Build. After the next lesson, graph `RealOutputs/Shooter/Flywheel At Goal`.
+    check: |
+      Build. After the next lesson, graph `RealOutputs/Shooter/Flywheel At Goal`.
+      Then run **Check my lesson**: it checks when the shooter says it's ready, and when it shouldn't.
 
   35-shooter-wiring:
     title: "Shooter: wiring it in"
@@ -1387,9 +1454,9 @@ lessons:
       `SomeClass::someMethod` is a question: the method itself, not yet called.
     steps:
       - |
-        In the container's SIM case, build `shooter` with a simulated flywheel, a simulated hood, and the
-        question "is the hopper running?".
-      - Do the same in the real robot's case, with the real flywheel and hood.
+        In the container's `simShooter()`, return the shooter with a simulated flywheel, a simulated hood,
+        and the question "is the hopper running?".
+      - Do the same in `realShooter()`, with the real flywheel and hood.
       - Each plug needs its constants. Both sets are in `V3_HorseShooterConstants`.
     hints:
       - |
@@ -1398,7 +1465,7 @@ lessons:
     check: |
       Simulate. Shooter fields appear under `AdvantageKit/V3_HorseShooter/...`. The buttons that use it come
       in a later unit.
-
+      Then run **Check my lesson**: it builds the shooter for the real robot and for the simulator.
   36-intake-composites:
     title: "Commands that use two things at once"
     time: 20 min
@@ -1435,7 +1502,9 @@ lessons:
     hints:
       - |
         <Api name="Commands#parallel" /> runs commands together. The intake has `setExtensionState(...)` and `setRollerState(...)`.
-    check: Build. You'll bind them to buttons in lesson 43.
+    check: |
+      Build. You'll bind them to buttons in lesson 43.
+      Then run **Check my lesson**: it runs each composite and checks the intake.
 
   37-intake-spit:
     title: Spitting fuel back out
@@ -1457,7 +1526,9 @@ lessons:
       - "Four things in parallel. One of them is a `runOnce` that sets the roller floor's override voltage."
       - |
         Voltages are Measures: <Api name="Measure#times" /> with `-1` negates one.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it spits and checks the intake and the roller floor.
 
   38-aimed-for-shot:
     title: Are we pointed at the target?
@@ -1479,7 +1550,9 @@ lessons:
         two angles are close enough.
     hints:
       - "The helper's name starts with `atAngle`. RobotState has the heading and the aim angle."
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it checks headings on and off the aim angle.
 
   39-score-or-feed:
     title: Score or feed, then fire
@@ -1523,7 +1596,7 @@ lessons:
     check: |
       After lesson 44: hold the shoot button. In AdvantageScope the shooter goal turns to SCORE, the
       flywheel speeds up, and the roller floor state changes to RUN only once the flywheel is at goal.
-
+      Then run **Check my lesson**: it tries both zones, and checks when fuel is fed.
   40-stop-shooter:
     title: Stop shooting
     time: 10 min
@@ -1539,7 +1612,9 @@ lessons:
         Write `stopShooter`, so that letting go always ends like the last button above.
     hints:
       - "One parallel group: shooter goal STOP, roller floor state STOP."
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it stops the shooter and checks the roller floor.
 
   41-fixed-shot:
     title: Fixed shots
@@ -1561,7 +1636,9 @@ lessons:
     hints:
       - |
         `shooter.runFixedShot(fixedShot)` sets it; <Api name="Commands#waitSeconds" /> waits.
-    check: After lesson 46, try it with the face buttons.
+    check: |
+      After lesson 46, try it with the face buttons.
+      Then run **Check my lesson**: it runs a fixed shot and times the feeding.
 
   42-auto-score:
     title: Scoring in autonomous
@@ -1596,7 +1673,9 @@ lessons:
       - |
         <Api name="Commands#race" /> stops everything when the first command finishes; <Api name="Commands#waitSeconds" /> finishes after a time.
       - "`V3_HorseDriveCommands.aimAtHub(...)` turns the robot; your `scoreOrFeedCommand` shoots."
-    check: Tested in the autos lessons.
+    check: |
+      Tested in the autos lessons.
+      Then run **Check my lesson**: it runs the command until its time is up.
 
   43-driver-intake-bindings:
     title: "Driver buttons: intake"
@@ -1642,7 +1721,7 @@ lessons:
     check: |
       Simulate, enable Teleop with a gamepad. Hold the left bumper: `Intake/Extension/State` becomes
       INTAKE and the rollers spin. Release: rollers IDLE. Press B: the intake stows.
-
+      Then run **Check my lesson**: it presses and lets go of the driver's intake buttons.
   44-driver-shoot-binding:
     title: "Driver buttons: shoot"
     time: 10 min
@@ -1664,7 +1743,7 @@ lessons:
     check: |
       Hold the right bumper: the robot turns its back (the shooter) to the hub, the flywheel spins up, and fuel feeds when
       ready. Release: everything stops.
-
+      Then run **Check my lesson**: it holds and lets go of the right bumper.
   45-reset-heading:
     title: "Driver buttons: reset heading"
     time: 10 min
@@ -1686,7 +1765,9 @@ lessons:
       - |
         This controller's D-pad is reached through <Api name="CommandNiDsXboxController#getHID" />.
       - "`resetHeading` needs the drive, RobotState's pose reset, and a supplier of the robot's current position."
-    check: "Drive and spin, then press D-pad down: in AdvantageScope the heading snaps to 0."
+    check: |
+      Drive and spin, then press D-pad down: in AdvantageScope the heading snaps to 0.
+      Then run **Check my lesson**: it presses the D-pad down facing a different way.
 
   46-fixed-shot-bindings:
     title: "Driver buttons: fixed shots"
@@ -1713,7 +1794,9 @@ lessons:
         pre-spin at 165 rad/s.
     hints:
       - "The fixed shots are `V3_HorseRobotState.FixedShots.CORNER` and so on."
-    check: "Hold Y in sim: the hood and flywheel go to the corner-shot numbers."
+    check: |
+      Hold Y in sim: the hood and flywheel go to the corner-shot numbers.
+      Then run **Check my lesson**: it presses each fixed-shot button.
 
   47-operator-intake-bindings:
     title: "Operator buttons: intake"
@@ -1741,7 +1824,9 @@ lessons:
         Bind the operator's intake controls from the table above.
     hints:
       - "The intake has `intakeRollers()` and `extakeRollers()`."
-    check: Use a second gamepad (controller port 2) in the sim, or try it on the robot.
+    check: |
+      Use a second gamepad (controller port 2) in the sim, or try it on the robot.
+      Then run **Check my lesson**: it presses each of the operator's intake buttons.
 
   48-operator-tuning-bindings:
     title: "Operator buttons: fixing things mid-match"
@@ -1771,7 +1856,9 @@ lessons:
       - "Most of these are one line: a button, `onTrue`, and an existing command on the shooter or intake."
       - |
         The D-pad floor overrides are a `runOnce` that sets the override voltage, then (<Api name="Command#andThen" />) `setState(OVERRIDE)`.
-    check: Build, and try a few with a second gamepad.
+    check: |
+      Build, and try a few with a second gamepad.
+      Then run **Check my lesson**: it presses each of the operator's tuning buttons.
 
   49-vision-wiring:
     title: "Vision: cameras on the real robot"
@@ -1788,7 +1875,9 @@ lessons:
           For each supplier or consumer parameter, find a method with the same shape on
           `V3_HorseRobotState` or the drive, and pass it with `::`. The last two are lists of consumers.
       - title: Two cameras
-        do: Build `vision` with the shooter and left Limelights.
+        do: |
+          In `realVision(drive)`, return a `Vision` with the shooter and left Limelights. The drive's speed
+          comes from the `drive` it's handed.
         checkpoint: "**Build** succeeds. (The simulator has no cameras.)"
     objectives:
       - Explain how vision corrects odometry
@@ -1805,7 +1894,9 @@ lessons:
     hints:
       - "The configs are `V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG` and `LIMELIGHT_LEFT_CONFIG`."
       - "The tag layout supplier is `() -> FieldConstants.tagLayoutType.getLayout()`. The last two arguments are lists of consumers: `List.of(...)`."
-    check: Build. (The simulator has no cameras.)
+    check: |
+      Build. (The simulator has no cameras.)
+      Then run **Check my lesson**: it builds the real robot's vision and checks the cameras.
 
   50-vision-measurements:
     title: "Vision: when to trust the camera"
@@ -1828,7 +1919,10 @@ lessons:
         `robotYawVelocity` is in radians per second; convert 20° with <Api name="Units#degreesToRadians" />.
       - |
         <Api name="Localization" /> has a method to add pose observations.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it sends camera sightings while the robot is still, spinning slowly,
+      and spinning fast.
 
   51-auto-backup-shoot:
     title: "Auto: back up and shoot"
@@ -1876,7 +1970,7 @@ lessons:
     check: |
       After lesson 53: choose "Back up and shoot" in **Autonomous Modes**, enable Autonomous, and
       watch the robot drive the path and shoot on the 2D field.
-
+      Then run **Check my lesson**: it runs your auto on a simulated drive.
   52-auto-double-dip:
     title: "Auto: double dip"
     time: 30 min
@@ -1896,7 +1990,9 @@ lessons:
         Only one of the two trips needs to tell RobotState where it starts. Which one?
     hints:
       - "It's the back-up-and-shoot pattern, twice, with intake and flywheel set up before each path."
-    check: After lesson 53, run "Left Cheesy" in sim.
+    check: |
+      After lesson 53, run "Left Cheesy" in sim.
+      Then run **Check my lesson**: it runs your auto on a simulated drive, on both sides.
 
   53-auto-chooser:
     title: "Auto: the chooser"
@@ -1940,3 +2036,5 @@ lessons:
     check: |
       Simulate. In AdvantageScope, find `Autonomous Modes` and pick an auto, then enable Autonomous:
       your robot runs Horse's real match auto. That's the whole robot!
+      Then run **Check my lesson**: it checks the chooser's options, its default, and the named
+      commands.

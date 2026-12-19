@@ -15,6 +15,10 @@
 // Commands:
 //   build [course...]          generate snapshots into training/.generated/<course>/<NN-start|NN-end>/
 //   check [course...]          build, then compile every snapshot with Gradle
+//   tests [course...]          for courses with "tests": true, run the per-lesson JUnit tests (tagged
+//                              with the lesson id) on every snapshot: at <lesson>-start, every
+//                              earlier lesson's tests pass and that lesson's own tests fail; at
+//                              final, all pass. Lists the lessons that have no tests yet.
 //   libraries [course...]      download every library the courses need (CI fills its Gradle cache with it)
 //   sim-check [course...] [--all]
 //                              build, then run tools/sim-smoke.mjs on the snapshots students
@@ -191,6 +195,11 @@ function toolchainFiles(toolchain, course) {
       null,
       2,
     ) + '\n';
+  // Courses with per-lesson tests ("tests": true) get the shared test helpers (LessonTest, SimRobot, ...).
+  if (course.tests) {
+    const supportDir = path.join(TRAINING_DIR, 'shared', 'test-support');
+    for (const rel of walk(supportDir)) files[rel] = fs.readFileSync(path.join(supportDir, rel), 'utf8');
+  }
   for (const dep of course.vendordeps ?? []) {
     const src = path.join(SHARED_DIR, 'vendordeps', `${dep}.json`);
     if (!fs.existsSync(src)) throw new Error(`Vendordep ${dep} missing; run \`npm run training -- sync-vendordeps\``);
@@ -387,6 +396,109 @@ function check(courseIds) {
   console.log('\nall snapshots compile');
 }
 
+/** The lessons that have tests: every `@Tag("<lesson id>")` under the course's src/test. */
+function testedLessons(course) {
+  const dir = path.join(course.dir, course.source ?? 'final-src', 'src/test/java');
+  const ids = new Set(course.lessons.map((l) => l.id));
+  const tagged = new Set();
+  for (const rel of walk(dir).filter((r) => r.endsWith('.java'))) {
+    for (const m of fs.readFileSync(path.join(dir, rel), 'utf8').matchAll(/@Tag\("([^"]+)"\)/g)) {
+      if (!ids.has(m[1])) throw new Error(`${course.id}: ${rel} is tagged ${m[1]}, which isn't a lesson in course.json`);
+      tagged.add(m[1]);
+    }
+  }
+  return tagged;
+}
+
+const testedCache = new Map();
+/** {@link testedLessons}, read once per course. */
+function testedLessonsCached(course) {
+  if (!testedCache.has(course.id)) testedCache.set(course.id, testedLessons(course));
+  return testedCache.get(course.id);
+}
+
+/** Runs `./gradlew test` for a JUnit tag expression; returns { compiled, passed, failed, failures }. */
+function runTagged(work, tagExpr) {
+  const results = path.join(work, 'build/test-results/test');
+  fs.rmSync(results, { recursive: true, force: true });
+  let output = '';
+  try {
+    execFileSync('./gradlew', ['-I', GOMPEILIB_INIT, 'test', `-Plesson=${tagExpr}`, '--console=plain', '--quiet'], {
+      cwd: work,
+      stdio: 'pipe',
+      env: { ...process.env, FRC190_LOCAL_MAVEN: MAVEN_DIR },
+    });
+  } catch (err) {
+    output = String(err.stdout ?? '') + String(err.stderr ?? '');
+  }
+  const out = { compiled: fs.existsSync(results), passed: 0, failed: 0, failures: [], output };
+  for (const f of out.compiled ? fs.readdirSync(results).filter((f) => f.endsWith('.xml')) : []) {
+    const xml = fs.readFileSync(path.join(results, f), 'utf8');
+    for (const m of xml.matchAll(/<testcase name="([^"]*)"[^>]*?(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      if (/<(failure|error)\b/.test(m[2] ?? '')) {
+        out.failed++;
+        out.failures.push(m[1].replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'));
+      } else out.passed++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Per-lesson tests: at each <lesson>-start snapshot, the tests of every earlier lesson must pass (so
+ * a lesson never needs later code) and the lesson's own tests must fail (so they test what the
+ * student writes); at final, every test passes.
+ */
+function lessonTests(courseIds) {
+  const problems = [];
+  for (const id of courseIds) {
+    const course = readCourse(id);
+    if (!course.tests) continue;
+    const tested = testedLessons(course);
+    const untested = course.lessons.filter((l) => !l.conceptOnly && !tested.has(l.id)).map((l) => l.id);
+    const work = path.join(OUT_DIR, '.tests', id);
+    fs.rmSync(work, { recursive: true, force: true });
+    const snaps = build([id]).filter((s) => s.course === id);
+    const lastTested = Math.max(-1, ...course.lessons.map((l, i) => (tested.has(l.id) ? i : -1)));
+    snaps.forEach((snap, k) => {
+      const isFinal = snap.name === 'final';
+      if (!isFinal && k > lastTested + 1) return; // nothing tested before or at this lesson
+      if (!fs.existsSync(work)) fs.cpSync(snap.dir, work, { recursive: true });
+      else {
+        fs.rmSync(path.join(work, 'src'), { recursive: true, force: true });
+        fs.cpSync(path.join(snap.dir, 'src'), path.join(work, 'src'), { recursive: true });
+      }
+      const earlier = course.lessons.slice(0, isFinal ? course.lessons.length : k).map((l) => l.id).filter((l) => tested.has(l));
+      const label = `${id}/${snap.name}`;
+      if (earlier.length) {
+        const r = runTagged(work, earlier.join(' | '));
+        if (!r.compiled || r.failed) {
+          console.log(`tests ${label}: earlier lessons ... FAILED`);
+          console.log(r.compiled ? r.failures.map((f) => `    ${f}`).join('\n') : r.output);
+          problems.push(`${label}: earlier lessons' tests should pass`);
+        } else console.log(`tests ${label}: earlier lessons ... ${r.passed} pass`);
+      }
+      const lesson = course.lessons[k];
+      if (!isFinal && tested.has(lesson.id)) {
+        const r = runTagged(work, lesson.id);
+        if (!r.compiled) {
+          console.log(`tests ${label}: ${lesson.id} ... DIDN'T COMPILE\n${r.output}`);
+          problems.push(`${label}: tests didn't compile`);
+        } else if (!r.failed) {
+          console.log(`tests ${label}: ${lesson.id} ... all ${r.passed} pass before the lesson is done`);
+          problems.push(`${label}: ${lesson.id}'s tests should fail at its start (they don't test the student's code)`);
+        } else console.log(`tests ${label}: ${lesson.id} ... ${r.failed} of ${r.passed + r.failed} fail, as they should`);
+      }
+    });
+    if (untested.length) console.log(`${id}: ${untested.length} lesson(s) have no tests yet: ${untested.join(', ')}`);
+  }
+  if (problems.length) {
+    console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
+    process.exit(1);
+  }
+  console.log('\nlesson tests ok');
+}
+
 /**
  * Download every library the courses need into the Gradle cache, for CI to save once and share.
  * Maven Central answers 429 (Too Many Requests) to GitHub's shared machines now and then. Gradle keeps
@@ -563,6 +675,8 @@ async function bumpGompeilib(commit) {
 
 const DOCS_DIR = path.join(TRAINING_DIR, '..', 'docs');
 const APIREFS_DIR = path.join(TRAINING_DIR, '..', 'static', 'apirefs');
+/** Each lesson's AdvantageScope layout for the IDE, published from training/<course>/ascope/ by `pages`. */
+const ASCOPE_LAYOUTS_DIR = path.join(TRAINING_DIR, '..', 'static', 'training-ascope');
 /** Regions a /api/how-to demo step can point at (training/shared/apidocs/bridge.js). */
 const TOUR_REGIONS = ['title', 'declaration', 'inheritance', 'description', 'nested', 'fields', 'constructors', 'methods', 'inherited', 'details', 'search'];
 const API_TAG = /<Api\s+name="([^"]+)"/g;
@@ -768,7 +882,9 @@ function renderLesson(course, spec, track, p, filesFor) {
   const steps = stepsOf(d);
   const usesApi = /<Api\s/.test(JSON.stringify(d)) || (d.steps ?? []).some((x) => x.look);
   const why = track.visuals && steps.some((s) => s.why);
-  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : []), ...(why ? ['Why'] : [])];
+  // Check my lesson, for a lesson with tests (any of its blocks tagged).
+  const tested = course.tests && blockIds.some((b) => testedLessonsCached(course).has(b));
+  const components = ['LessonHeader', 'Hint', 'Exercise', 'Todo', 'Quiz', ...(usesApi ? ['Api'] : []), ...(why ? ['Why'] : []), ...(tested ? ['CheckLesson'] : [])];
   const visuals = lessonVisuals(course, p);
   const quizBlock = d.quiz ? [`<Quiz questions={${JSON.stringify(d.quiz)}} />`, ''] : [];
 
@@ -839,6 +955,7 @@ function renderLesson(course, spec, track, p, filesFor) {
     '',
     text(d.check ?? 'Build, then Simulate. The console should show no errors.'),
     '',
+    ...(tested ? [`<CheckLesson course="${courseId}" lesson="${lesson.id}" />`, ''] : []),
     ...quizBlock,
   ].filter((l) => l !== null);
   return body.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
@@ -851,6 +968,51 @@ function renderLesson(course, spec, track, p, filesFor) {
  *
  * With `check`, writes nothing: fails if anything is invalid or any generated file is stale.
  */
+/**
+ * The IDE's AdvantageScope shows each lesson's own layout (Workspace.tsx sends it; Lite's
+ * ide-layout.patch applies it). Authored as AdvantageScope's Export Layout files in
+ * training/<course>/ascope/<lesson id>.json, published to static/training-ascope/<course>/ with the
+ * live mode their keys are written for (course.json `ascope.liveMode`; "nt4-akit" makes keys read
+ * like a log file's: /RealOutputs/...).
+ */
+function publishAscopeLayouts(course, write, errors, check, stale) {
+  const src = path.join(course.dir, 'ascope');
+  const out = path.join(ASCOPE_LAYOUTS_DIR, course.id);
+  const authored = fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith('.json')).sort() : [];
+  const ids = new Set(course.lessons.map((l) => l.id));
+  const liveMode = course.ascope?.liveMode ?? 'nt4';
+  for (const f of authored) {
+    const where = `${course.id}/ascope/${f}`;
+    if (!ids.has(f.slice(0, -5))) {
+      errors.push(`${where}: ${f.slice(0, -5)} isn't a lesson in course.json`);
+      continue;
+    }
+    let layout;
+    try {
+      layout = JSON.parse(fs.readFileSync(path.join(src, f), 'utf8'));
+    } catch (e) {
+      errors.push(`${where}: ${e.message}`);
+      continue;
+    }
+    const tabs = (Array.isArray(layout.hubs) ? layout.hubs[0]?.state : layout)?.tabs?.tabs;
+    if (!Array.isArray(tabs) || tabs.length < 2) {
+      errors.push(`${where}: not an AdvantageScope layout with tabs (use File > Export Layout)`);
+      continue;
+    }
+    write(path.join(out, f), JSON.stringify({ liveMode, layout }) + '\n');
+  }
+  // Published layouts whose source is gone.
+  for (const f of fs.existsSync(out) ? fs.readdirSync(out) : []) {
+    if (authored.includes(f)) continue;
+    if (check) stale.push(path.relative(process.cwd(), path.join(out, f)));
+    else fs.rmSync(path.join(out, f));
+  }
+  if (authored.length) {
+    const missing = course.lessons.filter((l) => !l.conceptOnly && !authored.includes(`${l.id}.json`)).length;
+    if (missing) console.log(`${course.id}: ${missing} lesson(s) with code have no AdvantageScope layout yet (training/${course.id}/ascope/)`);
+  }
+}
+
 async function pages(courseIds, { check = false } = {}) {
   const index = await loadApiIndexForChecks();
   if (!index) {
@@ -886,6 +1048,8 @@ async function pages(courseIds, { check = false } = {}) {
     }
     // The IDE's Docs tab lists the current lesson's references (src/components/training/ide/Workspace.tsx).
     if (track.visuals) write(path.join(APIREFS_DIR, `${courseId}.json`), JSON.stringify(refs, null, 2) + '\n');
+
+    publishAscopeLayouts(course, write, errors, check, stale);
 
     // The overview's lesson table (between {/* lessons:start */} and {/* lessons:end */}), grouped by unit.
     const overview = path.join(DOCS_DIR, path.dirname(course.lessons[0].doc), 'OVERVIEW.mdx');
@@ -926,7 +1090,6 @@ export const APIDOC_LIBS = [
   { id: 'phoenix6', title: 'CTRE Phoenix 6', match: (g) => g === 'com.ctre.phoenix6' },
   { id: 'advantagekit', title: 'AdvantageKit', match: (g) => g.startsWith('org.littletonrobotics') },
   { id: 'pathplanner', title: 'PathPlannerLib', match: (g) => g === 'com.pathplanner.lib' },
-  { id: 'choreo', title: 'ChoreoLib', match: (g) => g === 'choreo' },
   { id: 'gompeilib', title: 'GompeiLib', match: (g) => g === 'edu.wpi.team190' },
 ];
 const APIDOCS_DIR = path.join(OUT_DIR, 'apidocs');
@@ -1203,6 +1366,9 @@ async function main() {
       break;
     case 'check':
       check(target);
+      break;
+    case 'tests':
+      lessonTests(target);
       break;
     case 'libraries':
       fetchLibraries(target);

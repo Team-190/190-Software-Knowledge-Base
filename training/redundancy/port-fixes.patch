@@ -1,60 +1,2745 @@
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path	2026-12-19 09:09:48.586445346 -0500
+@@ -0,0 +1,115 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 7.1525,
++        "y": 0.4605
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.3507,
++        "y": 0.7887
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 4.7471,
++        "y": 1.445
++      },
++      "prevControl": {
++        "x": 5.5489,
++        "y": 1.1167
++      },
++      "nextControl": {
++        "x": 4.2273,
++        "y": 1.6578
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 3.1982,
++        "y": 2.1674
++      },
++      "prevControl": {
++        "x": 3.656,
++        "y": 1.834
++      },
++      "nextControl": {
++        "x": 2.8523,
++        "y": 2.4194
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.3786,
++        "y": 3.3401
++      },
++      "prevControl": {
++        "x": 2.3345,
++        "y": 2.8546
++      },
++      "nextControl": {
++        "x": 2.4059,
++        "y": 3.6405
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.937,
++        "y": 3.8723
++      },
++      "prevControl": {
++        "x": 2.6661,
++        "y": 3.8107
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 165.14
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 165.11
++    },
++    {
++      "waypointRelativePos": 3,
++      "rotationDegrees": 123.98
++    }
++  ],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.97,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 180.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path	2026-12-19 09:09:48.586474155 -0500
+@@ -0,0 +1,109 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 7.1525,
++        "y": 0.4605
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.1229,
++        "y": 0.5223
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 4.0391,
++        "y": 0.9683
++      },
++      "prevControl": {
++        "x": 4.953,
++        "y": 0.4246
++      },
++      "nextControl": {
++        "x": 3.8146,
++        "y": 1.1019
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 3.4587,
++        "y": 1.5163
++      },
++      "prevControl": {
++        "x": 3.5765,
++        "y": 1.2751
++      },
++      "nextControl": {
++        "x": 3.3244,
++        "y": 1.7914
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 3.6249,
++        "y": 2.2812
++      },
++      "prevControl": {
++        "x": 3.4234,
++        "y": 2.0735
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 175.85
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 166.17
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Max speed 2 m/s",
++      "minWaypointRelativePos": 2,
++      "maxWaypointRelativePos": 3,
++      "constraints": {
++        "maxVelocity": 2.0,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.97,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 2.0,
++    "rotation": 148.78
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 180.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path	2026-12-19 09:09:48.586503918 -0500
+@@ -0,0 +1,122 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.1736,
++        "y": 3.8789
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 2.6619,
++        "y": 3.4738
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.6165,
++        "y": 2.6437
++      },
++      "prevControl": {
++        "x": 2.0864,
++        "y": 3.0961
++      },
++      "nextControl": {
++        "x": 1.4721,
++        "y": 2.5047
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2164,
++        "y": 2.1864
++      },
++      "prevControl": {
++        "x": 1.3478,
++        "y": 2.3376
++      },
++      "nextControl": {
++        "x": 1.7897,
++        "y": 2.6457
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.937,
++        "y": 3.5635
++      },
++      "prevControl": {
++        "x": 2.3636,
++        "y": 3.1043
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 137.54
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 137.54
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 2",
++      "minWaypointRelativePos": 1.92,
++      "maxWaypointRelativePos": 2.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    },
++    {
++      "name": "Max speed 1 m/s",
++      "minWaypointRelativePos": 0,
++      "maxWaypointRelativePos": 2,
++      "constraints": {
++        "maxVelocity": 1.0,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.8,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path	2026-12-19 09:09:48.586533504 -0500
+@@ -0,0 +1,169 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.9948,
++        "y": 2.8014
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 3.5656,
++        "y": 2.567
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.6198,
++        "y": 2.2527
++      },
++      "prevControl": {
++        "x": 3.1021,
++        "y": 2.3452
++      },
++      "nextControl": {
++        "x": 2.3545,
++        "y": 2.2019
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.8138,
++        "y": 2.1959
++      },
++      "prevControl": {
++        "x": 2.0829,
++        "y": 2.2003
++      },
++      "nextControl": {
++        "x": 1.6146,
++        "y": 2.1926
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2164,
++        "y": 2.1864
++      },
++      "prevControl": {
++        "x": 1.4155,
++        "y": 2.1894
++      },
++      "nextControl": {
++        "x": 1.3357,
++        "y": 1.9851
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.7802,
++        "y": 1.825
++      },
++      "prevControl": {
++        "x": 1.5508,
++        "y": 1.8564
++      },
++      "nextControl": {
++        "x": 2.1328,
++        "y": 1.7768
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.7931,
++        "y": 2.0855
++      },
++      "prevControl": {
++        "x": 2.4893,
++        "y": 1.9214
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 90.0
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 90.0
++    },
++    {
++      "waypointRelativePos": 3,
++      "rotationDegrees": 90.0
++    },
++    {
++      "waypointRelativePos": 4,
++      "rotationDegrees": 116.09
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 3",
++      "minWaypointRelativePos": 2.92,
++      "maxWaypointRelativePos": 3.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    },
++    {
++      "name": "Max turn 0 deg/s",
++      "minWaypointRelativePos": 2,
++      "maxWaypointRelativePos": 3,
++      "constraints": {
++        "maxVelocity": 3.97,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 0.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [
++    {
++      "name": "STOW",
++      "waypointRelativePos": 3.504,
++      "endWaypointRelativePos": null,
++      "command": null
++    }
++  ],
++  "globalConstraints": {
++    "maxVelocity": 3.97,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 3.64,
++    "rotation": 150.02
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 150.02
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path	2026-12-19 09:09:48.586563255 -0500
+@@ -0,0 +1,102 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.1999,
++        "y": 3.8132
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 2.5418,
++        "y": 3.8841
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2258,
++        "y": 4.026
++      },
++      "prevControl": {
++        "x": 1.8838,
++        "y": 3.9551
++      },
++      "nextControl": {
++        "x": 1.7459,
++        "y": 4.0646
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.7859,
++        "y": 4.1417
++      },
++      "prevControl": {
++        "x": 2.2659,
++        "y": 4.1031
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 90.0
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 1",
++      "minWaypointRelativePos": 0.92,
++      "maxWaypointRelativePos": 1.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    },
++    {
++      "name": "Max speed 1 m/s",
++      "minWaypointRelativePos": 0,
++      "maxWaypointRelativePos": 1,
++      "constraints": {
++        "maxVelocity": 1.0,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.3,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path	2026-12-19 09:09:48.586593694 -0500
+@@ -0,0 +1,162 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.6729,
++        "y": 2.9788
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 3.5305,
++        "y": 2.7526
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.9502,
++        "y": 2.5517
++      },
++      "prevControl": {
++        "x": 3.2583,
++        "y": 2.4105
++      },
++      "nextControl": {
++        "x": 2.7126,
++        "y": 2.6606
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.5626,
++        "y": 3.2016
++      },
++      "prevControl": {
++        "x": 2.6534,
++        "y": 2.9865
++      },
++      "nextControl": {
++        "x": 2.4863,
++        "y": 3.3822
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.2328,
++        "y": 3.6844
++      },
++      "prevControl": {
++        "x": 2.3752,
++        "y": 3.5491
++      },
++      "nextControl": {
++        "x": 1.9633,
++        "y": 3.9407
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2258,
++        "y": 4.026
++      },
++      "prevControl": {
++        "x": 1.5933,
++        "y": 4.0535
++      },
++      "nextControl": {
++        "x": 1.4299,
++        "y": 3.9933
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.8381,
++        "y": 3.9279
++      },
++      "prevControl": {
++        "x": 1.634,
++        "y": 3.9606
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 122.31
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 95.93
++    },
++    {
++      "waypointRelativePos": 3,
++      "rotationDegrees": 90.0
++    },
++    {
++      "waypointRelativePos": 4,
++      "rotationDegrees": 90.0
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 3",
++      "minWaypointRelativePos": 3.92,
++      "maxWaypointRelativePos": 4.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    },
++    {
++      "name": "Max turn 0 deg/s",
++      "minWaypointRelativePos": 4,
++      "maxWaypointRelativePos": 4.08,
++      "constraints": {
++        "maxVelocity": 3.2,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 0.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.2,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 2.82,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 150.02
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path	2026-12-19 09:09:48.586625574 -0500
+@@ -0,0 +1,122 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.1933,
++        "y": 4.1942
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 2.7893,
++        "y": 4.4758
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.956,
++        "y": 5.0596
++      },
++      "prevControl": {
++        "x": 2.3238,
++        "y": 4.7327
++      },
++      "nextControl": {
++        "x": 1.6891,
++        "y": 5.2969
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2164,
++        "y": 5.8562
++      },
++      "prevControl": {
++        "x": 1.4588,
++        "y": 5.5939
++      },
++      "nextControl": {
++        "x": 1.7482,
++        "y": 5.394
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.8122,
++        "y": 4.4702
++      },
++      "prevControl": {
++        "x": 2.2804,
++        "y": 4.9323
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 43.7
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 43.7
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 2",
++      "minWaypointRelativePos": 1.92,
++      "maxWaypointRelativePos": 2.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    },
++    {
++      "name": "Max speed 1 m/s",
++      "minWaypointRelativePos": 0,
++      "maxWaypointRelativePos": 2,
++      "constraints": {
++        "maxVelocity": 1.0,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.8,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path
+--- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path	2026-12-19 09:09:48.586656030 -0500
+@@ -0,0 +1,129 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 3.213,
++        "y": 3.8526
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 2.7921,
++        "y": 4.2518
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.956,
++        "y": 5.0596
++      },
++      "prevControl": {
++        "x": 2.3546,
++        "y": 4.6381
++      },
++      "nextControl": {
++        "x": 1.7071,
++        "y": 5.3229
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.2164,
++        "y": 5.8562
++      },
++      "prevControl": {
++        "x": 1.4615,
++        "y": 5.5893
++      },
++      "nextControl": {
++        "x": 1.0473,
++        "y": 5.4336
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 1.3944,
++        "y": 4.5935
++      },
++      "prevControl": {
++        "x": 1.0194,
++        "y": 4.9184
++      },
++      "nextControl": {
++        "x": 1.5917,
++        "y": 4.4226
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 2.1082,
++        "y": 4.3331
++      },
++      "prevControl": {
++        "x": 1.8533,
++        "y": 4.3546
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": 43.7
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": 43.7
++    },
++    {
++      "waypointRelativePos": 3,
++      "rotationDegrees": 70.06
++    }
++  ],
++  "constraintZones": [
++    {
++      "name": "Stop at Choreo waypoint 2",
++      "minWaypointRelativePos": 1.92,
++      "maxWaypointRelativePos": 2.08,
++      "constraints": {
++        "maxVelocity": 0.3,
++        "maxAcceleration": 6.5,
++        "maxAngularVelocity": 540.0,
++        "maxAngularAcceleration": 720.0,
++        "nominalVoltage": 12.0,
++        "unlimited": false
++      }
++    }
++  ],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.97,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 3.13,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_1.path b/src/main/deploy/pathplanner/paths/F_PATH_1.path
+--- a/src/main/deploy/pathplanner/paths/F_PATH_1.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_1.path	2026-12-19 09:09:48.586686990 -0500
+@@ -0,0 +1,54 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 7.1525,
++        "y": 4.007
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.7289,
++        "y": 4.0134
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 5.8818,
++        "y": 4.026
++      },
++      "prevControl": {
++        "x": 6.3054,
++        "y": 4.0197
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.0,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": -90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": -90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_2.path b/src/main/deploy/pathplanner/paths/F_PATH_2.path
+--- a/src/main/deploy/pathplanner/paths/F_PATH_2.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_2.path	2026-12-19 09:09:48.586720762 -0500
+@@ -0,0 +1,95 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 5.9766,
++        "y": 4.1682
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.2329,
++        "y": 4.0213
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 6.8111,
++        "y": 4.1398
++      },
++      "prevControl": {
++        "x": 6.5551,
++        "y": 3.9478
++      },
++      "nextControl": {
++        "x": 7.4944,
++        "y": 4.6523
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 6.1111,
++        "y": 6.0617
++      },
++      "prevControl": {
++        "x": 6.9176,
++        "y": 6.0521
++      },
++      "nextControl": {
++        "x": 5.6562,
++        "y": 6.0671
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 5.2106,
++        "y": 5.2956
++      },
++      "prevControl": {
++        "x": 5.3692,
++        "y": 5.6745
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": -90.0
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": -30.47
++    }
++  ],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 3.2,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": -29.66
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": -90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_3.path b/src/main/deploy/pathplanner/paths/F_PATH_3.path
+--- a/src/main/deploy/pathplanner/paths/F_PATH_3.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_3.path	2026-12-19 09:09:48.586752167 -0500
+@@ -0,0 +1,54 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 5.2106,
++        "y": 5.2956
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 5.8105,
++        "y": 5.552
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 7.0102,
++        "y": 6.0648
++      },
++      "prevControl": {
++        "x": 6.4103,
++        "y": 5.8084
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 1.0,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": -29.66
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_4.path b/src/main/deploy/pathplanner/paths/F_PATH_4.path
+--- a/src/main/deploy/pathplanner/paths/F_PATH_4.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_4.path	2026-12-19 09:09:48.586781165 -0500
+@@ -0,0 +1,119 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 7.0102,
++        "y": 6.0648
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.9725,
++        "y": 5.6107
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 6.8969,
++        "y": 4.7027
++      },
++      "prevControl": {
++        "x": 6.9347,
++        "y": 5.1567
++      },
++      "nextControl": {
++        "x": 6.8836,
++        "y": 4.5433
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 6.7966,
++        "y": 4.0321
++      },
++      "prevControl": {
++        "x": 6.922,
++        "y": 4.1433
++      },
++      "nextControl": {
++        "x": 6.7147,
++        "y": 3.9596
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 6.4567,
++        "y": 3.9999
++      },
++      "prevControl": {
++        "x": 6.5566,
++        "y": 3.9964
++      },
++      "nextControl": {
++        "x": 6.2788,
++        "y": 4.0062
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 5.9229,
++        "y": 4.0187
++      },
++      "prevControl": {
++        "x": 6.1009,
++        "y": 4.0124
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 0.5,
++      "rotationDegrees": 51.41
++    },
++    {
++      "waypointRelativePos": 1,
++      "rotationDegrees": -32.38
++    },
++    {
++      "waypointRelativePos": 2,
++      "rotationDegrees": -89.41
++    },
++    {
++      "waypointRelativePos": 3,
++      "rotationDegrees": -97.62
++    }
++  ],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 1.0,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": -90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "useDefaultConstraints": false
++}
+diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_5.path b/src/main/deploy/pathplanner/paths/F_PATH_5.path
+--- a/src/main/deploy/pathplanner/paths/F_PATH_5.path	1969-12-31 19:00:00.000000000 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_5.path	2026-12-19 09:09:48.586809947 -0500
+@@ -0,0 +1,59 @@
++{
++  "version": "2025.0",
++  "waypoints": [
++    {
++      "anchor": {
++        "x": 5.9229,
++        "y": 4.0187
++      },
++      "prevControl": null,
++      "nextControl": {
++        "x": 6.2854,
++        "y": 4.7007
++      },
++      "isLocked": false,
++      "linkedName": null
++    },
++    {
++      "anchor": {
++        "x": 7.0102,
++        "y": 6.0648
++      },
++      "prevControl": {
++        "x": 6.6478,
++        "y": 5.3827
++      },
++      "nextControl": null,
++      "isLocked": false,
++      "linkedName": null
++    }
++  ],
++  "rotationTargets": [
++    {
++      "waypointRelativePos": 0.5,
++      "rotationDegrees": -1.96
++    }
++  ],
++  "constraintZones": [],
++  "pointTowardsZones": [],
++  "eventMarkers": [],
++  "globalConstraints": {
++    "maxVelocity": 1.0,
++    "maxAcceleration": 6.5,
++    "maxAngularVelocity": 540.0,
++    "maxAngularAcceleration": 720.0,
++    "nominalVoltage": 12.0,
++    "unlimited": false
++  },
++  "goalEndState": {
++    "velocity": 0,
++    "rotation": 90.0
++  },
++  "reversed": false,
++  "folder": "Choreo",
++  "idealStartingState": {
++    "velocity": 0,
++    "rotation": -90.0
++  },
++  "useDefaultConstraints": false
++}
 diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplanner/settings.json
---- a/src/main/deploy/pathplanner/settings.json	2026-12-17 15:15:21.847091762 -0500
-+++ b/src/main/deploy/pathplanner/settings.json	2026-12-17 15:15:21.928615542 -0500
+--- a/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:46.526636518 -0500
++++ b/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:48.586837452 -0500
 @@ -1,6 +1,6 @@
  {
--  "robotWidth": 0.851,
--  "robotLength": 0.851,
+-  "robotWidth": 0.914,
+-  "robotLength": 0.914,
 +  "robotWidth": 0.876,
 +  "robotLength": 0.876,
    "holonomicMode": true,
-   "pathFolders": [],
-   "autoFolders": [],
-@@ -11,21 +11,21 @@
-   "defaultNominalVoltage": 12.0,
-   "robotMass": 68.04,
-   "robotMOI": 6.0,
--  "robotTrackwidth": 0.584,
--  "driveWheelRadius": 0.0497,
-+  "robotTrackwidth": 0.578,
-+  "driveWheelRadius": 0.0486,
+   "pathFolders": [
+     "Choreo"
+@@ -16,9 +16,9 @@
+   "robotTrackwidth": 0.578,
+   "driveWheelRadius": 0.0486,
    "driveGearing": 7.125,
-   "maxDriveSpeed": 4.48,
+-  "maxDriveSpeed": 3.97,
++  "maxDriveSpeed": 4.48,
    "driveMotorType": "krakenX60FOC",
-   "driveCurrentLimit": 120.0,
+-  "driveCurrentLimit": 60.0,
++  "driveCurrentLimit": 120.0,
    "wheelCOF": 1.0,
--  "flModuleX": 0.292,
--  "flModuleY": 0.292,
--  "frModuleX": 0.292,
--  "frModuleY": -0.292,
--  "blModuleX": -0.292,
--  "blModuleY": 0.292,
--  "brModuleX": -0.292,
--  "brModuleY": -0.292,
-+  "flModuleX": 0.289,
-+  "flModuleY": 0.289,
-+  "frModuleX": 0.289,
-+  "frModuleY": -0.289,
-+  "blModuleX": -0.289,
-+  "blModuleY": 0.289,
-+  "brModuleX": -0.289,
-+  "brModuleY": -0.289,
-   "bumperOffsetX": 0.0,
-   "bumperOffsetY": 0.0,
-   "robotFeatures": []
+   "flModuleX": 0.289,
+   "flModuleY": 0.289,
 diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/main/java/first/robot/commands/AutonomousCommands.java
---- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:20.370554402 -0500
-+++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:21.927037912 -0500
-@@ -1,5 +1,6 @@
+--- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:46.490718103 -0500
++++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:48.583287110 -0500
+@@ -1,834 +1,499 @@
  package first.robot.commands;
  
-+import first.robot.subsystems.shared.funnel.Funnel;
- import choreo.Choreo;
- import choreo.trajectory.SwerveSample;
- import choreo.trajectory.Trajectory;
+-import choreo.Choreo;
+-import choreo.trajectory.SwerveSample;
+-import choreo.trajectory.Trajectory;
++import com.pathplanner.lib.events.EventTrigger;
++import com.pathplanner.lib.path.PathPlannerPath;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
+ import first.robot.FieldConstants.Reef.ReefPose;
+ import first.robot.RobotState;
+ import first.robot.commands.CompositeCommands.V2_RedundancyCompositeCommands;
+ import first.robot.subsystems.shared.drive.Drive;
+-import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
+ import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructure;
+ import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates;
+ import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntake;
+-import first.robot.util.LoggedChoreo.LoggedAutoRoutine;
+-import first.robot.util.LoggedChoreo.LoggedAutoTrajectory;
+-import java.util.Optional;
++import first.robot.util.AutoPaths;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.Commands;
+ import org.wpilib.math.kinematics.ChassisVelocities;
+ 
+ public class AutonomousCommands {
+-  private static Optional<Trajectory<SwerveSample>> A_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> A_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> B_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> B_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> C_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> C_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> D_CENTER_PATH1;
+-
+-  private static Command A_LEFT_PATH1_CMD;
+-  private static Command A_LEFT_PATH2_CMD;
+-  private static Command A_LEFT_PATH3_CMD;
+-  private static Command A_LEFT_PATH4_CMD;
+-
+-  private static Command A_RIGHT_PATH1_CMD;
+-  private static Command A_RIGHT_PATH2_CMD;
+-  private static Command A_RIGHT_PATH3_CMD;
+-  private static Command A_RIGHT_PATH4_CMD;
+-
+-  private static Command B_LEFT_PATH1_CMD;
+-  private static Command B_LEFT_PATH2_CMD;
+-
+-  private static Command B_RIGHT_PATH1_CMD;
+-  private static Command B_RIGHT_PATH2_CMD;
+-
+-  private static Command C_LEFT_PATH1_CMD;
+-  private static Command C_LEFT_PATH2_CMD;
+-  private static Command C_LEFT_PATH3_CMD;
+-
+-  private static Command C_RIGHT_PATH1_CMD;
+-  private static Command C_RIGHT_PATH2_CMD;
+-  private static Command C_RIGHT_PATH3_CMD;
+-
+-  private static Command D_CENTER_PATH1_CMD;
+-
+-  public static void loadAutoTrajectoriesOld(Drive drive) {
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("D_CENTER_PATH1");
+-
+-    A_LEFT_PATH1 = Choreo.loadTrajectory("A_LEFT_PATH1");
+-    A_RIGHT_PATH1 = Choreo.loadTrajectory("A_RIGHT_PATH1");
+-    B_LEFT_PATH1 = Choreo.loadTrajectory("B_LEFT_PATH1");
+-    B_RIGHT_PATH1 = Choreo.loadTrajectory("B_RIGHT_PATH1");
+-    C_LEFT_PATH1 = Choreo.loadTrajectory("C_LEFT_PATH1");
+-    C_RIGHT_PATH1 = Choreo.loadTrajectory("C_RIGHT_PATH1");
+-    D_CENTER_PATH1 = Choreo.loadTrajectory("D_CENTER_PATH");
+-
+-    A_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH1");
+-    A_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH2");
+-    A_LEFT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH3");
+-    A_LEFT_PATH4_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH4");
+-
+-    A_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH1");
+-    A_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH2");
+-    A_RIGHT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH3");
+-    A_RIGHT_PATH4_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH4");
+-
+-    B_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("B_LEFT_PATH1");
+-    B_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("B_LEFT_PATH2");
+-
+-    B_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("B_RIGHT_PATH1");
+-    B_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("B_RIGHT_PATH2");
+-
+-    C_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH1");
+-    C_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH2");
+-    C_LEFT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH3");
+-
+-    C_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH1");
+-    C_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH2");
+-    C_RIGHT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH3");
+-
+-    D_CENTER_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("D_CENTER_PATH");
++  /** What the event markers in the auto paths do. Call once, before any auto runs. */
++  public static void bindEvents() {
++    new EventTrigger("Funnel").onTrue(Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+   }
+ 
+-  public static void loadAutoTrajectories(Drive drive) {
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("D_CENTER_PATH");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_1");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_2");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_3");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_4");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_5");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_6");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_7");
+-  }
+-
+-  // V2
+-
+-  public static final LoggedAutoRoutine autoALeft(
++  public static final Command autoALeft(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoALeft");
+-
+-    LoggedAutoTrajectory path1 = routine.trajectory("A_LEFT_PATH1");
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("A_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("A_LEFT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path4 =
+-        routine
+-            .trajectory("A_LEFT_PATH4")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path4.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.5)));
+ 
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("A_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("A_LEFT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("A_LEFT_PATH3");
++    PathPlannerPath path4 = AutoPaths.load("A_LEFT_PATH4");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path4),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoALeftNashoba(
++  public static final Command autoALeftNashoba(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoALeftNashoba");
+-
+-    LoggedAutoTrajectory path1 = routine.trajectory("A_LEFT_PATH1");
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("A_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("A_LEFT_PATH_ALT3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path4 =
+-        routine
+-            .trajectory("A_LEFT_PATH_ALT4")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path4.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.5)));
+ 
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("A_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("A_LEFT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("A_LEFT_PATH_ALT3");
++    PathPlannerPath path4 = AutoPaths.load("A_LEFT_PATH_ALT4");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path4),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoALeftDAVE(
++  public static final Command autoALeftDAVE(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoALeftD.A.V.E.");
+ 
+-    LoggedAutoTrajectory path1 = routine.trajectory("A_LEFT_PATH1");
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("A_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("A_LEFT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path4 =
+-        routine
+-            .trajectory("A_LEFT_PATH4_ALT_ALT")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.25),
+-                Commands.deadline(
+-                    path4.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.STOW_DOWN,
+-                    V2_RedundancySuperstructureStates.SCORE_L4,
+-                    0.5)));
+-
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("A_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("A_LEFT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("A_LEFT_PATH3");
++    PathPlannerPath path4 = AutoPaths.load("A_LEFT_PATH4_ALT_ALT");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.25),
++        Commands.deadline(
++            drive.followPath(path4),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(
++            V2_RedundancySuperstructureStates.STOW_DOWN,
++            V2_RedundancySuperstructureStates.SCORE_L4,
++            0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoARight(
++  public static final Command autoARight(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+ 
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoARight");
+-
+-    LoggedAutoTrajectory path1 = routine.trajectory("A_RIGHT_PATH1");
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("A_RIGHT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("A_RIGHT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path4 =
+-        routine
+-            .trajectory("A_RIGHT_PATH4")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
+-                Commands.deadline(
+-                    path4.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("A_RIGHT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("A_RIGHT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("A_RIGHT_PATH3");
++    PathPlannerPath path4 = AutoPaths.load("A_RIGHT_PATH4");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.25),
++        Commands.deadline(
++            drive.followPath(path4),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoBLeft(
++  public static final Command autoBLeft(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
++    PathPlannerPath path1 = AutoPaths.load("B_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("B_LEFT_PATH2");
+ 
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoBLeft");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("B_LEFT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("B_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                path1.cmd(),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.STOW_DOWN)));
+-
+-    return routine;
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        drive.followPath(path1),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.STOW_DOWN));
+   }
+ 
+-  public static final LoggedAutoRoutine autoCLeft(
++  public static final Command autoCLeft(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoCLeft");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("C_LEFT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("C_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("C_LEFT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("C_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("C_LEFT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("C_LEFT_PATH3");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoCLeftPush(
++  public static final Command autoCLeftPush(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoCLeft");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("C_LEFT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("C_LEFT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("C_LEFT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runEnd(
+-                        () -> drive.runVelocity(new ChassisVelocities(0.0, -1.0, 0.0)),
+-                        () -> drive.stop())
+-                    .withTimeout(0.5),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("C_LEFT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("C_LEFT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("C_LEFT_PATH3");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runEnd(
++                () -> drive.runVelocity(new ChassisVelocities(0.0, -1.0, 0.0)), () -> drive.stop())
++            .withTimeout(0.5),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoCRight(
++  public static final Command autoCRight(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoCRight");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("C_RIGHT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("C_RIGHT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("C_RIGHT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("C_RIGHT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("C_RIGHT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("C_RIGHT_PATH3");
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoCRightPush(
++  public static final Command autoCRightPush(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
+-
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoCRight");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("C_RIGHT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("C_RIGHT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path3 =
+-        routine
+-            .trajectory("C_RIGHT_PATH3")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                Commands.runEnd(
+-                        () -> drive.runVelocity(new ChassisVelocities(0.0, 1.0, 0.0)),
+-                        () -> drive.stop())
+-                    .withTimeout(0.5),
+-                path1.cmd(),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path3.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    Commands.waitUntil(() -> superstructure.atGoal())),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("C_RIGHT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("C_RIGHT_PATH2");
++    PathPlannerPath path3 = AutoPaths.load("C_RIGHT_PATH3");
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        Commands.runEnd(
++                () -> drive.runVelocity(new ChassisVelocities(0.0, 1.0, 0.0)), () -> drive.stop())
++            .withTimeout(0.5),
++        drive.followPath(path1),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path3),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.runOnce(() -> RobotState.setAutoClapOverride(false)),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.L4),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            Commands.waitUntil(() -> superstructure.atGoal())),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ 
+-  public static final LoggedAutoRoutine autoBRight(
++  public static final Command autoBRight(
+       Drive drive,
+       V2_RedundancyIntake intake,
+       V2_RedundancySuperstructure superstructure,
+       Camera... cameras) {
++    PathPlannerPath path1 = AutoPaths.load("B_RIGHT_PATH1");
++    PathPlannerPath path2 = AutoPaths.load("B_RIGHT_PATH2");
+ 
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoBRight");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("B_RIGHT_PATH1")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-    LoggedAutoTrajectory path2 =
+-        routine
+-            .trajectory("B_RIGHT_PATH2")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-                path1.cmd(),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                Commands.deadline(
+-                    path2.cmd(),
+-                    V2_RedundancyCompositeCommands.intakeCoralDriverSequence(
+-                        superstructure, intake),
+-                    Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
+-                superstructure.runGoal(V2_RedundancySuperstructureStates.STOW_DOWN)));
+-
+-    return routine;
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
++        drive.followPath(path1),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        Commands.deadline(
++            drive.followPath(path2),
++            V2_RedundancyCompositeCommands.intakeCoralDriverSequence(superstructure, intake),
++            Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5),
++        superstructure.runGoal(V2_RedundancySuperstructureStates.STOW_DOWN));
+   }
+ 
+-  public static final LoggedAutoRoutine autoDCenter(
++  public static final Command autoDCenter(
+       Drive drive, V2_RedundancySuperstructure superstructure, Camera... cameras) {
+-    LoggedAutoRoutine routine = drive.getAutoFactory().newRoutine("autoDCenter");
+-    LoggedAutoTrajectory path1 =
+-        routine
+-            .trajectory("D_CENTER_PATH")
+-            .bindEvent("Funnel", Commands.runOnce(() -> RobotState.setAutoClapOverride(true)));
+-
+-    routine
+-        .active()
+-        .onTrue(
+-            Commands.sequence(
+-                path1.resetOdometry(),
+-                Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-                path1.cmd(),
+-                Commands.parallel(
+-                    DriveCommands.autoAlignReefCoral(drive, cameras),
+-                    superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
+-                superstructure.runActionWithTimeout(
+-                    V2_RedundancySuperstructureStates.SCORE_L4, 0.5)));
+-    return routine;
++    PathPlannerPath path1 = AutoPaths.load("D_CENTER_PATH");
++
++    return Commands.sequence(
++        drive.resetPoseTo(path1),
++        Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
++        drive.followPath(path1),
++        Commands.parallel(
++            DriveCommands.autoAlignReefCoral(drive, cameras),
++            superstructure.runGoal(V2_RedundancySuperstructureStates.L4)),
++        superstructure.runActionWithTimeout(V2_RedundancySuperstructureStates.SCORE_L4, 0.5));
+   }
+ }
 diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
---- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:20.372164610 -0500
-+++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:21.926951146 -0500
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:46.491646755 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:48.583124216 -0500
 @@ -68,11 +68,15 @@
       */
      public static final Command intakeCoralDriverSequence(
@@ -108,8 +2793,8 @@ diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main
  
      /**
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-17 15:15:20.362702523 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-17 15:15:21.927073177 -0500
+--- a/src/main/java/first/robot/Constants.java	2026-12-19 09:09:46.486284598 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-19 09:09:48.583335515 -0500
 @@ -8,6 +8,7 @@
    public static final RobotType ROBOT = RobotType.V2_REDUNDANCY_SIM;
  
@@ -129,9 +2814,38 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
  
    public enum Mode {
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-17 15:15:20.365012847 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-17 15:15:21.926776274 -0500
-@@ -103,6 +103,7 @@
+--- a/src/main/java/first/robot/Robot.java	2026-12-19 09:09:46.487702218 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-19 09:09:48.582840242 -0500
+@@ -1,18 +1,17 @@
+ package first.robot;
+ 
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
+-import choreo.Choreo;
++import com.pathplanner.lib.util.FlippingUtil;
+ import com.ctre.phoenix6.SignalLogger;
+ import first.robot.FieldConstants.Reef.ReefState;
+ import first.robot.RobotState.RobotMode;
+ import first.robot.subsystems.v2_Redundancy.V2_RedundancyRobotContainer;
+ import first.robot.util.Alert;
++import first.robot.util.AllianceFlipUtil;
+ import first.robot.util.Alert.AlertType;
+ import first.robot.util.CanivoreReader;
+ import first.robot.util.PhoenixUtil;
+ import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
+-import java.io.File;
+-import java.lang.reflect.InvocationTargetException;
+ import java.util.HashMap;
+ import java.util.Map;
+ import java.util.function.BiConsumer;
+@@ -26,7 +25,6 @@
+ import org.wpilib.command2.CommandScheduler;
+ import org.wpilib.math.util.MathShared;
+ import org.wpilib.math.util.MathSharedStore;
+-import org.wpilib.system.Filesystem;
+ import org.wpilib.system.RobotController;
+ import org.wpilib.system.Timer;
+ 
+@@ -103,6 +101,7 @@
      }
  
      // Set up data receivers & replay source
@@ -139,7 +2853,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      switch (Constants.getMode()) {
        case REAL:
          // Running on a real robot, log to a USB stick ("/U/logs")
-@@ -124,6 +125,8 @@
+@@ -124,6 +123,8 @@
          Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
          break;
      }
@@ -148,27 +2862,18 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      // Start AdvantageKit logger
      Logger.start();
-@@ -134,6 +137,19 @@
+@@ -134,6 +135,10 @@
      canivoreErrorTimer.restart();
      disabledTimer.reset();
      disabledTimer.start();
-+    // Each robot's Choreo trajectories are in deploy/<robot>/choreo. Point Choreo there before the
-+    // robot container is built: some autos load their trajectories while it is constructed.
-+    try {
-+      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
-+      m.setAccessible(true);
-+      m.invoke(
-+          null,
-+          new File(
-+              Filesystem.getDeployDirectory(),
-+              Constants.ROBOT.name().toLowerCase().replaceFirst("_sim", "") + "/choreo"));
-+    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
-+      throw new RuntimeException(e);
-+    }
++    // PathPlanner flips and mirrors paths across the field. It assumes the 2026 field, so give it
++    // Reefscape's (2025) size before any auto is built.
++    FlippingUtil.fieldSizeX = AllianceFlipUtil.fieldLength;
++    FlippingUtil.fieldSizeY = AllianceFlipUtil.fieldWidth;
  
      RobotController.setBrownoutVoltages(6, 6.5);
      // Instantiate our RobotContainer. This will perform all our button bindings,
-@@ -165,17 +181,6 @@
+@@ -165,17 +170,6 @@
            }
          });
  
@@ -186,7 +2891,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      // Log active commands
      Map<String, Integer> commandCounts = new HashMap<>();
      BiConsumer<Command, Boolean> logCommandFunction =
-@@ -206,6 +211,7 @@
+@@ -206,6 +200,7 @@
      // This must be called from the robot's periodic block in order for anything in
      // the Command-based framework to work.
  
@@ -194,7 +2899,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      PhoenixUtil.refreshAll();
  
      robotContainer.robotPeriodic();
-@@ -213,6 +219,8 @@
+@@ -213,6 +208,8 @@
      VirtualSubsystem.periodicAll();
  
      CommandScheduler.getInstance().run();
@@ -203,7 +2908,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      // Check logging fault
      logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
-@@ -244,11 +252,14 @@
+@@ -244,11 +241,14 @@
  
      RobotState.setReefHeight(ReefState.L4);
  
@@ -218,7 +2923,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
    /** This function is called periodically during autonomous. */
-@@ -262,9 +273,12 @@
+@@ -262,9 +262,12 @@
      // teleop starts running. If you want the autonomous to
      // continue until interrupted by another command, remove
      // this line or comment it out.
@@ -232,8 +2937,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
 diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
---- a/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:20.366913211 -0500
-+++ b/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:21.926866294 -0500
+--- a/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:46.488680611 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:48.582991962 -0500
 @@ -7,7 +7,14 @@
  import first.robot.FieldConstants.Reef.ReefState;
  import first.robot.subsystems.shared.drive.DriveConstants;
@@ -419,8 +3124,8 @@ diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robo
    public enum RobotMode {
      DISABLED,
 diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/src/main/java/first/robot/subsystems/shared/climber/Climber.java
---- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-17 15:15:20.375765427 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-17 15:15:21.927179698 -0500
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 09:09:46.493726257 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 09:09:48.583506363 -0500
 @@ -74,6 +74,7 @@
     * @return True if the climber is ready, false otherwise.
     */
@@ -465,8 +3170,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/s
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
---- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:20.378944286 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:21.927315839 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:46.495602058 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:48.583737576 -0500
 @@ -1,195 +1,135 @@
  package first.robot.subsystems.shared.drive;
  
@@ -495,7 +3200,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +/**
 + * Redundancy's drivetrain, described for GompeiLib's {@code SwerveDrive}. The module layout, gear ratios
 + * and gains come from the CTRE Tuner X file ({@link TunerConstantsV2_Redundancy}); mass, MOI and wheel
-+ * friction come from Redundancy's Choreo project.
++ * friction are in deploy/pathplanner/settings.json (first measured for Redundancy's Choreo project).
 + */
  public class DriveConstants {
 -  public static final SwerveModuleConstants<
@@ -730,7 +3435,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +  //     Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
 +  // #endstudent
 +
-+  /** Choreo trajectory following (see {@link Drive#choreoDrive}). */
++  /** Path following in auto (see {@link Drive#followPath}). */
 +  public static final Gains AUTO_TRANSLATION_GAINS =
 +      Gains.builder().withPrefix("Drive/Auto/Translation").withKP(10.0).withKD(0.0).build();
 +
@@ -790,8 +3495,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +          .build();
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:20.386941043 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:21.927414601 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:46.500051244 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:48.583907974 -0500
 @@ -1,33 +1,92 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1026,8 +3731,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstan
  
      public static ElevatorPositions getPosition(ReefState state) {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:20.385966153 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:21.927443901 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:46.499510699 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:48.583958761 -0500
 @@ -1,16 +1,15 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1555,8 +4260,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:20.390146227 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:21.927490710 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:46.501938674 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:48.584037264 -0500
 @@ -1,112 +1,90 @@
  package first.robot.subsystems.shared.funnel;
  
@@ -1748,7 +4453,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.j
    @RequiredArgsConstructor
    public enum FunnelState {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	2026-12-17 15:15:20.390456017 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	2026-12-19 09:09:46.502128084 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,88 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -1840,7 +4545,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java b/s
 -  public default void updateConstraints(double maxAcceleration, double maxVelocity) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	2026-12-17 15:15:20.390992860 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	2026-12-19 09:09:46.502458348 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,137 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -1981,7 +4686,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java 
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	2026-12-17 15:15:20.392100501 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	2026-12-19 09:09:46.503131236 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,258 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -2243,8 +4948,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.j
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:20.389610344 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:21.927519181 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:46.501615801 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:48.584086572 -0500
 @@ -2,292 +2,133 @@
  
  import static org.wpilib.units.Units.*;
@@ -2623,7 +5328,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java
 --- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	2026-12-17 15:15:21.927540595 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	2026-12-19 09:09:48.584121624 -0500
 @@ -0,0 +1,15 @@
 +package first.robot.subsystems.shared.funnel;
 +
@@ -2642,7 +5347,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.ja
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java
 --- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	2026-12-17 15:15:21.927560365 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	2026-12-19 09:09:48.584154712 -0500
 @@ -0,0 +1,42 @@
 +package first.robot.subsystems.shared.funnel;
 +
@@ -2687,8 +5392,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIORea
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:21.836661840 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:21.927668289 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:48.514211901 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:48.584313124 -0500
 @@ -3,15 +3,20 @@
  import org.wpilib.math.util.Units;
  
@@ -2718,7 +5423,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.j
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java b/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	2026-12-17 15:15:20.396044020 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	2026-12-19 09:09:46.505501570 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,92 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -2814,8 +5519,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:20.397970897 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:21.927694117 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:46.506609570 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:48.584352485 -0500
 @@ -1,307 +1,73 @@
  package first.robot.subsystems.shared.vision;
  
@@ -3186,8 +5891,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.j
 +      List.of(LIMELIGHT_CENTER, LIMELIGHT_LEFT, LIMELIGHT_RIGHT);
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-17 15:15:20.409455419 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-17 15:15:21.928038374 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-19 09:09:46.513045848 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-19 09:09:48.584864861 -0500
 @@ -1,117 +1,86 @@
  package first.robot.subsystems.v2_Redundancy.superstructure.intake;
  
@@ -3381,7 +6086,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
    @RequiredArgsConstructor
    public enum IntakeExtensionState {
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	2026-12-17 15:15:20.409769353 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	2026-12-19 09:09:46.513239973 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,89 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -3474,7 +6179,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  public default void maxExt() {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	2026-12-17 15:15:20.410355645 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	2026-12-19 09:09:46.513589726 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,146 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -3624,7 +6329,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	2026-12-17 15:15:20.411402268 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	2026-12-19 09:09:46.514225245 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,238 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -3866,8 +6571,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-17 15:15:20.408911073 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-17 15:15:21.928068379 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-19 09:09:46.512722926 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-19 09:09:48.584913647 -0500
 @@ -2,21 +2,27 @@
  
  import static org.wpilib.units.Units.*;
@@ -4123,8 +6828,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-17 15:15:20.412630046 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-17 15:15:21.928127191 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-19 09:09:46.514893200 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-19 09:09:48.584995917 -0500
 @@ -1,90 +1,82 @@
  package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
  
@@ -4289,7 +6994,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
    @RequiredArgsConstructor
    public static enum ManipulatorRollerState {
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	2026-12-17 15:15:20.412940223 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	2026-12-19 09:09:46.515073417 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,83 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -4376,7 +7081,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  public default void armMax() {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	2026-12-17 15:15:20.413653180 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	2026-12-19 09:09:46.515406546 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,129 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -4509,7 +7214,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	2026-12-17 15:15:20.414783960 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	2026-12-19 09:09:46.516070835 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,262 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -4775,8 +7480,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-17 15:15:20.412100767 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-17 15:15:21.928157202 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-19 09:09:46.514625499 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-19 09:09:48.585043901 -0500
 @@ -2,6 +2,10 @@
  
  import static org.wpilib.units.Units.*;
@@ -5006,7 +7711,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	2026-12-17 15:15:21.928179357 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	2026-12-19 09:09:48.585079986 -0500
 @@ -0,0 +1,24 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -5034,7 +7739,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	2026-12-17 15:15:21.928200998 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	2026-12-19 09:09:48.585113597 -0500
 @@ -0,0 +1,34 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -5072,7 +7777,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	2026-12-17 15:15:21.928222652 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	2026-12-19 09:09:48.585147350 -0500
 @@ -0,0 +1,64 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -5139,8 +7844,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-17 15:15:20.404196357 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-17 15:15:21.927879815 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-19 09:09:46.509990902 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-19 09:09:48.584620387 -0500
 @@ -1,6 +1,6 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -5174,8 +7879,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-17 15:15:20.406465335 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-17 15:15:21.927907568 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-19 09:09:46.511303477 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-19 09:09:48.584663691 -0500
 @@ -1,8 +1,8 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -5226,8 +7931,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
        V2_RedundancyManipulator manipulator) {
      // Create all edge lists (NoneEdges, NoAlgaeEdges, AlgaeEdges)
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-17 15:15:20.403705771 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-17 15:15:21.927937722 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-19 09:09:46.509729710 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-19 09:09:48.584710576 -0500
 @@ -1,10 +1,10 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -5354,8 +8059,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-17 15:15:20.407094610 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-17 15:15:21.927966418 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-19 09:09:46.511653458 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-19 09:09:48.584755772 -0500
 @@ -1,8 +1,8 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -5396,8 +8101,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-17 15:15:20.398689047 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-17 15:15:21.927743533 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-19 09:09:46.507008926 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-19 09:09:48.584419370 -0500
 @@ -98,8 +98,7 @@
                          0.0,
                          armAngle.getRadians()
@@ -5419,9 +8124,9 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMech
                    0.0))),
        ALGAE_INTAKE.transformBy(new Transform3d(-intakePosition, 0.0, 0.0, new Rotation3d()))
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-17 15:15:20.400829232 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-17 15:15:21.927773871 -0500
-@@ -10,42 +10,52 @@
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-19 09:09:46.508129868 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-19 09:09:48.584466064 -0500
+@@ -10,44 +10,54 @@
  import first.robot.commands.CompositeCommands.SharedCommands;
  import first.robot.commands.CompositeCommands.V2_RedundancyCompositeCommands;
  import first.robot.commands.DriveCommands;
@@ -5492,8 +8197,11 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
 -import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorIOSim;
 -import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorIOTalonFX;
  import first.robot.util.ControllerUtil;
- import first.robot.util.LoggedChoreo.ChoreoChooser;
+-import first.robot.util.LoggedChoreo.ChoreoChooser;
++import first.robot.util.AutoChooser;
  import edu.wpi.team190.gompeilib.core.utility.tunable.GompeiTunables;
+ import org.wpilib.tunable.Tunable;
+ import org.littletonrobotics.junction.Logger;
 @@ -65,7 +75,7 @@
    private Climber climber;
    private Drive drive;
@@ -5503,6 +8211,15 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
    private V2_RedundancyIntake intake;
    private V2_RedundancyLEDs leds;
    private V2_RedundancyManipulator manipulator;
+@@ -79,7 +89,7 @@
+       ControllerUtil.withoutDeadband(new CommandXboxController(1));
+ 
+   // Auto chooser
+-  private final ChoreoChooser autoChooser = new ChoreoChooser();
++  private final AutoChooser autoChooser = new AutoChooser();
+ 
+   public V2_RedundancyRobotContainer() {
+ 
 @@ -89,36 +99,48 @@
            climber = new Climber(new ClimberIOTalonFX());
            drive =
@@ -5642,7 +8359,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
  
      // Operator face buttons
      operator.y().and(elevatorStow).onTrue(SharedCommands.setStaticReefHeight(ReefState.L4));
-@@ -346,6 +369,27 @@
+@@ -346,15 +369,36 @@
          .onFalse(superstructure.runPreviousState());
    }
  
@@ -5668,9 +8385,10 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
 +  }
 +
    private void configureAutos() {
-     AutonomousCommands.loadAutoTrajectories(drive);
+-    AutonomousCommands.loadAutoTrajectories(drive);
++    AutonomousCommands.bindEvents();
  
-@@ -353,8 +397,8 @@
+     autoChooser.addCmd(
          "Drive FF Characterization", () -> DriveCommands.feedforwardCharacterization(drive));
      autoChooser.addCmd(
          "Wheel Radius Characterization", () -> DriveCommands.wheelRadiusCharacterization(drive));
@@ -5685,73 +8403,84 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
              Commands.sequence(
                  superstructure.runGoal(V2_RedundancySuperstructureStates.L3),
                  manipulator.sysIdRoutine(superstructure)));
+-    autoChooser.addRoutine(
 +    // #student red-autos Add the 4-piece left auto to the chooser.
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "4 Piece Left",
          () ->
              AutonomousCommands.autoALeft(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
 +    // #else
 +    // #endstudent
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "4 Piece Right",
          () ->
              AutonomousCommands.autoARight(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
 +                drive, intake, superstructure, vision.getCameras()));
  
-     autoChooser.addRoutine(
+-    autoChooser.addRoutine(
++    autoChooser.addCmd(
          "4 Piece Left Nashoba",
          () ->
              AutonomousCommands.autoALeftNashoba(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
 +                drive, intake, superstructure, vision.getCameras()));
  
-     autoChooser.addRoutine(
+-    autoChooser.addRoutine(
++    autoChooser.addCmd(
          "4 Piece Left D.A.V.E.",
          () ->
              AutonomousCommands.autoALeftDAVE(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
 +                drive, intake, superstructure, vision.getCameras()));
  
-     autoChooser.addRoutine(
+-    autoChooser.addRoutine(
++    autoChooser.addCmd(
          "3 Piece Left",
          () ->
              AutonomousCommands.autoCLeft(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "3 Piece Left Push",
          () ->
              AutonomousCommands.autoCLeftPush(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "3 Piece Right",
          () ->
              AutonomousCommands.autoCRight(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "3 Piece Right Push",
          () ->
              AutonomousCommands.autoCRightPush(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "2 Piece Left",
          () ->
              AutonomousCommands.autoBLeft(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "2 Piece Right",
          () ->
              AutonomousCommands.autoBRight(
 -                drive, intake, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
+-    autoChooser.addRoutine(
 +                drive, intake, superstructure, vision.getCameras()));
-     autoChooser.addRoutine(
++    autoChooser.addCmd(
          "1 Piece Center",
          () ->
 -            AutonomousCommands.autoDCenter(drive, superstructure, RobotCameras.V2_REDUNDANCY_CAMS));
@@ -5760,7 +8489,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
    }
  
 diff -ruN a/src/main/java/first/robot/util/LimelightHelpers.java b/src/main/java/first/robot/util/LimelightHelpers.java
---- a/src/main/java/first/robot/util/LimelightHelpers.java	2026-12-17 15:15:20.421015392 -0500
+--- a/src/main/java/first/robot/util/LimelightHelpers.java	2026-12-19 09:09:46.519632061 -0500
 +++ b/src/main/java/first/robot/util/LimelightHelpers.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,1643 +0,0 @@
 -// LimelightHelpers v1.10 (REQUIRES LLOS 2024.9.1 OR LATER)

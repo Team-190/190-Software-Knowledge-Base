@@ -55,6 +55,38 @@ Checked locally in headless Chrome and Firefox, at 1366×768 too.
 - [ ] **A school laptop**: the first Run of a snippet takes less than 10 s, later ones less than 2 s.
 - [ ] **CI**: the playground compiler builds on GitHub, and the second run uses the cache.
 
+## Check my lesson (PLAN #13)
+
+`npm run training -- tests horse` checks the tests themselves; these need the real IDE.
+
+- [ ] **Fresh Horse repo**: Check my lesson on lesson 01 lists 3 checks, 2 not passing, with their
+  messages. After writing `modeFor`, all pass and the lesson page shows ✓.
+- [ ] `.frc190/progress.json` is committed and pushed with the next autosave, and the ✓ is still
+  there after reopening the project (and on another computer).
+- [ ] A compile error: Check my lesson says to fix it first and the squiggles show where.
+- [ ] From VS Code: the status bar button and the lens above a TODO pick the right lesson.
+- [ ] A new runner image runs the tests offline (JUnit is in its Gradle cache).
+- [ ] Horse's controls lessons (43–48) press buttons on simulated controllers inside the test. Check
+  that a student's own Driver Station joystick doesn't confuse a running check.
+- [ ] How long Check my lesson takes on the pit computer for lesson 53 (it builds the whole robot).
+- [ ] Turnover/DoomSpiral `shared-hood-sim` runs a simulated TalonFX on its own wall clock (about 2 s,
+  with sleeps). Check it isn't flaky on a loaded runner.
+- [ ] The four-bar coupler and follower tests compare with angles measured from `final`. If a robot's
+  linkage constants change, re-measure them (`FourBarAngles.MEASURED`).
+
+## AdvantageScope layouts per lesson (PLAN #13)
+
+Checked with a stand-in IDE page, the rebuilt Lite and Horse's unit 1 sim; not yet in the real IDE.
+
+- [ ] Open Horse lesson 03 in the IDE, then AdvantageScope: it shows the "Loop" tab, in
+  AdvantageKit mode (`RealOutputs` at the top of the tree).
+- [ ] Move the pane to lesson 04: the layout changes. Rearrange it, reload: the arrangement stays.
+- [ ] Horse 05–53 layouts (written from `final`'s key list, never opened in AdvantageScope): each one
+  opens with no "missing key" and no empty tab. Most likely to need fixing: the Swerve tabs (rotation
+  from `/Drive/Gyro/YawPosition`) and the hood graphs (`.../Hood/Position/value`, a struct field).
+- [ ] Deploy: the ascope service runs the rebuilt dist (ide-layout.patch), and the site's origin is
+  accepted (`frc190code.com` framing `ascope.frc190code.com`).
+
 ## With students
 
 - [ ] **Hands-on lessons, before the other tracks get them.** Which lesson

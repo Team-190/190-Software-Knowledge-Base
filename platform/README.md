@@ -26,7 +26,7 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 | --- | --- |
 | `server/` | The Node/TypeScript server. `npm test` runs unit and integration tests (no GitHub or Docker needed). |
 | `runner-image/` | Dockerfile for the student sandbox: JDK + a pre-warmed Gradle cache for every course. |
-| `advantagescope-lite/build.sh` | Builds AdvantageScope Lite at the tag in `training/toolchain.json`. |
+| `advantagescope-lite/build.sh` | Builds AdvantageScope Lite at the tag in `training/toolchain.json`, with two patches: `nt-url-override.patch` (the IDE's NT4 proxy) and `ide-layout.patch` (the IDE sets each lesson's layout). |
 | `pathplanner-web/build.sh` | Builds PathPlanner for the browser at the commit in `training/toolchain.json` (plus `web-workspace.patch`); CI copies it to `static/pathplanner/`, where the IDE's PathPlanner pane loads it. See [PATHPLANNER_SPIKE.md](./PATHPLANNER_SPIKE.md). |
 | `elastic-web/build.sh` | Puts the official web build of Elastic (pinned by checksum in `training/toolchain.json`) and our `bridge.js` together. CI copies it to `static/elastic/`, where the IDE's Elastic tab loads it. |
 | `java-playground/build.sh` | Builds the Java compiler that runs in the browser (javac + TeaVM, pinned in `training/toolchain.json`) and the practice kit (real WPILib classes plus small stand-ins in `kit/`). CI copies it to `static/playground/`. `--kit` rebuilds only the kit. |
@@ -503,6 +503,39 @@ code a lesson teaches is wrapped in a student block:
     Lesson 24 (slide) and lesson 33 (flywheel, volts or amps) are good examples.
   - Run `npm run build` after changing one. The dev site hides errors that only happen when pages are
     drawn on the server, such as using `window`.
+- **Tests for each lesson (Check my lesson)**, in tracks with `"tests": true` in course.json (Horse so
+  far). They're JUnit 5 tests in the student repo, where students can read them.
+  - One class per lesson in `final-src/src/test/java/first/robot/lessons/`, tagged with the lesson id
+    (`@Tag("02-logging")`). Each `@DisplayName` says what the code must do, never how to write it, and
+    each assertion message is a nudge a student can act on. The IDE shows both.
+  - Test only what the lesson's block decides, with as little of the robot as possible. Where the
+    code reads globals, give it a seam that takes them as arguments (`Constants.modeFor(robot,
+    isReal)`, `Robot.addDataReceivers(mode)`), and keep the real call as its own small block.
+  - `training/shared/test-support/` (copied into those tracks' snapshots) has `LessonTest` (HAL
+    started, sim time paused, the scheduler and Driver Station reset before each test; `enable`,
+    `loops`, `seconds`), `SimRobot` (one shared `Robot`), `Peek` (read a private field) and
+    `LogReceivers` (which AdvantageKit receivers a call adds).
+  - `npm run training -- tests [course]` (in CI) runs each lesson's start snapshot: every earlier
+    lesson's tests must pass (the lesson needs no later code) and its own must fail (they test the
+    student's block). `final` must pass them all. It lists the lessons that have no tests yet.
+  - In the IDE, **Check my lesson** (a button at the end of the lesson page in the pane, the status
+    bar, a lens above each TODO) runs `./gradlew test -Plesson=<id>` in the sandbox's build queue.
+    When everything passes, the server records the lesson in `.frc190/progress.json`, committed with
+    the student's work, and the page shows ✓.
+- **An AdvantageScope layout for each lesson with code to write**, in
+  `training/<course>/ascope/<lesson id>.json` (Horse unit 1 so far). The IDE's AdvantageScope pane
+  switches to it when the student opens that lesson, once: after that the arrangement is theirs.
+  - The file is AdvantageScope's own **File > Export Layout** (desktop), so build it there: open a sim
+    log of the lesson's finished code (or connect to the sim), arrange the tabs, export.
+  - Show what the student's code just changed, using keys that exist **once that lesson is done**:
+    later lessons' blocks are still TODOs then (in unit 1 the drive doesn't move yet). List them with
+    `node training/tools/sim-smoke.mjs <copy of training/.generated/<course>/<next lesson>-start> --list .`
+  - course.json `ascope.liveMode` says how the keys are written. Horse's is `nt4-akit`
+    (AdvantageScope's "NT4 (AdvantageKit)" mode), so keys read like a log file's: `/RealOutputs/…`, and
+    a layout works on a real match log too. The IDE switches the pane to that mode.
+  - `pages` publishes them to `static/training-ascope/<course>/` and lists the lessons still without
+    one. The IDE (`Workspace.tsx`) sends them to Lite, which accepts them through
+    `platform/advantagescope-lite/ide-layout.patch`.
 - **What `pages --check` (run in CI) does.** It fails on an API reference that no longer exists (e.g.
   after a version bump), a broken `/api/how-to` demo, or a stale generated page; and in a track with
   `visuals: true`, on a lesson with no steps, or with a visual that's missing, unused or not described.
@@ -521,7 +554,7 @@ code a lesson teaches is wrapped in a student block:
     `run throws`, `run loops` (forever).
   - To run it locally: `platform/java-playground/build.sh`, then copy `dist` to `static/playground`.
 - **API docs**: `npm run training -- apidocs` javadocs every library students use, at the pinned
-  versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, delomboked GompeiLib), into
+  versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, delomboked GompeiLib), into
   `training/.generated/apidocs` and `static/apidocs`, with one search index (`index.json`). Rerun
   it after `bump`, `sync-vendordeps` or `bump-gompeilib` (they remind you). Students open them from the
   **📖 API docs** button in the site header (or Ctrl/Cmd+Shift+D) on any page, from `<Api>` links,

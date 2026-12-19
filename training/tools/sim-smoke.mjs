@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Smoke-tests a training project in headless sim, the way the platform runs it:
 //   node training/tools/sim-smoke.mjs <project dir> [--auto-seconds 15] [--teleop-seconds 20]
-//        [--expect-change <regex>]... [--list <regex>]... [--auto <chooser option>]
+//        [--expect-change <regex>]... [--list <regex>]... [--final <regex>]... [--auto <chooser option>]
+//        --final prints each matching topic's last value (a Pose2d struct as x, y, degrees).
 // Starts `./gradlew run` with FRC190_PLATFORM_SIM=1, then over halsim_ws enables autonomous, then
 // teleop while sweeping joystick 0's axes and pressing each button and D-pad direction in turn.
 // Exits 1 if the robot program prints an exception or dies, or if a NetworkTables topic matching an
@@ -24,6 +25,7 @@ const teleopSeconds = opt('teleop-seconds', 20);
 const autoIdx = args.indexOf('--auto');
 const autoName = autoIdx >= 0 ? args[autoIdx + 1] : null;
 const listTopics = args.flatMap((a, i) => (a === '--list' ? [new RegExp(args[i + 1])] : []));
+const finalTopics = args.flatMap((a, i) => (a === '--final' ? [new RegExp(args[i + 1])] : []));
 const expectChange = args.flatMap((a, i) => (a === '--expect-change' ? [new RegExp(args[i + 1])] : []));
 const training = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -166,7 +168,7 @@ for (let t = 0; !ws; t++) {
 }
 const nt = connectNT();
 const send = (type, device, data) => ws.send(JSON.stringify({ type, device, data }));
-// A real Driver Station always reports a station; Choreo autos that flip by alliance wait for one.
+// A real Driver Station always reports a station; autos that flip their paths by alliance need one.
 const ds = (enabled, robotMode) =>
   send('DriverStation', '', { '>enabled': enabled, '>robotMode': robotMode, '>station': 'blue1', '>ds': true, '>new_data': true });
 let joy = { axes: [0, 0, 0, 0, 0, 0], buttons: Array(10).fill(false), pov: 0 };
@@ -215,6 +217,15 @@ nt.close();
 for (const re of listTopics)
   for (const n of [...ntFirst.keys()].filter((n) => re.test(n)).sort())
     console.log(`${ntChanged.has(n) ? 'changed  ' : 'constant '} ${n}  ${(ntSeen.get(n) ?? []).map((v) => v.slice(0, 24)).join(' / ')}`);
+for (const re of finalTopics)
+  for (const n of [...ntFirst.keys()].filter((n) => re.test(n)).sort()) {
+    const last = ntLast.get(n) ?? ''; // binary values arrive as hex strings
+    if (/^"[0-9a-f]{48}"$/.test(last)) {
+      const d = new DataView(Uint8Array.from(Buffer.from(last.slice(1, -1), 'hex')).buffer);
+      const [x, y, r] = [0, 8, 16].map((o) => d.getFloat64(o, true));
+      console.log(`final     ${n}  x=${x.toFixed(2)} y=${y.toFixed(2)} ${((r * 180) / Math.PI).toFixed(0)}°`);
+    } else console.log(`final     ${n}  ${last.slice(0, 60)}`);
+  }
 for (const re of expectChange) {
   const matching = [...ntFirst.keys()].filter((n) => re.test(n));
   const moved = matching.filter((n) => ntChanged.has(n));

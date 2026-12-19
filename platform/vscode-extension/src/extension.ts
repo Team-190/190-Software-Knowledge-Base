@@ -129,7 +129,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   let hello: Hello | undefined;
   let simRunning = false;
-  let busy: 'build' | 'sim' | 'debug' | undefined;
+  let busy: 'build' | 'sim' | 'debug' | 'check' | undefined;
   let crashSeen = false;
   let debugAfterStart = false;
   let shownUpdate: string | undefined;
@@ -180,6 +180,14 @@ export function activate(context: vscode.ExtensionContext): void {
   lessonItem.tooltip = 'Show the lesson beside your code';
   lessonItem.command = 'frc190.showLesson';
   context.subscriptions.push(lessonItem);
+  const checkItem = vscode.window.createStatusBarItem('frc190.checkLesson', vscode.StatusBarAlignment.Right, 107);
+  checkItem.name = 'Check my lesson';
+  checkItem.text = '$(beaker) Check my lesson';
+  checkItem.tooltip = "Run this lesson's tests: do they pass with your code?";
+  checkItem.command = 'frc190.checkLesson';
+  context.subscriptions.push(checkItem);
+  const checkOutput = vscode.window.createOutputChannel('Check my lesson');
+  context.subscriptions.push(checkOutput);
 
   const render = () => {
     remoteItem.text = `$(remote) FRC 190${hello ? `: ${hello.project.title}` : ''}`;
@@ -193,6 +201,10 @@ export function activate(context: vscode.ExtensionContext): void {
       simItem.text = '$(debug-disconnect) Training server';
       simItem.tooltip = 'Reconnecting to the training server…';
       simItem.command = undefined;
+    } else if (busy === 'check') {
+      simItem.text = '$(sync~spin) Checking lesson…';
+      simItem.tooltip = "Running this lesson's tests";
+      simItem.command = 'workbench.action.output.toggleOutput';
     } else if (busy === 'build') {
       simItem.text = '$(sync~spin) Building…';
       simItem.tooltip = 'Building robot code';
@@ -217,6 +229,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     if (control.connected) lessonItem.show();
     else lessonItem.hide();
+    if (control.connected && hello?.project.kind === 'course') checkItem.show();
+    else checkItem.hide();
     setContext('frc190.simRunning', simRunning);
   };
 
@@ -407,6 +421,80 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   };
 
+  // ---- Check my lesson ---------------------------------------------------------------------------
+  type LessonCheck = { ran: boolean; ok: boolean; tests: { name: string; ok: boolean; message?: string }[]; diagnostics: Diagnostic[] };
+  const lessonOf = (id: string) => hello?.lessons.find((l) => l.id === id || l.blocks?.includes(id));
+
+  /** The lesson to check: given, else a TODO at or above the cursor, else the first lesson with a TODO left. */
+  const currentLesson = async (given?: unknown): Promise<string | undefined> => {
+    if (typeof given === 'string' && lessonOf(given)) return lessonOf(given)!.id;
+    const ed = vscode.window.activeTextEditor;
+    if (ed) {
+      for (let i = ed.selection.active.line; i >= Math.max(0, ed.selection.active.line - 60); i--) {
+        const id = /\/\/\s*TODO\(([^)\s]+)\)/.exec(ed.document.lineAt(i).text)?.[1];
+        if (id && lessonOf(id)) return lessonOf(id)!.id;
+      }
+    }
+    const left = new Set<string>();
+    for (const uri of await vscode.workspace.findFiles('src/**/*.java', undefined, 2000)) {
+      const text = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf8');
+      for (const m of text.matchAll(/\/\/\s*TODO\(([^)\s]+)\)/g)) if (lessonOf(m[1])) left.add(lessonOf(m[1])!.id);
+    }
+    const first = hello?.lessons.find((l) => left.has(l.id));
+    const pick = await vscode.window.showQuickPick(
+      (hello?.lessons ?? []).map((l) => ({ label: l.title, description: l.id, id: l.id, picked: l.id === first?.id })).sort((a, b) => Number(b.picked) - Number(a.picked)),
+      { placeHolder: first ? `Check which lesson? (yours has TODOs left from "${first.title}" on)` : 'Check which lesson?' },
+    );
+    return pick?.id;
+  };
+
+  cmd('frc190.checkLesson', async (given) => {
+    if (busy || hello?.project.kind !== 'course') return;
+    const lesson = await currentLesson(given);
+    if (!lesson) return;
+    const title = lessonOf(lesson)?.title ?? lesson;
+    busy = 'check';
+    render();
+    output.clear();
+    checkOutput.clear();
+    checkOutput.appendLine(`> Check my lesson: ${title}`);
+    try {
+      await vscode.workspace.saveAll(false);
+      const r = await control.request<LessonCheck>('checkLesson', { lesson });
+      if (!r.ran) {
+        const n = r.diagnostics.filter((d) => d.severity === 'error').length;
+        checkOutput.appendLine(n ? `Your code didn't compile (${n} error${n === 1 ? '' : 's'}), so nothing could be checked.` : "The tests didn't run. The WPILib output has Gradle's messages.");
+        const a = await vscode.window.showErrorMessage(n ? `Fix the ${n} compile error${n === 1 ? '' : 's'} first: red squiggles show where.` : "The lesson's tests didn't run.", 'Show Problems', 'Show Output');
+        if (a === 'Show Problems') void vscode.commands.executeCommand('workbench.actions.view.problems');
+        if (a === 'Show Output') output.show(false);
+        return;
+      }
+      if (!r.tests.length) {
+        checkOutput.appendLine('This lesson has no checks yet. Use its Check section instead.');
+        void vscode.window.showInformationMessage(`"${title}" has no checks yet. Use the lesson's Check section instead.`);
+        return;
+      }
+      for (const t of r.tests) {
+        checkOutput.appendLine(`${t.ok ? '  ✓' : '  ✗'} ${t.name}`);
+        if (!t.ok && t.message) checkOutput.appendLine(`      ${t.message}`);
+      }
+      const failed = r.tests.filter((t) => !t.ok).length;
+      if (r.ok) {
+        checkOutput.appendLine(`\nAll ${r.tests.length} checks pass. Saved to your progress.`);
+        void vscode.window.showInformationMessage(`✓ ${title}: all ${r.tests.length} checks pass.`);
+      } else {
+        checkOutput.appendLine(`\n${failed} of ${r.tests.length} checks don't pass yet.`);
+        checkOutput.show(true);
+        void vscode.window.showWarningMessage(`${title}: ${failed} of ${r.tests.length} checks don't pass yet. The "Check my lesson" output says which, and why.`);
+      }
+    } catch (e) {
+      fail('Could not check the lesson')(e as Error);
+    } finally {
+      busy = undefined;
+      render();
+    }
+  });
+
   const openTool = (tool: ToolId) => control.request('openTool', { tool }).catch(fail('Could not open the tool'));
 
   cmd('frc190.wpilibMenu', () => vscode.commands.executeCommand('workbench.action.quickOpen', '>WPILib: '));
@@ -441,7 +529,10 @@ export function activate(context: vscode.ExtensionContext): void {
             const line = doc.lineAt(i);
             const id = /\/\/\s*TODO\(([^)\s]+)\)/.exec(line.text)?.[1];
             const lesson = id && lessons.get(id);
-            if (lesson) lenses.push(new vscode.CodeLens(line.range, { title: `$(mortar-board) Open lesson: ${lesson.title}`, command: 'frc190.showLesson', arguments: [lesson.id] }));
+            if (lesson) {
+              lenses.push(new vscode.CodeLens(line.range, { title: `$(mortar-board) Open lesson: ${lesson.title}`, command: 'frc190.showLesson', arguments: [lesson.id] }));
+              lenses.push(new vscode.CodeLens(line.range, { title: '$(beaker) Check my lesson', command: 'frc190.checkLesson', arguments: [lesson.id] }));
+            }
           }
           return lenses;
         },

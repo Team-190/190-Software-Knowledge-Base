@@ -239,6 +239,19 @@ for f in sorted(seen):
 # deploy files (PathPlanner paths, etc.)
 d = Path(src_repo) / 'src/main/deploy'
 if d.exists(): shutil.copytree(d, Path(out) / 'src/main/deploy', dirs_exist_ok=True)
+# Autos: the training tracks use PathPlanner only. Every Choreo trajectory this robot's code loads
+# becomes a PathPlanner path with the same route (choreo2pathplanner.py); then the Choreo folders go.
+# port-fixes.patch rewrites the Java autos to follow them.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import choreo2pathplanner as c2p
+java = '\n'.join(p.read_text() for p in outp.rglob('*.java'))
+loaded = set(re.findall(r'Choreo\.loadTrajectory\("(\w+)"\)', java))
+pathplanner_dir = Path(out) / 'src/main/deploy/pathplanner'
+for choreo_dir in sorted((Path(out) / 'src/main/deploy').glob('*/choreo')):
+    look = c2p.convert_dir(choreo_dir, pathplanner_dir, only=loaded, log=lambda line: None)
+    if look:
+        print(f'warning: converted paths that need a look: {", ".join(look)}', file=sys.stderr)
+    shutil.rmtree(choreo_dir)
 left = subprocess.run(['grep', '-rln', 'edu.wpi.first', str(outp)], capture_output=True, text=True).stdout.split()
 print(f'{len(seen)} files -> {out}; {len(left)} still mention edu.wpi.first')
 
@@ -263,3 +276,9 @@ if reuse:
             if not (Path(tmp) / 'src/main/java' / rel).exists() and '/util/' in str(rel) and not (outp / rel).exists():
                 (outp / rel).write_text(p.read_text()); n += 1  # files the other track added (util)
         print(f'reused {n} hand-fixed files from {reuse}')
+
+# Folders left empty (a robot's deploy folder once its Choreo folder is gone): drop them, so the
+# port and final-src have the same folders.
+for d in sorted((p for p in Path(out).rglob('*') if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+    if not any(d.iterdir()):
+        d.rmdir()

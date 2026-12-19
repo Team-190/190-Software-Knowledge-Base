@@ -1,4 +1,4 @@
-// Paths from each robot's deploy/choreo .traj files: every few samples, x and y in meters (blue side).
+// The routes of each robot's auto paths (first planned in Choreo, now deploy/pathplanner/paths): every few samples, x and y in meters (blue side).
 export type Path25 = [number, number][];
 export const POOT_E_RIGHT: { name: string; seconds: number; points: Path25 }[] = [
   { name: 'E_RIGHT_PATH_1', seconds: 1.85, points: [[7.15,0.46],[7.13,0.46],[7.08,0.47],[6.98,0.47],[6.84,0.48],[6.67,0.49],[6.46,0.5],[6.21,0.52],[5.92,0.53],[5.61,0.55],[5.31,0.57],[5.0,0.61],[4.7,0.68],[4.41,0.78],[4.15,0.9],[3.93,1.03],[3.75,1.17],[3.6,1.31],[3.5,1.45],[3.44,1.55],[3.42,1.63],[3.4,1.72],[3.4,1.8],[3.4,1.88],[3.42,1.97],[3.45,2.04],[3.49,2.12],[3.54,2.19],[3.6,2.25],[3.62,2.28]] },

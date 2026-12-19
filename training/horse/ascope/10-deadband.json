@@ -1,0 +1,74 @@
+{
+  "version": "27.0.0-beta-1",
+  "hubs": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1100,
+      "height": 650,
+      "state": {
+        "sidebar": {
+          "width": 300,
+          "expanded": [
+            "/RealOutputs/Drive"
+          ]
+        },
+        "tabs": {
+          "selected": 1,
+          "tabs": [
+            {
+              "type": 0,
+              "title": "",
+              "controller": null,
+              "controllerUUID": "docs",
+              "renderer": "/",
+              "controlsHeight": 0
+            },
+            {
+              "type": 9,
+              "title": "Stick to speed",
+              "controller": {
+                "sources": [
+                  {
+                    "type": "moduleVelocities",
+                    "logKey": "/RealOutputs/SwerveStates/Setpoints",
+                    "logType": "SwerveModuleVelocity[]",
+                    "visible": true,
+                    "options": {
+                      "color": "#ff0000",
+                      "arrangement": "0,1,2,3"
+                    }
+                  },
+                  {
+                    "type": "robotVelocities",
+                    "logKey": "/RealOutputs/Drive/JoystickDrive/chassisSpeeds",
+                    "logType": "ChassisVelocities",
+                    "visible": true,
+                    "options": {
+                      "color": "#00ff00"
+                    }
+                  },
+                  {
+                    "type": "rotation",
+                    "logKey": "/Drive/Gyro/YawPosition",
+                    "logType": "Rotation2d",
+                    "visible": true,
+                    "options": {}
+                  }
+                ],
+                "maxSpeed": 5,
+                "sizeX": 0.87,
+                "sizeY": 0.82,
+                "orientation": 0
+              },
+              "controllerUUID": "stick-to-speed",
+              "renderer": null,
+              "controlsHeight": 200
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "satellites": []
+}

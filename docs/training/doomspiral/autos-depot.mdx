@@ -39,7 +39,7 @@ A controller keeps the robot on its route. To see what its gains do, tune a prac
 
 <Exercise title="Auto: depot and back" course="doomspiral" lesson="autos-depot" file="src/main/java/first/robot/commands/v1_DoomSpiral/autonomous/V1_DoomSpiralAutoDepotAndBackHub.java">
 
-1. **Get to the fuel.** When the routine is active, in order: reset odometry from path 1, deploy with the rollers on, and drive path 1.
+1. **Get to the fuel.** Build `routine`, in order: reset the pose to where path 1 starts, deploy with the rollers on, and drive path 1.
 
 2. **Correct, then stop.** Run `followCommand` only while the robot is farther than `AUTO_CORRECTION_THRESHOLD_METERS` from its target. Then stop the
    drive.
@@ -64,11 +64,17 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-`routine.active().onTrue(...)` takes one command, so it's one long sequence.
+`routine` is one command, so it's one long sequence.
 
 </Hint>
 
 <Hint title="Hint 2">
+
+`AutoPaths` knows where a path starts, already flipped for red. RobotState can reset to a pose.
+
+</Hint>
+
+<Hint title="Hint 3">
 
 Aiming at the hub is in `DriveCommands`.
 

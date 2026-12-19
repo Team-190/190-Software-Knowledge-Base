@@ -1,12 +1,7 @@
 package first.robot.commands.v1_DoomSpiral.autonomous;
 
-import first.robot.util.ChoreoAutos;
-import choreo.auto.AutoRoutine;
-import choreo.auto.AutoTrajectory;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.path.PathPlannerPath;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.command2.Commands;
 import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
 import first.robot.commands.shared.AdjustPathCommand;
 import first.robot.commands.shared.AdjustPathCommand.PathAdjustmentMode;
@@ -18,10 +13,15 @@ import first.robot.subsystems.v1_DoomSpiral.V1_DoomSpiralConstants;
 import first.robot.subsystems.v1_DoomSpiral.V1_DoomSpiralRobotState;
 import first.robot.subsystems.v1_DoomSpiral.shooter.V1_DoomSpiralShooter;
 import first.robot.subsystems.v1_DoomSpiral.spindexer.V1_DoomSpiralSpindexer;
+import first.robot.util.AllianceFlipUtil;
 import first.robot.util.BetterAutoChooser;
 import first.robot.util.Elastic;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 public class V1_DoomSpiralAutoLeftTrenchSimple {
   private static boolean RETURN_TO_MID = false;
@@ -34,12 +34,10 @@ public class V1_DoomSpiralAutoLeftTrenchSimple {
       LoggedNetworkBoolean returnToMid,
       Supplier<PathAdjustmentMode[]> pathAdjustmentModeSupplier) {
 
-    // Create the routine and the trajectory
+    // The paths (and poses) this auto uses
 
-    AutoRoutine routine = ChoreoAutos.factory().newRoutine("LEFT_TRENCH_SIMPLE");
-
-    AutoTrajectory LEFT_TRENCH_SIMPLE =
-        routine.trajectory(V1_DoomSpiralAutoTrajectoryCache.LEFT_TRENCH_SIMPLE);
+    // Choreo's LEFT_TRENCH_SIMPLE never moved: it was only this starting pose.
+    Pose2d LEFT_TRENCH_SIMPLE = new Pose2d(4.44125, 7.69346, Rotation2d.fromDegrees(-90.0));
 
     PathPlannerPath V1_SIMPLE;
     try {
@@ -72,80 +70,79 @@ public class V1_DoomSpiralAutoLeftTrenchSimple {
 
     AdjustPathCommand followCommand =
         new AdjustPathCommand(
-            () -> LEFT_TRENCH_SIMPLE.getFinalPose().get(), 0, pathAdjustmentModeSupplier);
+            () -> AllianceFlipUtil.apply(LEFT_TRENCH_SIMPLE), 0, pathAdjustmentModeSupplier);
 
-    // #student autos-trench-simple When the routine becomes active: reset odometry, deploy, run the trench path(s), then score while aiming (read the trajectories and paths loaded above).
-    routine
-        .active()
-        .onTrue(
-            Commands.sequence(
+    // #student autos-trench-simple Build the routine: reset the pose to the start, deploy, run the trench path(s), then score while aiming (read the poses and paths above).
+    Command routine =
+        Commands.sequence(
 
-                // Reset the RETURN_TO_MID flag
+            // Reset the RETURN_TO_MID flag
 
-                Commands.runOnce(() -> RETURN_TO_MID = false),
+            Commands.runOnce(() -> RETURN_TO_MID = false),
 
-                // Set the inital pose
+            // Set the inital pose
 
-                LEFT_TRENCH_SIMPLE.resetOdometry(),
+            Commands.runOnce(
+                () ->
+                    V1_DoomSpiralRobotState.resetPose(AllianceFlipUtil.apply(LEFT_TRENCH_SIMPLE))),
 
-                // Deploy the intake
+            // Deploy the intake
 
-                intake
-                    .deploy()
-                    .alongWith(intake.setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)),
+            intake
+                .deploy()
+                .alongWith(intake.setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)),
 
-                // Follow the path
-
-                LEFT_TRENCH_SIMPLE.cmd(),
-                followCommand.onlyWhile(
-                    () -> {
-                      Pose2d currentPose = V1_DoomSpiralRobotState.getGlobalPose();
-                      Pose2d targetPose = LEFT_TRENCH_SIMPLE.getFinalPose().get();
-                      double distanceToTarget =
-                          currentPose.getTranslation().getDistance(targetPose.getTranslation());
-                      boolean isFinished =
-                          distanceToTarget
-                              < V1_DoomSpiralConstants.AUTO_CORRECTION_THRESHOLD_METERS;
-                      return !isFinished;
-                    }),
-                V1_SIMPLE_PATH != null
-                    ? AutoBuilder.followPath(V1_SIMPLE_PATH)
-                        .alongWith(
-                            V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer),
-                            intake.collect())
-                    : Commands.print("V1_DOT path unavailable, skipping"),
-
-                // Stop drive
-
-                Commands.runOnce(() -> drive.stop()),
-
-                // Stop the intake and align the shooter in parallel
-
-                V1_DoomSpiralCompositeCommands.scoreCommand(shooter, intake, spindexer)
+            // Follow the path
+            followCommand.onlyWhile(
+                () -> {
+                  Pose2d currentPose = V1_DoomSpiralRobotState.getGlobalPose();
+                  Pose2d targetPose = AllianceFlipUtil.apply(LEFT_TRENCH_SIMPLE);
+                  double distanceToTarget =
+                      currentPose.getTranslation().getDistance(targetPose.getTranslation());
+                  boolean isFinished =
+                      distanceToTarget < V1_DoomSpiralConstants.AUTO_CORRECTION_THRESHOLD_METERS;
+                  return !isFinished;
+                }),
+            V1_SIMPLE_PATH != null
+                ? AutoBuilder.followPath(V1_SIMPLE_PATH)
                     .alongWith(
-                        DriveCommands.aimAtHub(drive, V1_DoomSpiralConstants.DRIVE_CONSTANTS),
-                        Commands.sequence(Commands.waitSeconds(3.0), intake.agitate()))
-                    .until(() -> RETURN_TO_MID),
-                LEFT_RETURN_PATH != null
-                    ? AutoBuilder.followPath(LEFT_RETURN_PATH)
-                        .alongWith(
-                            V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer),
-                            intake.collect())
-                    : Commands.print("V1_RETURN path unavailable, skipping"),
-                DriveCommands.stop(drive)));
+                        V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer),
+                        intake.collect())
+                : Commands.print("V1_DOT path unavailable, skipping"),
+
+            // Stop drive
+
+            Commands.runOnce(() -> drive.stop()),
+
+            // Stop the intake and align the shooter in parallel
+
+            V1_DoomSpiralCompositeCommands.scoreCommand(shooter, intake, spindexer)
+                .alongWith(
+                    DriveCommands.aimAtHub(drive, V1_DoomSpiralConstants.DRIVE_CONSTANTS),
+                    Commands.sequence(Commands.waitSeconds(3.0), intake.agitate()))
+                .until(() -> RETURN_TO_MID),
+            LEFT_RETURN_PATH != null
+                ? AutoBuilder.followPath(LEFT_RETURN_PATH)
+                    .alongWith(
+                        V1_DoomSpiralCompositeCommands.stopShooterCommand(shooter, spindexer),
+                        intake.collect())
+                : Commands.print("V1_RETURN path unavailable, skipping"),
+            DriveCommands.stop(drive));
     // #else
+    // Command routine = Commands.none();
     // #endstudent
 
     return new BetterAutoChooser.AutoRoutineConfiguration(
-        () -> routine,
-        () -> LEFT_TRENCH_SIMPLE.getInitialPose().orElse(new Pose2d()),
+        () -> routine.asProxy(),
+        () -> AllianceFlipUtil.apply(LEFT_TRENCH_SIMPLE),
         () ->
             Commands.runOnce(
                 () -> {
                   drive.setAutoControllers(
                       V1_DoomSpiralConstants.TRANSLATION_AUTO_GAINS,
                       V1_DoomSpiralConstants.ROTATION_AUTO_GAINS);
-                  V1_DoomSpiralRobotState.setAutoTrajectory(LEFT_TRENCH_SIMPLE);
+                  V1_DoomSpiralRobotState.setAutoTrajectory(
+                      AllianceFlipUtil.apply(LEFT_TRENCH_SIMPLE));
                 }));
   }
 }

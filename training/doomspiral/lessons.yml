@@ -39,6 +39,7 @@ lessons:
       - "You want the **raw** gyro rotation. RobotState works out the corrected one itself."
     check: |
       Build. RobotState has its numbers now, but it doesn't do anything with them until the next lesson.
+      Then run **Check my lesson**: after one loop, RobotState should know how fast the robot is turning.
   default-command:
     title: Drive with the controller
     time: 20 min
@@ -82,6 +83,7 @@ lessons:
       Simulate, enable **Teleop**, tick **WASD + Q/E joystick**: W drives away from the blue wall, and holding W while
       turning with Q/E keeps the robot going the same way on the field. (The right trigger aims at the hub after the
       Aiming unit. Until then it just faces straight.)
+      Then run **Check my lesson**: it pushes the left stick forward and left on the simulated robot.
   bindings-cardinal:
     title: Snap to a side
     time: 15 min
@@ -112,6 +114,7 @@ lessons:
       - "Divide by a quarter turn, round, then multiply by a quarter turn."
     check: |
       With a gamepad in sim, turn to about 80° and hold X: the robot turns to 90°.
+      Then run **Check my lesson**: it pulls the left trigger facing a few different ways.
   bindings-driver-basics:
     title: Driver basics
     time: 15 min
@@ -148,6 +151,7 @@ lessons:
     check: |
       In sim, turn the robot and press D-pad down: the heading snaps to 0. Press D-pad up: in AdvantageScope's swerve
       view, the wheels form an X.
+      Then run **Check my lesson**: it presses the D-pad up and down.
   intake-wiring:
     title: "Intake: wiring it in"
     time: 20 min
@@ -165,7 +169,10 @@ lessons:
           Find the LED setters in `V1_DoomSpiralRobotState.getLedStates()`, and match them to `IntakeStateSetter`'s
           four slots. DoomSpiral has no light for slow collecting.
       - title: Two versions
-        do: Build `intake` in the SIM case, then in the real robot's case. Only the two motor plugs change.
+        do: |
+          Build the intake in `simIntake(fastIntake)`, then in `realIntake(fastIntake)`: each returns it. Only the two
+          motor plugs change. The fast-intake button is passed in as `fastIntake` (the switch hands over the
+          driver's left bumper).
         checkpoint: "**Build** succeeds."
     hints:
       - "`someObject::someMethod` hands over a method without calling it. A function that does nothing is `s -> {}`."
@@ -173,6 +180,7 @@ lessons:
         Simulator: <Api name="GenericRollerIOSim" /> and `FourBarLinkageIOSim`. Robot: the same names, ending in `TalonFX`. Their constants are in `IntakeConstants`.
     check: |
       Simulate and enable Teleop. Press the left bumper: the intake swings out in the 3D view, and its rollers spin.
+      Then run **Check my lesson**: it builds both intakes and checks their motors and the fast button.
   spindexer-periodic:
     title: "Spindexer: states"
     time: 15 min
@@ -878,14 +886,14 @@ lessons:
     objectives:
       - Tell picking an auto from running it
     idea: |
-      DoomSpiral's autos are drawn in **Choreo**. Each one is a **routine** that waits until it becomes active, and your code
-      hangs on that:
+      DoomSpiral's autos are drawn in **PathPlanner**. Each one is a **command** built from its paths, and the chooser holds it
+      until Autonomous starts:
 
       <PickThenWait />
     steps:
       - title: Add every auto
         do: |
-          In `configureAutos()`, add a routine configuration for each name in the menu, from its class's
+          In `configureAutos()`, add a configuration for each name in the menu, from its class's
           `getAutoRoutine(...)`. Most of them also take the return-to-mid chooser and the path-adjustment supplier.
         checkpoint: "Simulate. `Autonomous Modes` lists your autos."
     hints:
@@ -895,7 +903,7 @@ lessons:
   autos-depot:
     title: "Auto: depot and back"
     time: 45 min
-    look: [AutoTrajectory#resetOdometry, AutoTrajectory#cmd, Command#onlyWhile, Command#withTimeout]
+    look: [AutoBuilder#followPath, Command#onlyWhile, Command#withTimeout]
     objectives:
       - Write a whole auto
     idea: |
@@ -911,7 +919,7 @@ lessons:
     steps:
       - title: Get to the fuel
         do: |
-          When the routine is active, in order: reset odometry from path 1, deploy with the rollers on, and drive path 1.
+          Build `routine`, in order: reset the pose to where path 1 starts, deploy with the rollers on, and drive path 1.
       - title: Correct, then stop
         do: |
           Run `followCommand` only while the robot is farther than `AUTO_CORRECTION_THRESHOLD_METERS` from its target. Then stop the
@@ -925,7 +933,8 @@ lessons:
           Deploy with the rollers on while the shooter stops, then drive path 2.
         checkpoint: "Simulate, pick Depot And Back Hub, and enable Autonomous."
     hints:
-      - "`routine.active().onTrue(...)` takes one command, so it's one long sequence."
+      - "`routine` is one command, so it's one long sequence."
+      - "`AutoPaths` knows where a path starts, already flipped for red. RobotState can reset to a pose."
       - "Aiming at the hub is in `DriveCommands`."
     check: Run it in the simulator with the 2D field open.
   autos-trench-simple:
@@ -941,8 +950,8 @@ lessons:
     steps:
       - title: Left
         do: |
-          Set the `RETURN_TO_MID` flag to false, then write the same start as the depot auto. The Choreo trajectory only sets
-          where the robot starts. The PathPlanner path `V1_SIMPLE` does the driving, while the robot collects.
+          Set the `RETURN_TO_MID` flag to false, then write the same start as the depot auto, from the starting pose written
+          above (flip it for red). The PathPlanner path `V1_SIMPLE` does the driving, while the robot collects.
       - title: Score, then maybe go
         do: |
           Stop, then score and aim, and start agitating after 3 s. Do that **until** the flag is true. Then drive the return path
@@ -965,7 +974,7 @@ lessons:
     steps:
       - title: Both sides
         do: |
-          Fill in both Anti Bucks classes. This time, the Choreo trajectory does all the driving, so there's no second path before
+          Fill in both Anti Bucks classes. This time, the auto's own path does all the driving, so there's no second path before
           scoring.
         checkpoint: "Simulate Left Trench Anti Bucks."
     hints:
@@ -987,7 +996,7 @@ lessons:
         why: If you copy a mistake, you'll have to fix it four times.
         checkpoint: "Simulate Left Trench Anti Bucks Crosses."
     hints:
-      - "Only the trajectory's name is different from Anti Bucks."
+      - "Only the path's name is different from Anti Bucks."
     check: Run all four in the simulator.
   autos-climb:
     title: "Auto: climb"
@@ -1002,11 +1011,11 @@ lessons:
     steps:
       - title: Shoot, for at most 3.5 s
         do: |
-          Together: reset odometry, end the roller override, set the shooter to `SCORE`, and agitate the spindexer until
+          Together: reset the pose to the path's start, end the roller override, set the shooter to `SCORE`, and agitate the spindexer until
           the shooter is ready, then feed.
       - title: Drive to the tower
         do: |
-          Drive the trajectory while the shooter stops. Then correct the end, for at most 3.5 s.
+          Drive the path while the shooter stops. Then correct the end, for at most 3.5 s.
       - title: Line up
         do: |
           Send the climber to `L1_AUTO_POSITION_GOAL`. Then auto-align to (1.055, 3.589) facing 90°, flipped for red, for at most 3.5 s.

@@ -42,6 +42,7 @@ lessons:
       - "A `Trigger` is also a `BooleanSupplier`: `getAsBoolean()` asks if it's held right now."
     check: |
       Build. RobotState has its numbers now, but it doesn't do anything with them until the next lesson.
+      Then run **Check my lesson**: after one loop, RobotState should know the robot's turning rate and whether the intake is stowed.
   default-command:
     title: Drive with the controller
     time: 30 min
@@ -91,6 +92,7 @@ lessons:
       Simulate, enable **Teleop**, tick **WASD + Q/E joystick**: W drives away from the blue wall, and holding W while
       turning with Q/E keeps the robot going the same way on the field. If the robot won't turn, your two commands are
       the wrong way around.
+      Then run **Check my lesson**: it pushes the left stick forward and left on the simulated robot.
   bindings-cardinal:
     title: Snap to a side
     time: 15 min
@@ -121,6 +123,7 @@ lessons:
       - "Divide by a quarter turn, round, then multiply by a quarter turn."
     check: |
       With a gamepad in sim, turn to about 80° and hold the left trigger: the robot turns to 90°.
+      Then run **Check my lesson**: it pulls the left trigger facing a few different ways.
   bindings-driver-basics:
     title: Driver basics
     time: 15 min
@@ -155,6 +158,7 @@ lessons:
     check: |
       In sim, turn the robot and press D-pad down: the heading snaps to 0. Press D-pad up: in AdvantageScope's swerve
       view, the wheels form an X.
+      Then run **Check my lesson**: it presses the D-pad up and down.
   intake-wiring:
     title: "Intake: wiring it in"
     time: 20 min
@@ -172,7 +176,10 @@ lessons:
           Find the LED setters in `V2_TurnoverRobotState.getLedStates()`, and match them to `IntakeStateSetter`'s four
           slots. Turnover has no light for spitting.
       - title: Two versions
-        do: Build `intake` in the SIM case, then in the real robot's case. Only the two motor plugs change.
+        do: |
+          Build the intake in `simIntake(fastIntake)`, then in `realIntake(fastIntake)`: each returns it. Only the two
+          motor plugs change. The fast-intake button is passed in as `fastIntake` (the switch hands over the
+          driver's left bumper).
         checkpoint: "**Build** succeeds."
     hints:
       - "`someObject::someMethod` hands over a method without calling it. A function that does nothing is `s -> {}`."
@@ -180,6 +187,7 @@ lessons:
         Simulator: <Api name="GenericRollerIOSim" /> and `FourBarLinkageIOSim`. Robot: the same names, ending in `TalonFX`. Their constants are in `IntakeConstants`.
     check: |
       Simulate and enable Teleop. Press the left bumper: the intake swings out in the 3D view, and its rollers spin.
+      Then run **Check my lesson**: it builds both intakes and checks their motors and the fast button.
   clopper-periodic:
     title: "Clopper: normal voltages"
     time: 15 min

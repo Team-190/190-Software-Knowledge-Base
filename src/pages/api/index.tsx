@@ -57,7 +57,7 @@ function ApiBrowser(): JSX.Element {
             <h1>API docs</h1>
             <p>
               The documentation for every library the training robots use, at the exact versions they build with: WPILib, CTRE
-              Phoenix 6, AdvantageKit, PathPlannerLib, ChoreoLib, and GompeiLib.
+              Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib.
             </p>
             <p>
               New to reading docs like these? Start with <a href="/training/frc_foundations/READING_API_DOCS">Reading API docs</a>.
@@ -71,7 +71,7 @@ function ApiBrowser(): JSX.Element {
 
 export default function ApiPage(): JSX.Element {
   return (
-    <Layout title="API docs" description="Searchable docs for WPILib, Phoenix 6, AdvantageKit, PathPlanner, Choreo and GompeiLib" noFooter>
+    <Layout title="API docs" description="Searchable docs for WPILib, Phoenix 6, AdvantageKit, PathPlanner and GompeiLib" noFooter>
       <BrowserOnly fallback={<div style={{ padding: '2rem' }}>Loading the API docs…</div>}>{() => <ApiBrowser />}</BrowserOnly>
     </Layout>
   );

@@ -1,6 +1,6 @@
 package first.robot.subsystems.v1_StackUp;
 
-import choreo.auto.AutoChooser;
+import first.robot.util.AutoChooser;
 import first.robot.Constants;
 import first.robot.Constants.Mode;
 import first.robot.FieldConstants.Reef.ReefPose;
@@ -316,7 +316,6 @@ public class V1_StackUpRobotContainer implements RobotContainer {
   }
 
   private void configureAutos() {
-    AutonomousCommands.loadAutoTrajectoriesOld(drive);
 
     autoChooser.addCmd("None", Commands::none);
     autoChooser.addCmd(

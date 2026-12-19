@@ -1,0 +1,129 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 3.1715,
+        "y": 4.1464
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 2.7628,
+        "y": 4.9149
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 1.7845,
+        "y": 6.438
+      },
+      "prevControl": {
+        "x": 2.415,
+        "y": 5.8265
+      },
+      "nextControl": {
+        "x": 1.5125,
+        "y": 6.7018
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 0.9014,
+        "y": 7.1585
+      },
+      "prevControl": {
+        "x": 1.2072,
+        "y": 6.9352
+      },
+      "nextControl": {
+        "x": 0.9235,
+        "y": 6.3725
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 1.4965,
+        "y": 4.9136
+      },
+      "prevControl": {
+        "x": 0.9907,
+        "y": 5.5538
+      },
+      "nextControl": {
+        "x": 1.8566,
+        "y": 4.4579
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 2.9236,
+        "y": 3.9604
+      },
+      "prevControl": {
+        "x": 2.3853,
+        "y": 4.1601
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 1,
+      "rotationDegrees": 151.75
+    },
+    {
+      "waypointRelativePos": 2,
+      "rotationDegrees": 124.88
+    },
+    {
+      "waypointRelativePos": 3,
+      "rotationDegrees": 149.97
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Stop at Choreo waypoint 2",
+      "minWaypointRelativePos": 1.92,
+      "maxWaypointRelativePos": 2.08,
+      "constraints": {
+        "maxVelocity": 0.3,
+        "maxAcceleration": 6.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.97,
+    "maxAcceleration": 6.5,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": 180.0
+  },
+  "reversed": false,
+  "folder": "Choreo",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": 180.0
+  },
+  "useDefaultConstraints": false
+}

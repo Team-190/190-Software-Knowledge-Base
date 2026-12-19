@@ -17,14 +17,14 @@ import Code0 from '!!raw-loader!@site/training/poot/final-src/src/main/java/firs
   total={59}
   time="10 min"
   unit="Autos"
-  objectives={['Register a routine on a chooser']}
+  objectives={['Register an auto on a chooser']}
   prerequisites={[<a href="./bindings-intake">Binding the intake</a>]}
 />
 
 ## The idea
 
 Autos are picked from a menu on the dashboard: the IDE's Auto dropdown. Each entry is a name, and a function that
-builds the routine when auto starts:
+builds the auto's command once it's picked:
 
 <PootMenu />
 
@@ -46,7 +46,7 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-`autoChooser.addRoutine(name, () -> ...)`. Look at the entries already there for the arguments.
+`autoChooser.addCmd(name, () -> ...)`. Look at the entries already there for the arguments.
 
 </Hint>
 

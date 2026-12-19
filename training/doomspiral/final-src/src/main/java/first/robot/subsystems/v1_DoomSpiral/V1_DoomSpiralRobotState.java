@@ -3,7 +3,7 @@ package first.robot.subsystems.v1_DoomSpiral;
 import org.wpilib.driverstation.MatchState;
 import static org.wpilib.units.Units.*;
 
-import choreo.auto.AutoTrajectory;
+import com.pathplanner.lib.path.PathPlannerPath;
 import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.*;
 import org.wpilib.math.interpolation.InterpolatingTreeMap;
@@ -28,9 +28,9 @@ import first.robot.FieldConstants;
 import first.robot.commands.v1_DoomSpiral.autonomous.V1_DoomSpiralAutoTrajectoryCache;
 import first.robot.subsystems.v1_DoomSpiral.shooter.V1_DoomSpiralShooterConstants;
 import first.robot.util.AllianceFlipUtil;
+import first.robot.util.AutoPaths;
 import first.robot.util.HubActivePeriod;
 import first.robot.util.NTPrefixes;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -373,12 +373,9 @@ public class V1_DoomSpiralRobotState {
     field.getObject("trajectory").setPoses(trajectory);
   }
 
-  public static void setAutoTrajectory(AutoTrajectory... trajectories) {
-    setAutoTrajectory(
-        Arrays.stream(trajectories)
-            .flatMap(traj -> Arrays.stream(traj.getRawTrajectory().getPoses()))
-            .map(AllianceFlipUtil::apply)
-            .toArray(Pose2d[]::new));
+  /** Shows the auto's paths on the field (flipped for red). */
+  public static void setAutoTrajectory(PathPlannerPath... paths) {
+    setAutoTrajectory(AutoPaths.poses(paths));
   }
 
   public static void setAutoTrajectory() {

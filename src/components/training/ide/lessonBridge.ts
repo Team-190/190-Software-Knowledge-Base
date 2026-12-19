@@ -15,7 +15,20 @@ export type PaneMessage =
   /** "Show in my code". */
   | { frc190: 'show'; lesson?: string; file?: string }
   /** An API docs link: opens in the IDE's docs tab, not over the narrow lesson. */
-  | { frc190: 'docs'; query: string };
+  | { frc190: 'docs'; query: string }
+  /** Check my lesson: run this lesson's tests. */
+  | { frc190: 'check'; lesson: string };
+
+/** One test's result, by its @DisplayName. */
+export type LessonTestResult = { name: string; ok: boolean; message?: string };
+/** What Check my lesson found (platform/server/src/lesson-tests.ts). */
+export type LessonCheckResult = { ran: boolean; ok: boolean; tests: LessonTestResult[] };
+
+/** From the IDE to the page in its lesson pane. */
+export type IdeMessage =
+  | { frc190: 'checkResult'; lesson: string; result?: LessonCheckResult; error?: string }
+  /** The lessons whose check has passed, sent on load and whenever it changes. */
+  | { frc190: 'progress'; passed: string[] };
 
 /** The project whose IDE this page is a lesson pane in, or undefined on the normal site. */
 export function paneCourse(): string | undefined {
@@ -28,6 +41,19 @@ export function usePaneCourse(): string | undefined {
   const [course, setCourse] = useState<string>();
   useEffect(() => setCourse(paneCourse()), []);
   return course;
+}
+
+/** Messages from the IDE around this lesson pane (nothing on the normal site). */
+export function useIdeMessages(fn: (msg: IdeMessage) => void): void {
+  useEffect(() => {
+    const listen = (e: MessageEvent) => {
+      if (e.source !== window.parent || e.origin !== window.location.origin) return;
+      const msg = e.data as IdeMessage;
+      if (msg && typeof msg === 'object' && typeof msg.frc190 === 'string') fn(msg);
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, [fn]);
 }
 
 export function tellIde(msg: PaneMessage): void {

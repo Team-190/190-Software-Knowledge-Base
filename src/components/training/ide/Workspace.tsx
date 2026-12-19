@@ -31,6 +31,8 @@ type Props = {
 /** Below this width one zone shows at a time. */
 const NARROW_PX = 1100;
 const MIN_ZONE_PX = 260;
+/** The lesson whose AdvantageScope layout was sent last (`<course>/<lesson>`), so each is sent once. */
+const ASCOPE_APPLIED = 'frc190.ascope.layoutApplied';
 /** HAL device types the robot outputs leave out: only XRP lessons use DIO. */
 const NO_TYPES: string[] = [];
 const DIO_ONLY = ['DIO'];
@@ -228,6 +230,40 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     return () => clearTimeout(t);
   }, [notice]);
 
+  // ---- AdvantageScope: the lesson's own layout ---------------------------------------------------
+  // Lite (platform/advantagescope-lite/ide-layout.patch) says when it's ready; then it gets the open
+  // lesson's layout (static/training-ascope/, from training/<course>/ascope/ via `pages`), and the
+  // next one whenever the lesson changes. Once per lesson: after that the arrangement is the
+  // student's, and AdvantageScope keeps it across reloads.
+  const ascopeWin = useRef<Window | null>(null);
+  const sendAscopeLayout = useCallback(async () => {
+    const w = ascopeWin.current;
+    if (!w || !lesson || isTeam) return;
+    const key = `${course}/${lesson}`;
+    if (window.localStorage.getItem(ASCOPE_APPLIED) === key) return;
+    const r = await fetch(`/training-ascope/${course}/${lesson}.json`).catch(() => undefined);
+    if (!r?.ok) return;
+    const { layout, liveMode } = (await r.json()) as { layout: unknown; liveMode?: string };
+    w.postMessage({ type: 'frc190-layout', layout, liveMode }, new URL(ascope).origin);
+    window.localStorage.setItem(ASCOPE_APPLIED, key);
+  }, [ascope, course, lesson, isTeam]);
+  useEffect(() => {
+    if (!ascope) return undefined;
+    const origin = new URL(ascope).origin;
+    const listen = (e: MessageEvent) => {
+      if (e.origin !== origin || (e.data as { type?: string })?.type !== 'frc190-ready') return;
+      ascopeWin.current = e.source as Window;
+      void sendAscopeLayoutRef.current();
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, [ascope]);
+  const sendAscopeLayoutRef = useRef(sendAscopeLayout);
+  sendAscopeLayoutRef.current = sendAscopeLayout;
+  useEffect(() => {
+    void sendAscopeLayout();
+  }, [sendAscopeLayout]);
+
   // ---- API docs -----------------------------------------------------------------------------
   useEffect(() => {
     if (!lesson) return;
@@ -297,6 +333,14 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, course, attempt]);
 
+  // Check my lesson: which lessons have passed (the lesson pane shows a ✓).
+  const [passed, setPassed] = useState<string[]>();
+  useEffect(() => {
+    if (!opened || isTeam) return;
+    api.progress(course).then((r) => setPassed(r.passed)).catch(() => setPassed([]));
+  }, [api, course, opened, isTeam]);
+  const checkLesson = useCallback((lesson: string) => api.checkLesson(course, lesson), [api, course]);
+
   const refreshTree = useCallback(() => {
     api.tree(course).then((r) => setTree(r.tree)).catch(() => undefined);
   }, [api, course]);
@@ -332,6 +376,10 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
             if (msg.tool === 'pathplanner') refreshTree();
             openToolRef.current(msg.tool as ToolId, msg.auto ? 'auto' : 'manual');
           } else if (msg.action === 'lesson') openLessonRef.current(msg.lesson ? String(msg.lesson) : undefined);
+          else if (msg.action === 'progress') {
+            const id = String(msg.passed);
+            setPassed((p) => (p?.includes(id) ? p : [...(p ?? []), id]));
+          }
           else if (msg.action === 'docs') void lookUpRef.current(String(msg.query ?? ''));
           else if (msg.action === 'navigate') {
             if (msg.to === 'welcome') history.push('/ide');
@@ -616,7 +664,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
               )}
               <div className={clsx(styles.toolGroup, !visible && styles.offstage)} style={visible ? { flex: `${view.weights[z]} 1 0` } : undefined} aria-hidden={!visible}>
                 {z === 'lesson' && startPage && (
-                  <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onMessage={onPaneMessage} onClose={() => showZone('lesson', false)} />
+                  <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onMessage={onPaneMessage} onCheck={isTeam ? undefined : checkLesson} passed={passed} onClose={() => showZone('lesson', false)} />
                 )}
                 {z === 'code' && (
                   <div className={styles.toolBody}>

@@ -20,10 +20,11 @@ lessons:
       It has two clues: `RobotConfig.ROBOT`, which says what this build is for, and WPILib, which knows if
       it's running on real hardware. Look closely: one clue alone isn't always enough.
     steps:
-      - title: Find your TODO
+      - title: Find your TODOs
         do: |
-          Open `Constants.java` and find `getMode()`. The placeholder always returns the same mode. Your job is
-          to make it decide.
+          Open `Constants.java`. There are two TODOs: one in `getMode()`, and one in `modeFor(robot, isReal)`,
+          which `getMode()` asks. `modeFor`'s placeholder always returns the same mode. Your job is to make it
+          decide.
       - title: Know your cases
         do: |
           Open `RobotConfig.java` and list every robot type. There are several, because this code also ran on
@@ -33,10 +34,12 @@ lessons:
         do: |
           Open `RobotBase` and find a **static** method that tells you whether the code is on real hardware.
         look: RobotBase
+      - title: Pass both clues
+        do: In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
       - title: Write the switch
         do: |
-          Robot types that mean the same thing can share a `case`. For the ones that can mean two modes, use the
-          method you found. Add a `default`, so the method always returns something.
+          In `modeFor`, switch on `robot`. Robot types that mean the same thing can share a `case`. For the ones
+          that can mean two modes, use `isReal`. Add a `default`, so the method always returns something.
         checkpoint: "**Build** shows no red squiggles in `Constants.java`."
     hints:
       - One `case` can list several values, separated by commas.
@@ -45,7 +48,9 @@ lessons:
       - "One of the cases needs a `? :` (ternary) to choose between two modes."
     check: |
       **Build**, then **Simulate**. The console shows no errors, and AdvantageKit logs that it's running in SIM.
-      (Your project's `RobotConfig.ROBOT` is set to `{{Enum}}_SIM`.)
+      (Your project's `RobotConfig.ROBOT` is set to `{{Enum}}_SIM`.) Then run **Check my lesson**. Its tests
+      ask `modeFor` about real and simulator builds, on and off real hardware, which the simulator alone can't
+      show you.
   shared-logging:
     title: Where do the logs go?
     time: 20 min
@@ -68,8 +73,8 @@ lessons:
     steps:
       - title: Find the mode switch
         do: |
-          In `Robot.java`'s constructor, find your TODO. `Logger.start()` comes *after* it: everything you add has
-          to happen before that line.
+          In `Robot.java`, find `addDataReceivers(mode)` and your TODO inside. It runs before `Logger.start()`:
+          everything you add has to happen before the logger starts.
       - title: Meet the Logger
         do: |
           Find the method that adds a **data receiver**, and read its parameter type. Then find the one that sets
@@ -80,7 +85,7 @@ lessons:
         look: WPILOGWriter
       - title: Set up REPLAY
         do: |
-          Replay reads an old log and writes a new one, as fast as it can. One `LogFileUtil` method asks which
+          Replay reads an old log and writes a new one. One `LogFileUtil` method asks which
           log to replay, and another makes a new file name next to it. The class that *reads* a log has a name
           that mirrors the writer's.
         look: LogFileUtil
@@ -92,10 +97,12 @@ lessons:
         <Api name="Logger#addDataReceiver" /> adds a receiver. AdvantageKit gives you <Api name="WPILOGWriter" /> (files) and <Api name="NT4Publisher" /> (live).
       - |
         For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setReplaySource" /> with a <Api name="WPILOGReader" />, and <Api name="LogFileUtil#addPathSuffix" /> for the new file name.
-      - "`setUseTiming(false)` is the robot's own method. It means: don't wait 20 ms between loops."
+      - "Running replay as fast as it can is already done for you, right after `addDataReceivers`."
     check: |
       Simulate, then open **📈 AdvantageScope**: `AdvantageKit/...` fields appear live. (The placeholder already
-      does that much. The REAL and REPLAY cases you have to get right by reading.)
+      does that much. The REAL and REPLAY cases you have to get right by reading.) Then run **Check my
+      lesson**: it checks which receivers REAL and SIM add. (Replay isn't tested, because finding the log
+      asks you for a file.)
   shared-robot-periodic:
     title: The 20 ms loop
     time: 15 min
@@ -142,7 +149,7 @@ lessons:
         The scheduler is a singleton: <Api name="CommandScheduler#getInstance" />, then <Api name="CommandScheduler#run" />.
     check: |
       Build and simulate. Nothing visible changes yet, but the console must stay error-free. Later lessons depend
-      on this loop.
+      on this loop. Then run **Check my lesson**: it runs one loop and checks what ran, and in which order.
   shared-auto-teleop:
     title: Starting and stopping autonomous
     time: 15 min
@@ -181,7 +188,8 @@ lessons:
         <Api name="CommandScheduler#cancelAll" /> clears everything, and <Api name="CommandScheduler#schedule" /> starts a command. The scheduler can cancel a single command, too.
     check: |
       Build and simulate. Enable **Autonomous** then **Teleop**: no errors in the console. (The auto does nothing
-      yet. You'll build the autos at the end of the track.)
+      yet. You'll build the autos at the end of the track.) Then run **Check my lesson**. Its test puts a
+      practice auto on the chooser, so it can check that autonomous starts it and teleop stops it.
   drive-gains:
     title: Drive gains
     time: 15 min
@@ -227,6 +235,7 @@ lessons:
       - "The Tuner X gains are fields: `{{Class}}TunerConstants.driveGains.kP` and so on."
     check: |
       Build. In a few lessons the robot drives; with zero gains it wouldn't move at all.
+      Then run **Check my lesson**: it compares your gains with the swerve tuner's.
   bumpers:
     title: How big is the robot?
     time: 10 min
@@ -255,6 +264,7 @@ lessons:
         <Api name="Units#inchesToMeters" />.
     check: |
       Build. Then check your numbers against the picture: about 0.95 and 0.72, not 37 and 28.
+      Then run **Check my lesson**: it checks both bumper sizes.
   odometry:
     title: Where am I? (odometry)
     time: 20 min
@@ -297,6 +307,7 @@ lessons:
     check: |
       Nothing moves yet: the drive doesn't exist. Once you can drive (lesson 16), the robot moves on the field in
       AdvantageScope.
+      Then run **Check my lesson**: it rolls the wheels forward and sideways, and checks the pose follows.
   sim-drive:
     title: A drivetrain in the simulator
     time: 25 min
@@ -314,8 +325,10 @@ lessons:
 
       The simulator won't catch a mix-up either, because all four simulated corners are the same.
     steps:
-      - title: Find the SIM case
-        do: In `{{Class}}RobotContainer`, find the TODO in the `{{Enum}}_SIM` case.
+      - title: Find the SIM drive
+        do: |
+          In `{{Class}}RobotContainer`, find `simDrive()`. The `{{Enum}}_SIM` case calls it; your TODO is inside,
+          and the drivetrain you build is what it returns.
       - title: Read the constructor
         do: |
           Open `SwerveDrive` and find its constructor. Write its parameters down as a numbered list: type and name.
@@ -337,13 +350,14 @@ lessons:
           `{{Class}}RobotState` with matching shapes and pass them with `::`.
         why: The drive calls these whenever it needs them, so it always gets the latest pose.
     hints:
-      - "Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO."
+      - "Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO. Yours is `return new SwerveDrive(...)`."
       - |
         `new GyroIO() {}` is a <Api name="GyroIO" /> that does nothing. The constants are `{{Class}}Constants.DRIVE_CONSTANTS`; the modules are <Api name="SwerveModuleIOSim" />.
       - "The last two arguments are method references to RobotState's pose getter and pose reset."
     check: |
       Simulate, enable **Teleop**: `AdvantageKit/Drive/Module0/...` fields appear in AdvantageScope. The drive
-      exists now, but it won't move until you write the joystick drive (lessons 11–16).
+      exists now, but it won't move until you write the joystick drive (lessons 11–16). Then run **Check my
+      lesson**: it drives your simulated drivetrain forward and checks that its wheels roll.
   real-drive:
     title: A drivetrain on the real robot
     time: 15 min
@@ -364,11 +378,12 @@ lessons:
     steps:
       - title: Start from the sim version
         do: |
-          Copy your SIM drive into the `{{Enum}}` case. Everything that isn't IO stays the same.
+          The `{{Enum}}` case calls `realGyro()`, then hands that gyro to `realDrive(gyro)`. Copy your SIM drive
+          into `realDrive`. Everything that isn't IO stays the same, and the gyro is now the one passed in.
       - title: The real gyro
         do: |
           On `GyroIO`'s page, look for "All Known Implementing Classes" and find the Pigeon 2 one. Its constructor
-          wants something besides the constants. Build it first, into the `gyroIO` variable.
+          wants something besides the constants. `realGyro()` returns it.
         look: GyroIOPigeon2
       - title: The real modules
         do: Find the module IO for TalonFX motors and check that its constructor matches the sim one.
@@ -383,7 +398,8 @@ lessons:
         The hardware classes are <Api name="GyroIOPigeon2" /> and <Api name="SwerveModuleIOTalonFX" />.
       - "The Pigeon wants the drive constants and a callback for its heading timestamp: RobotState has a setter for that."
     check: |
-      Build. You can't test this one in the simulator, so get it right by reading carefully.
+      Build. You can't drive this one in the simulator, so get it right by reading carefully. Then run **Check my
+      lesson**: it builds your real drivetrain (with no robot attached) and checks which parts it uses.
   shared-deadband:
     title: Joystick deadband
     time: 20 min
@@ -402,7 +418,9 @@ lessons:
       So split the left stick into **how far** it's pushed and **which way**. Only "how far" gets changed.
     steps:
       - title: Find the placeholders
-        do: In `DriveCommands.joystickDrive(...)`, find `linearMagnitude`, `linearDirection` and `omega`.
+        do: |
+          In `DriveCommands`, find `shapeStick(...)` and `shapeTurn(...)`. `joystickDrive(...)` calls both every
+          loop, with the sticks and the deadband size.
       - title: The stick as a vector
         do: |
           The left stick's x and y make a vector. Its length is how hard the driver pushes. Java's `Math` class has
@@ -410,14 +428,19 @@ lessons:
           haven't met it.
       - title: Deadband, then square
         do: |
-          Find WPILib's deadband helper and read its parameters. The deadband size is in `driveConstants`. After
-          the deadband, square how far it's pushed.
+          Find WPILib's deadband helper and read its parameters. The deadband size is passed in. After the
+          deadband, square how far it's pushed.
         look: MathUtil#applyDeadband
       - title: The direction
         do: "`Rotation2d` can be built straight from an (x, y) direction. Check its constructors."
         look: Rotation2d
+      - title: Hand it back
+        do: |
+          `shapeStick` returns one `Translation2d`: an arrow as long as the squared push, pointing the way the
+          stick points. Check its constructors for one that takes a length and a direction.
+        look: Translation2d
       - title: Rotation input
-        do: Apply the same deadband to the rotation stick for `omega`.
+        do: In `shapeTurn`, apply the same deadband to the rotation stick.
         checkpoint: "**Build** succeeds. You'll drive with it after lesson 16."
     hints:
       - |
@@ -425,7 +448,8 @@ lessons:
       - |
         A <Api name="Rotation2d" /> has a constructor that takes an (x, y) pair.
     check: |
-      You'll be able to test this after lesson 16. For now: Build.
+      You'll drive with this after lesson 16. For now, Build, then run **Check my lesson**: it pushes the
+      sticks a little, halfway and all the way, and checks what comes out.
   shared-field-velocities:
     title: From stick to speed
     time: 15 min
@@ -457,7 +481,10 @@ lessons:
         <Api name="Rotation2d#getCos" /> and <Api name="Rotation2d#getSin" /> split a direction into x and y.
       - |
         The drive knows its own limits: <Api name="SwerveDrive#getMaxLinearSpeedMetersPerSec" /> and the angular one next to it.
-    check: Build. Tested together with the next few lessons.
+    check: |
+      Build. Tested together with the next few lessons.
+      Then run **Check my lesson**: it pushes each stick all the way and halfway, and checks the speeds
+      asked for.
   shared-robot-relative:
     title: Field-relative to robot-relative
     time: 20 min
@@ -495,6 +522,7 @@ lessons:
     check: |
       Build. Once you can drive (lesson 16), the robot should keep going the same way on the field, whichever way
       it faces.
+      Then run **Check my lesson**: it drives forward facing different ways, and on the red alliance.
   shared-drive-overrides:
     title: Letting other code steer
     time: 25 min
@@ -538,6 +566,8 @@ lessons:
       - "Inside `orElse`, a `? :` on the slow-mode supplier picks the normal speed or the slowed one."
     check: |
       Build. You'll use it once the default command is set up (lesson 16).
+      Then run **Check my lesson**: it turns overrides and slow mode on and off, and checks which speed
+      wins.
   shared-align-calculate:
     title: A PID helper that knows when to stop
     time: 20 min
@@ -578,7 +608,9 @@ lessons:
       - |
         There's `atSetpoint()` and <Api name="ProfiledPIDController#atGoal" />. Read both descriptions. Only one of them waits for the plan to finish.
       - "`calculate(measurement, goal)`: the measurement comes first. The helper's own parameters are the other way around."
-    check: Build. You'll see it work in the next lesson.
+    check: |
+      Build. You'll see it work in the next lesson.
+      Then run **Check my lesson**: it runs your helper near and far from a goal.
   shared-reset-heading:
     title: Reset the heading
     time: 10 min
@@ -610,6 +642,7 @@ lessons:
       - "`AllianceFlipUtil.apply(...)` flips a rotation for red. Facing forward on blue is a rotation of zero."
     check: |
       Build. You'll bind it to a button in the next lesson.
+      Then run **Check my lesson**: it resets on both alliances, and while disabled.
   shared-fourbar-periodic:
     title: "Four-bar: following the goal"
     time: 25 min
@@ -645,7 +678,10 @@ lessons:
     hints:
       - <Api name="Setpoint#getNewSetpoint" /> gives the number with its offset.
       - "It returns a general `Measure`. Cast it to the kind the IO wants: `(Voltage)` or `(Angle)`."
-    check: Build. The linkage moves once the intake is wired, at the end of this unit.
+    check: |
+      Build. The linkage moves once the intake is wired, at the end of this unit.
+      Then run **Check my lesson**: it gives the linkage a voltage, then a position, and checks what the
+      motor is told.
   shared-fourbar-coupler-angle:
     title: "Four-bar: which way does the coupler point?"
     time: 40 min
@@ -684,6 +720,8 @@ lessons:
       - Put parentheses around everything above and below a division line.
     check: |
       Build. You'll see whether the math is right two lessons from now, when the code draws the linkage.
+      Then run **Check my lesson**: it compares your coupler angle with the real robot's, stowed,
+      halfway, and all the way out.
   shared-fourbar-joints:
     title: "Four-bar: where are the joints?"
     time: 25 min
@@ -711,7 +749,10 @@ lessons:
     hints:
       - "Keep x and z in variables (`x2`, `z2`, …), so the next joint can use them."
       - "`new Translation3d(x, 0, z)`. `Math.atan2(up, sideways)` turns a step back into a direction."
-    check: Build. The next lesson draws it.
+    check: |
+      Build. The next lesson draws it.
+      Then run **Check my lesson**: it checks that every link comes out the right length, so the loop
+      closes, and that the follower points the right way.
   shared-fourbar-mechanism:
     title: "Four-bar: draw it"
     time: 15 min
@@ -736,6 +777,8 @@ lessons:
     check: |
       Build. Once the intake is wired, find `Intake/Linkage/LinkageMechanism` in AdvantageScope and drag it onto a
       **Mechanism** tab. The four sticks should stay closed while the intake swings.
+      Then run **Check my lesson**: it checks that the drawing's links point the same way as the real
+      ones.
   shared-intake-roller-states:
     title: "Intake: what should the rollers do?"
     time: 25 min
@@ -763,6 +806,8 @@ lessons:
       - "`Volts.of(...)` turns a number into a `Voltage`. A `BooleanSupplier` answers with `getAsBoolean()`."
     check: |
       Build. After the wiring lesson, deploy the intake and graph its roller voltage.
+      Then run **Check my lesson**: it puts the intake in each state, with the fast button up and down,
+      and checks the roller voltage.
   shared-intake-deploy-stow:
     title: "Intake: deploy and stow"
     time: 15 min
@@ -783,7 +828,10 @@ lessons:
     hints:
       - "`Commands.runOnce(() -> { ... })` can have more than one line inside the braces."
       - "`linkage.setPositionGoal(...)` takes the `Setpoint` you get out of the map."
-    check: Build. After the wiring lesson, the left bumper swings the intake out.
+    check: |
+      Build. After the wiring lesson, the left bumper swings the intake out.
+      Then run **Check my lesson**: it deploys and stows, and checks the state and where the linkage is
+      sent.
   shared-intake-collect:
     title: "Intake: collect"
     time: 10 min
@@ -804,7 +852,9 @@ lessons:
         checkpoint: "**Build** succeeds."
     hints:
       - "`Commands.parallel(...)` runs every command you give it, together."
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it collects with and without a roller override.
   shared-intake-at-goal:
     title: "Intake: is it there yet?"
     time: 5 min
@@ -821,7 +871,9 @@ lessons:
         checkpoint: "**Build** succeeds."
     hints:
       - The linkage has a position goal here, and the roller has a voltage goal. Each has a method that checks its own.
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it tries the linkage and the rollers there and not there.
   shared-intake-agitate:
     title: "Intake: shake it loose"
     time: 30 min
@@ -859,6 +911,8 @@ lessons:
     check: |
       Build. After the Controls unit, hold the agitate button in the simulator: the intake swings out and back.
       (Nothing is in the way in the simulator, so watch how it turns around at the ends.)
+      Then run **Check my lesson**: it pretends the intake pushes against fuel, then the other way, and
+      watches where it's sent.
   shared-turret-angle-to-goal:
     title: "Turret: which way is the target?"
     time: 25 min
@@ -1095,7 +1149,10 @@ lessons:
     hints:
       - "The versions right below take a whole `Setpoint`. Yours only change the number inside it."
       - "A `Rotation2d` has `getMeasure()`."
-    check: Build.
+    check: |
+      Build.
+      Then run **Check my lesson**: it asks for a voltage, then an angle, and checks what the hood
+      keeps.
   shared-hood-periodic:
     title: "Hood: following the goal"
     time: 15 min
@@ -1115,7 +1172,9 @@ lessons:
     hints:
       - "The hood wants a `Rotation2d`. `baseUnitMagnitude()` gives an angle in radians."
       - "The four-bar's `periodic()` has the same two cases."
-    check: Build. The hood moves once the shooter is wired in.
+    check: |
+      Build. The hood moves once the shooter is wired in.
+      Then run **Check my lesson**: it checks what the motor is sent in each kind of control.
   shared-hood-sim:
     title: "Hood: simulating the motor"
     time: 30 min
@@ -1142,7 +1201,9 @@ lessons:
     hints:
       - "`hoodController` is the simulated TalonFX: `setSupplyVoltage`, `getMotorVoltage`, `setRawRotorPosition`, `setRotorVelocity`."
       - "`hoodSim` answers in radians and radians per second. Make measures out of them."
-    check: Build. Once the shooter is wired in, the hood moves to its goals in the simulator.
+    check: |
+      Build. Once the shooter is wired in, the hood moves to its goals in the simulator.
+      Then run **Check my lesson**: it pushes the simulated hood up and down and checks that it moves.
   shared-hood-zero:
     title: "Hood: finding zero"
     time: 20 min
@@ -1168,7 +1229,9 @@ lessons:
     hints:
       - "`zeroVoltage` is positive. Which way is down?"
       - "Current is a measure, and measures have `isNear(other, within)`."
-    check: Build. You'll give this a button in the Controls unit.
+    check: |
+      Build. You'll give this a button in the Controls unit.
+      Then run **Check my lesson**: it pretends the hood reaches its stop and checks the re-zero.
   shared-climber-goal:
     title: "Climber: going to a position"
     time: 30 min

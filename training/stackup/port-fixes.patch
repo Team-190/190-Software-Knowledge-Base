@@ -1,7 +1,190 @@
+diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplanner/settings.json
+--- a/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:54.821356834 -0500
++++ b/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:57.009934646 -0500
+@@ -1,6 +1,6 @@
+ {
+-  "robotWidth": 0.914,
+-  "robotLength": 0.914,
++  "robotWidth": 0.876,
++  "robotLength": 0.876,
+   "holonomicMode": true,
+   "pathFolders": [
+     "Choreo"
+@@ -16,9 +16,9 @@
+   "robotTrackwidth": 0.578,
+   "driveWheelRadius": 0.0486,
+   "driveGearing": 7.125,
+-  "maxDriveSpeed": 3.97,
++  "maxDriveSpeed": 4.48,
+   "driveMotorType": "krakenX60FOC",
+-  "driveCurrentLimit": 60.0,
++  "driveCurrentLimit": 120.0,
+   "wheelCOF": 1.0,
+   "flModuleX": 0.289,
+   "flModuleY": 0.289,
 diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/main/java/first/robot/commands/AutonomousCommands.java
---- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:28.075298076 -0500
-+++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-17 15:15:29.698751009 -0500
-@@ -158,6 +158,7 @@
+--- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:54.791121779 -0500
++++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:57.008471707 -0500
+@@ -1,8 +1,6 @@
+ package first.robot.commands;
+ 
+-import choreo.Choreo;
+-import choreo.trajectory.SwerveSample;
+-import choreo.trajectory.Trajectory;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
+ import first.robot.FieldConstants.Reef.ReefPose;
+ import first.robot.FieldConstants.Reef.ReefState;
+ import first.robot.RobotState;
+@@ -10,147 +8,13 @@
+ import first.robot.subsystems.shared.drive.Drive;
+ import first.robot.subsystems.shared.elevator.Elevator.ElevatorCSB;
+ import first.robot.subsystems.shared.funnel.Funnel.FunnelCSB;
+-import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
+ import first.robot.subsystems.v1_StackUp.manipulator.V1_StackUpManipulator;
+ import first.robot.util.AllianceFlipUtil;
+-import java.util.Optional;
++import first.robot.util.AutoPaths;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.Commands;
+-import org.wpilib.math.kinematics.ChassisVelocities;
+ 
+ public class AutonomousCommands {
+-  private static Optional<Trajectory<SwerveSample>> A_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> A_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> B_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> B_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> C_LEFT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> C_RIGHT_PATH1;
+-  private static Optional<Trajectory<SwerveSample>> D_CENTER_PATH1;
+-
+-  private static Command A_LEFT_PATH1_CMD;
+-  private static Command A_LEFT_PATH2_CMD;
+-  private static Command A_LEFT_PATH3_CMD;
+-  private static Command A_LEFT_PATH4_CMD;
+-
+-  private static Command A_RIGHT_PATH1_CMD;
+-  private static Command A_RIGHT_PATH2_CMD;
+-  private static Command A_RIGHT_PATH3_CMD;
+-  private static Command A_RIGHT_PATH4_CMD;
+-
+-  private static Command B_LEFT_PATH1_CMD;
+-  private static Command B_LEFT_PATH2_CMD;
+-
+-  private static Command B_RIGHT_PATH1_CMD;
+-  private static Command B_RIGHT_PATH2_CMD;
+-
+-  private static Command C_LEFT_PATH1_CMD;
+-  private static Command C_LEFT_PATH2_CMD;
+-  private static Command C_LEFT_PATH3_CMD;
+-
+-  private static Command C_RIGHT_PATH1_CMD;
+-  private static Command C_RIGHT_PATH2_CMD;
+-  private static Command C_RIGHT_PATH3_CMD;
+-
+-  private static Command D_CENTER_PATH1_CMD;
+-
+-  public static void loadAutoTrajectoriesOld(Drive drive) {
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("D_CENTER_PATH1");
+-
+-    A_LEFT_PATH1 = Choreo.loadTrajectory("A_LEFT_PATH1");
+-    A_RIGHT_PATH1 = Choreo.loadTrajectory("A_RIGHT_PATH1");
+-    B_LEFT_PATH1 = Choreo.loadTrajectory("B_LEFT_PATH1");
+-    B_RIGHT_PATH1 = Choreo.loadTrajectory("B_RIGHT_PATH1");
+-    C_LEFT_PATH1 = Choreo.loadTrajectory("C_LEFT_PATH1");
+-    C_RIGHT_PATH1 = Choreo.loadTrajectory("C_RIGHT_PATH1");
+-    D_CENTER_PATH1 = Choreo.loadTrajectory("D_CENTER_PATH");
+-
+-    A_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH1");
+-    A_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH2");
+-    A_LEFT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH3");
+-    A_LEFT_PATH4_CMD = drive.getAutoFactory().trajectoryCmd("A_LEFT_PATH4");
+-
+-    A_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH1");
+-    A_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH2");
+-    A_RIGHT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH3");
+-    A_RIGHT_PATH4_CMD = drive.getAutoFactory().trajectoryCmd("A_RIGHT_PATH4");
+-
+-    B_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("B_LEFT_PATH1");
+-    B_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("B_LEFT_PATH2");
+-
+-    B_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("B_RIGHT_PATH1");
+-    B_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("B_RIGHT_PATH2");
+-
+-    C_LEFT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH1");
+-    C_LEFT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH2");
+-    C_LEFT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("C_LEFT_PATH3");
+-
+-    C_RIGHT_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH1");
+-    C_RIGHT_PATH2_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH2");
+-    C_RIGHT_PATH3_CMD = drive.getAutoFactory().trajectoryCmd("C_RIGHT_PATH3");
+-
+-    D_CENTER_PATH1_CMD = drive.getAutoFactory().trajectoryCmd("D_CENTER_PATH");
+-  }
+-
+-  public static void loadAutoTrajectories(Drive drive) {
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_LEFT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH3");
+-    drive.getAutoFactory().cache().loadTrajectory("A_RIGHT_PATH4");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_LEFT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("B_RIGHT_PATH2");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_LEFT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH1");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH2");
+-    drive.getAutoFactory().cache().loadTrajectory("C_RIGHT_PATH3");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("D_CENTER_PATH");
+-
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_1");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_2");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_3");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_4");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_5");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_6");
+-    drive.getAutoFactory().cache().loadTrajectory("E_LEFT_PATH_7");
+-  }
+ 
+   public static final Command autoALeft(
+       Drive drive,
+@@ -158,21 +22,23 @@
        FunnelCSB funnel,
        V1_StackUpManipulator manipulator,
        Camera... cameras) {
@@ -9,7 +192,43 @@ diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/mai
  
      return Commands.sequence(
          Commands.runOnce(
-@@ -197,6 +198,9 @@
+             () ->
+                 RobotState.resetRobotPose(
+-                    A_LEFT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("A_LEFT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-        A_LEFT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("A_LEFT_PATH1")),
+         elevator.setPosition(() -> ReefState.L4),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_LEFT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("A_LEFT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -181,7 +47,7 @@
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_LEFT_PATH3_CMD,
++            drive.followPath(AutoPaths.load("A_LEFT_PATH3")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -190,13 +56,16 @@
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_LEFT_PATH4_CMD,
++            drive.followPath(AutoPaths.load("A_LEFT_PATH4")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         elevator.setPosition(() -> ReefState.L4),
          Commands.parallel(
              DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
          manipulator.scoreCoral().withTimeout(0.5));
@@ -19,9 +238,163 @@ diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/mai
    }
  
    public static final Command autoARight(
+@@ -210,16 +79,17 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    A_RIGHT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("A_RIGHT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-        A_RIGHT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("A_RIGHT_PATH1")),
+         elevator.setPosition(() -> ReefState.L4),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_RIGHT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("A_RIGHT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -228,7 +98,7 @@
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_RIGHT_PATH3_CMD,
++            drive.followPath(AutoPaths.load("A_RIGHT_PATH3")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -237,7 +107,7 @@
+         manipulator.scoreCoral().withTimeout(0.25),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            A_RIGHT_PATH4_CMD,
++            drive.followPath(AutoPaths.load("A_RIGHT_PATH4")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -257,16 +127,17 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    B_LEFT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("B_LEFT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-        B_LEFT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("B_LEFT_PATH1")),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras),
+             elevator.setPosition(() -> ReefState.L4)),
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            B_LEFT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("B_LEFT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         Commands.parallel(
+@@ -287,16 +158,17 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    C_LEFT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("C_LEFT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-        C_LEFT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("C_LEFT_PATH1")),
+         elevator.setPosition(() -> ReefState.L4),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            C_LEFT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("C_LEFT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -305,7 +177,7 @@
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            C_LEFT_PATH3_CMD,
++            drive.followPath(AutoPaths.load("C_LEFT_PATH3")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -326,16 +198,17 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    C_RIGHT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("C_RIGHT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT)),
+-        C_RIGHT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("C_RIGHT_PATH1")),
+         elevator.setPosition(() -> ReefState.L4),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras), Commands.waitUntil(elevator::atGoal)),
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            C_RIGHT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("C_RIGHT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -344,7 +217,7 @@
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            C_RIGHT_PATH3_CMD,
++            drive.followPath(AutoPaths.load("C_RIGHT_PATH3")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT))),
+         elevator.setPosition(() -> ReefState.L4),
+@@ -365,16 +238,17 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    B_RIGHT_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("B_RIGHT_PATH1").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-        B_RIGHT_PATH1_CMD,
++        drive.followPath(AutoPaths.load("B_RIGHT_PATH1")),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras),
+             elevator.setPosition(() -> ReefState.L4)),
+         manipulator.scoreCoral().withTimeout(0.5),
+         elevator.setPosition(() -> ReefState.STOW),
+         Commands.deadline(
+-            B_RIGHT_PATH2_CMD,
++            drive.followPath(AutoPaths.load("B_RIGHT_PATH2")),
+             V1_StackUpCompositeCommands.intakeCoral(elevator, funnel, manipulator),
+             Commands.runOnce(() -> RobotState.setReefPost(ReefPose.LEFT))),
+         Commands.parallel(
+@@ -390,9 +264,10 @@
+         Commands.runOnce(
+             () ->
+                 RobotState.resetRobotPose(
+-                    D_CENTER_PATH1.get().getInitialPose(AllianceFlipUtil.shouldFlip()).get())),
++                    AllianceFlipUtil.apply(
++                        AutoPaths.load("D_CENTER_PATH").getStartingHolonomicPose().get()))),
+         Commands.runOnce(() -> RobotState.setReefPost(ReefPose.RIGHT)),
+-        D_CENTER_PATH1_CMD,
++        drive.followPath(AutoPaths.load("D_CENTER_PATH")),
+         Commands.parallel(
+             DriveCommands.autoAlignReefCoral(drive, cameras),
+             elevator.setPosition(() -> ReefState.L4)),
 diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
---- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:28.076576217 -0500
-+++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-17 15:15:29.698623237 -0500
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:54.791879716 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:57.008394886 -0500
 @@ -69,6 +69,7 @@
       */
      public static final Command intakeCoral(
@@ -59,8 +432,8 @@ diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main
  
      /**
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-17 15:15:28.068503096 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-17 15:15:29.698789337 -0500
+--- a/src/main/java/first/robot/Constants.java	2026-12-19 09:09:54.787704660 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-19 09:09:57.008493755 -0500
 @@ -8,6 +8,7 @@
    public static final RobotType ROBOT = RobotType.V1_STACKUP_SIM;
  
@@ -80,9 +453,38 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
  
    public enum Mode {
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-17 15:15:28.071560318 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-17 15:15:29.698372473 -0500
-@@ -103,6 +103,7 @@
+--- a/src/main/java/first/robot/Robot.java	2026-12-19 09:09:54.789135267 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-19 09:09:57.008255655 -0500
+@@ -1,18 +1,17 @@
+ package first.robot;
+ 
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
+-import choreo.Choreo;
++import com.pathplanner.lib.util.FlippingUtil;
+ import com.ctre.phoenix6.SignalLogger;
+ import first.robot.FieldConstants.Reef.ReefState;
+ import first.robot.RobotState.RobotMode;
+ import first.robot.subsystems.v1_StackUp.V1_StackUpRobotContainer;
+ import first.robot.util.Alert;
++import first.robot.util.AllianceFlipUtil;
+ import first.robot.util.Alert.AlertType;
+ import first.robot.util.CanivoreReader;
+ import first.robot.util.PhoenixUtil;
+ import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
+-import java.io.File;
+-import java.lang.reflect.InvocationTargetException;
+ import java.util.HashMap;
+ import java.util.Map;
+ import java.util.function.BiConsumer;
+@@ -26,7 +25,6 @@
+ import org.wpilib.command2.CommandScheduler;
+ import org.wpilib.math.util.MathShared;
+ import org.wpilib.math.util.MathSharedStore;
+-import org.wpilib.system.Filesystem;
+ import org.wpilib.system.RobotController;
+ import org.wpilib.system.Timer;
+ 
+@@ -103,6 +101,7 @@
      }
  
      // Set up data receivers & replay source
@@ -90,7 +492,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      switch (Constants.getMode()) {
        case REAL:
          // Running on a real robot, log to a USB stick ("/U/logs")
-@@ -124,6 +125,8 @@
+@@ -124,6 +123,8 @@
          Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
          break;
      }
@@ -99,27 +501,18 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      // Start AdvantageKit logger
      Logger.start();
-@@ -134,6 +137,19 @@
+@@ -134,6 +135,10 @@
      canivoreErrorTimer.restart();
      disabledTimer.reset();
      disabledTimer.start();
-+    // Each robot's Choreo trajectories are in deploy/<robot>/choreo. Point Choreo there before the
-+    // robot container is built: some autos load their trajectories while it is constructed.
-+    try {
-+      var m = Choreo.class.getDeclaredMethod("setChoreoDir", File.class);
-+      m.setAccessible(true);
-+      m.invoke(
-+          null,
-+          new File(
-+              Filesystem.getDeployDirectory(),
-+              Constants.ROBOT.name().toLowerCase().replaceFirst("_sim", "") + "/choreo"));
-+    } catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException e) {
-+      throw new RuntimeException(e);
-+    }
++    // PathPlanner flips and mirrors paths across the field. It assumes the 2026 field, so give it
++    // Reefscape's (2025) size before any auto is built.
++    FlippingUtil.fieldSizeX = AllianceFlipUtil.fieldLength;
++    FlippingUtil.fieldSizeY = AllianceFlipUtil.fieldWidth;
  
      RobotController.setBrownoutVoltages(6, 6.5);
      // Instantiate our RobotContainer. This will perform all our button bindings,
-@@ -165,17 +181,6 @@
+@@ -165,17 +170,6 @@
            }
          });
  
@@ -137,7 +530,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      // Log active commands
      Map<String, Integer> commandCounts = new HashMap<>();
      BiConsumer<Command, Boolean> logCommandFunction =
-@@ -206,6 +211,7 @@
+@@ -206,6 +200,7 @@
      // This must be called from the robot's periodic block in order for anything in
      // the Command-based framework to work.
  
@@ -145,7 +538,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      PhoenixUtil.refreshAll();
  
      robotContainer.robotPeriodic();
-@@ -213,6 +219,8 @@
+@@ -213,6 +208,8 @@
      VirtualSubsystem.periodicAll();
  
      CommandScheduler.getInstance().run();
@@ -154,7 +547,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      // Check logging fault
      logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
-@@ -244,11 +252,14 @@
+@@ -244,11 +241,14 @@
  
      RobotState.setReefHeight(ReefState.L4);
  
@@ -169,7 +562,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
    /** This function is called periodically during autonomous. */
-@@ -262,9 +273,12 @@
+@@ -262,9 +262,12 @@
      // teleop starts running. If you want the autonomous to
      // continue until interrupted by another command, remove
      // this line or comment it out.
@@ -183,8 +576,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
 diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
---- a/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:28.073503006 -0500
-+++ b/src/main/java/first/robot/RobotState.java	2026-12-17 15:15:29.698501215 -0500
+--- a/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:54.790096709 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:57.008331660 -0500
 @@ -7,7 +7,14 @@
  import first.robot.FieldConstants.Reef.ReefState;
  import first.robot.subsystems.shared.drive.DriveConstants;
@@ -370,8 +763,8 @@ diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robo
    public enum RobotMode {
      DISABLED,
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
---- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:28.083582871 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-17 15:15:29.699133870 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:54.795889487 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:57.008705769 -0500
 @@ -1,192 +1,135 @@
  package first.robot.subsystems.shared.drive;
  
@@ -400,7 +793,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +/**
 + * StackUp's drivetrain, described for GompeiLib's {@code SwerveDrive}. The module layout, gear ratios
 + * and gains come from the CTRE Tuner X file ({@link TunerConstantsV1_StackUp}); mass, MOI and wheel
-+ * friction come from StackUp's Choreo project.
++ * friction are in deploy/pathplanner/settings.json (first measured for StackUp's Choreo project).
 + */
  public class DriveConstants {
 -  public static final SwerveModuleConstants<
@@ -632,7 +1025,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +  //     Gains.builder().withPrefix("Drive/Teleoperated/Turn").build();
 +  // #endstudent
 +
-+  /** Choreo trajectory following (see {@link Drive#choreoDrive}). */
++  /** Path following in auto (see {@link Drive#followPath}). */
 +  public static final Gains AUTO_TRANSLATION_GAINS =
 +      Gains.builder().withPrefix("Drive/Auto/Translation").withKP(10.0).withKD(0.0).build();
 +
@@ -692,8 +1085,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +          .build();
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:28.091406446 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-17 15:15:29.699418019 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:54.800472524 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:57.008793766 -0500
 @@ -1,33 +1,95 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1004,8 +1397,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstan
  
      public static ElevatorPositions getPosition(ReefState state) {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:28.090192998 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-17 15:15:29.699455529 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:54.799741003 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:57.008818645 -0500
 @@ -1,14 +1,15 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -1553,8 +1946,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b
  
    public ElevatorCSB getCSB() {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:28.094808527 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-17 15:15:29.699564158 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:54.802461837 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:57.008899784 -0500
 @@ -1,161 +1,90 @@
  package first.robot.subsystems.shared.funnel;
  
@@ -1795,8 +2188,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.j
    @RequiredArgsConstructor
    public enum FunnelState {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:28.094051797 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-17 15:15:29.699613892 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:54.802015864 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:57.008919021 -0500
 @@ -2,210 +2,119 @@
  
  import static org.wpilib.units.Units.*;
@@ -2142,8 +2535,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src
  
    public FunnelCSB getCSB() {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:29.598545585 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-17 15:15:29.699751464 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:56.909714716 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:57.009000322 -0500
 @@ -3,19 +3,12 @@
  import org.wpilib.math.util.Units;
  
@@ -2166,8 +2559,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.j
      public static final double MEGATAG_2_XY_STANDARD_DEVIATION_COEFFICIENT = 0.00015;
    }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:28.102641568 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-17 15:15:29.699779419 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:54.807071921 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:57.009022146 -0500
 @@ -1,303 +1,69 @@
  package first.robot.subsystems.shared.vision;
  
@@ -2531,8 +2924,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.j
 +      List.of(LIMELIGHT_CENTER, LIMELIGHT_LEFT, LIMELIGHT_RIGHT);
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java
---- a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-17 15:15:28.105574220 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-17 15:15:29.700029797 -0500
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-19 09:09:54.808747825 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_StackUpManipulator.java	2026-12-19 09:09:57.009173751 -0500
 @@ -47,8 +47,12 @@
     */
    @AutoLogOutput(key = "Manipulator/Has Coral")
@@ -2591,8 +2984,16 @@ diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/manipulator/V1_Stack
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-17 15:15:28.104571752 -0500
-+++ b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-17 15:15:29.699828438 -0500
+--- a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-19 09:09:54.808183367 -0500
++++ b/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotContainer.java	2026-12-19 09:09:57.009058981 -0500
+@@ -1,6 +1,6 @@
+ package first.robot.subsystems.v1_StackUp;
+ 
+-import choreo.auto.AutoChooser;
++import first.robot.util.AutoChooser;
+ import first.robot.Constants;
+ import first.robot.Constants.Mode;
+ import first.robot.FieldConstants.Reef.ReefPose;
 @@ -11,30 +11,41 @@
  import first.robot.commands.CompositeCommands.SharedCommands;
  import first.robot.commands.CompositeCommands.V1_StackUpCompositeCommands;
@@ -2755,7 +3156,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotConta
       */
  
      // Driver POV
-@@ -278,6 +294,27 @@
+@@ -278,8 +294,28 @@
      operator.view().whileTrue(V1_StackUpCompositeCommands.emergencyEject(elevator, manipulator));
    }
  
@@ -2781,9 +3182,11 @@ diff -ruN a/src/main/java/first/robot/subsystems/v1_StackUp/V1_StackUpRobotConta
 +  }
 +
    private void configureAutos() {
-     AutonomousCommands.loadAutoTrajectoriesOld(drive);
+-    AutonomousCommands.loadAutoTrajectoriesOld(drive);
  
-@@ -290,37 +327,37 @@
+     autoChooser.addCmd("None", Commands::none);
+     autoChooser.addCmd(
+@@ -290,37 +326,37 @@
          "4 Piece Left",
          () ->
              AutonomousCommands.autoALeft(

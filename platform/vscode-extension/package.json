@@ -28,6 +28,7 @@
       { "command": "frc190.openAdvantageScope", "title": "Open AdvantageScope", "category": "WPILib" },
       { "command": "frc190.openElastic", "title": "Open Elastic", "category": "WPILib" },
       { "command": "frc190.showLesson", "title": "Show Lesson", "category": "FRC 190", "icon": "$(mortar-board)" },
+      { "command": "frc190.checkLesson", "title": "Check My Lesson", "category": "FRC 190", "icon": "$(beaker)", "enablement": "frc190.isCourse" },
       { "command": "frc190.openPathPlanner", "title": "Open PathPlanner", "category": "WPILib", "enablement": "frc190.hasPaths" },
       { "command": "frc190.openApiDocs", "title": "Open API Docs", "category": "WPILib" },
       { "command": "frc190.lookUpDocs", "title": "Look Up in API Docs", "category": "WPILib" },

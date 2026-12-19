@@ -11,6 +11,7 @@ import { loadCourses, snapshotBranch, studentRepoName, type Course } from './cou
 import { noreplyEmail, type GitHub } from './github.js';
 import { codeServerRoutes } from './codeserver.js';
 import type { ControlRequest } from './control.js';
+import { markPassed, PROGRESS_PATH } from './lesson-tests.js';
 import { PathError } from './paths.js';
 import { Presence } from './presence.js';
 import { loadProjects, loadTeamRepos, teamBranch, type Project } from './projects.js';
@@ -290,6 +291,33 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     ];
   }
 
+  /**
+   * Check my lesson (from VS Code or the lesson pane): runs that lesson's tests in the sandbox's build
+   * queue. When they all pass, the lesson goes into .frc190/progress.json, committed with the student's
+   * work, and every open IDE hears about it.
+   */
+  async function checkLesson(user: Session, project: Project & { kind: 'course' }, w: Workspace, s: RunnerSession, lessonArg: unknown) {
+    const lesson = z.string().max(200).parse(lessonArg);
+    if (!project.course.lessons.some((l) => l.id === lesson)) throw new PathError('That lesson is not part of this project.', 404);
+    await w.commit().catch(() => undefined);
+    const result = await s.checkLesson(lesson);
+    if (result.ok) {
+      await w.writeServerFile(PROGRESS_PATH, markPassed(await w.readServerFile(PROGRESS_PATH), lesson, new Date().toISOString()));
+      await w.commit(`Check my lesson: ${lesson} passed`).catch(() => undefined);
+      broadcast(user.login, project.id, { type: 'ui', action: 'progress', passed: lesson });
+    }
+    return result;
+  }
+
+  /** The lessons whose check passed, from .frc190/progress.json. */
+  async function lessonProgress(w: Workspace): Promise<{ passed: string[] }> {
+    try {
+      return { passed: Object.keys(JSON.parse((await w.readServerFile(PROGRESS_PATH)) ?? '{}').passed ?? {}) };
+    } catch {
+      return { passed: [] };
+    }
+  }
+
   /** A request from the IDE extension (control.ts): the student pressed something in VS Code. */
   async function editorRequest(user: Session, project: Project, s: RunnerSession, req: ControlRequest): Promise<unknown> {
     const w = workspaces.get(workspaceKey(user.login, project.id));
@@ -305,6 +333,11 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       case 'stopSim':
         await s.stopSim();
         return { ok: true };
+      case 'checkLesson':
+        if (project.kind !== 'course') throw new Error('Only training projects have lessons to check.');
+        return checkLesson(user, project, w, s, req.lesson);
+      case 'progress':
+        return lessonProgress(w);
       case 'openTool':
         ui({ action: 'openTool', tool: ToolId.parse(req.tool), auto: req.auto === true });
         return { ok: true };
@@ -587,6 +620,20 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     if (!c) return;
     await c.w.commit().catch(() => undefined); // "on Run": save first
     return (await runnerFor(c.user, c.project, c.w)).build();
+  });
+
+  app.post('/api/workspaces/:course/check-lesson', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    if (c.project.kind !== 'course') throw new PathError('Only training projects have lessons to check.', 400);
+    const { lesson } = z.object({ lesson: z.string().max(200) }).parse(req.body);
+    return checkLesson(c.user, c.project, c.w, await runnerFor(c.user, c.project, c.w), lesson);
+  });
+
+  app.get('/api/workspaces/:course/progress', async (req, reply) => {
+    const c = await ws(req, reply);
+    if (!c) return;
+    return lessonProgress(c.w);
   });
 
   app.post('/api/workspaces/:course/sim/start', async (req, reply) => {

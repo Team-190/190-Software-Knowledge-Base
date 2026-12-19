@@ -1,0 +1,202 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 5.2818,
+        "y": 2.9645
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 5.0751,
+        "y": 2.7589
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.5827,
+        "y": 2.4232
+      },
+      "prevControl": {
+        "x": 4.8472,
+        "y": 2.5498
+      },
+      "nextControl": {
+        "x": 4.2346,
+        "y": 2.2566
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.5206,
+        "y": 2.2525
+      },
+      "prevControl": {
+        "x": 3.885,
+        "y": 2.3218
+      },
+      "nextControl": {
+        "x": 3.2054,
+        "y": 2.1927
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 2.6339,
+        "y": 1.8798
+      },
+      "prevControl": {
+        "x": 2.9184,
+        "y": 2.0206
+      },
+      "nextControl": {
+        "x": 2.2953,
+        "y": 1.7124
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 1.6289,
+        "y": 1.3509
+      },
+      "prevControl": {
+        "x": 1.9513,
+        "y": 1.5486
+      },
+      "nextControl": {
+        "x": 1.5472,
+        "y": 1.3008
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 1.4228,
+        "y": 1.1187
+      },
+      "prevControl": {
+        "x": 1.4836,
+        "y": 1.1915
+      },
+      "nextControl": {
+        "x": 1.2971,
+        "y": 0.968
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 1.0457,
+        "y": 0.6667
+      },
+      "prevControl": {
+        "x": 1.1714,
+        "y": 0.8174
+      },
+      "nextControl": {
+        "x": 1.8971,
+        "y": 1.3506
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.6,
+        "y": 2.7183
+      },
+      "prevControl": {
+        "x": 2.7485,
+        "y": 2.0345
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 1,
+      "rotationDegrees": -61.38
+    },
+    {
+      "waypointRelativePos": 2,
+      "rotationDegrees": -68.07
+    },
+    {
+      "waypointRelativePos": 3,
+      "rotationDegrees": -85.05
+    },
+    {
+      "waypointRelativePos": 4,
+      "rotationDegrees": -127.0
+    },
+    {
+      "waypointRelativePos": 5,
+      "rotationDegrees": -141.66
+    },
+    {
+      "waypointRelativePos": 6,
+      "rotationDegrees": -127.0
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Max speed 1 m/s",
+      "minWaypointRelativePos": 4,
+      "maxWaypointRelativePos": 6,
+      "constraints": {
+        "maxVelocity": 1.0,
+        "maxAcceleration": 6.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
+      "name": "Stop at Choreo waypoint 4",
+      "minWaypointRelativePos": 5.92,
+      "maxWaypointRelativePos": 6.08,
+      "constraints": {
+        "maxVelocity": 0.3,
+        "maxAcceleration": 6.5,
+        "maxAngularVelocity": 540.0,
+        "maxAngularAcceleration": 720.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.0,
+    "maxAcceleration": 6.5,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": -120.26
+  },
+  "reversed": false,
+  "folder": "Choreo",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": -60.24
+  },
+  "useDefaultConstraints": false
+}

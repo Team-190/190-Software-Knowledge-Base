@@ -568,10 +568,10 @@ lessons:
     title: Adding an auto
     time: 10 min
     objectives:
-      - Register a routine on a chooser
+      - Register an auto on a chooser
     idea: |
       Autos are picked from a menu on the dashboard: the IDE's Auto dropdown. Each entry is a name, and a function that
-      builds the routine when auto starts:
+      builds the auto's command once it's picked:
 
       <PootMenu />
     steps:
@@ -579,5 +579,5 @@ lessons:
         do: In `configureAutos()`, add "4 Piece Right Early Madtown", built by `AutonomousCommands.autoERight`.
         checkpoint: "**Build** succeeds."
     hints:
-      - "`autoChooser.addRoutine(name, () -> ...)`. Look at the entries already there for the arguments."
+      - "`autoChooser.addCmd(name, () -> ...)`. Look at the entries already there for the arguments."
     check: Pick it in the IDE and enable autonomous. Poot drives its paths and scores four times (watch `Auto/Setpoint`).
