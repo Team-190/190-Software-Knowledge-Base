@@ -1,6 +1,6 @@
 diff -ruN a/src/main/deploy/v2_turnover/elastic-layout.json b/src/main/deploy/v2_turnover/elastic-layout.json
 --- a/src/main/deploy/v2_turnover/elastic-layout.json	2026-11-06 17:07:17.134468232 -0500
-+++ b/src/main/deploy/v2_turnover/elastic-layout.json	2026-12-19 15:08:06.429272109 -0500
++++ b/src/main/deploy/v2_turnover/elastic-layout.json	2026-12-20 09:10:32.557548896 -0500
 @@ -142,7 +142,7 @@
              "height": 384.0,
              "type": "Field",
@@ -29,8 +29,8 @@ diff -ruN a/src/main/deploy/v2_turnover/elastic-layout.json b/src/main/deploy/v2
                "field_game": "Rebuilt",
                "robot_width": 0.9525,
 diff -ruN a/src/main/java/first/robot/BuildConstants.java b/src/main/java/first/robot/BuildConstants.java
---- a/src/main/java/first/robot/BuildConstants.java	2026-12-19 15:08:06.214563168 -0500
-+++ b/src/main/java/first/robot/BuildConstants.java	2026-12-19 15:08:06.429195113 -0500
+--- a/src/main/java/first/robot/BuildConstants.java	2026-12-20 09:10:32.348216437 -0500
++++ b/src/main/java/first/robot/BuildConstants.java	2026-12-20 09:10:32.557473985 -0500
 @@ -9,8 +9,8 @@
    public static final String GIT_SHA = "df73032a31a787679221dfc125f41fbccc05dd11";
    public static final String GIT_DATE = "2026-10-09 16:50:04 EDT";
@@ -43,8 +43,8 @@ diff -ruN a/src/main/java/first/robot/BuildConstants.java b/src/main/java/first/
  
    private BuildConstants() {}
 diff -ruN a/src/main/java/first/robot/commands/shared/AutoAlignCommand.java b/src/main/java/first/robot/commands/shared/AutoAlignCommand.java
---- a/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-19 15:08:06.221372939 -0500
-+++ b/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-19 15:08:06.427251832 -0500
+--- a/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-20 09:10:32.354430590 -0500
++++ b/src/main/java/first/robot/commands/shared/AutoAlignCommand.java	2026-12-20 09:10:32.555283253 -0500
 @@ -9,6 +9,7 @@
  import org.wpilib.math.geometry.Pose2d;
  import org.wpilib.math.kinematics.ChassisVelocities;
@@ -164,8 +164,8 @@ diff -ruN a/src/main/java/first/robot/commands/shared/AutoAlignCommand.java b/sr
    }
  }
 diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/main/java/first/robot/commands/shared/DriveCommands.java
---- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-19 15:08:06.225519696 -0500
-+++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-19 15:08:06.427317829 -0500
+--- a/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-20 09:10:32.358321395 -0500
++++ b/src/main/java/first/robot/commands/shared/DriveCommands.java	2026-12-20 09:10:32.555336159 -0500
 @@ -3,24 +3,12 @@
  import static org.wpilib.units.Units.Radians;
  import static org.wpilib.units.Units.RadiansPerSecond;
@@ -192,7 +192,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
  import first.robot.util.AllianceFlipUtil;
  import java.text.DecimalFormat;
  import java.text.NumberFormat;
-@@ -31,8 +19,25 @@
+@@ -31,8 +19,24 @@
  import lombok.Getter;
  import lombok.Setter;
  import org.littletonrobotics.junction.Logger;
@@ -202,7 +202,6 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
 +import org.wpilib.math.filter.SlewRateLimiter;
 +import org.wpilib.math.geometry.Pose2d;
 +import org.wpilib.math.geometry.Rotation2d;
-+import org.wpilib.math.geometry.Translation2d;
 +import org.wpilib.math.kinematics.ChassisVelocities;
 +import org.wpilib.math.trajectory.TrapezoidProfile;
 +import org.wpilib.math.util.MathUtil;
@@ -218,26 +217,23 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
  
    @Setter private static double lastCardinalDirection = 0.0;
    @Getter private static double slowFactor = 0.5;
-@@ -76,26 +81,29 @@
+@@ -76,6 +80,7 @@
      return Commands.run(
          () -> {
            // Apply deadband
--          double linearMagnitude =
--              MathUtil.applyDeadband(
--                  Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
--                  driveConstants.driverDeadband);
--          Rotation2d linearDirection =
--              new Rotation2d(xSupplier.getAsDouble(), ySupplier.getAsDouble());
--
--          double omega =
--              MathUtil.applyDeadband(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
--          linearMagnitude *= linearMagnitude;
-+          Translation2d linear =
-+              shapeStick(
-+                  xSupplier.getAsDouble(), ySupplier.getAsDouble(), driveConstants.driverDeadband);
-+          double linearMagnitude = linear.getNorm();
-+          Rotation2d linearDirection = linear.getAngle().orElse(Rotation2d.ZERO);
-+          double omega = shapeTurn(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
++          // #student shared-deadband Turn the sticks into a magnitude and a direction: deadband them, and square the magnitude for finer control.
+           double linearMagnitude =
+               MathUtil.applyDeadband(
+                   Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
+@@ -86,16 +91,28 @@
+           double omega =
+               MathUtil.applyDeadband(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
+           linearMagnitude *= linearMagnitude;
++          // #else
++          // double linearMagnitude = 0.0;
++          // Rotation2d linearDirection = Rotation2d.ZERO;
++          // double omega = 0.0;
++          // #endstudent
  
            // Calculate new linear velocities
  
@@ -258,7 +254,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
            fieldRelativeXVel =
                hijackXSuppliers.stream()
                    .filter(pair -> pair.getFirst().getAsBoolean())
-@@ -122,9 +130,17 @@
+@@ -122,9 +139,17 @@
                    .map(pair -> pair.getSecond().getAsDouble())
                    .findFirst()
                    .orElse(slowMode.getAsBoolean() ? (angular * slowFactor.getAsDouble()) : angular);
@@ -277,7 +273,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
  
            Logger.recordOutput("Drive/JoystickDrive/chassisSpeeds", chassisSpeeds);
  
-@@ -180,20 +196,24 @@
+@@ -180,20 +205,24 @@
                      .maxVelocity()
                      .get()
                      .in(RadiansPerSecond),
@@ -310,7 +306,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
          joystickDrive(
              drive,
              driveConstants,
-@@ -210,8 +230,7 @@
+@@ -210,8 +239,7 @@
                          AutoAlignCommand.calculate(
                                  omegaController,
                                  hubSetpoint.getAsDouble(),
@@ -320,7 +316,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
                              + hubFeedforward.getAsDouble()),
                  Pair.of(
                      cardinalDirectionAlign,
-@@ -219,8 +238,7 @@
+@@ -219,8 +247,7 @@
                          AutoAlignCommand.calculate(
                              omegaController,
                              lastCardinalDirection,
@@ -330,7 +326,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
              slowMode,
              slowFactor));
    }
-@@ -247,17 +265,21 @@
+@@ -247,17 +274,21 @@
                      .maxVelocity()
                      .get()
                      .in(RadiansPerSecond),
@@ -359,7 +355,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
  
      return joystickDrive(
          drive,
-@@ -275,8 +297,7 @@
+@@ -275,8 +306,7 @@
                      AutoAlignCommand.calculate(
                          omegaController,
                          lastCardinalDirection,
@@ -369,7 +365,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
          slowMode,
          () -> slowFactor);
    }
-@@ -312,12 +333,12 @@
+@@ -312,12 +342,12 @@
    public static Command incrementSlowFactor() {
      return Commands.runOnce(
          () -> {
@@ -384,7 +380,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
    }
  
    public static Command rotateToAngle(
-@@ -337,21 +358,50 @@
+@@ -337,21 +367,24 @@
                      .maxVelocity()
                      .get()
                      .in(RadiansPerSecond),
@@ -414,36 +410,10 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
 +                            currentRotation.get().getRadians()))
 +                    .toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))));
 +    // (2k26 also cleared DoomSpiral's ShotCalculator before starting; Turnover doesn't use it.)
-+  }
-+
-+  /**
-+   * How hard the driver is pushing the drive stick, and which way: a vector whose length goes from
-+   * 0 (not pushed, or only pushed a little) to 1 (all the way).
-+   */
-+  public static Translation2d shapeStick(double x, double y, double deadband) {
-+    // #student shared-deadband Turn the stick into a magnitude and a direction: deadband the magnitude, and square it for finer control.
-+    double linearMagnitude = MathUtil.applyDeadband(Math.hypot(x, y), deadband);
-+    Rotation2d linearDirection = new Rotation2d(x, y);
-+    linearMagnitude *= linearMagnitude;
-+    return new Translation2d(linearMagnitude, linearDirection);
-+    // #else
-+    // return Translation2d.ZERO;
-+    // #endstudent
-+  }
-+
-+  /**
-+   * How hard the driver is pushing the turn stick, from -1 to 1, with small pushes counted as none.
-+   */
-+  public static double shapeTurn(double omega, double deadband) {
-+    // #student shared-deadband Deadband the turn stick too.
-+    return MathUtil.applyDeadband(omega, deadband);
-+    // #else
-+    // return 0.0;
-+    // #endstudent
    }
  
    public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {
-@@ -379,7 +429,7 @@
+@@ -379,7 +412,7 @@
        Pose2d targetPose,
        AutoAlignConstants constants) {
      return new AutoAlignCommand(
@@ -452,7 +422,7 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
    }
  
    public static Command autoAlignTowerCommand(
-@@ -391,34 +441,7 @@
+@@ -391,34 +424,7 @@
          constants);
    }
  
@@ -489,8 +459,8 @@ diff -ruN a/src/main/java/first/robot/commands/shared/DriveCommands.java b/src/m
    public static Command wheelRadiusCharacterization(
        SwerveDrive drive, SwerveDriveConstants driveConstants) {
 diff -ruN a/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java b/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java
---- a/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-19 15:08:06.226661738 -0500
-+++ b/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-19 15:08:06.427349155 -0500
+--- a/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-20 09:10:32.359372458 -0500
++++ b/src/main/java/first/robot/commands/shared/SharedCompositeCommands.java	2026-12-20 09:10:32.555365483 -0500
 @@ -29,6 +29,7 @@
        SwerveDrive drive,
        Consumer<Pose2d> resetHeadingConsumer,
@@ -510,8 +480,8 @@ diff -ruN a/src/main/java/first/robot/commands/shared/SharedCompositeCommands.ja
  
    public static Command deployClimber(Intake intake, Climber climber) {
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-19 15:08:06.228335707 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-19 15:08:06.427453396 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-20 09:10:32.360923594 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoDepot.java	2026-12-20 09:10:32.555483422 -0500
 @@ -18,6 +18,7 @@
  import java.util.function.BooleanSupplier;
  
@@ -545,8 +515,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
 +  // #endregion
  }
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-19 15:08:06.229680468 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-19 15:08:06.427474265 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-20 09:10:32.362138918 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepotBC.java	2026-12-20 09:10:32.555506657 -0500
 @@ -43,6 +43,7 @@
        RobotModeTriggers.autonomous()
            .negate()
@@ -566,8 +536,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-19 15:08:06.228989417 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-19 15:08:06.427510554 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-20 09:10:32.361536866 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowDepot.java	2026-12-20 09:10:32.555550773 -0500
 @@ -44,6 +44,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -587,8 +557,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-19 15:08:06.230331913 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-19 15:08:06.427492735 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-20 09:10:32.362734743 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullLeft.java	2026-12-20 09:10:32.555528912 -0500
 @@ -44,6 +44,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -608,8 +578,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-19 15:08:06.230975342 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-19 15:08:06.427529718 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-20 09:10:32.363343078 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedFullRight.java	2026-12-20 09:10:32.555572882 -0500
 @@ -44,6 +44,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -629,8 +599,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-19 15:08:06.231616080 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-19 15:08:06.427549937 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-20 09:10:32.363935063 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleLeft.java	2026-12-20 09:10:32.555596917 -0500
 @@ -44,6 +44,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -650,8 +620,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-19 15:08:06.232259108 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-19 15:08:06.427567307 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-20 09:10:32.364533667 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoFollowFeedMiddleRight.java	2026-12-20 09:10:32.555618948 -0500
 @@ -44,6 +44,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -671,8 +641,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-19 15:08:06.232823352 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-19 15:08:06.427584635 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-20 09:10:32.365066079 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftHalf.java	2026-12-20 09:10:32.555641496 -0500
 @@ -37,6 +37,7 @@
            .negate()
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
@@ -692,8 +662,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
      } catch (Exception e) {
        e.printStackTrace();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-19 15:08:06.234230476 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-19 15:08:06.427602980 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-20 09:10:32.366354384 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOPBucks.java	2026-12-20 09:10:32.555663591 -0500
 @@ -47,6 +47,7 @@
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
  
@@ -713,8 +683,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
        e.printStackTrace();
        return Commands.runOnce(
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-19 15:08:06.233507405 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-19 15:08:06.427642359 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-20 09:10:32.365706048 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoLeftOP.java	2026-12-20 09:10:32.555709765 -0500
 @@ -48,6 +48,7 @@
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
  
@@ -734,8 +704,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
        e.printStackTrace();
        return Commands.runOnce(
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-19 15:08:06.235156178 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-19 15:08:06.427621259 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-20 09:10:32.367207732 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightHalf.java	2026-12-20 09:10:32.555685637 -0500
 @@ -43,6 +43,7 @@
                0,
                pathAdjustmentModeSupplier);
@@ -755,8 +725,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
        e.printStackTrace();
        return Commands.none();
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-19 15:08:06.236573167 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-19 15:08:06.427659958 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-20 09:10:32.368509791 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOPBucks.java	2026-12-20 09:10:32.555731303 -0500
 @@ -46,6 +46,7 @@
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
  
@@ -776,8 +746,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
        e.printStackTrace();
        return Commands.runOnce(
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java
---- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-19 15:08:06.235866889 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-19 15:08:06.427677161 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-20 09:10:32.367852504 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_TurnoverAutoRightOP.java	2026-12-20 09:10:32.555752618 -0500
 @@ -47,6 +47,7 @@
            .onTrue(intake.stopRollerOverride().alongWith(intake.deploy()).ignoringDisable(true));
  
@@ -797,8 +767,8 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/autonomous/V2_Turnove
        e.printStackTrace();
        return Commands.runOnce(
 diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java b/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java
---- a/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-19 15:08:06.227641949 -0500
-+++ b/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-19 15:08:06.427693519 -0500
+--- a/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-20 09:10:32.360291583 -0500
++++ b/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeCommands.java	2026-12-20 09:10:32.555774709 -0500
 @@ -21,16 +21,21 @@
  public class V2_TurnoverCompositeCommands {
  
@@ -885,40 +855,17 @@ diff -ruN a/src/main/java/first/robot/commands/v2_Turnover/V2_TurnoverCompositeC
    public static Command deployClimber(Intake intake, Climber climber) {
      return Commands.sequence(
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-19 15:08:06.214901966 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-19 15:08:06.427713896 -0500
-@@ -1,16 +1,27 @@
- package first.robot;
- 
--import org.wpilib.framework.RobotBase;
- import edu.wpi.team190.gompeilib.core.robot.RobotMode;
-+import first.robot.RobotConfig.RobotType;
-+import org.wpilib.framework.RobotBase;
- 
- public final class Constants {
-   public static final boolean TUNING_MODE = false;
+--- a/src/main/java/first/robot/Constants.java	2026-12-20 09:10:32.348518537 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-20 09:10:32.555799323 -0500
+@@ -8,6 +8,7 @@
    public static final double LOOP_PERIOD_SECONDS = 0.02;
  
    public static RobotMode getMode() {
--    switch (RobotConfig.ROBOT) {
-+    // #student shared-robot-mode Pass modeFor() this build's robot type, and whether the code is running on real hardware.
-+    return modeFor(RobotConfig.ROBOT, RobotBase.isReal());
-+    // #else
-+    // return modeFor(RobotConfig.ROBOT, false);
-+    // #endstudent
-+  }
-+
-+  /** The mode a robot type means, on real hardware ({@code isReal}) or not. */
-+  public static RobotMode modeFor(RobotType robot, boolean isReal) {
-+    // #student shared-robot-mode Return REAL, REPLAY, or SIM for this robot type (and whether it's on real hardware).
-+    switch (robot) {
++    // #student shared-robot-mode Return REAL, REPLAY, or SIM depending on RobotConfig.ROBOT (and whether this is a real robot).
+     switch (RobotConfig.ROBOT) {
        case V0_FUNKY, V1_DOOMSPIRAL, V2_TURNOVER:
--        return RobotBase.isReal() ? RobotMode.REAL : RobotMode.REPLAY;
-+        return isReal ? RobotMode.REAL : RobotMode.REPLAY;
- 
-       case V0_FUNKY_SIM, V1_DOOMSPIRAL_SIM, V2_TURNOVER_SIM:
-         return RobotMode.SIM;
-@@ -18,6 +29,9 @@
+         return RobotBase.isReal() ? RobotMode.REAL : RobotMode.REPLAY;
+@@ -18,6 +19,9 @@
        default:
          return RobotMode.REAL;
      }
@@ -929,9 +876,9 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
  
    public static void main(String... args) {
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-19 15:08:06.218254142 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-19 15:08:06.427093074 -0500
-@@ -1,29 +1,15 @@
+--- a/src/main/java/first/robot/Robot.java	2026-12-20 09:10:32.351529047 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-20 09:10:32.555102810 -0500
+@@ -1,29 +1,14 @@
  package first.robot;
  
 -import org.wpilib.driverstation.DriverStationErrors;
@@ -949,7 +896,6 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
 -import org.wpilib.command2.CommandScheduler;
  import edu.wpi.team190.gompeilib.core.GompeiLib;
  import edu.wpi.team190.gompeilib.core.robot.RobotContainer;
-+import edu.wpi.team190.gompeilib.core.robot.RobotMode;
  import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
  import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
  import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
@@ -962,7 +908,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  import java.util.HashMap;
  import java.util.Map;
  import java.util.function.BiConsumer;
-@@ -33,6 +19,19 @@
+@@ -33,6 +18,19 @@
  import org.littletonrobotics.junction.networktables.NT4Publisher;
  import org.littletonrobotics.junction.wpilog.WPILOGReader;
  import org.littletonrobotics.junction.wpilog.WPILOGWriter;
@@ -982,7 +928,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
  /**
   * The VM is configured to automatically run this class, and to call the functions corresponding to
-@@ -48,7 +47,10 @@
+@@ -48,7 +46,10 @@
    private static double startupTimestamp = Double.NEGATIVE_INFINITY;
    private final Timer disabledTimer = new Timer();
    private final Alert logReceiverQueueAlert =
@@ -994,44 +940,15 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    private final Elastic.Notification lowBatteryAlert =
        new Elastic.Notification(
            Elastic.NotificationLevel.WARNING,
-@@ -60,6 +62,36 @@
+@@ -60,6 +61,7 @@
    public Robot() {
      super(Constants.LOOP_PERIOD_SECONDS);
      GompeiLib.init(Constants.getMode(), Constants.TUNING_MODE, Constants.LOOP_PERIOD_SECONDS);
 +    robotInit();
-+  }
-+
-+  /** Tells AdvantageKit where this mode's logs go. Runs before {@code Logger.start()}. */
-+  public static void addDataReceivers(RobotMode mode) {
-+    // #student shared-logging Add AdvantageKit data receivers for this mode: where should logs go on the robot, in sim, and in replay?
-+    switch (mode) {
-+      case REAL:
-+        // Running on a real robot, log to a USB stick ("/U/logs")
-+        Logger.addDataReceiver(new WPILOGWriter());
-+        Logger.addDataReceiver(new NT4Publisher());
-+        break;
-+
-+      case SIM:
-+        // Running a physics simulator, log to NT
-+        // setUseTiming(false);
-+        Logger.addDataReceiver(new NT4Publisher());
-+        // setting up maple sim field
-+        break;
-+
-+      case REPLAY:
-+        // Replaying a log, set up replay source
-+        String logPath = LogFileUtil.findReplayLog();
-+        Logger.setReplaySource(new WPILOGReader(logPath));
-+        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
-+        break;
-+    }
-+    // #else
-+    // Logger.addDataReceiver(new NT4Publisher());
-+    // #endstudent
    }
  
    public static boolean isJitting() {
-@@ -70,11 +102,10 @@
+@@ -70,11 +72,10 @@
     * This function is run when the robot is first started up and should be used for any
     * initialization code.
     */
@@ -1045,38 +962,24 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      // Record metadata
      Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
      Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
-@@ -95,27 +126,9 @@
+@@ -95,6 +96,7 @@
      }
  
      // Set up data receivers & replay source
--    switch (Constants.getMode()) {
--      case REAL:
--        // Running on a real robot, log to a USB stick ("/U/logs")
--        Logger.addDataReceiver(new WPILOGWriter());
--        Logger.addDataReceiver(new NT4Publisher());
--        break;
--
--      case SIM:
--        // Running a physics simulator, log to NT
--        // setUseTiming(false);
--        Logger.addDataReceiver(new NT4Publisher());
--        // setting up maple sim field
--        break;
--
--      case REPLAY:
--        // Replaying a log, set up replay source
--        setUseTiming(false); // Run as fast as possible
--        String logPath = LogFileUtil.findReplayLog();
--        Logger.setReplaySource(new WPILOGReader(logPath));
--        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
--        break;
-+    addDataReceivers(Constants.getMode());
-+    if (Constants.getMode() == RobotMode.REPLAY) {
-+      setUseTiming(false); // Replay runs as fast as possible
++    // #student shared-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
+     switch (Constants.getMode()) {
+       case REAL:
+         // Running on a real robot, log to a USB stick ("/U/logs")
+@@ -117,13 +119,15 @@
+         Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+         break;
      }
++    // #else
++    // Logger.addDataReceiver(new NT4Publisher());
++    // #endstudent
  
      // Start AdvantageKit logger
-@@ -123,7 +136,6 @@
+     Logger.start();
  
      // Start timers
      disabledTimer.restart();
@@ -1084,7 +987,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      try {
        Field watchdogField = IterativeRobotBase.class.getDeclaredField("m_watchdog");
-@@ -148,11 +160,6 @@
+@@ -148,11 +152,6 @@
            }
  
            @Override
@@ -1096,7 +999,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
            public double getTimestamp() {
              return mathShared.getTimestamp();
            }
-@@ -162,13 +169,6 @@
+@@ -162,13 +161,6 @@
          Filesystem.getDeployDirectory().getPath()
              + "/"
              + RobotConfig.ROBOT.name().toLowerCase().replaceFirst("_sim", "");
@@ -1110,7 +1013,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      // Log active commands
      Map<String, Integer> commandCounts = new HashMap<>();
      BiConsumer<Command, Boolean> logCommandFunction =
-@@ -189,7 +189,8 @@
+@@ -189,7 +181,8 @@
  
      WebServer.start(5800, DEPLOY_DIR);
  
@@ -1120,7 +1023,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      // Instantiate our RobotContainer. This will perform all our button bindings,
      // and put our autonomous chooser on the dashboard.
      robotContainer =
-@@ -211,10 +212,14 @@
+@@ -211,10 +204,14 @@
      // finished or interrupted commands, and running subsystem periodic() methods.
      // This must be called from the robot's periodic block in order for anything in
      // the Command-based framework to work.
@@ -1136,7 +1039,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
  
      // Check logging fault
      logReceiverQueueAlert.set(Logger.getReceiverQueueFault());
-@@ -242,12 +247,15 @@
+@@ -242,12 +239,15 @@
    public void autonomousInit() {
      Elastic.selectTab("Autonomous");
  
@@ -1152,7 +1055,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
    /** This function is called periodically during autonomous. */
-@@ -262,9 +270,12 @@
+@@ -262,9 +262,12 @@
      // continue until interrupted by another command, remove
      // this line or comment it out.
      HubActivePeriod.initialize();
@@ -1165,7 +1068,7 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
      Elastic.selectTab("Teleoperated");
    }
  
-@@ -274,14 +285,14 @@
+@@ -274,14 +277,14 @@
  
    /** This function is called once when test mode is enabled. */
    @Override
@@ -1183,8 +1086,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    /** This function is called once when the robot is first started up. */
    @Override
 diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/src/main/java/first/robot/subsystems/shared/climber/Climber.java
---- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 15:08:06.238375640 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 15:08:06.427806944 -0500
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-20 09:10:32.370238812 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-20 09:10:32.555906079 -0500
 @@ -43,9 +43,11 @@
              ClimberConstants.SLOT_2_GAINS.kP().get(),
              0,
@@ -1200,8 +1103,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/s
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java
---- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-19 15:08:06.255081121 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-19 15:08:06.427881516 -0500
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-20 09:10:32.385710858 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageConstants.java	2026-12-20 09:10:32.555997295 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.shared.fourbarlinkage;
  
@@ -1225,8 +1128,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLi
    @NonNull public final Gains gains;
    @NonNull public final AngularPositionConstraints constraints;
 diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java
---- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-19 15:08:06.255575099 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-19 15:08:06.427904103 -0500
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-20 09:10:32.386165900 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIO.java	2026-12-20 09:10:32.556025100 -0500
 @@ -12,15 +12,17 @@
    @AutoLog
    class FourBarLinkageIOInputs {
@@ -1272,8 +1175,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLi
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-19 15:08:06.256604581 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-19 15:08:06.427922150 -0500
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-20 09:10:32.387179300 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOSim.java	2026-12-20 09:10:32.556045904 -0500
 @@ -9,6 +9,7 @@
  import org.wpilib.math.system.Models;
  import org.wpilib.math.trajectory.TrapezoidProfile;
@@ -1347,8 +1250,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLi
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-19 15:08:06.258132529 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-19 15:08:06.427943480 -0500
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-20 09:10:32.388738994 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkageIOTalonFX.java	2026-12-20 09:10:32.556069525 -0500
 @@ -69,9 +69,9 @@
          constants.constraints.maxAcceleration().get().in(RotationsPerSecondPerSecond);
      talonFXConfig
@@ -1422,8 +1325,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLi
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java
---- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-19 15:08:06.254502352 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-19 15:08:06.427964274 -0500
+--- a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-20 09:10:32.385165803 -0500
++++ b/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLinkage.java	2026-12-20 09:10:32.556094007 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.shared.fourbarlinkage;
  
@@ -1582,8 +1485,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/fourbarlinkage/FourBarLi
      Pose3d crankPose = new Pose3d(point1, new Rotation3d(0, -(theta2 + theta1), 0));
      Pose3d couplerPose = new Pose3d(point2, new Rotation3d(0, -(theta3 + theta1), 0));
 diff -ruN a/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java b/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java
---- a/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-19 15:08:06.262959907 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-19 15:08:06.428032119 -0500
+--- a/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-20 09:10:32.393141173 -0500
++++ b/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.java	2026-12-20 09:10:32.556169356 -0500
 @@ -38,6 +38,7 @@
    @Override
    @Trace
@@ -1602,8 +1505,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/hood/HoodIOTalonFXSim.ja
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/hood/Hood.java b/src/main/java/first/robot/subsystems/shared/hood/Hood.java
---- a/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-19 15:08:06.260143180 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-19 15:08:06.428115100 -0500
+--- a/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-20 09:10:32.390505392 -0500
++++ b/src/main/java/first/robot/subsystems/shared/hood/Hood.java	2026-12-20 09:10:32.556261581 -0500
 @@ -108,12 +108,18 @@
      Logger.processInputs(aKitTopic, inputs);
  
@@ -1681,8 +1584,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/hood/Hood.java b/src/mai
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java b/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java
---- a/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-19 15:08:06.310458041 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-19 15:08:06.428174649 -0500
+--- a/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-20 09:10:32.437063324 -0500
++++ b/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.java	2026-12-20 09:10:32.556330836 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.shared.intake;
  
@@ -1882,8 +1785,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/intake/IntakeConstants.j
      }
    }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/intake/Intake.java b/src/main/java/first/robot/subsystems/shared/intake/Intake.java
---- a/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-19 15:08:06.265550720 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-19 15:08:06.428210819 -0500
+--- a/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-20 09:10:32.395552471 -0500
++++ b/src/main/java/first/robot/subsystems/shared/intake/Intake.java	2026-12-20 09:10:32.556370553 -0500
 @@ -90,6 +90,7 @@
      // setDefaultCommand(defaultCommand());
    }
@@ -2026,8 +1929,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/intake/Intake.java b/src
                        "SysID/Velocity", linkage.getVelocity().in(RotationsPerSecond));
                  }));
 diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java b/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java
---- a/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-19 15:08:06.313945029 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-19 15:08:06.428270433 -0500
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-20 09:10:32.440395185 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.java	2026-12-20 09:10:32.556422249 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.shared.turret;
  
@@ -2048,8 +1951,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretConstants.j
    @NonNull public final Gains gains;
    @NonNull public final AngularPositionConstraints constraints;
 diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java b/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java
---- a/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-19 15:08:06.314768848 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-19 15:08:06.428308146 -0500
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-20 09:10:32.441073738 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java	2026-12-20 09:10:32.556449262 -0500
 @@ -14,15 +14,17 @@
    /** Inputs for Funky's turret subsystem */
    @AutoLog
@@ -2098,8 +2001,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIO.java b/s
    /**
     * Gets the position of encoder 1.
 diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java b/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-19 15:08:06.316010395 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-19 15:08:06.428333283 -0500
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-20 09:10:32.442317053 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java	2026-12-20 09:10:32.556471484 -0500
 @@ -29,7 +29,7 @@
  
    private final DCMotorSim sim;
@@ -2166,8 +2069,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIOSim.java 
  
    @Override
 diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-19 15:08:06.317814657 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-19 15:08:06.428357465 -0500
+--- a/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-20 09:10:32.444119287 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.java	2026-12-20 09:10:32.556495828 -0500
 @@ -70,8 +70,8 @@
      config.CurrentLimits.StatorCurrentLimit = constants.statorCurrentLimit;
      config.CurrentLimits.StatorCurrentLimitEnable = true;
@@ -2242,8 +2145,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/TurretIOTalonFX.j
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/Turret.java b/src/main/java/first/robot/subsystems/shared/turret/Turret.java
---- a/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-19 15:08:06.313131571 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-19 15:08:06.428387460 -0500
+--- a/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-20 09:10:32.439745607 -0500
++++ b/src/main/java/first/robot/subsystems/shared/turret/Turret.java	2026-12-20 09:10:32.556522314 -0500
 @@ -91,14 +91,14 @@
                      Turret.this.constants.turretAngleCalculation)
                  .getMeasure(),
@@ -2499,8 +2402,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/turret/Turret.java b/src
    }
  
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java b/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-19 15:08:06.357069252 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-19 15:08:06.428594205 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-20 09:10:32.481707933 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_TurnoverClopper.java	2026-12-20 09:10:32.556711263 -0500
 @@ -132,6 +132,7 @@
      overrideBallsToWall = false;
  
@@ -2644,8 +2547,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/clopper/V2_Turnover
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-19 15:08:06.386420911 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-19 15:08:06.428727913 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-20 09:10:32.508889883 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooterConstants.java	2026-12-20 09:10:32.556866070 -0500
 @@ -173,8 +173,8 @@
            .withCanBus(new CANBus(CANPort.CAN_S0) /* was CANBus.roboRIO(); SystemCore has CAN_S0-S4 */)
            .withEncoder1ID(26)
@@ -2667,8 +2570,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_Turnover
                    .withKS(0.5)
                    .withKV(0.1)
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-19 15:08:06.363621846 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-19 15:08:06.428778570 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-20 09:10:32.487702439 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShooter.java	2026-12-20 09:10:32.556924548 -0500
 @@ -10,6 +10,7 @@
  import org.wpilib.math.kinematics.ChassisVelocities;
  import org.wpilib.math.util.Units;
@@ -2839,8 +2742,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_Turnover
      return setGoal(ShooterGoal.IDLE)
          .andThen(Commands.runOnce(() -> turret.setPositionGoal(goal, RadiansPerSecond.zero())));
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-19 15:08:06.387769170 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-19 15:08:06.428755355 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-20 09:10:32.510126885 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_TurnoverShotCalculator.java	2026-12-20 09:10:32.556899874 -0500
 @@ -54,12 +54,17 @@
      ChassisVelocities fieldVelocity =
          (robotRelativeVelocity).toFieldRelative(robotPose.getRotation());
@@ -2921,8 +2824,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/shooter/V2_Turnover
      AngularVelocity hoodVelocity =
          RadiansPerSecond.of(
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-19 15:08:06.333947913 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-19 15:08:06.428825096 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-20 09:10:32.460073863 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstants.java	2026-12-20 09:10:32.556977826 -0500
 @@ -1,5 +1,6 @@
  package first.robot.subsystems.v2_Turnover;
  
@@ -2987,8 +2890,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverConstant
  
    public static final double ODOMETRY_FREQUENCY = 250.0;
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-19 15:08:06.348158503 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-19 15:08:06.428454615 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-20 09:10:32.473477750 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java	2026-12-20 09:10:32.557023627 -0500
 @@ -1,23 +1,11 @@
  package first.robot.subsystems.v2_Turnover;
  
@@ -3013,7 +2916,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIO;
  import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIOPigeon2;
  import edu.wpi.team190.gompeilib.core.robot.RobotContainer;
-@@ -76,19 +64,32 @@
+@@ -76,19 +64,31 @@
  import first.robot.subsystems.v2_Turnover.shooter.V2_TurnoverSimFuelCount;
  // import first.robot.subsystems.v2_Turnover.shooter.V2_TurnoverSimFuelCount;
  import first.robot.util.AllianceFlipUtil;
@@ -3027,7 +2930,6 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  import java.util.HashMap;
  import java.util.List;
  import java.util.Map;
-+import java.util.function.BooleanSupplier;
  import java.util.function.Supplier;
  import java.util.stream.Collectors;
  import org.littletonrobotics.junction.Logger;
@@ -3049,158 +2951,35 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  
  public class V2_TurnoverRobotContainer implements RobotContainer {
    private GyroIO gyroIO;
-@@ -109,43 +110,118 @@
- 
-   private final Map<LoggedNetworkBoolean, PathAdjustmentMode> pathAdjustmentModeMap;
- 
-+  /** The real robot's gyro, a Pigeon 2. (null means: use a stand-in that does nothing.) */
-+  public static GyroIO realGyro() {
-+    // #student real-drive Build the Pigeon 2 gyro IO. It tells RobotState when the heading was read.
-+    return new GyroIOPigeon2(
-+        V2_TurnoverConstants.DRIVE_CONSTANTS, V2_TurnoverRobotState::setHeadingUpdateTimestamp);
-+    // #else
-+    // return null;
-+    // #endstudent
-+  }
-+
-+  /**
-+   * The real robot's drivetrain, reading {@code gyro}. (null means: use a stand-in that does
-+   * nothing.)
-+   */
-+  public static SwerveDrive realDrive(GyroIO gyro) {
-+    // #student real-drive Build the SwerveDrive with the gyro and a SwerveModuleIOTalonFX for each corner.
-+    return new SwerveDrive(
-+        V2_TurnoverConstants.DRIVE_CONSTANTS,
-+        gyro,
-+        new SwerveModuleIOTalonFX(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-+        new SwerveModuleIOTalonFX(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-+        new SwerveModuleIOTalonFX(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-+        new SwerveModuleIOTalonFX(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-+        V2_TurnoverRobotState::getGlobalPose,
-+        V2_TurnoverRobotState::resetPose);
-+    // #else
-+    // return null;
-+    // #endstudent
-+  }
-+
-+  /** The simulated drivetrain. (null means: use a stand-in that does nothing.) */
-+  public static SwerveDrive simDrive() {
-+    // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
-+    return new SwerveDrive(
-+        V2_TurnoverConstants.DRIVE_CONSTANTS,
-+        new GyroIO() {},
-+        new SwerveModuleIOSim(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-+        new SwerveModuleIOSim(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-+        new SwerveModuleIOSim(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-+        new SwerveModuleIOSim(
-+            V2_TurnoverConstants.DRIVE_CONSTANTS,
-+            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-+        V2_TurnoverRobotState::getGlobalPose,
-+        V2_TurnoverRobotState::resetPose);
-+    // #else
-+    // return null;
-+    // #endstudent
-+  }
-+
-+  /**
-+   * The real robot's intake; {@code fastIntake} is the fast-intake button. (null means: use a
-+   * stand-in that does nothing.)
-+   */
-+  public static Intake realIntake(BooleanSupplier fastIntake) {
-+    // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-+    return new Intake(
-+        new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-+        new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
-+        fastIntake,
-+        new Intake.IntakeStateSetter(
-+            V2_TurnoverRobotState.getLedStates()::setIntakeIn,
-+            V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
-+            s -> {},
-+            V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-+    // #else
-+    // return null;
-+    // #endstudent
-+  }
-+
-+  /**
-+   * The simulated intake; {@code fastIntake} is the fast-intake button. (null means: use a stand-in
-+   * that does nothing.)
-+   */
-+  public static Intake simIntake(BooleanSupplier fastIntake) {
-+    // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-+    return new Intake(
-+        new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-+        new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
-+        fastIntake,
-+        new Intake.IntakeStateSetter(
-+            V2_TurnoverRobotState.getLedStates()::setIntakeIn,
-+            V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
-+            s -> {},
-+            V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-+    // #else
-+    // return null;
-+    // #endstudent
-+  }
-+
-   public V2_TurnoverRobotContainer() {
- 
+@@ -114,6 +114,7 @@
      if (Constants.getMode() != RobotMode.REPLAY) {
        switch (RobotConfig.ROBOT) {
          case V2_TURNOVER:
--          gyroIO =
--              new GyroIOPigeon2(
--                  V2_TurnoverConstants.DRIVE_CONSTANTS,
--                  V2_TurnoverRobotState::setHeadingUpdateTimestamp);
--          drive =
--              new SwerveDrive(
--                  V2_TurnoverConstants.DRIVE_CONSTANTS,
--                  gyroIO,
--                  new SwerveModuleIOTalonFX(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
--                  new SwerveModuleIOTalonFX(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
--                  new SwerveModuleIOTalonFX(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
--                  new SwerveModuleIOTalonFX(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
--                  V2_TurnoverRobotState::getGlobalPose,
--                  V2_TurnoverRobotState::resetPose);
--          intake =
--              new Intake(
--                  new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
--                  new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
--                  driver.leftBumper(),
--                  new Intake.IntakeStateSetter(
--                      V2_TurnoverRobotState.getLedStates()::setIntakeIn,
--                      V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
--                      s -> {},
--                      V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-+          gyroIO = realGyro();
-+          drive = realDrive(gyroIO);
-+          intake = realIntake(driver.leftBumper());
++          // #student real-drive Build the Pigeon 2 gyro IO and the SwerveDrive with a SwerveModuleIOTalonFX for each corner.
+           gyroIO =
+               new GyroIOPigeon2(
+                   V2_TurnoverConstants.DRIVE_CONSTANTS,
+@@ -136,6 +137,9 @@
+                       V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V2_TurnoverRobotState::getGlobalPose,
+                   V2_TurnoverRobotState::resetPose);
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -146,6 +150,9 @@
+                       V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                       s -> {},
+                       V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
++          // #else
++          // #endstudent
 +          // #student clopper-wiring Build the clopper for the real robot (TalonFX IOs): roller floor, tunnel top, tunnel bottom, side rollers.
            clopper =
                new V2_TurnoverClopper(
                    new GenericRollerIOTalonFX(V2_TurnoverClopperConstants.ROLLER_FLOOR_CONSTANTS),
-@@ -154,6 +230,9 @@
+@@ -154,6 +161,9 @@
                        V2_TurnoverClopperConstants.BALL_TUNNEL_BOTTOM_CONSTANTS),
                    new GenericRollerIOTalonFX(
                        V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_CONSTANTS));
@@ -3210,7 +2989,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
            shooter =
                new V2_TurnoverShooter(
                    new TurretIOTalonFX(V2_TurnoverShooterConstants.TURRET_CONSTANTS),
-@@ -161,6 +240,9 @@
+@@ -161,6 +171,9 @@
                    new GenericFlywheelIOTalonFX(V2_TurnoverShooterConstants.SHOOT_CONSTANTS),
                    drive::getMeasuredChassisVelocities,
                    () -> staticShooter);
@@ -3220,7 +2999,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
            vision =
                new Vision(
                    () -> FieldConstants.tagLayoutType.getLayout(),
-@@ -188,37 +270,14 @@
+@@ -188,9 +201,12 @@
                        V2_TurnoverRobotState::getHeadingUpdateTimestamp,
                        List.of(V2_TurnoverRobotState::addLocalizerVisionMeasurement),
                        List.of()));
@@ -3229,41 +3008,31 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
            new V2_TurnoverCANdle();
            break;
          case V2_TURNOVER_SIM:
--          drive =
--              new SwerveDrive(
--                  V2_TurnoverConstants.DRIVE_CONSTANTS,
--                  new GyroIO() {},
--                  new SwerveModuleIOSim(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
--                  new SwerveModuleIOSim(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
--                  new SwerveModuleIOSim(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
--                  new SwerveModuleIOSim(
--                      V2_TurnoverConstants.DRIVE_CONSTANTS,
--                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
--                  V2_TurnoverRobotState::getGlobalPose,
--                  V2_TurnoverRobotState::resetPose);
--          intake =
--              new Intake(
--                  new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
--                  new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
--                  driver.leftBumper(),
--                  new Intake.IntakeStateSetter(
--                      V2_TurnoverRobotState.getLedStates()::setIntakeIn,
--                      V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
--                      s -> {},
--                      V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-+          drive = simDrive();
-+          intake = simIntake(driver.leftBumper());
++          // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+           drive =
+               new SwerveDrive(
+                   V2_TurnoverConstants.DRIVE_CONSTANTS,
+@@ -209,6 +225,9 @@
+                       V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                   V2_TurnoverRobotState::getGlobalPose,
+                   V2_TurnoverRobotState::resetPose);
++          // #else
++          // #endstudent
++          // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+           intake =
+               new Intake(
+                   new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+@@ -219,6 +238,9 @@
+                       V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                       s -> {},
+                       V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
++          // #else
++          // #endstudent
 +          // #student clopper-wiring Build the clopper for simulation (Sim IOs): roller floor, tunnel top, tunnel bottom, side rollers.
            clopper =
                new V2_TurnoverClopper(
                    new GenericRollerIOTalonFXSim(V2_TurnoverClopperConstants.ROLLER_FLOOR_CONSTANTS),
-@@ -228,7 +287,10 @@
+@@ -228,7 +250,10 @@
                        V2_TurnoverClopperConstants.BALL_TUNNEL_BOTTOM_CONSTANTS),
                    new GenericRollerIOTalonFXSim(
                        V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_CONSTANTS));
@@ -3274,7 +3043,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
            shooter =
                new V2_TurnoverShooter(
                    new TurretIOSim(V2_TurnoverShooterConstants.TURRET_CONSTANTS),
-@@ -236,6 +298,8 @@
+@@ -236,6 +261,8 @@
                    new GenericFlywheelIOTalonFXSim(V2_TurnoverShooterConstants.SHOOT_CONSTANTS),
                    drive::getMeasuredChassisVelocities,
                    () -> staticShooter);
@@ -3283,7 +3052,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
            vision = new Vision(() -> FieldConstants.tagLayoutType.getLayout());
            break;
          default:
-@@ -303,6 +367,19 @@
+@@ -303,6 +330,19 @@
            }
          };
  
@@ -3303,7 +3072,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      autoChooser = new LoggedNetworkChooser<>("Autonomous Modes");
      configureButtonBindings();
      configureAutos();
-@@ -387,6 +464,7 @@
+@@ -387,6 +427,7 @@
  
    private void configureAutos() {
      // Named commands that are used during the paths
@@ -3311,7 +3080,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      NamedCommands.registerCommand(
          "SCORE_OR_FEED",
          V2_TurnoverCompositeCommands.scoreOrFeedCommand(shooter, clopper, () -> false));
-@@ -397,7 +475,10 @@
+@@ -397,7 +438,10 @@
              .alongWith(intake.setOverrideRollerVoltage(0)));
  
      NamedCommands.registerCommand("STOP_OVERRIDE_ROLLER", intake.stopRollerOverride());
@@ -3322,7 +3091,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      NamedCommands.registerCommand(
          "SCORE_AGITATE_OP_1",
          shooter
-@@ -424,7 +505,10 @@
+@@ -424,7 +468,10 @@
                          .alongWith(intake.stopRollerOverride()),
                      Commands.waitSeconds(1.5),
                      intake.deploy())));
@@ -3333,7 +3102,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      NamedCommands.registerCommand("HOLD", V2_TurnoverCompositeCommands.hold(clopper, shooter));
  
      NamedCommands.registerCommand(
-@@ -438,6 +522,8 @@
+@@ -438,6 +485,8 @@
          intake.deploy().alongWith(intake.setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)));
  
      NamedCommands.registerCommand("STOP_ROLLER", intake.setOverrideRollerVoltage(0));
@@ -3342,7 +3111,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  
      CommandScheduler.getInstance()
          .schedule(
-@@ -497,6 +583,7 @@
+@@ -497,6 +546,7 @@
                .repeatedly());
      }
  
@@ -3350,7 +3119,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      autoChooser.add(
          "Left OP",
          V2_TurnoverAutoLeftOP.getAutoRoutine(
-@@ -521,8 +608,7 @@
+@@ -521,8 +571,7 @@
          "Right Half",
          V2_TurnoverAutoRightHalf.getAutoRoutine(
              drive, intake, clopper, shooter, getAdjustmentModeSupplier()));
@@ -3360,7 +3129,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      autoChooser.add(
          "Feed Full Right",
          V2_TurnoverAutoFollowFeedFullRight.getAutoRoutine(
-@@ -547,6 +633,8 @@
+@@ -547,6 +596,8 @@
          "Follow Depot BC",
          V2_TurnoverAutoFollowDepotBC.getAutoRoutine(
              drive, intake, clopper, shooter, getAdjustmentModeSupplier()));
@@ -3369,7 +3138,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  
      PathPlannerLogging.setLogActivePathCallback(
          l -> Logger.recordOutput("Auto/PathPlanner/Path", l.toArray(Pose2d[]::new)));
-@@ -554,8 +642,44 @@
+@@ -554,8 +605,44 @@
          p -> Logger.recordOutput("Auto/PathPlanner/Target", p));
    }
  
@@ -3414,7 +3183,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .dpadDown()
          .onTrue(
-@@ -565,9 +689,12 @@
+@@ -565,9 +652,12 @@
                  () -> V2_TurnoverRobotState.getGlobalPose().getTranslation()));
  
      driver.dpadUp().onTrue(drive.runOnce(() -> drive.stopWithX()).withName("driver-povUp"));
@@ -3427,7 +3196,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      drive.setDefaultCommand(
          new ContinuousConditionalCommand(
                  DriveCommands.joystickDriveRotationLock(
-@@ -578,33 +705,7 @@
+@@ -578,33 +668,7 @@
                      () -> -driver.getRightX(),
                      V2_TurnoverRobotState::getHeading,
                      driver.rightBumper().negate(),
@@ -3462,7 +3231,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
                      () -> V2_TurnoverRobotState.getTurretVelocity().in(RadiansPerSecond),
                      driver.leftTrigger(),
                      driver.rightTrigger(),
-@@ -620,7 +721,10 @@
+@@ -620,7 +684,10 @@
                      driver.rightTrigger()),
                  () -> staticShooter)
              .withName("joystick-drive"));
@@ -3473,7 +3242,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .leftTrigger()
          .onTrue(
-@@ -632,9 +736,15 @@
+@@ -632,9 +699,15 @@
                                          / (Math.PI / 2.0))
                                  * (Math.PI / 2.0)))
                  .withName("cardinal-direction-set"));
@@ -3489,7 +3258,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .dpadDown()
          .onTrue(
-@@ -645,7 +755,10 @@
+@@ -645,7 +718,10 @@
                  .withName("driver-povDown-true"));
  
      driver.leftBumper().onTrue(intake.collect().withName("driver-leftBumper-true"));
@@ -3500,7 +3269,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .rightBumper()
          .whileTrue(
-@@ -654,19 +767,28 @@
+@@ -654,19 +730,28 @@
          .onFalse(
              V2_TurnoverCompositeCommands.hold(clopper, shooter)
                  .withName("driver-rightBumper-false"));
@@ -3529,7 +3298,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .topLeftPaddle()
          .whileTrue(
-@@ -706,7 +828,10 @@
+@@ -706,7 +791,10 @@
          .onFalse(
              V2_TurnoverCompositeCommands.hold(clopper, shooter)
                  .withName("driver-topRightPaddle-false"));
@@ -3540,7 +3309,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .faceDown()
          .whileTrue(
-@@ -714,7 +839,10 @@
+@@ -714,7 +802,10 @@
                  .setOverrideRollerVoltage(-IntakeConstants.INTAKE_VOLTAGE)
                  .withName("driver-a-while"))
          .onFalse(intake.stopRollerOverride().withName("driver-a-false"));
@@ -3551,7 +3320,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .faceRight()
          .whileTrue(
-@@ -724,7 +852,10 @@
+@@ -724,7 +815,10 @@
          .onFalse(
              V2_TurnoverCompositeCommands.hold(clopper, shooter)
                  .withName("driver-bottomRightPaddle-false"));
@@ -3562,7 +3331,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .faceLeft()
          .whileTrue(
-@@ -732,13 +863,19 @@
+@@ -732,13 +826,19 @@
                  .setLinkageVoltage(-IntakeConstants.LINKAGE_SLOW_VOLTAGE)
                  .withName("xkeys-f1-while"))
          .onFalse(intake.setLinkageVoltage(0).withName("xkeys-f1-false"));
@@ -3582,7 +3351,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .b4()
          .whileTrue(
-@@ -786,6 +923,8 @@
+@@ -786,6 +886,8 @@
                  .setOverrideBallsToWallVoltage(
                      V2_TurnoverClopperConstants.BALLS_TO_THE_WALL_FORWARD_VOLTAGE.unaryMinus())
                  .withName("xkeys-d5-true"));
@@ -3591,7 +3360,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
  
      // xkeys
      // .b10()
-@@ -796,12 +935,16 @@
+@@ -796,12 +898,16 @@
      // V2_TurnoverRobotState.getGlobalPose()::getTranslation)
      // .withName("xkeys-b10-true"));
  
@@ -3608,7 +3377,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys.b6().onTrue(clopper.incrementRollerFloorVelocity().withName("xkeys-b6-true"));
      xkeys.b7().onTrue(clopper.decrementRollerFloorVelocity().withName("xkeys-b7-true"));
  
-@@ -810,7 +953,10 @@
+@@ -810,7 +916,10 @@
  
      xkeys.d6().onTrue(clopper.incrementBallsToWallVelocity().withName("xkeys-d6-true"));
      xkeys.d7().onTrue(clopper.decrementBallsToWallVelocity().withName("xkeys-d7-true"));
@@ -3619,7 +3388,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .d1()
          .whileTrue(
-@@ -818,7 +964,10 @@
+@@ -818,7 +927,10 @@
                  .setOverrideRollerVoltage(IntakeConstants.INTAKE_VOLTAGE)
                  .withName("xkeys-d1-while"))
          .onFalse(intake.stopRollerOverride().withName("xkeys-d1-false"));
@@ -3630,7 +3399,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .d2()
          .or(driver.faceUp())
-@@ -833,6 +982,9 @@
+@@ -833,6 +945,9 @@
                  .stopRollerOverride()
                  .alongWith(clopper.stopRollerFloor())
                  .withName("xkeys-d2-false"));
@@ -3640,7 +3409,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      driver
          .faceUp()
          .whileTrue(
-@@ -840,9 +992,15 @@
+@@ -840,9 +955,15 @@
                  .setLinkageVoltage(-IntakeConstants.LINKAGE_SLOW_VOLTAGE)
                  .withName("driver-y-while"))
          .onFalse(intake.setLinkageVoltage(0).withName("driver-y-false"));
@@ -3656,7 +3425,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys.e1().onTrue(intake.increaseSpeedOffset().withName("xkeys-e1-true"));
      xkeys.e2().onTrue(intake.decreaseSpeedOffset().withName("xkeys-e2-true"));
  
-@@ -861,17 +1019,26 @@
+@@ -861,17 +982,26 @@
                  .setLinkageVoltage(IntakeConstants.LINKAGE_SLOW_VOLTAGE)
                  .withName("xkeys-f2-while"))
          .onFalse(intake.setLinkageVoltage(0).withName("xkeys-f2-false"));
@@ -3683,7 +3452,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .g4()
          .onTrue(
-@@ -886,6 +1053,9 @@
+@@ -886,6 +1016,9 @@
      xkeys.g7().onTrue(shooter.decrementTurretZero().withName("xkeys-g7-true"));
  
      xkeys.g9().onTrue(shooter.zero().withName("xkeys-g9"));
@@ -3693,7 +3462,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .f3()
          .whileTrue(
-@@ -898,9 +1068,15 @@
+@@ -898,9 +1031,15 @@
                  .stopBallTunnel()
                  .alongWith(clopper.stopRollerFloor())
                  .withName("xkeys-f3-false"));
@@ -3709,7 +3478,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .h1()
          .or(xkeys.h2().or(xkeys.h3()))
-@@ -911,10 +1087,13 @@
+@@ -911,10 +1050,13 @@
                  .withName("xkeys-h1-h2-h3-while"))
          .onFalse(
              V2_TurnoverCompositeCommands.hold(clopper, shooter).withName("xkeys-h1-h2-h3-false"));
@@ -3723,7 +3492,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .h6()
          .whileTrue(shooter.clockwiseSlow().withName("xkeys-h6-while"))
-@@ -923,9 +1102,15 @@
+@@ -923,9 +1065,15 @@
          .h7()
          .whileTrue(shooter.counterClockwiseSlow().withName("xkeys-h7-while"))
          .onFalse(shooter.stopTurret().withName("xkeys-h7-false"));
@@ -3739,7 +3508,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      xkeys
          .h10()
          .whileTrue(shooter.resetHoodZero().withName("xkeys-h10-while"))
-@@ -933,10 +1118,13 @@
+@@ -933,10 +1081,13 @@
              shooter
                  .setGoal(() -> V2_TurnoverShooterConstants.ShooterGoal.IDLE)
                  .withName("xkeys-h10-false"));
@@ -3755,7 +3524,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      V2_TurnoverRobotState.periodic(
          drive.getRawGyroRotation(),
          drive.getYawVelocity(),
-@@ -946,6 +1134,12 @@
+@@ -946,6 +1097,12 @@
          drive.getMeasuredChassisVelocities(),
          intake.isIntakeAtStow(),
          driver.rightBumper().getAsBoolean());
@@ -3769,8 +3538,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotCon
      Logger.recordOutput(
          "Mechanism 3d", V2_TurnoverMechanism3d.getPoses(Rotation2d.ZERO, intake, shooter));
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java
---- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-19 15:08:06.352777470 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-19 15:08:06.428521014 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-20 09:10:32.477776052 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotState.java	2026-12-20 09:10:32.556629800 -0500
 @@ -4,8 +4,8 @@
  import org.wpilib.driverstation.MatchState;
  import static org.wpilib.units.Units.*;
@@ -4036,7 +3805,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotSta
 +  }
  }
 diff -ruN a/src/main/java/first/robot/util/Alert.java b/src/main/java/first/robot/util/Alert.java
---- a/src/main/java/first/robot/util/Alert.java	2026-12-19 15:08:06.389117391 -0500
+--- a/src/main/java/first/robot/util/Alert.java	2026-12-20 09:10:32.511353265 -0500
 +++ b/src/main/java/first/robot/util/Alert.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,149 +0,0 @@
 -// Copyright (c) 2023 FRC 6328
@@ -4190,7 +3959,7 @@ diff -ruN a/src/main/java/first/robot/util/Alert.java b/src/main/java/first/robo
 -}
 diff -ruN a/src/main/java/first/robot/util/AutoPaths.java b/src/main/java/first/robot/util/AutoPaths.java
 --- a/src/main/java/first/robot/util/AutoPaths.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/util/AutoPaths.java	2026-12-19 15:08:06.428874254 -0500
++++ b/src/main/java/first/robot/util/AutoPaths.java	2026-12-20 09:10:32.557096780 -0500
 @@ -0,0 +1,52 @@
 +package first.robot.util;
 +
@@ -4245,8 +4014,8 @@ diff -ruN a/src/main/java/first/robot/util/AutoPaths.java b/src/main/java/first/
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java b/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java
---- a/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-19 15:08:06.392571287 -0500
-+++ b/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-19 15:08:06.429110654 -0500
+--- a/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-20 09:10:32.514413114 -0500
++++ b/src/main/java/first/robot/util/command/ContinuousConditionalCommand.java	2026-12-20 09:10:32.557375303 -0500
 @@ -9,7 +9,6 @@
  
  import static org.wpilib.util.ErrorMessages.requireNonNullParam;
@@ -4279,7 +4048,7 @@ diff -ruN a/src/main/java/first/robot/util/command/ContinuousConditionalCommand.
  }
 diff -ruN a/src/test/java/first/robot/lessons/AlignCalculateTest.java b/src/test/java/first/robot/lessons/AlignCalculateTest.java
 --- a/src/test/java/first/robot/lessons/AlignCalculateTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/AlignCalculateTest.java	2026-12-19 15:08:06.429946421 -0500
++++ b/src/test/java/first/robot/lessons/AlignCalculateTest.java	2026-12-20 09:10:32.558328672 -0500
 @@ -0,0 +1,49 @@
 +package first.robot.lessons;
 +
@@ -4332,7 +4101,7 @@ diff -ruN a/src/test/java/first/robot/lessons/AlignCalculateTest.java b/src/test
 +}
 diff -ruN a/src/test/java/first/robot/lessons/BindingsCardinalTest.java b/src/test/java/first/robot/lessons/BindingsCardinalTest.java
 --- a/src/test/java/first/robot/lessons/BindingsCardinalTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/BindingsCardinalTest.java	2026-12-19 15:08:06.429969005 -0500
++++ b/src/test/java/first/robot/lessons/BindingsCardinalTest.java	2026-12-20 09:10:32.558361085 -0500
 @@ -0,0 +1,43 @@
 +package first.robot.lessons;
 +
@@ -4379,7 +4148,7 @@ diff -ruN a/src/test/java/first/robot/lessons/BindingsCardinalTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java b/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java
 --- a/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java	2026-12-19 15:08:06.429987317 -0500
++++ b/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java	2026-12-20 09:10:32.558382458 -0500
 @@ -0,0 +1,41 @@
 +package first.robot.lessons;
 +
@@ -4424,7 +4193,7 @@ diff -ruN a/src/test/java/first/robot/lessons/BindingsDriverBasicsTest.java b/sr
 +}
 diff -ruN a/src/test/java/first/robot/lessons/BumpersTest.java b/src/test/java/first/robot/lessons/BumpersTest.java
 --- a/src/test/java/first/robot/lessons/BumpersTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/BumpersTest.java	2026-12-19 15:08:06.430004924 -0500
++++ b/src/test/java/first/robot/lessons/BumpersTest.java	2026-12-20 09:10:32.558404040 -0500
 @@ -0,0 +1,33 @@
 +package first.robot.lessons;
 +
@@ -4461,63 +4230,84 @@ diff -ruN a/src/test/java/first/robot/lessons/BumpersTest.java b/src/test/java/f
 +}
 diff -ruN a/src/test/java/first/robot/lessons/DeadbandTest.java b/src/test/java/first/robot/lessons/DeadbandTest.java
 --- a/src/test/java/first/robot/lessons/DeadbandTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/DeadbandTest.java	2026-12-19 15:08:06.430020831 -0500
-@@ -0,0 +1,52 @@
++++ b/src/test/java/first/robot/lessons/DeadbandTest.java	2026-12-20 09:10:32.558425181 -0500
+@@ -0,0 +1,73 @@
 +package first.robot.lessons;
 +
 +import static org.junit.jupiter.api.Assertions.assertEquals;
 +import static org.junit.jupiter.api.Assertions.assertTrue;
 +
-+import first.robot.commands.shared.DriveCommands;
++import org.junit.jupiter.api.BeforeEach;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
-+import org.wpilib.math.geometry.Translation2d;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.simulation.DriverStationSim;
 +
++/**
++ * Pushes the sticks into the robot's joystick drive and checks the speeds it asks the drivetrain for.
++ * However you shape the sticks, what comes out is what counts.
++ */
 +@Tag("shared-deadband")
 +@DisplayName("Joystick deadband")
 +class DeadbandTest extends TurnoverLessonTest {
 +  private static final double DEADBAND = DriveSticks.deadband();
++  private static RecordingDrive drive;
 +
-+  private static Translation2d stick(double x, double y) {
-+    return DriveCommands.shapeStick(x, y, DEADBAND);
++  @BeforeEach
++  void setUp() {
++    if (drive == null) drive = new RecordingDrive();
++    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  private static ChassisVelocities sticks(double x, double y, double turn) {
++    return drive.drive(DriveSticks.sticks(drive, x, y, turn));
++  }
++
++  private static double max() {
++    return drive.getMaxLinearSpeedMetersPerSec();
 +  }
 +
 +  @Test
 +  @DisplayName("A stick that is barely pushed counts as not pushed")
 +  void smallPushIgnored() {
-+    assertEquals(0, stick(DEADBAND * 0.5, 0).getNorm(), 1e-9, "A worn stick rests a little off center. That shouldn't drive the robot.");
-+    assertEquals(0, DriveCommands.shapeTurn(-DEADBAND * 0.5, DEADBAND), 1e-9, "The turn stick needs a deadband too.");
++    ChassisVelocities v = sticks(DEADBAND * 0.5, 0, 0);
++    assertEquals(0, Math.hypot(v.vx, v.vy), 1e-9, "A worn stick rests a little off center. That shouldn't drive the robot.");
++    assertEquals(0, sticks(0, 0, -DEADBAND * 0.5).omega, 1e-9, "The turn stick needs a deadband too.");
 +  }
 +
 +  @Test
 +  @DisplayName("A stick pushed all the way is full speed, in the direction it's pushed")
 +  void fullPush() {
-+    Translation2d full = stick(0, 1);
-+    assertEquals(1, full.getNorm(), 1e-6, "All the way should be a magnitude of 1.");
-+    assertEquals(0, full.getX(), 1e-6, "Pushed straight left, there should be no forward part.");
-+    assertEquals(1, DriveCommands.shapeTurn(1, DEADBAND), 1e-6, "The turn stick all the way should be 1.");
-+    assertEquals(-1, DriveCommands.shapeTurn(-1, DEADBAND), 1e-6, "Turning the other way keeps its sign.");
++    ChassisVelocities v = sticks(0, 1, 0);
++    assertEquals(max(), v.vy, 0.01, "All the way left should be full speed to the left.");
++    assertEquals(0, v.vx, 0.01, "Pushed straight left, there should be no forward part.");
++    double maxTurn = drive.getMaxAngularSpeedRadPerSec();
++    assertEquals(maxTurn, sticks(0, 0, 1).omega, 0.01, "The turn stick all the way should be full turning speed.");
++    assertEquals(-maxTurn, sticks(0, 0, -1).omega, 0.01, "Turning the other way keeps its sign.");
 +  }
 +
 +  @Test
 +  @DisplayName("Diagonal pushes keep their direction")
 +  void diagonal() {
-+    Translation2d d = stick(0.6, 0.6);
-+    assertTrue(d.getNorm() > 0.3, "A firm diagonal push should come out as a real push.");
-+    assertEquals(d.getX(), d.getY(), 1e-6, "A push up-and-left at 45° should come out at 45°.");
++    ChassisVelocities v = sticks(0.6, 0.6, 0);
++    assertTrue(Math.hypot(v.vx, v.vy) > 0.3 * max(), "A firm diagonal push should come out as a real push.");
++    assertEquals(v.vx, v.vy, 0.01, "A push up-and-left at 45° should come out at 45°.");
 +  }
 +
 +  @Test
 +  @DisplayName("Half a push is much less than half speed, for fine control")
 +  void squared() {
-+    double half = stick(0.5, 0).getNorm();
-+    assertTrue(half > 0 && half < 0.4, "Half a push came out as " + half + ". Small pushes should be gentle, so the magnitude grows faster than the stick.");
++    double half = sticks(0.5, 0, 0).vx / max();
++    assertTrue(half > 0 && half < 0.4, "Half a push came out as " + half + " of full speed. Small pushes should be gentle, so speed grows faster than the stick.");
 +  }
 +}
 diff -ruN a/src/test/java/first/robot/lessons/DefaultCommandTest.java b/src/test/java/first/robot/lessons/DefaultCommandTest.java
 --- a/src/test/java/first/robot/lessons/DefaultCommandTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/DefaultCommandTest.java	2026-12-19 15:08:06.430037204 -0500
++++ b/src/test/java/first/robot/lessons/DefaultCommandTest.java	2026-12-20 09:10:32.558447957 -0500
 @@ -0,0 +1,42 @@
 +package first.robot.lessons;
 +
@@ -4563,7 +4353,7 @@ diff -ruN a/src/test/java/first/robot/lessons/DefaultCommandTest.java b/src/test
 +}
 diff -ruN a/src/test/java/first/robot/lessons/DriveGainsTest.java b/src/test/java/first/robot/lessons/DriveGainsTest.java
 --- a/src/test/java/first/robot/lessons/DriveGainsTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/DriveGainsTest.java	2026-12-19 15:08:06.430054400 -0500
++++ b/src/test/java/first/robot/lessons/DriveGainsTest.java	2026-12-20 09:10:32.558469889 -0500
 @@ -0,0 +1,35 @@
 +package first.robot.lessons;
 +
@@ -4602,7 +4392,7 @@ diff -ruN a/src/test/java/first/robot/lessons/DriveGainsTest.java b/src/test/jav
 +}
 diff -ruN a/src/test/java/first/robot/lessons/DriveOverridesTest.java b/src/test/java/first/robot/lessons/DriveOverridesTest.java
 --- a/src/test/java/first/robot/lessons/DriveOverridesTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/DriveOverridesTest.java	2026-12-19 15:08:06.430071588 -0500
++++ b/src/test/java/first/robot/lessons/DriveOverridesTest.java	2026-12-20 09:10:32.558492578 -0500
 @@ -0,0 +1,94 @@
 +package first.robot.lessons;
 +
@@ -4700,7 +4490,7 @@ diff -ruN a/src/test/java/first/robot/lessons/DriveOverridesTest.java b/src/test
 +}
 diff -ruN a/src/test/java/first/robot/lessons/DriveSticks.java b/src/test/java/first/robot/lessons/DriveSticks.java
 --- a/src/test/java/first/robot/lessons/DriveSticks.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/DriveSticks.java	2026-12-19 15:08:06.430088274 -0500
++++ b/src/test/java/first/robot/lessons/DriveSticks.java	2026-12-20 09:10:32.558514943 -0500
 @@ -0,0 +1,37 @@
 +package first.robot.lessons;
 +
@@ -4741,13 +4531,12 @@ diff -ruN a/src/test/java/first/robot/lessons/DriveSticks.java b/src/test/java/f
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FieldVelocitiesTest.java b/src/test/java/first/robot/lessons/FieldVelocitiesTest.java
 --- a/src/test/java/first/robot/lessons/FieldVelocitiesTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FieldVelocitiesTest.java	2026-12-19 15:08:06.430104207 -0500
-@@ -0,0 +1,57 @@
++++ b/src/test/java/first/robot/lessons/FieldVelocitiesTest.java	2026-12-20 09:10:32.558537086 -0500
+@@ -0,0 +1,58 @@
 +package first.robot.lessons;
 +
 +import static org.junit.jupiter.api.Assertions.assertEquals;
 +
-+import first.robot.commands.shared.DriveCommands;
 +import org.junit.jupiter.api.BeforeEach;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
@@ -4755,6 +4544,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FieldVelocitiesTest.java b/src/tes
 +import org.wpilib.hardware.hal.AllianceStationID;
 +import org.wpilib.hardware.hal.RobotMode;
 +import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.math.util.MathUtil;
 +import org.wpilib.simulation.DriverStationSim;
 +
 +@Tag("shared-field-velocities")
@@ -4789,8 +4579,9 @@ diff -ruN a/src/test/java/first/robot/lessons/FieldVelocitiesTest.java b/src/tes
 +  void half() {
 +    ChassisVelocities v = drive.drive(DriveSticks.sticks(drive, 0.5, 0, 0));
 +    double fraction = v.vx / drive.getMaxLinearSpeedMetersPerSec();
-+    double magnitude = DriveCommands.shapeStick(0.5, 0, DriveSticks.deadband()).getNorm();
-+    assertEquals(magnitude, fraction, 0.01, "The magnitude from the deadband step already says what fraction of top speed to use.");
++    // The deadband lesson's stick shaping: the deadbanded push, squared.
++    double shaped = Math.pow(MathUtil.applyDeadband(0.5, DriveSticks.deadband()), 2);
++    assertEquals(shaped, fraction, 0.01, "The shaped stick from the deadband lesson already says what fraction of top speed to use.");
 +  }
 +
 +  @Test
@@ -4802,7 +4593,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FieldVelocitiesTest.java b/src/tes
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarAngles.java b/src/test/java/first/robot/lessons/FourBarAngles.java
 --- a/src/test/java/first/robot/lessons/FourBarAngles.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarAngles.java	2026-12-19 15:08:06.430123377 -0500
++++ b/src/test/java/first/robot/lessons/FourBarAngles.java	2026-12-20 09:10:32.558558361 -0500
 @@ -0,0 +1,33 @@
 +package first.robot.lessons;
 +
@@ -4839,7 +4630,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarAngles.java b/src/test/java
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java b/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java
 --- a/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java	2026-12-19 15:08:06.430140277 -0500
++++ b/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java	2026-12-20 09:10:32.558579733 -0500
 @@ -0,0 +1,37 @@
 +package first.robot.lessons;
 +
@@ -4880,7 +4671,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarCouplerAngleTest.java b/src
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarFake.java b/src/test/java/first/robot/lessons/FourBarFake.java
 --- a/src/test/java/first/robot/lessons/FourBarFake.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarFake.java	2026-12-19 15:08:06.430157626 -0500
++++ b/src/test/java/first/robot/lessons/FourBarFake.java	2026-12-20 09:10:32.558600768 -0500
 @@ -0,0 +1,48 @@
 +package first.robot.lessons;
 +
@@ -4932,7 +4723,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarFake.java b/src/test/java/f
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarJointsTest.java b/src/test/java/first/robot/lessons/FourBarJointsTest.java
 --- a/src/test/java/first/robot/lessons/FourBarJointsTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarJointsTest.java	2026-12-19 15:08:06.430174642 -0500
++++ b/src/test/java/first/robot/lessons/FourBarJointsTest.java	2026-12-20 09:10:32.558621000 -0500
 @@ -0,0 +1,47 @@
 +package first.robot.lessons;
 +
@@ -4983,7 +4774,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarJointsTest.java b/src/test/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarMechanismTest.java b/src/test/java/first/robot/lessons/FourBarMechanismTest.java
 --- a/src/test/java/first/robot/lessons/FourBarMechanismTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarMechanismTest.java	2026-12-19 15:08:06.430190475 -0500
++++ b/src/test/java/first/robot/lessons/FourBarMechanismTest.java	2026-12-20 09:10:32.558642915 -0500
 @@ -0,0 +1,33 @@
 +package first.robot.lessons;
 +
@@ -5020,7 +4811,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarMechanismTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/FourBarPeriodicTest.java b/src/test/java/first/robot/lessons/FourBarPeriodicTest.java
 --- a/src/test/java/first/robot/lessons/FourBarPeriodicTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/FourBarPeriodicTest.java	2026-12-19 15:08:06.430207534 -0500
++++ b/src/test/java/first/robot/lessons/FourBarPeriodicTest.java	2026-12-20 09:10:32.558666492 -0500
 @@ -0,0 +1,45 @@
 +package first.robot.lessons;
 +
@@ -5069,7 +4860,7 @@ diff -ruN a/src/test/java/first/robot/lessons/FourBarPeriodicTest.java b/src/tes
 +}
 diff -ruN a/src/test/java/first/robot/lessons/HoodFake.java b/src/test/java/first/robot/lessons/HoodFake.java
 --- a/src/test/java/first/robot/lessons/HoodFake.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/HoodFake.java	2026-12-19 15:08:06.430601966 -0500
++++ b/src/test/java/first/robot/lessons/HoodFake.java	2026-12-20 09:10:32.558693557 -0500
 @@ -0,0 +1,47 @@
 +package first.robot.lessons;
 +
@@ -5120,7 +4911,7 @@ diff -ruN a/src/test/java/first/robot/lessons/HoodFake.java b/src/test/java/firs
 +}
 diff -ruN a/src/test/java/first/robot/lessons/HoodGoalsTest.java b/src/test/java/first/robot/lessons/HoodGoalsTest.java
 --- a/src/test/java/first/robot/lessons/HoodGoalsTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/HoodGoalsTest.java	2026-12-19 15:08:06.430620646 -0500
++++ b/src/test/java/first/robot/lessons/HoodGoalsTest.java	2026-12-20 09:10:32.558715164 -0500
 @@ -0,0 +1,40 @@
 +package first.robot.lessons;
 +
@@ -5164,7 +4955,7 @@ diff -ruN a/src/test/java/first/robot/lessons/HoodGoalsTest.java b/src/test/java
 +}
 diff -ruN a/src/test/java/first/robot/lessons/HoodPeriodicTest.java b/src/test/java/first/robot/lessons/HoodPeriodicTest.java
 --- a/src/test/java/first/robot/lessons/HoodPeriodicTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/HoodPeriodicTest.java	2026-12-19 15:08:06.430638772 -0500
++++ b/src/test/java/first/robot/lessons/HoodPeriodicTest.java	2026-12-20 09:10:32.558737384 -0500
 @@ -0,0 +1,45 @@
 +package first.robot.lessons;
 +
@@ -5213,7 +5004,7 @@ diff -ruN a/src/test/java/first/robot/lessons/HoodPeriodicTest.java b/src/test/j
 +}
 diff -ruN a/src/test/java/first/robot/lessons/HoodSimTest.java b/src/test/java/first/robot/lessons/HoodSimTest.java
 --- a/src/test/java/first/robot/lessons/HoodSimTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/HoodSimTest.java	2026-12-19 15:08:06.430678529 -0500
++++ b/src/test/java/first/robot/lessons/HoodSimTest.java	2026-12-20 09:10:32.558758085 -0500
 @@ -0,0 +1,46 @@
 +package first.robot.lessons;
 +
@@ -5263,7 +5054,7 @@ diff -ruN a/src/test/java/first/robot/lessons/HoodSimTest.java b/src/test/java/f
 +}
 diff -ruN a/src/test/java/first/robot/lessons/HoodZeroTest.java b/src/test/java/first/robot/lessons/HoodZeroTest.java
 --- a/src/test/java/first/robot/lessons/HoodZeroTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/HoodZeroTest.java	2026-12-19 15:08:06.430656359 -0500
++++ b/src/test/java/first/robot/lessons/HoodZeroTest.java	2026-12-20 09:10:32.558779154 -0500
 @@ -0,0 +1,44 @@
 +package first.robot.lessons;
 +
@@ -5311,7 +5102,7 @@ diff -ruN a/src/test/java/first/robot/lessons/HoodZeroTest.java b/src/test/java/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeAgitateTest.java b/src/test/java/first/robot/lessons/IntakeAgitateTest.java
 --- a/src/test/java/first/robot/lessons/IntakeAgitateTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeAgitateTest.java	2026-12-19 15:08:06.430227581 -0500
++++ b/src/test/java/first/robot/lessons/IntakeAgitateTest.java	2026-12-20 09:10:32.558800321 -0500
 @@ -0,0 +1,69 @@
 +package first.robot.lessons;
 +
@@ -5384,7 +5175,7 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeAgitateTest.java b/src/test/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeAtGoalTest.java b/src/test/java/first/robot/lessons/IntakeAtGoalTest.java
 --- a/src/test/java/first/robot/lessons/IntakeAtGoalTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeAtGoalTest.java	2026-12-19 15:08:06.430247100 -0500
++++ b/src/test/java/first/robot/lessons/IntakeAtGoalTest.java	2026-12-20 09:10:32.558822354 -0500
 @@ -0,0 +1,39 @@
 +package first.robot.lessons;
 +
@@ -5427,7 +5218,7 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeAtGoalTest.java b/src/test/j
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeBench.java b/src/test/java/first/robot/lessons/IntakeBench.java
 --- a/src/test/java/first/robot/lessons/IntakeBench.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeBench.java	2026-12-19 15:08:06.430269410 -0500
++++ b/src/test/java/first/robot/lessons/IntakeBench.java	2026-12-20 09:10:32.558843036 -0500
 @@ -0,0 +1,50 @@
 +package first.robot.lessons;
 +
@@ -5481,7 +5272,7 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeBench.java b/src/test/java/f
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeCollectTest.java b/src/test/java/first/robot/lessons/IntakeCollectTest.java
 --- a/src/test/java/first/robot/lessons/IntakeCollectTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeCollectTest.java	2026-12-19 15:08:06.430296235 -0500
++++ b/src/test/java/first/robot/lessons/IntakeCollectTest.java	2026-12-20 09:10:32.558864343 -0500
 @@ -0,0 +1,31 @@
 +package first.robot.lessons;
 +
@@ -5516,7 +5307,7 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeCollectTest.java b/src/test/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeDeployStowTest.java b/src/test/java/first/robot/lessons/IntakeDeployStowTest.java
 --- a/src/test/java/first/robot/lessons/IntakeDeployStowTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeDeployStowTest.java	2026-12-19 15:08:06.430314420 -0500
++++ b/src/test/java/first/robot/lessons/IntakeDeployStowTest.java	2026-12-20 09:10:32.558886747 -0500
 @@ -0,0 +1,45 @@
 +package first.robot.lessons;
 +
@@ -5565,7 +5356,7 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeDeployStowTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java b/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java
 --- a/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java	2026-12-19 15:08:06.430331802 -0500
++++ b/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java	2026-12-20 09:10:32.558908389 -0500
 @@ -0,0 +1,62 @@
 +package first.robot.lessons;
 +
@@ -5631,77 +5422,69 @@ diff -ruN a/src/test/java/first/robot/lessons/IntakeRollerStatesTest.java b/src/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/IntakeWiringTest.java b/src/test/java/first/robot/lessons/IntakeWiringTest.java
 --- a/src/test/java/first/robot/lessons/IntakeWiringTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/IntakeWiringTest.java	2026-12-19 15:08:06.430350024 -0500
-@@ -0,0 +1,66 @@
++++ b/src/test/java/first/robot/lessons/IntakeWiringTest.java	2026-12-20 09:10:32.558929487 -0500
+@@ -0,0 +1,58 @@
 +package first.robot.lessons;
 +
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
 +import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 +import static org.junit.jupiter.api.Assertions.assertNotNull;
-+import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.junit.jupiter.api.Assertions.assertTrue;
 +
 +import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOSim;
-+import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOTalonFX;
-+import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
 +import first.robot.subsystems.shared.fourbarlinkage.FourBarLinkageIOSim;
-+import first.robot.subsystems.shared.fourbarlinkage.FourBarLinkageIOTalonFX;
 +import first.robot.subsystems.shared.intake.Intake;
 +import first.robot.testing.Peek;
 +import java.util.function.BooleanSupplier;
-+import org.junit.jupiter.api.BeforeAll;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
++import org.wpilib.simulation.DriverStationSim;
++import org.wpilib.simulation.GamepadSim;
 +
 +@Tag("intake-wiring")
 +@DisplayName("Wiring the intake")
 +class IntakeWiringTest extends TurnoverLessonTest {
-+  private static final BooleanSupplier FAST_BUTTON = () -> false;
-+  private static Intake real;
-+  private static Intake sim;
-+
-+  /** Built once each, and taken off the scheduler: only the test looks at them. */
-+  @BeforeAll
-+  static void build() {
-+    real = offScheduler(V2_TurnoverRobotContainer.realIntake(FAST_BUTTON));
-+    sim = offScheduler(V2_TurnoverRobotContainer.simIntake(FAST_BUTTON));
-+  }
-+
-+  private static Object rollerIO(Intake intake) {
-+    return Peek.field(Peek.field(intake, "roller"), "io");
-+  }
-+
-+  private static Object linkageIO(Intake intake) {
-+    return Peek.field(Peek.field(intake, "linkage"), "io");
-+  }
-+
 +  @Test
 +  @DisplayName("On the real robot, the roller and the linkage drive TalonFX motors")
 +  void realMotors() {
-+    assertNotNull(real, "realIntake() should build the real robot's intake.");
-+    assertInstanceOf(GenericRollerIOTalonFX.class, rollerIO(real), "The real roller is a TalonFX.");
-+    assertInstanceOf(FourBarLinkageIOTalonFX.class, linkageIO(real), "The real linkage is a TalonFX.");
++    assertEquals("GenericRollerIOTalonFX", realPart("intake.roller.io"), "On the real robot, the roller is a TalonFX.");
++    assertEquals("FourBarLinkageIOTalonFX", realPart("intake.linkage.io"), "On the real robot, the linkage is a TalonFX.");
 +  }
 +
 +  @Test
 +  @DisplayName("In simulation, the roller and the linkage are simulated")
 +  void simMotors() {
-+    assertNotNull(sim, "simIntake() should build the simulated intake.");
-+    assertInstanceOf(GenericRollerIOSim.class, rollerIO(sim), "The simulated roller.");
-+    assertInstanceOf(FourBarLinkageIOSim.class, linkageIO(sim), "The simulated linkage.");
++    Intake intake = simPart("intake");
++    assertNotNull(intake, "In simulation, the robot container should build the intake.");
++    assertInstanceOf(GenericRollerIOSim.class, Peek.field(Peek.field(intake, "roller"), "io"), "The simulated roller.");
++    assertInstanceOf(FourBarLinkageIOSim.class, Peek.field(Peek.field(intake, "linkage"), "io"), "The simulated linkage.");
 +  }
 +
 +  @Test
-+  @DisplayName("Both use the fast-intake button they're given")
++  @DisplayName("The driver's left bumper is the fast-intake button")
 +  void fastButton() {
-+    assertNotNull(real, "realIntake() should build the real robot's intake.");
-+    assertNotNull(sim, "simIntake() should build the simulated intake.");
-+    assertSame(FAST_BUTTON, Peek.field(real, "fastIntakeRollers"), "Pass the fast-intake button on to the real intake.");
-+    assertSame(FAST_BUTTON, Peek.field(sim, "fastIntakeRollers"), "Pass the fast-intake button on to the simulated intake.");
++    Intake intake = simPart("intake");
++    assertNotNull(intake, "In simulation, the robot container should build the intake.");
++    BooleanSupplier fast = Peek.field(intake, "fastIntakeRollers");
++    GamepadSim driver = new GamepadSim(0);
++    try {
++      driver.setLeftBumperButton(true);
++      DriverStationSim.notifyNewData();
++      assertTrue(fast.getAsBoolean(), "Holding the driver's left bumper should ask for fast intake.");
++      driver.setLeftBumperButton(false);
++      DriverStationSim.notifyNewData();
++      assertFalse(fast.getAsBoolean(), "Letting go should stop asking for it.");
++    } finally {
++      driver.setLeftBumperButton(false);
++      DriverStationSim.notifyNewData();
++    }
 +  }
 +}
 diff -ruN a/src/test/java/first/robot/lessons/OdometryTest.java b/src/test/java/first/robot/lessons/OdometryTest.java
 --- a/src/test/java/first/robot/lessons/OdometryTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/OdometryTest.java	2026-12-19 15:08:06.430372131 -0500
++++ b/src/test/java/first/robot/lessons/OdometryTest.java	2026-12-20 09:10:32.558950932 -0500
 @@ -0,0 +1,57 @@
 +package first.robot.lessons;
 +
@@ -5762,64 +5545,42 @@ diff -ruN a/src/test/java/first/robot/lessons/OdometryTest.java b/src/test/java/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/RealDriveTest.java b/src/test/java/first/robot/lessons/RealDriveTest.java
 --- a/src/test/java/first/robot/lessons/RealDriveTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/RealDriveTest.java	2026-12-19 15:08:06.430391086 -0500
-@@ -0,0 +1,53 @@
++++ b/src/test/java/first/robot/lessons/RealDriveTest.java	2026-12-20 09:10:32.558972888 -0500
+@@ -0,0 +1,31 @@
 +package first.robot.lessons;
 +
-+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-+import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertEquals;
 +
-+import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIOPigeon2;
-+import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
-+import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveModuleIOTalonFX;
-+import first.robot.testing.Peek;
-+import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
-+import org.junit.jupiter.api.BeforeAll;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
-+import org.wpilib.command2.CommandScheduler;
 +
++/** Builds the real robot with your code (no robot attached) and checks what its drivetrain is made of. */
 +@Tag("real-drive")
 +@DisplayName("A drivetrain on the real robot")
 +class RealDriveTest extends TurnoverLessonTest {
-+  private static SwerveDrive drive;
-+
-+  /**
-+   * Built once: the real drive starts a thread that reads the motors, and there's no hardware here
-+   * for it to read, so it's taken off the scheduler right away.
-+   */
-+  @BeforeAll
-+  static void build() {
-+    drive = V2_TurnoverRobotContainer.realDrive(V2_TurnoverRobotContainer.realGyro());
-+    if (drive != null) CommandScheduler.getInstance().unregisterSubsystem(drive);
-+  }
-+
 +  private static final String[] CORNERS = {"front-left", "front-right", "back-left", "back-right"};
 +
 +  @Test
 +  @DisplayName("On the real robot, the drivetrain reads the real gyro")
 +  void realGyro() {
-+    assertNotNull(drive, "realGyro() and realDrive(gyro) should build the real robot's drivetrain.");
-+    assertInstanceOf(GyroIOPigeon2.class, Peek.field(drive, "gyroIO"), "Turnover's gyro is a Pigeon 2.");
++    assertEquals("GyroIOPigeon2", realPart("drive.gyroIO"), "On the real robot, Turnover's gyro is a Pigeon 2.");
 +  }
 +
 +  @Test
 +  @DisplayName("On the real robot, every corner drives real motors")
 +  void realModules() {
-+    assertNotNull(drive, "realGyro() and realDrive(gyro) should build the real robot's drivetrain.");
-+    Object[] modules = Peek.field(drive, "modules");
 +    for (int i = 0; i < 4; i++) {
-+      assertInstanceOf(
-+          SwerveModuleIOTalonFX.class,
-+          Peek.field(modules[i], "io"),
-+          "The " + CORNERS[i] + " module should talk to its TalonFX motors.");
++      assertEquals(
++          "SwerveModuleIOTalonFX",
++          realPart("drive.modules[" + i + "].io"),
++          "On the real robot, the " + CORNERS[i] + " module should talk to its TalonFX motors.");
 +    }
 +  }
 +}
 diff -ruN a/src/test/java/first/robot/lessons/RecordingDrive.java b/src/test/java/first/robot/lessons/RecordingDrive.java
 --- a/src/test/java/first/robot/lessons/RecordingDrive.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/RecordingDrive.java	2026-12-19 15:08:06.430408991 -0500
++++ b/src/test/java/first/robot/lessons/RecordingDrive.java	2026-12-20 09:10:32.559000789 -0500
 @@ -0,0 +1,51 @@
 +package first.robot.lessons;
 +
@@ -5874,7 +5635,7 @@ diff -ruN a/src/test/java/first/robot/lessons/RecordingDrive.java b/src/test/jav
 +}
 diff -ruN a/src/test/java/first/robot/lessons/RobotRelativeTest.java b/src/test/java/first/robot/lessons/RobotRelativeTest.java
 --- a/src/test/java/first/robot/lessons/RobotRelativeTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/RobotRelativeTest.java	2026-12-19 15:08:06.430426773 -0500
++++ b/src/test/java/first/robot/lessons/RobotRelativeTest.java	2026-12-20 09:10:32.559022704 -0500
 @@ -0,0 +1,70 @@
 +package first.robot.lessons;
 +
@@ -5948,7 +5709,7 @@ diff -ruN a/src/test/java/first/robot/lessons/RobotRelativeTest.java b/src/test/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/RobotStateUpdateTest.java b/src/test/java/first/robot/lessons/RobotStateUpdateTest.java
 --- a/src/test/java/first/robot/lessons/RobotStateUpdateTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/RobotStateUpdateTest.java	2026-12-19 15:08:06.430444241 -0500
++++ b/src/test/java/first/robot/lessons/RobotStateUpdateTest.java	2026-12-20 09:10:32.559050150 -0500
 @@ -0,0 +1,46 @@
 +package first.robot.lessons;
 +
@@ -5998,7 +5759,7 @@ diff -ruN a/src/test/java/first/robot/lessons/RobotStateUpdateTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java b/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java
 --- a/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java	2026-12-19 15:08:06.430461153 -0500
++++ b/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java	2026-12-20 09:10:32.559072372 -0500
 @@ -0,0 +1,62 @@
 +package first.robot.lessons;
 +
@@ -6064,28 +5825,32 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedAutoTeleopTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SharedLoggingTest.java b/src/test/java/first/robot/lessons/SharedLoggingTest.java
 --- a/src/test/java/first/robot/lessons/SharedLoggingTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SharedLoggingTest.java	2026-12-19 15:08:06.430479350 -0500
-@@ -0,0 +1,44 @@
++++ b/src/test/java/first/robot/lessons/SharedLoggingTest.java	2026-12-20 09:10:32.559094782 -0500
+@@ -0,0 +1,48 @@
 +package first.robot.lessons;
 +
 +import static org.junit.jupiter.api.Assertions.assertEquals;
 +
-+import edu.wpi.team190.gompeilib.core.robot.RobotMode;
-+import first.robot.Robot;
 +import first.robot.testing.LessonTest;
 +import first.robot.testing.LogReceivers;
++import first.robot.testing.Pretend;
 +import java.util.List;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
 +import org.littletonrobotics.junction.LogDataReceiver;
 +
++/**
++ * Runs your robot's start-up code up to {@code Logger.start()}, as the real robot and as the
++ * simulator, and checks which log receivers it added. However you wrote it, the receivers are what count.
++ */
 +// REPLAY isn't tested here: finding the log to replay asks for a file, which a test can't answer.
 +@Tag("shared-logging")
 +@DisplayName("Where do the logs go?")
 +class SharedLoggingTest extends LessonTest {
-+  private static List<String> receivers(RobotMode mode) {
-+    return LogReceivers.addedBy(() -> Robot.addDataReceivers(mode)).stream()
++  private static List<String> receivers(String robot, boolean onRealHardware) {
++    Pretend robotCode = Pretend.robot(robot).onRealHardware(onRealHardware).stopAtLoggerStart();
++    return LogReceivers.addedBy(() -> robotCode.construct("first.robot.Robot")).stream()
 +        .map(LogDataReceiver::getClass)
 +        .map(Class::getSimpleName)
 +        .sorted()
@@ -6097,7 +5862,7 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedLoggingTest.java b/src/test/
 +  void real() {
 +    assertEquals(
 +        List.of("NT4Publisher", "WPILOGWriter"),
-+        receivers(RobotMode.REAL),
++        receivers("V2_TURNOVER", true),
 +        "On the robot you want a file to read after the match, and live values while it runs.");
 +  }
 +
@@ -6106,13 +5871,13 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedLoggingTest.java b/src/test/
 +  void sim() {
 +    assertEquals(
 +        List.of("NT4Publisher"),
-+        receivers(RobotMode.SIM),
++        receivers("V2_TURNOVER_SIM", false),
 +        "In the simulator you watch values live; nothing needs saving.");
 +  }
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SharedResetHeadingTest.java b/src/test/java/first/robot/lessons/SharedResetHeadingTest.java
 --- a/src/test/java/first/robot/lessons/SharedResetHeadingTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SharedResetHeadingTest.java	2026-12-19 15:08:06.430496508 -0500
++++ b/src/test/java/first/robot/lessons/SharedResetHeadingTest.java	2026-12-20 09:10:32.559116765 -0500
 @@ -0,0 +1,67 @@
 +package first.robot.lessons;
 +
@@ -6183,39 +5948,41 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedResetHeadingTest.java b/src/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SharedRobotModeTest.java b/src/test/java/first/robot/lessons/SharedRobotModeTest.java
 --- a/src/test/java/first/robot/lessons/SharedRobotModeTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SharedRobotModeTest.java	2026-12-19 15:08:06.430514091 -0500
-@@ -0,0 +1,42 @@
++++ b/src/test/java/first/robot/lessons/SharedRobotModeTest.java	2026-12-20 09:10:32.559138777 -0500
+@@ -0,0 +1,44 @@
 +package first.robot.lessons;
 +
 +import static org.junit.jupiter.api.Assertions.assertEquals;
 +
 +import edu.wpi.team190.gompeilib.core.robot.RobotMode;
-+import first.robot.Constants;
-+import first.robot.RobotConfig.RobotType;
 +import first.robot.testing.LessonTest;
++import first.robot.testing.Pretend;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
 +
++/**
++ * Asks your {@code Constants.getMode()} what it answers for each robot type, on and off real hardware.
++ * Any code that gives the right answers passes.
++ */
 +@Tag("shared-robot-mode")
 +@DisplayName("Which robot is this?")
 +class SharedRobotModeTest extends LessonTest {
++  private static Object mode(String robot, boolean onRealHardware) {
++    return Pretend.robot(robot).onRealHardware(onRealHardware).call("first.robot.Constants", "getMode");
++  }
++
 +  @Test
 +  @DisplayName("The simulator's build runs in SIM")
 +  void simulatorBuild() {
-+    assertEquals(
-+        RobotMode.SIM,
-+        Constants.modeFor(RobotType.V2_TURNOVER_SIM, false),
-+        "A build made for the simulator should always be in SIM.");
++    assertEquals(RobotMode.SIM, mode("V2_TURNOVER_SIM", false), "A build made for the simulator should always be in SIM.");
++    assertEquals(RobotMode.SIM, mode("V2_TURNOVER_SIM", true), "A build made for the simulator is in SIM even if it ends up on real hardware.");
 +  }
 +
 +  @Test
 +  @DisplayName("The real robot's build, on the robot, runs in REAL")
 +  void realBuildOnRobot() {
-+    assertEquals(
-+        RobotMode.REAL,
-+        Constants.modeFor(RobotType.V2_TURNOVER, true),
-+        "This build is for the real robot, and it's running on real hardware.");
++    assertEquals(RobotMode.REAL, mode("V2_TURNOVER", true), "This build is for the real robot, and it's running on real hardware.");
 +  }
 +
 +  @Test
@@ -6223,13 +5990,13 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedRobotModeTest.java b/src/tes
 +  void realBuildOnLaptop() {
 +    assertEquals(
 +        RobotMode.REPLAY,
-+        Constants.modeFor(RobotType.V2_TURNOVER, false),
++        mode("V2_TURNOVER", false),
 +        "This build is for the real robot, but it isn't on real hardware. What's left for it to do?");
 +  }
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java b/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java
 --- a/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java	2026-12-19 15:08:06.430530772 -0500
++++ b/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java	2026-12-20 09:10:32.559160923 -0500
 @@ -0,0 +1,74 @@
 +package first.robot.lessons;
 +
@@ -6307,7 +6074,7 @@ diff -ruN a/src/test/java/first/robot/lessons/SharedRobotPeriodicTest.java b/src
 +}
 diff -ruN a/src/test/java/first/robot/lessons/SimDriveTest.java b/src/test/java/first/robot/lessons/SimDriveTest.java
 --- a/src/test/java/first/robot/lessons/SimDriveTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/SimDriveTest.java	2026-12-19 15:08:06.430548458 -0500
++++ b/src/test/java/first/robot/lessons/SimDriveTest.java	2026-12-20 09:10:32.559184297 -0500
 @@ -0,0 +1,35 @@
 +package first.robot.lessons;
 +
@@ -6315,7 +6082,6 @@ diff -ruN a/src/test/java/first/robot/lessons/SimDriveTest.java b/src/test/java/
 +import static org.junit.jupiter.api.Assertions.assertTrue;
 +
 +import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveDrive;
-+import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
 +import org.junit.jupiter.api.DisplayName;
 +import org.junit.jupiter.api.Tag;
 +import org.junit.jupiter.api.Test;
@@ -6328,14 +6094,15 @@ diff -ruN a/src/test/java/first/robot/lessons/SimDriveTest.java b/src/test/java/
 +  @Test
 +  @DisplayName("In simulation, the robot has a drivetrain whose wheels turn when it drives")
 +  void simDriveMoves() {
-+    SwerveDrive drive = V2_TurnoverRobotContainer.simDrive();
-+    assertNotNull(drive, "simDrive() should build the simulated drivetrain.");
++    SwerveDrive drive = simPart("drive");
++    assertNotNull(drive, "In simulation, the robot container should build a drivetrain.");
 +    enable(RobotMode.TELEOPERATED);
 +    double start = drive.getModulePositions()[0].distance;
 +    for (int i = 0; i < 50; i++) {
 +      drive.runVelocity(new ChassisVelocities(1.0, 0.0, 0.0));
 +      loops(1);
 +    }
++    drive.runVelocity(new ChassisVelocities());
 +    double rolled = drive.getModulePositions()[0].distance - start;
 +    assertTrue(
 +        rolled > 0.3,
@@ -6346,7 +6113,7 @@ diff -ruN a/src/test/java/first/robot/lessons/SimDriveTest.java b/src/test/java/
 +}
 diff -ruN a/src/test/java/first/robot/lessons/TurnoverControlsTest.java b/src/test/java/first/robot/lessons/TurnoverControlsTest.java
 --- a/src/test/java/first/robot/lessons/TurnoverControlsTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/TurnoverControlsTest.java	2026-12-19 15:08:06.430567623 -0500
++++ b/src/test/java/first/robot/lessons/TurnoverControlsTest.java	2026-12-20 09:10:32.559206115 -0500
 @@ -0,0 +1,54 @@
 +package first.robot.lessons;
 +
@@ -6404,11 +6171,13 @@ diff -ruN a/src/test/java/first/robot/lessons/TurnoverControlsTest.java b/src/te
 +}
 diff -ruN a/src/test/java/first/robot/lessons/TurnoverLessonTest.java b/src/test/java/first/robot/lessons/TurnoverLessonTest.java
 --- a/src/test/java/first/robot/lessons/TurnoverLessonTest.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/test/java/first/robot/lessons/TurnoverLessonTest.java	2026-12-19 15:08:06.430584199 -0500
-@@ -0,0 +1,49 @@
++++ b/src/test/java/first/robot/lessons/TurnoverLessonTest.java	2026-12-20 09:10:32.559228316 -0500
+@@ -0,0 +1,64 @@
 +package first.robot.lessons;
 +
 +import first.robot.testing.LessonTest;
++import first.robot.testing.Peek;
++import first.robot.testing.RealRobot;
 +import first.robot.testing.SimRobot;
 +import org.junit.jupiter.api.BeforeAll;
 +import org.wpilib.command2.Command;
@@ -6447,6 +6216,19 @@ diff -ruN a/src/test/java/first/robot/lessons/TurnoverLessonTest.java b/src/test
 +
 +  static boolean runToEnd(Command command) {
 +    return runToEnd(command, 5);
++  }
++
++  /** A part of the simulated robot, the one every test shares: {@code drive}, {@code intake}, ... */
++  static <T> T simPart(String name) {
++    return Peek.field(Peek.field(SimRobot.get(), "robotContainer"), name);
++  }
++
++  /**
++   * What a part of the real robot is made of: the class name of {@code path} (like {@code
++   * drive.gyroIO}) when Turnover's own code builds the real robot. Null if that part isn't there.
++   */
++  static String realPart(String path) {
++    return RealRobot.part("V2_TURNOVER", "robotContainer." + path);
 +  }
 +
 +  /** Takes {@code subsystem} off the scheduler, so only the test runs its periodic(). */

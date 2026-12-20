@@ -58,6 +58,25 @@ public final class Peek {
     throw new IllegalArgumentException(object.getClass().getSimpleName() + " has no field " + name);
   }
 
+  /**
+   * Calls the static, no-argument method called {@code name} on {@code type}, even a private one: for
+   * a lesson whose TODO is the body of a method that nothing calls yet.
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> T callStatic(Class<?> type, String name) {
+    try {
+      java.lang.reflect.Method m = type.getDeclaredMethod(name);
+      m.setAccessible(true);
+      return (T) m.invoke(null);
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      if (e.getCause() instanceof RuntimeException r) throw r;
+      if (e.getCause() instanceof Error err) throw err;
+      throw new IllegalStateException(e.getCause());
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalArgumentException(type.getSimpleName() + " has no method " + name + "()", e);
+    }
+  }
+
   /** Sets the static field called {@code name} on {@code type}. */
   public static void setStatic(Class<?> type, String name, Object value) {
     try {

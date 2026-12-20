@@ -34,7 +34,7 @@
       { "command": "frc190.lookUpDocs", "title": "Look Up in API Docs", "category": "WPILib" },
       { "command": "frc190.checkpoint", "title": "Save Checkpoint (Commit and Push)", "category": "WPILib" },
       { "command": "frc190.resetFile", "title": "Reset File to the Start of a Lesson", "category": "WPILib", "enablement": "frc190.isCourse" },
-      { "command": "frc190.applyToolchainUpdate", "title": "Apply Toolchain Update", "category": "WPILib", "enablement": "frc190.toolchainUpdate" },
+      { "command": "frc190.applyToolchainUpdate", "title": "Apply Project Update", "category": "WPILib", "enablement": "frc190.toolchainUpdate" },
       { "command": "frc190.switchProject", "title": "Open Another Project…", "category": "FRC 190" },
       { "command": "frc190.back", "title": "Back to the Knowledge Base", "category": "FRC 190" }
     ],

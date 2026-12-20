@@ -1,0 +1,23 @@
+# A student's answer: read the robot type's name instead of a switch.
+--- src/main/java/first/robot/Constants.java
++++ src/main/java/first/robot/Constants.java
+@@ -8,16 +8,10 @@ public final class Constants {
+   public static final double LOOP_PERIOD_SECONDS = 0.02;
+ 
+   public static RobotMode getMode() {
+-    switch (RobotConfig.ROBOT) {
+-      case V3_Horse:
+-        return RobotBase.isReal() ? RobotMode.REAL : RobotMode.REPLAY;
+-
+-      case V3_Horse_SIM:
+-        return RobotMode.SIM;
+-
+-      default:
+-        return RobotMode.REAL;
++    if (RobotConfig.ROBOT.name().endsWith("_SIM")) {
++      return RobotMode.SIM;
+     }
++    return RobotBase.isReal() ? RobotMode.REAL : RobotMode.REPLAY;
+   }
+ 
+   public static void main(String... args) {

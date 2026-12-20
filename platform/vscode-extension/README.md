@@ -8,7 +8,7 @@ training server:
   Builds go through the server's build queue (`MAX_CONCURRENT_BUILDS`), not a local Gradle call.
 - **Open Driver Station / AdvantageScope / PathPlanner / API Docs**: the tool panes beside VS Code
   on the `/ide` page. Status bar buttons open them too.
-- **Save Checkpoint**, **Reset File to the Start of a Lesson**, **Apply Toolchain Update**, **Open Another Project…**.
+- **Save Checkpoint**, **Reset File to the Start of a Lesson**, **Apply Project Update**, **Open Another Project…**.
 
 It talks to the server over the unix socket in `$FRC190_CONTROL` (newline-delimited JSON; the
 server side is `platform/server/src/control.ts`). The real `vscode-wpilib` extension isn't

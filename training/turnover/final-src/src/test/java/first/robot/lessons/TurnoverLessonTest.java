@@ -1,6 +1,8 @@
 package first.robot.lessons;
 
 import first.robot.testing.LessonTest;
+import first.robot.testing.Peek;
+import first.robot.testing.RealRobot;
 import first.robot.testing.SimRobot;
 import org.junit.jupiter.api.BeforeAll;
 import org.wpilib.command2.Command;
@@ -39,6 +41,19 @@ abstract class TurnoverLessonTest extends LessonTest {
 
   static boolean runToEnd(Command command) {
     return runToEnd(command, 5);
+  }
+
+  /** A part of the simulated robot, the one every test shares: {@code drive}, {@code intake}, ... */
+  static <T> T simPart(String name) {
+    return Peek.field(Peek.field(SimRobot.get(), "robotContainer"), name);
+  }
+
+  /**
+   * What a part of the real robot is made of: the class name of {@code path} (like {@code
+   * drive.gyroIO}) when Turnover's own code builds the real robot. Null if that part isn't there.
+   */
+  static String realPart(String path) {
+    return RealRobot.part("V2_TURNOVER", "robotContainer." + path);
   }
 
   /** Takes {@code subsystem} off the scheduler, so only the test runs its periodic(). */

@@ -54,8 +54,7 @@
   ],
   "shared-deadband": [
     "MathUtil#applyDeadband",
-    "Rotation2d",
-    "Translation2d"
+    "Rotation2d"
   ],
   "shared-field-velocities": [
     "Rotation2d",

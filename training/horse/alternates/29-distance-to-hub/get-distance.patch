@@ -1,0 +1,19 @@
+# A student's answer: Translation2d.getDistance and Meters.of instead of minus/getNorm.
+--- src/main/java/first/robot/v3_Horse/V3_HorseRobotState.java
++++ src/main/java/first/robot/v3_Horse/V3_HorseRobotState.java
+@@ -217,13 +217,8 @@ public class V3_HorseRobotState {
+     Translation2d hubTranslation =
+         AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d());
+ 
+-    distanceToHub =
+-        Distance.ofBaseUnits(
+-            getHubZonePose()
+-                .getTranslation()
+-                .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
+-                .getNorm(),
+-            Meters);
++    Translation2d hub = AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d());
++    distanceToHub = Meters.of(getHubZonePose().getTranslation().getDistance(hub));
+     cardinalDirection =
+         Rotation2d.fromRadians(
+             Math.round(V3_HorseRobotState.getHeading().getRadians() / (Math.PI / 2.0))

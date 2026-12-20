@@ -2,7 +2,6 @@ package first.robot.lessons;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import first.robot.v3_Horse.commands.V3_HorseDriveCommands;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.simulation.DriverStationSim;
 
 @Tag("11-field-velocities")
@@ -44,8 +44,9 @@ class L11FieldVelocitiesTest extends HorseLessonTest {
   void half() {
     ChassisVelocities v = drive.drive(HorseDrive.sticks(drive, 0.5, 0, 0));
     double fraction = v.vx / drive.getMaxLinearSpeedMetersPerSec();
-    double magnitude = V3_HorseDriveCommands.shapeStick(0.5, 0, HorseDrive.deadband()).getNorm();
-    assertEquals(magnitude, fraction, 0.01, "The magnitude from the deadband step already says what fraction of top speed to use.");
+    // Lesson 10's stick shaping: the deadbanded push, squared.
+    double shaped = Math.pow(MathUtil.applyDeadband(0.5, HorseDrive.deadband()), 2);
+    assertEquals(shaped, fraction, 0.01, "The shaped stick from lesson 10 already says what fraction of top speed to use.");
   }
 
   @Test

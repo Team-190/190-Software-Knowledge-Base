@@ -48,7 +48,6 @@ import first.robot.v3_Horse.subsystems.shooter.V3_HorseShooterConstants.ShooterG
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.wpilib.command2.Command;
@@ -100,17 +99,125 @@ public class V3_HorseRobotContainer implements RobotContainer {
     if (Constants.getMode() != RobotMode.REPLAY) {
       switch (RobotConfig.ROBOT) {
         case V3_Horse:
-          drive = realDrive();
-          rollerFloor = realRollerFloor();
-          intake = realIntake(() -> driver.getRightTriggerAxis());
-          shooter = realShooter();
-          vision = realVision(drive);
+          // #student 09-real-drive Build the SwerveDrive for the real robot: the Pigeon 2 gyro and a SwerveModuleIOTalonFX for each corner.
+          drive =
+              new SwerveDrive(
+                  V3_HorseConstants.DRIVE_CONSTANTS,
+                  new GyroIOPigeon2(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseRobotState::setHeadingUpdateTimestamp),
+                  new SwerveModuleIOTalonFX(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOTalonFX(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V3_HorseRobotState::getGlobalPose,
+                  V3_HorseRobotState::resetPose);
+          // #else
+          // #endstudent
+          // #student 20-rollerfloor-wiring Build the roller floor with real TalonFX roller IO.
+          rollerFloor =
+              new V3_HorseRollerFloor(
+                  new GenericRollerIOTalonFX(V3_HorseRollerFloorConstants.ROLLER_FLOOR_CONSTANTS));
+          // #else
+          // #endstudent
+          // #student 26-intake-wiring Build the intake on the real robot: TalonFX IO for every roller and extension.
+          intake =
+              new V3_HorseIntake(
+                  new GenericRollerIOTalonFX(V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS),
+                  new GenericRollerIOTalonFX(V3_HorseIntakeConstants.RIGHT_INTAKE_ROLLER_CONSTANTS),
+                  new GenericRollerIOTalonFX(V3_HorseIntakeConstants.KICKER_ROLLER_CONSTANTS),
+                  new ExtensionIOTalonFX(V3_HorseIntakeConstants.LEFT_EXTENSION_CONSTANTS),
+                  new ExtensionIOTalonFX(V3_HorseIntakeConstants.RIGHT_EXTENSION_CONSTANTS),
+                  () -> driver.getRightTriggerAxis());
+          // #else
+          // #endstudent
+          // #student 35-shooter-wiring Build the shooter on the real robot: TalonFX flywheel and hood IO.
+          shooter =
+              new V3_HorseShooter(
+                  new GenericFlywheelIOTalonFX(V3_HorseShooterConstants.SHOOT_CONSTANTS),
+                  new GenericHoodIOTalonFX(V3_HorseShooterConstants.HOOD_CONSTANTS),
+                  V3_HorseRobotState::isHopperRunning);
+          // #else
+          // #endstudent
+          // #student 49-vision-wiring On the real robot, build Vision with the two static Limelights (shooter and left), each feeding RobotState.
+          vision =
+              new Vision(
+                  () -> FieldConstants.tagLayoutType.getLayout(),
+                  new CameraStaticLimelight(
+                      new CameraIOLimelight(V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG),
+                      V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG,
+                      V3_HorseRobotState::getHeading,
+                      drive::getMeasuredChassisVelocities,
+                      V3_HorseRobotState::getHeadingUpdateTimestamp,
+                      List.of(V3_HorseRobotState::addLocalizerVisionMeasurement),
+                      List.of()),
+                  new CameraStaticLimelight(
+                      new CameraIOLimelight(V3_HorseConstants.LIMELIGHT_LEFT_CONFIG),
+                      V3_HorseConstants.LIMELIGHT_LEFT_CONFIG,
+                      V3_HorseRobotState::getHeading,
+                      drive::getMeasuredChassisVelocities,
+                      V3_HorseRobotState::getHeadingUpdateTimestamp,
+                      List.of(V3_HorseRobotState::addLocalizerVisionMeasurement),
+                      List.of()));
+          // #else
+          // #endstudent
+
           break;
         case V3_Horse_SIM:
-          drive = simDrive();
-          rollerFloor = simRollerFloor();
-          intake = simIntake(() -> driver.getRightTriggerAxis());
-          shooter = simShooter();
+          // #student 08-sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+          drive =
+              new SwerveDrive(
+                  V3_HorseConstants.DRIVE_CONSTANTS,
+                  new GyroIO() {},
+                  new SwerveModuleIOSim(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOSim(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOSim(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOSim(
+                      V3_HorseConstants.DRIVE_CONSTANTS,
+                      V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V3_HorseRobotState::getGlobalPose,
+                  V3_HorseRobotState::resetPose);
+          // #else
+          // #endstudent
+          // #student 20-rollerfloor-wiring Build the roller floor with simulated roller IO.
+          rollerFloor =
+              new V3_HorseRollerFloor(
+                  new GenericRollerIOSim(V3_HorseRollerFloorConstants.ROLLER_FLOOR_CONSTANTS));
+          // #else
+          // #endstudent
+          // #student 26-intake-wiring Build the intake in simulation: sim IO for the intake roller's two motors, the kicker and both extensions, plus the driver's right trigger.
+          intake =
+              new V3_HorseIntake(
+                  new GenericRollerIOSim(V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS),
+                  new GenericRollerIOSim(V3_HorseIntakeConstants.RIGHT_INTAKE_ROLLER_CONSTANTS),
+                  new GenericRollerIOSim(V3_HorseIntakeConstants.KICKER_ROLLER_CONSTANTS),
+                  new ExtensionIOSim(V3_HorseIntakeConstants.LEFT_EXTENSION_CONSTANTS),
+                  new ExtensionIOSim(V3_HorseIntakeConstants.RIGHT_EXTENSION_CONSTANTS),
+                  () -> driver.getRightTriggerAxis());
+          // #else
+          // #endstudent
+          // #student 35-shooter-wiring Build the shooter in simulation: sim flywheel and hood IO.
+          shooter =
+              new V3_HorseShooter(
+                  new GenericFlywheelIOTalonFXSim(V3_HorseShooterConstants.SHOOT_CONSTANTS),
+                  new GenericHoodIOSim(V3_HorseShooterConstants.HOOD_CONSTANTS),
+                  V3_HorseRobotState::isHopperRunning);
+          // #else
+          // #endstudent
           vision = new Vision(() -> FieldConstants.tagLayoutType.getLayout());
           break;
         default:
@@ -155,8 +262,7 @@ public class V3_HorseRobotContainer implements RobotContainer {
       vision = new Vision(() -> FieldConstants.tagLayoutType.getLayout());
     }
 
-    // Update the pose as soon as the drive has read its wheels. The scheduler runs subsystems in
-    // the
+    // Update the pose as soon as the drive has read its wheels. The scheduler runs subsystems in the
     // order they're registered, then buttons and commands, so commands always get this loop's pose.
     CommandScheduler.getInstance()
         .registerSubsystem(
@@ -171,166 +277,6 @@ public class V3_HorseRobotContainer implements RobotContainer {
     autoChooser = new LoggedNetworkChooser<>("Autonomous Modes");
     configureButtonBindings();
     configureAutos();
-  }
-
-  /** The drive on the real robot. (null means: use a stand-in that does nothing.) */
-  public static SwerveDrive realDrive() {
-    // #student 09-real-drive Build the SwerveDrive for the real robot: the Pigeon 2 gyro and a SwerveModuleIOTalonFX for each corner.
-    return new SwerveDrive(
-        V3_HorseConstants.DRIVE_CONSTANTS,
-        new GyroIOPigeon2(
-            V3_HorseConstants.DRIVE_CONSTANTS, V3_HorseRobotState::setHeadingUpdateTimestamp),
-        new SwerveModuleIOTalonFX(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOTalonFX(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOTalonFX(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOTalonFX(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V3_HorseRobotState::getGlobalPose,
-        V3_HorseRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The roller floor on the real robot. (null means: use a stand-in that does nothing.) */
-  public static V3_HorseRollerFloor realRollerFloor() {
-    // #student 20-rollerfloor-wiring Build the roller floor with real TalonFX roller IO.
-    return new V3_HorseRollerFloor(
-        new GenericRollerIOTalonFX(V3_HorseRollerFloorConstants.ROLLER_FLOOR_CONSTANTS));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The intake on the real robot; {@code manualExtend} is how far the driver pulls the trigger.
-   * (null means: use a stand-in that does nothing.)
-   */
-  public static V3_HorseIntake realIntake(DoubleSupplier manualExtend) {
-    // #student 26-intake-wiring Build the intake on the real robot: TalonFX IO for every roller and extension, plus the manualExtend supplier.
-    return new V3_HorseIntake(
-        new GenericRollerIOTalonFX(V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS),
-        new GenericRollerIOTalonFX(V3_HorseIntakeConstants.RIGHT_INTAKE_ROLLER_CONSTANTS),
-        new GenericRollerIOTalonFX(V3_HorseIntakeConstants.KICKER_ROLLER_CONSTANTS),
-        new ExtensionIOTalonFX(V3_HorseIntakeConstants.LEFT_EXTENSION_CONSTANTS),
-        new ExtensionIOTalonFX(V3_HorseIntakeConstants.RIGHT_EXTENSION_CONSTANTS),
-        manualExtend);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The shooter on the real robot. (null means: use a stand-in that does nothing.) */
-  public static V3_HorseShooter realShooter() {
-    // #student 35-shooter-wiring Build the shooter on the real robot: TalonFX flywheel and hood IO.
-    return new V3_HorseShooter(
-        new GenericFlywheelIOTalonFX(V3_HorseShooterConstants.SHOOT_CONSTANTS),
-        new GenericHoodIOTalonFX(V3_HorseShooterConstants.HOOD_CONSTANTS),
-        V3_HorseRobotState::isHopperRunning);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The cameras on the real robot. They read how fast {@code drive} is turning. (null means: use a
-   * stand-in that does nothing.)
-   */
-  public static Vision realVision(SwerveDrive drive) {
-    // #student 49-vision-wiring On the real robot, build Vision with the two static Limelights (shooter and left), each feeding RobotState.
-    return new Vision(
-        () -> FieldConstants.tagLayoutType.getLayout(),
-        new CameraStaticLimelight(
-            new CameraIOLimelight(V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG),
-            V3_HorseConstants.LIMELIGHT_SHOOTER_CONFIG,
-            V3_HorseRobotState::getHeading,
-            drive::getMeasuredChassisVelocities,
-            V3_HorseRobotState::getHeadingUpdateTimestamp,
-            List.of(V3_HorseRobotState::addLocalizerVisionMeasurement),
-            List.of()),
-        new CameraStaticLimelight(
-            new CameraIOLimelight(V3_HorseConstants.LIMELIGHT_LEFT_CONFIG),
-            V3_HorseConstants.LIMELIGHT_LEFT_CONFIG,
-            V3_HorseRobotState::getHeading,
-            drive::getMeasuredChassisVelocities,
-            V3_HorseRobotState::getHeadingUpdateTimestamp,
-            List.of(V3_HorseRobotState::addLocalizerVisionMeasurement),
-            List.of()));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The drive in simulation. (null means: use a stand-in that does nothing.) */
-  public static SwerveDrive simDrive() {
-    // #student 08-sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
-    return new SwerveDrive(
-        V3_HorseConstants.DRIVE_CONSTANTS,
-        new GyroIO() {},
-        new SwerveModuleIOSim(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOSim(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOSim(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOSim(
-            V3_HorseConstants.DRIVE_CONSTANTS,
-            V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V3_HorseRobotState::getGlobalPose,
-        V3_HorseRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The roller floor in simulation. (null means: use a stand-in that does nothing.) */
-  public static V3_HorseRollerFloor simRollerFloor() {
-    // #student 20-rollerfloor-wiring Build the roller floor with simulated roller IO.
-    return new V3_HorseRollerFloor(
-        new GenericRollerIOSim(V3_HorseRollerFloorConstants.ROLLER_FLOOR_CONSTANTS));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The intake in simulation; {@code manualExtend} is how far the driver pulls the trigger. (null
-   * means: use a stand-in that does nothing.)
-   */
-  public static V3_HorseIntake simIntake(DoubleSupplier manualExtend) {
-    // #student 26-intake-wiring Build the intake in simulation: sim IO for the intake roller's two motors, the kicker and both extensions, plus the manualExtend supplier.
-    return new V3_HorseIntake(
-        new GenericRollerIOSim(V3_HorseIntakeConstants.LEFT_INTAKE_ROLLER_CONSTANTS),
-        new GenericRollerIOSim(V3_HorseIntakeConstants.RIGHT_INTAKE_ROLLER_CONSTANTS),
-        new GenericRollerIOSim(V3_HorseIntakeConstants.KICKER_ROLLER_CONSTANTS),
-        new ExtensionIOSim(V3_HorseIntakeConstants.LEFT_EXTENSION_CONSTANTS),
-        new ExtensionIOSim(V3_HorseIntakeConstants.RIGHT_EXTENSION_CONSTANTS),
-        manualExtend);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The shooter in simulation. (null means: use a stand-in that does nothing.) */
-  public static V3_HorseShooter simShooter() {
-    // #student 35-shooter-wiring Build the shooter in simulation: sim flywheel and hood IO.
-    return new V3_HorseShooter(
-        new GenericFlywheelIOTalonFXSim(V3_HorseShooterConstants.SHOOT_CONSTANTS),
-        new GenericHoodIOSim(V3_HorseShooterConstants.HOOD_CONSTANTS),
-        V3_HorseRobotState::isHopperRunning);
-    // #else
-    // return null;
-    // #endstudent
   }
 
   private void configureAutos() {

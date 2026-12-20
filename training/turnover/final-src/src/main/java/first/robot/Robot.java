@@ -4,7 +4,6 @@ import com.ctre.phoenix6.SignalLogger;
 import com.pathplanner.lib.pathfinding.Pathfinding;
 import edu.wpi.team190.gompeilib.core.GompeiLib;
 import edu.wpi.team190.gompeilib.core.robot.RobotContainer;
-import edu.wpi.team190.gompeilib.core.robot.RobotMode;
 import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
 import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
 import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
@@ -65,35 +64,6 @@ public class Robot extends LoggedRobot {
     robotInit();
   }
 
-  /** Tells AdvantageKit where this mode's logs go. Runs before {@code Logger.start()}. */
-  public static void addDataReceivers(RobotMode mode) {
-    // #student shared-logging Add AdvantageKit data receivers for this mode: where should logs go on the robot, in sim, and in replay?
-    switch (mode) {
-      case REAL:
-        // Running on a real robot, log to a USB stick ("/U/logs")
-        Logger.addDataReceiver(new WPILOGWriter());
-        Logger.addDataReceiver(new NT4Publisher());
-        break;
-
-      case SIM:
-        // Running a physics simulator, log to NT
-        // setUseTiming(false);
-        Logger.addDataReceiver(new NT4Publisher());
-        // setting up maple sim field
-        break;
-
-      case REPLAY:
-        // Replaying a log, set up replay source
-        String logPath = LogFileUtil.findReplayLog();
-        Logger.setReplaySource(new WPILOGReader(logPath));
-        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
-        break;
-    }
-    // #else
-    // Logger.addDataReceiver(new NT4Publisher());
-    // #endstudent
-  }
-
   public static boolean isJitting() {
     return Timer.getTimestamp() - startupTimestamp <= 45.0;
   }
@@ -126,10 +96,32 @@ public class Robot extends LoggedRobot {
     }
 
     // Set up data receivers & replay source
-    addDataReceivers(Constants.getMode());
-    if (Constants.getMode() == RobotMode.REPLAY) {
-      setUseTiming(false); // Replay runs as fast as possible
+    // #student shared-logging Add AdvantageKit data receivers for each mode: where should logs go on the robot, in sim, and in replay?
+    switch (Constants.getMode()) {
+      case REAL:
+        // Running on a real robot, log to a USB stick ("/U/logs")
+        Logger.addDataReceiver(new WPILOGWriter());
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+
+      case SIM:
+        // Running a physics simulator, log to NT
+        // setUseTiming(false);
+        Logger.addDataReceiver(new NT4Publisher());
+        // setting up maple sim field
+        break;
+
+      case REPLAY:
+        // Replaying a log, set up replay source
+        setUseTiming(false); // Run as fast as possible
+        String logPath = LogFileUtil.findReplayLog();
+        Logger.setReplaySource(new WPILOGReader(logPath));
+        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+        break;
     }
+    // #else
+    // Logger.addDataReceiver(new NT4Publisher());
+    // #endstudent
 
     // Start AdvantageKit logger
     Logger.start();

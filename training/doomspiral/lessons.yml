@@ -169,10 +169,7 @@ lessons:
           Find the LED setters in `V1_DoomSpiralRobotState.getLedStates()`, and match them to `IntakeStateSetter`'s
           four slots. DoomSpiral has no light for slow collecting.
       - title: Two versions
-        do: |
-          Build the intake in `simIntake(fastIntake)`, then in `realIntake(fastIntake)`: each returns it. Only the two
-          motor plugs change. The fast-intake button is passed in as `fastIntake` (the switch hands over the
-          driver's left bumper).
+        do: Build `intake` in the SIM case, then in the real robot's case. Only the two motor plugs change.
         checkpoint: "**Build** succeeds."
     hints:
       - "`someObject::someMethod` hands over a method without calling it. A function that does nothing is `s -> {}`."

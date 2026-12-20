@@ -38,9 +38,8 @@ it's running on real hardware. Look closely: one clue alone isn't always enough.
 
 <Exercise title="Which robot is this?" course="doomspiral" lesson="shared-robot-mode" file="src/main/java/first/robot/Constants.java">
 
-1. **Find your TODOs.** Open `Constants.java`. There are two TODOs: one in `getMode()`, and one in `modeFor(robot, isReal)`,
-   which `getMode()` asks. `modeFor`'s placeholder always returns the same mode. Your job is to make it
-   decide.
+1. **Find your TODO.** Open `Constants.java` and find `getMode()`. The placeholder always returns the same mode. Your job is
+   to make it decide.
 
 2. **Know your cases.** Open `RobotConfig.java` and list every robot type. There are several, because this code also ran on
    other robots. Next to each, write which mode or modes it can mean. Use the picture.
@@ -55,10 +54,10 @@ it's running on real hardware. Look closely: one clue alone isn't always enough.
 
    📖 <Api name="RobotBase" />
 
-4. **Pass both clues.** In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
-
-5. **Write the switch.** In `modeFor`, switch on `robot`. Robot types that mean the same thing can share a `case`. For the ones
-   that can mean two modes, use `isReal`. Add a `default`, so the method always returns something.
+4. **Write the decision.** One way is a `switch` on the robot type, where robot types that mean the same thing share a `case`.
+   For the ones that can mean two modes, use the method you found. Any other way that picks the right
+   mode for every robot type works too. Make sure the method always returns something (in a `switch`,
+   that's a `default`).
 
    ✅ **Check:** **Build** shows no red squiggles in `Constants.java`.
 
@@ -89,9 +88,9 @@ One of the cases needs a `? :` (ternary) to choose between two modes.
 ## Check your work
 
 **Build**, then **Simulate**. The console shows no errors, and AdvantageKit logs that it's running in SIM.
-(Your project's `RobotConfig.ROBOT` is set to `V1_DOOMSPIRAL_SIM`.) Then run **Check my lesson**. Its tests
-ask `modeFor` about real and simulator builds, on and off real hardware, which the simulator alone can't
-show you.
+(Your project's `RobotConfig.ROBOT` is set to `V1_DOOMSPIRAL_SIM`.)
+Then run **Check my lesson**. It asks your `getMode()` about every robot type, on and off real
+hardware, which the simulator alone can't show you.
 
 <CheckLesson course="doomspiral" lesson="shared-robot-mode" />
 

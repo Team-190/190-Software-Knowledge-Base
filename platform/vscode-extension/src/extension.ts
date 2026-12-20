@@ -10,13 +10,15 @@ import * as vscode from 'vscode';
 
 type ToolId = 'ds' | 'ascope' | 'elastic' | 'pathplanner' | 'docs';
 type Diagnostic = { file: string; line: number; column: number; severity: 'error' | 'warning'; message: string };
+/** A waiting update PR: build files (toolchain) or the lesson files the student hasn't changed. */
+type Update = { url: string; title: string; kind?: 'toolchain' | 'lessons' };
 type Hello = {
   type: 'hello';
   project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string };
   lessons: { id: string; title: string; blocks?: string[] }[];
   simRunning: boolean;
   hasPaths: boolean;
-  toolchainUpdate?: { url: string; title: string };
+  toolchainUpdate?: Update;
   conflictBranch?: string;
   /** What the training server runs, one line per part. */
   versions?: string[];
@@ -27,7 +29,7 @@ type ServerEvent =
   | { type: 'status'; state: 'building' | 'built' | 'build-failed' | 'sim-starting' | 'sim-running' | 'sim-stopped' }
   | { type: 'diagnostics'; diagnostics: Diagnostic[] }
   | { type: 'openFile'; path: string; line?: number; find?: string }
-  | { type: 'toolchainUpdate'; update?: { url: string; title: string } }
+  | { type: 'toolchainUpdate'; update?: Update }
   | { type: 'conflict'; branch?: string }
   | { type: 'git'; event: string; detail?: string };
 type Reply = { id: number; ok: boolean; result?: unknown; error?: string };
@@ -345,13 +347,17 @@ export function activate(context: vscode.ExtensionContext): void {
     for (const [key, list] of byFile) javac.set(vscode.Uri.parse(key), list);
   }
 
-  function showToolchainUpdate(update?: { url: string; title: string }) {
+  function showToolchainUpdate(update?: Update) {
     setContext('frc190.toolchainUpdate', Boolean(update));
     if (!update || shownUpdate === update.url) return;
     shownUpdate = update.url;
     const what = update.title.replace(/^Update toolchain:?\s*/, '');
+    const message =
+      update.kind === 'lessons'
+        ? 'Updated lesson files are ready for your project. Only files you have not changed are replaced.'
+        : `A toolchain update is ready for your project (${what}). It changes only build files.`;
     void vscode.window
-      .showInformationMessage(`A toolchain update is ready for your project (${what}). It changes only build files.`, 'Apply', 'What changes?')
+      .showInformationMessage(message, 'Apply', 'What changes?')
       .then((a) => {
         if (a === 'Apply') void vscode.commands.executeCommand('frc190.applyToolchainUpdate');
         if (a === 'What changes?') void vscode.env.openExternal(vscode.Uri.parse(update.url));
@@ -608,7 +614,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await control.request('applyToolchainUpdate');
       shownUpdate = undefined;
       setContext('frc190.toolchainUpdate', false);
-      void vscode.window.showInformationMessage('Toolchain updated. Build to check that everything still compiles.', 'Build').then((a) => a && run('build'));
+      void vscode.window.showInformationMessage('Update applied. Build to check that everything still compiles.', 'Build').then((a) => a && run('build'));
     } catch (e) {
       fail('Could not apply the update (ask a mentor)')(e as Error);
     }

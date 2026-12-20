@@ -40,11 +40,10 @@ The Pigeon needs one more thing: somewhere to report **when** it measured. Camer
 
 <Exercise title="A drivetrain on the real robot" course="turnover" lesson="real-drive" file="src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java">
 
-1. **Start from the sim version.** The `V2_TURNOVER` case calls `realGyro()`, then hands that gyro to `realDrive(gyro)`. Copy your SIM drive
-   into `realDrive`. Everything that isn't IO stays the same, and the gyro is now the one passed in.
+1. **Start from the sim version.** Copy your SIM drive into the `V2_TURNOVER` case. Everything that isn't IO stays the same.
 
 2. **The real gyro.** On `GyroIO`'s page, look for "All Known Implementing Classes" and find the Pigeon 2 one. Its constructor
-   wants something besides the constants. `realGyro()` returns it.
+   wants something besides the constants. Build it first, into the `gyroIO` variable.
 
    📖 <Api name="GyroIOPigeon2" />
 

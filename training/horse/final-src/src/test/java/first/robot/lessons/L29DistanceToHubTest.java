@@ -10,9 +10,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.simulation.DriverStationSim;
 
+/** Puts the robot somewhere on the field, lets RobotState update, and reads how far it thinks the hub is. */
 @Tag("29-distance-to-hub")
 @DisplayName("29 Shooter: distance to the hub")
 class L29DistanceToHubTest extends HorseLessonTest {
@@ -32,7 +35,8 @@ class L29DistanceToHubTest extends HorseLessonTest {
   @DisplayName("On blue, it measures to the blue hub")
   void blueHub() {
     alliance(AllianceStationID.BLUE_1);
-    double d = V3_HorseRobotState.hubDistance(BLUE_HUB.plus(new Translation2d(-3, 4))).in(Meters);
+    HorsePose.at(new Pose2d(BLUE_HUB.plus(new Translation2d(-3, 4)), Rotation2d.ZERO));
+    double d = V3_HorseRobotState.getDistanceToHub().in(Meters);
     assertEquals(5, d, 0.01, "3 m back and 4 m over from the hub is 5 m away, straight along the floor.");
   }
 
@@ -41,7 +45,8 @@ class L29DistanceToHubTest extends HorseLessonTest {
   void redHub() {
     alliance(AllianceStationID.RED_1);
     Translation2d redHub = new Translation2d(FieldConstants.fieldLength - BLUE_HUB.getX(), FieldConstants.fieldWidth - BLUE_HUB.getY());
-    double d = V3_HorseRobotState.hubDistance(redHub.plus(new Translation2d(2, 0))).in(Meters);
+    HorsePose.at(new Pose2d(redHub.plus(new Translation2d(2, 0)), Rotation2d.ZERO));
+    double d = V3_HorseRobotState.getDistanceToHub().in(Meters);
     assertEquals(2, d, 0.01, "2 m from the red hub. On red, the hub has to be flipped to the other side.");
   }
 }

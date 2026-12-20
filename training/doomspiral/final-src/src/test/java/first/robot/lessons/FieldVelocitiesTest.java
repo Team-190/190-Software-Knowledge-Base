@@ -2,7 +2,6 @@ package first.robot.lessons;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import first.robot.commands.shared.DriveCommands;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.simulation.DriverStationSim;
 
 @Tag("shared-field-velocities")
@@ -44,8 +44,9 @@ class FieldVelocitiesTest extends DoomSpiralLessonTest {
   void half() {
     ChassisVelocities v = drive.drive(DriveSticks.sticks(drive, 0.5, 0, 0));
     double fraction = v.vx / drive.getMaxLinearSpeedMetersPerSec();
-    double magnitude = DriveCommands.shapeStick(0.5, 0, DriveSticks.deadband()).getNorm();
-    assertEquals(magnitude, fraction, 0.01, "The magnitude from the deadband step already says what fraction of top speed to use.");
+    // The deadband lesson's stick shaping: the deadbanded push, squared.
+    double shaped = Math.pow(MathUtil.applyDeadband(0.5, DriveSticks.deadband()), 2);
+    assertEquals(shaped, fraction, 0.01, "The shaped stick from the deadband lesson already says what fraction of top speed to use.");
   }
 
   @Test

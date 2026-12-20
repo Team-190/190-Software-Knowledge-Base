@@ -101,7 +101,17 @@ public class V3_HorseRobotState {
             V3_HorseConstants.DRIVE_CONSTANTS.driveConfig.kinematics(),
             2);
 
-    distanceToHub = hubDistance(getHubZonePose().getTranslation());
+    // #student 29-distance-to-hub How far is the robot from the hub? Use the hub-zone pose and the (alliance-flipped) hub center.
+    distanceToHub =
+        Distance.ofBaseUnits(
+            getHubZonePose()
+                .getTranslation()
+                .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
+                .getNorm(),
+            Meters);
+    // #else
+    // distanceToHub = Meters.of(0);
+    // #endstudent
 
     distanceToFeedTranslation =
         Distance.ofBaseUnits(
@@ -217,7 +227,17 @@ public class V3_HorseRobotState {
     Translation2d hubTranslation =
         AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d());
 
-    distanceToHub = hubDistance(robotHubZonePose.getTranslation());
+    // #student 29-distance-to-hub Every loop: how far is the robot from the hub? Same as when RobotState starts.
+    distanceToHub =
+        Distance.ofBaseUnits(
+            getHubZonePose()
+                .getTranslation()
+                .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
+                .getNorm(),
+            Meters);
+    // #else
+    // distanceToHub = Meters.of(0);
+    // #endstudent
     cardinalDirection =
         Rotation2d.fromRadians(
             Math.round(V3_HorseRobotState.getHeading().getRadians() / (Math.PI / 2.0))
@@ -272,22 +292,6 @@ public class V3_HorseRobotState {
 
     Pose2d robot = getGlobalPose();
     dashboardRobot.set(new double[] {robot.getX(), robot.getY(), robot.getRotation().getDegrees()});
-  }
-
-  /**
-   * How far {@code robot} (a spot on the field, like the hub-zone pose's) is from this alliance's hub,
-   * along the floor.
-   */
-  public static Distance hubDistance(Translation2d robot) {
-    // #student 29-distance-to-hub How far is the robot from the hub? Measure from robot to the (alliance-flipped) hub center, along the floor.
-    return Distance.ofBaseUnits(
-        robot
-            .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
-            .getNorm(),
-        Meters);
-    // #else
-    // return Meters.of(0);
-    // #endstudent
   }
 
   public static void addLocalizerVisionMeasurement(List<VisionPoseObservation> observations) {

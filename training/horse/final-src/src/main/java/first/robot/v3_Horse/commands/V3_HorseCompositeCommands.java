@@ -120,8 +120,7 @@ public class V3_HorseCompositeCommands {
     // #endstudent
   }
 
-  /** Whether the robot is turned close enough to the aim angle to shoot. */
-  public static boolean isAimedForShot() {
+  private static boolean isAimedForShot() {
     // #student 38-aimed-for-shot Is the robot heading close enough to the aim angle? (There is a helper in V3_HorseDriveCommands.)
     return V3_HorseDriveCommands.atAngle(
         V3_HorseRobotState.getHeading(), V3_HorseRobotState.getAimAngle());

@@ -51,8 +51,7 @@
   ],
   "10-deadband": [
     "MathUtil#applyDeadband",
-    "Rotation2d",
-    "Translation2d"
+    "Rotation2d"
   ],
   "11-field-velocities": [
     "Rotation2d",

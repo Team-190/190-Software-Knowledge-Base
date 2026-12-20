@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.js';
 import type { GitHubUser } from './github.js';
-import type { ToolchainHost } from './toolchain-updates.js';
+import type { UpdateHost } from './github.js';
 
 /**
  * Stand-in for GitHub in local development (DEV_MODE=1): student "repos" are bare git repos under
@@ -112,8 +112,8 @@ export class DevGitHub {
       .map((d) => ({ name: d.replace(/\.git$/, ''), pushedAt: null, url: path.join(this.root, d) }));
   }
 
-  /** No pull requests locally: toolchain updates find nothing to do in DEV_MODE. */
-  async toolchainHost(): Promise<ToolchainHost> {
+  /** No pull requests locally: toolchain and lesson updates find nothing to do in DEV_MODE. */
+  async toolchainHost(): Promise<UpdateHost> {
     const none = async () => {
       throw new Error('toolchain-update PRs need real GitHub (not DEV_MODE)');
     };
@@ -126,6 +126,11 @@ export class DevGitHub {
       closeUpdatePr: none,
       openUpdatePr: none,
       mergeUpdatePr: none,
+      readTemplate: async () => undefined,
+      readMain: async () => new Map(),
+      readRootTree: async () => new Map(),
+      readLessonStamp: async () => undefined,
+      readBlob: none,
     };
   }
 }

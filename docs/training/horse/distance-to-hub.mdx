@@ -39,14 +39,13 @@ The hub's position also has a height. The tape runs flat along the floor, so lea
 
 <Exercise title="Shooter: distance to the hub" course="horse" lesson="29-distance-to-hub" file="src/main/java/first/robot/v3_Horse/V3_HorseRobotState.java">
 
-1. In `V3_HorseRobotState`, find `hubDistance(robot)`. `robot` is one end of the tape: the robot's
-   **hub-zone pose** (its position, as seen by the cameras that watch the hub). The other end is the
-   hub's top center in `FieldConstants`.
+1. In `V3_HorseRobotState`, find the two ends of the tape: the robot's **hub-zone pose** (its position,
+   as seen by the cameras that watch the hub), and the hub's top center in `FieldConstants`.
 
 2. Drop the hub's height, and flip it for red.
 
-3. Return the distance between the two spots. RobotState calls `hubDistance` every loop to keep
-   `distanceToHub` up to date.
+3. Set `distanceToHub` to the distance between the two spots. There are two TODOs for it: one
+   where RobotState starts up, and one in `periodic()`, which keeps it up to date every loop.
 
 </Exercise>
 
@@ -62,7 +61,7 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 2">
 
-<Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `hubDistance` returns a `Distance`, so give that number its unit.
+<Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `distanceToHub` is a `Distance`, so give that number its unit.
 
 </Hint>
 

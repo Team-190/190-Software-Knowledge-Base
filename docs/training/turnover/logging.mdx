@@ -41,8 +41,8 @@ The wheel's speed already happened, so it can't change. What the code decides ca
 
 <Exercise title="Where do the logs go?" course="turnover" lesson="shared-logging" file="src/main/java/first/robot/Robot.java">
 
-1. **Find the mode switch.** In `Robot.java`, find `addDataReceivers(mode)` and your TODO inside. It runs before `Logger.start()`:
-   everything you add has to happen before the logger starts.
+1. **Find the mode switch.** In `Robot.java`'s constructor, find your TODO. `Logger.start()` comes *after* it: everything you add has
+   to happen before that line.
 
 2. **Meet the Logger.** Find the method that adds a **data receiver**, and read its parameter type. Then find the one that sets
    a **replay source**.
@@ -53,7 +53,7 @@ The wheel's speed already happened, so it can't change. What the code decides ca
 
    📖 <Api name="WPILOGWriter" />
 
-4. **Set up REPLAY.** Replay reads an old log and writes a new one. One `LogFileUtil` method asks which
+4. **Set up REPLAY.** Replay reads an old log and writes a new one, as fast as it can. One `LogFileUtil` method asks which
    log to replay, and another makes a new file name next to it. The class that *reads* a log has a name
    that mirrors the writer's.
 
@@ -87,7 +87,7 @@ For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setRepla
 
 <Hint title="Hint 3">
 
-Running replay as fast as it can is already done for you, right after `addDataReceivers`.
+`setUseTiming(false)` is the robot's own method. It means: don't wait 20 ms between loops.
 
 </Hint>
 

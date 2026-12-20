@@ -1,66 +1,58 @@
 package first.robot.lessons;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOSim;
-import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIOTalonFX;
-import first.robot.subsystems.v2_Turnover.V2_TurnoverRobotContainer;
 import first.robot.subsystems.shared.fourbarlinkage.FourBarLinkageIOSim;
-import first.robot.subsystems.shared.fourbarlinkage.FourBarLinkageIOTalonFX;
 import first.robot.subsystems.shared.intake.Intake;
 import first.robot.testing.Peek;
 import java.util.function.BooleanSupplier;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.GamepadSim;
 
 @Tag("intake-wiring")
 @DisplayName("Wiring the intake")
 class IntakeWiringTest extends TurnoverLessonTest {
-  private static final BooleanSupplier FAST_BUTTON = () -> false;
-  private static Intake real;
-  private static Intake sim;
-
-  /** Built once each, and taken off the scheduler: only the test looks at them. */
-  @BeforeAll
-  static void build() {
-    real = offScheduler(V2_TurnoverRobotContainer.realIntake(FAST_BUTTON));
-    sim = offScheduler(V2_TurnoverRobotContainer.simIntake(FAST_BUTTON));
-  }
-
-  private static Object rollerIO(Intake intake) {
-    return Peek.field(Peek.field(intake, "roller"), "io");
-  }
-
-  private static Object linkageIO(Intake intake) {
-    return Peek.field(Peek.field(intake, "linkage"), "io");
-  }
-
   @Test
   @DisplayName("On the real robot, the roller and the linkage drive TalonFX motors")
   void realMotors() {
-    assertNotNull(real, "realIntake() should build the real robot's intake.");
-    assertInstanceOf(GenericRollerIOTalonFX.class, rollerIO(real), "The real roller is a TalonFX.");
-    assertInstanceOf(FourBarLinkageIOTalonFX.class, linkageIO(real), "The real linkage is a TalonFX.");
+    assertEquals("GenericRollerIOTalonFX", realPart("intake.roller.io"), "On the real robot, the roller is a TalonFX.");
+    assertEquals("FourBarLinkageIOTalonFX", realPart("intake.linkage.io"), "On the real robot, the linkage is a TalonFX.");
   }
 
   @Test
   @DisplayName("In simulation, the roller and the linkage are simulated")
   void simMotors() {
-    assertNotNull(sim, "simIntake() should build the simulated intake.");
-    assertInstanceOf(GenericRollerIOSim.class, rollerIO(sim), "The simulated roller.");
-    assertInstanceOf(FourBarLinkageIOSim.class, linkageIO(sim), "The simulated linkage.");
+    Intake intake = simPart("intake");
+    assertNotNull(intake, "In simulation, the robot container should build the intake.");
+    assertInstanceOf(GenericRollerIOSim.class, Peek.field(Peek.field(intake, "roller"), "io"), "The simulated roller.");
+    assertInstanceOf(FourBarLinkageIOSim.class, Peek.field(Peek.field(intake, "linkage"), "io"), "The simulated linkage.");
   }
 
   @Test
-  @DisplayName("Both use the fast-intake button they're given")
+  @DisplayName("The driver's left bumper is the fast-intake button")
   void fastButton() {
-    assertNotNull(real, "realIntake() should build the real robot's intake.");
-    assertNotNull(sim, "simIntake() should build the simulated intake.");
-    assertSame(FAST_BUTTON, Peek.field(real, "fastIntakeRollers"), "Pass the fast-intake button on to the real intake.");
-    assertSame(FAST_BUTTON, Peek.field(sim, "fastIntakeRollers"), "Pass the fast-intake button on to the simulated intake.");
+    Intake intake = simPart("intake");
+    assertNotNull(intake, "In simulation, the robot container should build the intake.");
+    BooleanSupplier fast = Peek.field(intake, "fastIntakeRollers");
+    GamepadSim driver = new GamepadSim(0);
+    try {
+      driver.setLeftBumperButton(true);
+      DriverStationSim.notifyNewData();
+      assertTrue(fast.getAsBoolean(), "Holding the driver's left bumper should ask for fast intake.");
+      driver.setLeftBumperButton(false);
+      DriverStationSim.notifyNewData();
+      assertFalse(fast.getAsBoolean(), "Letting go should stop asking for it.");
+    } finally {
+      driver.setLeftBumperButton(false);
+      DriverStationSim.notifyNewData();
+    }
   }
 }

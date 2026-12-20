@@ -38,8 +38,7 @@ The simulator won't catch a mix-up either, because all four simulated corners ar
 
 <Exercise title="A drivetrain in the simulator" course="turnover" lesson="sim-drive" file="src/main/java/first/robot/subsystems/v2_Turnover/V2_TurnoverRobotContainer.java">
 
-1. **Find the SIM drive.** In `V2_TurnoverRobotContainer`, find `simDrive()`. The `V2_TURNOVER_SIM` case calls it; your TODO is inside,
-   and the drivetrain you build is what it returns.
+1. **Find the SIM case.** In `V2_TurnoverRobotContainer`, find the TODO in the `V2_TURNOVER_SIM` case.
 
 2. **Read the constructor.** Open `SwerveDrive` and find its constructor. Write its parameters down as a numbered list: type and name.
    That list is your plan.
@@ -73,7 +72,7 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO. Yours is `return new SwerveDrive(...)`.
+Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO.
 
 </Hint>
 

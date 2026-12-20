@@ -44,8 +44,7 @@ heading and speed, when the heading was last measured, and where to send its ans
 2. **Match the callbacks.** For each supplier or consumer parameter, find a method with the same shape on
    `V3_HorseRobotState` or the drive, and pass it with `::`. The last two are lists of consumers.
 
-3. **Two cameras.** In `realVision(drive)`, return a `Vision` with the shooter and left Limelights. The drive's speed
-   comes from the `drive` it's handed.
+3. **Two cameras.** Build `vision` with the shooter and left Limelights.
 
    ✅ **Check:** **Build** succeeds. (The simulator has no cameras.)
 

@@ -14,16 +14,14 @@ lessons:
     time: 15 min
     look: [RobotBase]
     steps:
-      - title: Find your TODOs
+      - title: Find your TODO
         do: |
-          Open `Constants.java` in the IDE. There are two `TODO(01-robot-mode)` comments: one in
-          `getMode()`, and one in `modeFor(robot, isReal)`, which `getMode()` asks. Read both, and the
-          placeholders under them. `modeFor`'s placeholder always returns the same mode; your job is to
+          Open `Constants.java` in the IDE and find `getMode()`. Read the `TODO(01-robot-mode)` comment
+          and the placeholder under it. The placeholder always returns the same mode; your job is to
           make it decide.
       - title: Know your cases
         do: |
-          Open `RobotConfig.java` and find the type of `ROBOT` (it's also the type of `modeFor`'s
-          `robot`). List every value it can have. Next to
+          Open `RobotConfig.java` and find the type of `ROBOT`. List every value it can have. Next to
           each one, write (in a comment, or on paper) which mode or modes it can mean. Use the picture.
         why: Deciding what each case does *before* typing is how you avoid a switch that compiles but is wrong.
       - title: Read your first API page
@@ -33,17 +31,15 @@ lessons:
           `boolean` and answers your question. Read its description to be sure.
         look: RobotBase
         checkpoint: You can name the method and say what it returns on a laptop running the simulator.
-      - title: Pass both clues
+      - title: Write the decision
         do: |
-          In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
-      - title: Write the switch
-        do: |
-          In `modeFor`, write a `switch` on `robot` with one `case` per value. For the case that can mean
-          two modes, use `isReal` and a `? :` to choose between them.
+          One way to write it is a `switch` on the robot type with one `case` per value. For the case
+          that can mean two modes, use the method you found and a `? :` to choose between them. Any
+          other way that picks the right mode for every case works too.
       - title: Cover every path
         do: |
-          Add a `default` so the method always returns something, even if someone adds a new robot
-          type later.
+          Make sure the method always returns something, even if someone adds a new robot type later
+          (in a `switch`, that's a `default`).
         checkpoint: "**Build** shows no red squiggles in `Constants.java`."
     objectives:
       - Explain REAL, SIM, and REPLAY modes
@@ -58,15 +54,14 @@ lessons:
       It has two clues: `RobotConfig.ROBOT`, which says what this build is for, and WPILib, which knows if
       it's running on real hardware. Look closely: one clue alone isn't always enough.
     hints:
-      - A `switch (robot)` with one `case` per robot type reads nicely here.
+      - A `switch (RobotConfig.ROBOT)` with one `case` per robot type reads nicely here.
       - |
         <Api name="RobotBase" />'s Method Summary (Static Methods tab) has a method that tells you whether the code is on real hardware.
       - "Each case can `return` straight away. One of them needs a `? :` (ternary) to choose between two modes."
     check: |
       **Build**, then **Simulate**. The console should print no errors and AdvantageKit should log
       that it's running in SIM. (Your project's `RobotConfig.ROBOT` is set to `V3_Horse_SIM`.)
-
-      Then run **Check my lesson**. Its tests ask `modeFor` about every robot type, on and off real
+      Then run **Check my lesson**. It asks your `getMode()` about every robot type, on and off real
       hardware, which the simulator alone can't show you.
 
   02-logging:
@@ -76,9 +71,8 @@ lessons:
     steps:
       - title: Find the mode switch
         do: |
-          In `Robot.java`, find `addDataReceivers(mode)` with the `switch (mode)` and your TODO inside.
-          The constructor calls it just *before* `Logger.start()`: receivers have to be added before the
-          logger starts.
+          In `Robot.java`'s constructor, find the `switch (Constants.getMode())` with your TODO inside.
+          Notice `Logger.start()` *below* it: everything you add has to happen before that line.
       - title: Meet the Logger
         do: |
           Open AdvantageKit's `Logger` in the docs. Find the method that adds a **data receiver**, and
@@ -123,7 +117,7 @@ lessons:
         <Api name="Logger#addDataReceiver" /> adds a receiver. AdvantageKit gives you <Api name="WPILOGWriter" /> (files) and <Api name="NT4Publisher" /> (live).
       - |
         For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setReplaySource" /> with a <Api name="WPILOGReader" />, and <Api name="LogFileUtil#addPathSuffix" /> for the new file name.
-      - "`addDataReceivers` runs *before* `Logger.start()`, so the receivers are in place when logging begins."
+      - "The receivers are added *before* `Logger.start()`, which is already below your TODO."
     check: |
       Simulate, then open **📈 AdvantageScope**. You should see `AdvantageKit/...` fields appear
       live. (Until you finish this lesson, only live data works, which is what the placeholder does.)
@@ -358,10 +352,8 @@ lessons:
     time: 25 min
     look: [SwerveDrive, GyroIO, SwerveModuleIOSim]
     steps:
-      - title: Find the SIM drive
-        do: |
-          In `V3_HorseRobotContainer`, find `simDrive()`. The `V3_Horse_SIM` case of the switch calls it,
-          so whatever it returns is the drive in the simulator.
+      - title: Find the SIM case
+        do: In `V3_HorseRobotContainer`, find the TODO in the `V3_Horse_SIM` case.
       - title: Read the constructor
         do: |
           Open `SwerveDrive` and find its constructor. Write its parameters down as a numbered list:
@@ -415,8 +407,7 @@ lessons:
     steps:
       - title: Start from the sim version
         do: |
-          Copy what `simDrive()` returns into `realDrive()`, which the `V3_Horse` case calls. Everything
-          that isn't IO stays the same.
+          Copy your SIM drive into the `V3_Horse` case. Everything that isn't IO stays the same.
       - title: The real gyro
         do: |
           Open `GyroIO`'s page and look for "All Known Implementing Classes". Find the Pigeon 2 one and
@@ -460,9 +451,7 @@ lessons:
     look: [MathUtil#applyDeadband, Rotation2d]
     steps:
       - title: Find the placeholders
-        do: |
-          In `V3_HorseDriveCommands`, find `shapeStick(...)` and `shapeTurn(...)`. `joystickDrive(...)` calls
-          both every loop, with the sticks and the deadband size.
+        do: In `V3_HorseDriveCommands.joystickDrive(...)`, find `linearMagnitude`, `linearDirection` and `omega`.
       - title: The stick as a vector
         do: |
           The left stick's x and y make a vector. Its length is how hard the driver pushes. Java's
@@ -478,13 +467,8 @@ lessons:
         do: |
           `Rotation2d` can be built straight from an (x, y) direction. Check its constructors.
         look: Rotation2d
-      - title: Hand it back
-        do: |
-          `shapeStick` returns one `Translation2d`: an arrow as long as the squared push, pointing the way
-          the stick points. Check its constructors for one that takes a length and a direction.
-        look: Translation2d
       - title: Rotation input
-        do: In `shapeTurn`, apply the same deadband to the turning stick.
+        do: Apply the same deadband to the rotation stick for `omega`.
         checkpoint: "**Build** succeeds. You'll drive with it after lesson 13."
     objectives:
       - Explain why joysticks need a deadband
@@ -505,8 +489,8 @@ lessons:
         A <Api name="Rotation2d" /> has a constructor that takes an (x, y) pair.
     check: |
       You'll be able to test this after lesson 13. For now: Build.
-      Then run **Check my lesson**: it pushes the sticks a little, halfway and all the way, and checks
-      what comes out.
+      Your deadband only reaches the drivetrain once lesson 11 turns it into speeds, so lesson 11's
+      **Check my lesson** checks it: it pushes the sticks a little, halfway and all the way.
   11-field-velocities:
     title: From stick to speed
     time: 15 min
@@ -900,12 +884,12 @@ lessons:
     steps:
       - title: Look back
         do: |
-          Open your drive code from [lesson 8](./sim-drive) and [lesson 9](./real-drive). Next to
-          `simDrive()` and `realDrive()`, find `simRollerFloor()` and `realRollerFloor()`.
+          Open your drive code from [lesson 8](./sim-drive) and [lesson 9](./real-drive). In the same two
+          places, find the TODOs for the roller floor.
       - title: The simulated one
-        do: Return the roller floor from `simRollerFloor()`. Work from the inside out, like the picture.
+        do: Build `rollerFloor` in the SIM case. Work from the inside out, like the picture.
       - title: The real one
-        do: Do the same in `realRollerFloor()`. Change only the middle piece.
+        do: Do the same in the real robot's case. Change only the middle piece.
         checkpoint: "**Build** succeeds."
     hints:
       - |
@@ -1112,15 +1096,15 @@ lessons:
     steps:
       - title: The simulated one
         do: |
-          In `simIntake(manualExtend)`, return the intake with five simulated IOs and the trigger. Check
-          each one's constants against its number in the picture.
+          In the SIM case, build `intake` with five simulated IOs and the trigger. Check each one's
+          constants against its number in the picture.
       - title: The real one
-        do: Do the same in `realIntake(manualExtend)`, with hardware IO.
+        do: Do the same in the real robot's case, with hardware IO.
         checkpoint: "**Build** succeeds. Read both lists once more: left with left, right with right."
     hints:
       - |
         Rollers use <Api name="GenericRollerIOSim" /> and extensions use <Api name="ExtensionIOSim" />. The real ones end in `TalonFX`. The constants are in `V3_HorseIntakeConstants`.
-      - "The trigger is already a supplier: the container passes `() -> driver.getRightTriggerAxis()` in as `manualExtend`. Pass it straight on."
+      - "A supplier is a lambda that returns a value: `() -> something()`. The controller has a method that returns how far the right trigger is squeezed."
     check: |
       Simulate. Intake fields appear under `AdvantageKit/Intake/...`. You'll drive it with buttons in
       the commands unit.
@@ -1242,18 +1226,17 @@ lessons:
       The hub's position also has a height. The tape runs flat along the floor, so leave the height out.
     steps:
       - |
-        In `V3_HorseRobotState`, find `hubDistance(robot)`. `robot` is one end of the tape: the robot's
-        **hub-zone pose** (its position, as seen by the cameras that watch the hub). The other end is the
-        hub's top center in `FieldConstants`.
+        In `V3_HorseRobotState`, find the two ends of the tape: the robot's **hub-zone pose** (its position,
+        as seen by the cameras that watch the hub), and the hub's top center in `FieldConstants`.
       - Drop the hub's height, and flip it for red.
       - |
-        Return the distance between the two spots. RobotState calls `hubDistance` every loop to keep
-        `distanceToHub` up to date.
+        Set `distanceToHub` to the distance between the two spots. There are two TODOs for it: one
+        where RobotState starts up, and one in `periodic()`, which keeps it up to date every loop.
     hints:
       - |
         <Api name="Translation3d#toTranslation2d" /> drops the height.
       - |
-        <Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `hubDistance` returns a `Distance`, so give that number its unit.
+        <Api name="Translation2d#minus" /> gives the arrow from one spot to the other, and <Api name="Translation2d#getNorm" /> gives its length. `distanceToHub` is a `Distance`, so give that number its unit.
     check: |
       Simulate and drive around. Graph `RealOutputs/RobotState/Pose Data/Distance To Hub` in
       AdvantageScope. It should shrink as you drive toward your hub. Then switch to red in the Driver
@@ -1454,9 +1437,9 @@ lessons:
       `SomeClass::someMethod` is a question: the method itself, not yet called.
     steps:
       - |
-        In the container's `simShooter()`, return the shooter with a simulated flywheel, a simulated hood,
-        and the question "is the hopper running?".
-      - Do the same in `realShooter()`, with the real flywheel and hood.
+        In the container's SIM case, build `shooter` with a simulated flywheel, a simulated hood, and the
+        question "is the hopper running?".
+      - Do the same in the real robot's case, with the real flywheel and hood.
       - Each plug needs its constants. Both sets are in `V3_HorseShooterConstants`.
     hints:
       - |
@@ -1875,9 +1858,7 @@ lessons:
           For each supplier or consumer parameter, find a method with the same shape on
           `V3_HorseRobotState` or the drive, and pass it with `::`. The last two are lists of consumers.
       - title: Two cameras
-        do: |
-          In `realVision(drive)`, return a `Vision` with the shooter and left Limelights. The drive's speed
-          comes from the `drive` it's handed.
+        do: Build `vision` with the shooter and left Limelights.
         checkpoint: "**Build** succeeds. (The simulator has no cameras.)"
     objectives:
       - Explain how vision corrects odometry

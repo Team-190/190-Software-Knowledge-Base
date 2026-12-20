@@ -27,7 +27,6 @@ import org.wpilib.math.controller.ProfiledPIDController;
 import org.wpilib.math.filter.SlewRateLimiter;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.math.util.MathUtil;
@@ -79,12 +78,22 @@ public final class V3_HorseDriveCommands {
     return Commands.run(
         () -> {
           // Apply deadband
-          Translation2d linear =
-              shapeStick(
-                  xSupplier.getAsDouble(), ySupplier.getAsDouble(), driveConstants.driverDeadband);
-          double linearMagnitude = linear.getNorm();
-          Rotation2d linearDirection = linear.getAngle().orElse(Rotation2d.ZERO);
-          double omega = shapeTurn(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
+          // #student 10-deadband Turn the sticks into a magnitude and a direction: deadband them, and square the magnitude for finer control.
+          double linearMagnitude =
+              MathUtil.applyDeadband(
+                  Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
+                  driveConstants.driverDeadband);
+          Rotation2d linearDirection =
+              new Rotation2d(xSupplier.getAsDouble(), ySupplier.getAsDouble());
+
+          double omega =
+              MathUtil.applyDeadband(omegaSupplier.getAsDouble(), driveConstants.driverDeadband);
+          linearMagnitude *= linearMagnitude;
+          // #else
+          // double linearMagnitude = 0.0;
+          // Rotation2d linearDirection = Rotation2d.ZERO;
+          // double omega = 0.0;
+          // #endstudent
 
           // Calculate new linear velocities
 
@@ -136,8 +145,7 @@ public final class V3_HorseDriveCommands {
               new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular)
                   .toRobotRelative(AllianceFlipUtil.apply(rotationSupplier.get()));
           // #else
-          // ChassisVelocities chassisSpeeds = new ChassisVelocities(fieldRelativeXVel,
-          // fieldRelativeYVel, angular);
+          // ChassisVelocities chassisSpeeds = new ChassisVelocities(fieldRelativeXVel, fieldRelativeYVel, angular);
           // #endstudent
 
           Logger.recordOutput("Drive/JoystickDrive/chassisSpeeds", chassisSpeeds);
@@ -258,32 +266,6 @@ public final class V3_HorseDriveCommands {
                 new ChassisVelocities(0.0, 0.0, omega.getAsDouble())
                     .toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))),
         drive);
-  }
-
-  /**
-   * How hard the driver is pushing the drive stick, and which way: a vector whose length goes from
-   * 0 (not pushed, or only pushed a little) to 1 (all the way).
-   */
-  public static Translation2d shapeStick(double x, double y, double deadband) {
-    // #student 10-deadband Turn the stick into a magnitude and a direction: deadband the magnitude, and square it for finer control.
-    double linearMagnitude = MathUtil.applyDeadband(Math.hypot(x, y), deadband);
-    Rotation2d linearDirection = new Rotation2d(x, y);
-    linearMagnitude *= linearMagnitude;
-    return new Translation2d(linearMagnitude, linearDirection);
-    // #else
-    // return Translation2d.ZERO;
-    // #endstudent
-  }
-
-  /**
-   * How hard the driver is pushing the turn stick, from -1 to 1, with small pushes counted as none.
-   */
-  public static double shapeTurn(double omega, double deadband) {
-    // #student 10-deadband Deadband the turn stick too.
-    return MathUtil.applyDeadband(omega, deadband);
-    // #else
-    // return 0.0;
-    // #endstudent
   }
 
   public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {

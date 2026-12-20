@@ -45,10 +45,10 @@ once and never change.
 
 <Exercise title="Intake: wiring it in" course="horse" lesson="26-intake-wiring" file="src/main/java/first/robot/v3_Horse/V3_HorseRobotContainer.java">
 
-1. **The simulated one.** In `simIntake(manualExtend)`, return the intake with five simulated IOs and the trigger. Check
-   each one's constants against its number in the picture.
+1. **The simulated one.** In the SIM case, build `intake` with five simulated IOs and the trigger. Check each one's
+   constants against its number in the picture.
 
-2. **The real one.** Do the same in `realIntake(manualExtend)`, with hardware IO.
+2. **The real one.** Do the same in the real robot's case, with hardware IO.
 
    ✅ **Check:** **Build** succeeds. Read both lists once more: left with left, right with right.
 
@@ -66,7 +66,7 @@ Rollers use <Api name="GenericRollerIOSim" /> and extensions use <Api name="Exte
 
 <Hint title="Hint 2">
 
-The trigger is already a supplier: the container passes `() -> driver.getRightTriggerAxis()` in as `manualExtend`. Pass it straight on.
+A supplier is a lambda that returns a value: `() -> something()`. The controller has a method that returns how far the right trigger is squeezed.
 
 </Hint>
 

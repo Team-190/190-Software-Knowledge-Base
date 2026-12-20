@@ -1,12 +1,8 @@
 package first.robot.lessons;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import edu.wpi.team190.gompeilib.subsystems.vision.Vision;
-import edu.wpi.team190.gompeilib.subsystems.vision.camera.CameraStaticLimelight;
-import first.robot.v3_Horse.V3_HorseRobotContainer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -17,11 +13,12 @@ class L49VisionWiringTest extends HorseLessonTest {
   @Test
   @DisplayName("On the real robot, vision uses both Limelights")
   void twoCameras() {
-    Vision vision = V3_HorseRobotContainer.realVision(new RecordingDrive());
-    assertNotNull(vision, "realVision() should build the cameras.");
-    assertEquals(2, vision.getCameras().length, "Horse has two Limelights: the shooter's and the left one.");
-    for (Object camera : vision.getCameras()) {
-      assertInstanceOf(CameraStaticLimelight.class, camera, "Both are Limelights bolted to the robot (static).");
+    for (int i = 0; i < 2; i++) {
+      assertEquals(
+          "CameraStaticLimelight",
+          realPart("vision.cameras[" + i + "]"),
+          "Horse has two Limelights, the shooter's and the left one, both bolted to the robot (static).");
     }
+    assertNull(realPart("vision.cameras[2]"), "Horse has only two cameras.");
   }
 }

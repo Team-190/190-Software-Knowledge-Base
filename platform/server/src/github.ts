@@ -11,6 +11,10 @@ import {
   type ToolchainHost,
   type UpdatePr,
 } from './toolchain-updates.js';
+import { LESSON_BRANCH_PREFIX, LESSON_STAMP_PATH, parseLessonStamp, type LessonHost, type Tree } from './lesson-updates.js';
+
+/** Toolchain- and lesson-update PRs on student repos, through one GitHub client. */
+export type UpdateHost = ToolchainHost & LessonHost;
 
 export type GitHubUser = { id: number; login: string; name: string | null };
 
@@ -190,7 +194,7 @@ export class GitHub {
   }
 
   /** Reads template toolchains and opens/merges update PRs on student repos (toolchain-updates.ts). */
-  async toolchainHost(): Promise<ToolchainHost> {
+  async toolchainHost(): Promise<UpdateHost> {
     return octokitToolchainHost(await this.octokit(), this.config.GITHUB_ORG);
   }
 
@@ -348,10 +352,10 @@ export function noreplyEmail(user: GitHubUser): string {
 }
 
 /**
- * ToolchainHost on the GitHub API (toolchain-updates.ts). Uses the Git Data API so nothing is
+ * ToolchainHost and LessonHost on the GitHub API (toolchain-updates.ts, lesson-updates.ts). Uses the Git Data API so nothing is
  * cloned: blobs are copied from the template into the student repo, then one commit on top of main.
  */
-export function octokitToolchainHost(gh: Octokit, org: string): ToolchainHost {
+export function octokitToolchainHost(gh: Octokit, org: string): UpdateHost {
   const split = (full: string) => {
     const [owner, repo] = full.includes('/') ? full.split('/') : [org, full];
     return { owner, repo };
@@ -362,6 +366,11 @@ export function octokitToolchainHost(gh: Octokit, org: string): ToolchainHost {
     const { data: tree } = await gh.rest.git.getTree({ owner: org, repo, tree_sha: commit.tree.sha, recursive: 'true' });
     return { commitSha: ref.object.sha, treeSha: commit.tree.sha, entries: tree.tree };
   };
+  type Entry = { path?: string; type?: string; sha?: string; mode?: string };
+  const toTree = (entries: Entry[]): Tree =>
+    new Map(entries.filter((e) => e.type === 'blob' && e.path && e.sha).map((e) => [e.path!, { sha: e.sha!, mode: e.mode ?? '100644' }]));
+  const treeAt = async (owner: string, repo: string, treeSha: string) =>
+    toTree((await gh.rest.git.getTree({ owner, repo, tree_sha: treeSha, recursive: 'true' })).data.tree);
   const readText = async (owner: string, repo: string, filePath: string, ref?: string) => {
     try {
       const { data } = await gh.rest.repos.getContent({ owner, repo, path: filePath, ...(ref ? { ref } : {}) });
@@ -421,7 +430,8 @@ export function octokitToolchainHost(gh: Octokit, org: string): ToolchainHost {
 
     async listUpdatePrs(repo) {
       const prs = await gh.paginate(gh.rest.pulls.list, { owner: org, repo, state: 'open', per_page: 100 });
-      return prs.filter((p) => p.head.ref.startsWith(UPDATE_BRANCH_PREFIX) && p.head.repo?.full_name === `${org}/${repo}`).map(toPr);
+      const ours = (ref: string) => ref.startsWith(UPDATE_BRANCH_PREFIX) || ref.startsWith(LESSON_BRANCH_PREFIX);
+      return prs.filter((p) => ours(p.head.ref) && p.head.repo?.full_name === `${org}/${repo}`).map(toPr);
     },
 
     async closeUpdatePr(repo, pr) {
@@ -456,6 +466,47 @@ export function octokitToolchainHost(gh: Octokit, org: string): ToolchainHost {
       }
       const { data: pr } = await gh.rest.pulls.create({ owner: org, repo, base: 'main', head: o.branch, title: o.title, body: o.body });
       return toPr(pr);
+    },
+
+    async readTemplate(template) {
+      const { owner, repo } = split(template);
+      const tree = async (branch: string) => {
+        try {
+          const { data: ref } = await gh.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+          const { data: commit } = await gh.rest.git.getCommit({ owner, repo, commit_sha: ref.object.sha });
+          return { commit: ref.object.sha, files: await treeAt(owner, repo, commit.tree.sha) };
+        } catch (err) {
+          if ((err as { status?: number }).status === 404) return undefined;
+          throw err;
+        }
+      };
+      const main = await tree('main');
+      if (!main) return undefined;
+      const tc = await tree(TOOLCHAIN_BRANCH);
+      return { ...main, toolchainPaths: new Set(tc?.files.keys() ?? []) };
+    },
+
+    async readMain(repo) {
+      const { entries } = await mainTree(repo);
+      return toTree(entries);
+    },
+
+    async readRootTree(repo) {
+      // Commits come newest first: the last page of one-per-page is the first commit.
+      const first = await gh.rest.repos.listCommits({ owner: org, repo, sha: 'main', per_page: 1 });
+      const last = /[?&]page=(\d+)>; rel="last"/.exec(first.headers.link ?? '');
+      const root = last ? (await gh.rest.repos.listCommits({ owner: org, repo, sha: 'main', per_page: 1, page: Number(last[1]) })).data[0] : first.data[0];
+      return treeAt(org, repo, root.commit.tree.sha);
+    },
+
+    async readLessonStamp(repo) {
+      return parseLessonStamp(await readText(org, repo, LESSON_STAMP_PATH, 'main'));
+    },
+
+    async readBlob(template, sha) {
+      const { owner, repo } = split(template);
+      const { data } = await gh.rest.git.getBlob({ owner, repo, file_sha: sha });
+      return Buffer.from(data.content, 'base64');
     },
 
     async mergeUpdatePr(repo, pr) {

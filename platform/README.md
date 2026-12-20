@@ -254,6 +254,26 @@ await fetch('https://api.frc190code.com/api/mentor/toolchain-updates?dryRun=1', 
 This needs the App's **Pull requests: read and write** permission. An App created before it was added
 lacks it: the setup page says so and links to where to add and accept it.
 
+### Lesson updates
+
+Lesson changes (a reworded TODO, a moved method, new lesson tests) reach existing student repos the
+same way. When CI republishes a template's `main`, the webhook (and the 30 s startup check) opens a PR
+(branch `lesson-update/<template commit>`, title **Update lesson files**) on every student repo that
+has a lesson file **the student hasn't changed** and the template has. A file counts as unchanged when
+it still matches what the repo started with: its first commit, or the versions the last merged lesson
+update recorded in `.frc190/lessons.json`. Files the student edited are left alone and listed in the
+PR. Toolchain files and `.frc190/` are never touched (toolchain updates own them). Students get the
+same **Apply** notification; Apply works the PR out again first, so edits made since it opened are kept.
+
+A partial update can stop the tests compiling: if a lesson test now calls a method that moved into a
+file the student had already edited (for example a new `Constants.modeFor`), that file has to be reset
+to its lesson start, or the change made by hand. Preview before publishing a big lesson change:
+
+```js
+await fetch('https://api.frc190code.com/api/mentor/lesson-updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
+// drop dryRun=1 to open the PRs; add &course=horse for one course; GET shows the last run
+```
+
 Then on the server: `docker pull ghcr.io/team-190/frc190-training-runner:latest`.
 
 ## Load test (sizing the server)
@@ -361,7 +381,7 @@ checksums in `training/toolchain.json` → `vscode`. It works the way CodeRunner
   come **WPILib: Simulate Robot Code** (F5), **Debug Robot Code**, **Build Robot Code**, **Stop
   Simulation** (Shift+F5), **Open Driver Station / AdvantageScope / PathPlanner / API Docs**,
   **Look Up in API Docs** (Ctrl+Shift+D), **Save Checkpoint**, **Reset File to the Start of a
-  Lesson**, **Apply Toolchain Update**, and **Open Another Project…** (Ctrl+R). The editor-title W
+  Lesson**, **Apply Project Update**, and **Open Another Project…** (Ctrl+R). The editor-title W
   button lists them, and status bar items show the sim and open the tools. Builds go through the
   server's queue (`MAX_CONCURRENT_BUILDS`). The real `vscode-wpilib` extension isn't installed:
   its Simulate, Deploy and tool commands expect a desktop WPILib install.

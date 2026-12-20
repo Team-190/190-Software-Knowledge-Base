@@ -1,0 +1,37 @@
+# A student's answer: an if/else instead of one case per mode.
+--- src/main/java/first/robot/Robot.java
++++ src/main/java/first/robot/Robot.java
+@@ -3,6 +3,7 @@ package first.robot;
+ import com.ctre.phoenix6.SignalLogger;
+ import com.pathplanner.lib.pathfinding.Pathfinding;
+ import edu.wpi.team190.gompeilib.core.GompeiLib;
++import edu.wpi.team190.gompeilib.core.robot.RobotMode;
+ import edu.wpi.team190.gompeilib.core.robot.RobotContainer;
+ import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
+ import edu.wpi.team190.gompeilib.core.utility.phoenix.PhoenixUtil;
+@@ -96,18 +97,15 @@ public class Robot extends LoggedRobot {
+     }
+ 
+     // Set up data receivers & replay source
+-    switch (Constants.getMode()) {
++    RobotMode mode = Constants.getMode();
++    if (mode != RobotMode.REPLAY) {
++      // Live values in every mode but replay; a log file only on the real robot.
++      Logger.addDataReceiver(new NT4Publisher());
++      if (mode == RobotMode.REAL) Logger.addDataReceiver(new WPILOGWriter());
++    }
++    switch (mode) {
+       case REAL:
+-        // Running on a real robot, log to a USB stick ("/U/logs")
+-        Logger.addDataReceiver(new WPILOGWriter());
+-        Logger.addDataReceiver(new NT4Publisher());
+-        break;
+-
+       case SIM:
+-        // Running a physics simulator, log to NT
+-        // setUseTiming(false);
+-        Logger.addDataReceiver(new NT4Publisher());
+-        // setting up maple sim field
+         break;
+ 
+       case REPLAY:

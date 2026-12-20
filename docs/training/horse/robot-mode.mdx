@@ -38,13 +38,11 @@ it's running on real hardware. Look closely: one clue alone isn't always enough.
 
 <Exercise title="Which robot is this?" course="horse" lesson="01-robot-mode" file="src/main/java/first/robot/Constants.java">
 
-1. **Find your TODOs.** Open `Constants.java` in the IDE. There are two `TODO(01-robot-mode)` comments: one in
-   `getMode()`, and one in `modeFor(robot, isReal)`, which `getMode()` asks. Read both, and the
-   placeholders under them. `modeFor`'s placeholder always returns the same mode; your job is to
+1. **Find your TODO.** Open `Constants.java` in the IDE and find `getMode()`. Read the `TODO(01-robot-mode)` comment
+   and the placeholder under it. The placeholder always returns the same mode; your job is to
    make it decide.
 
-2. **Know your cases.** Open `RobotConfig.java` and find the type of `ROBOT` (it's also the type of `modeFor`'s
-   `robot`). List every value it can have. Next to
+2. **Know your cases.** Open `RobotConfig.java` and find the type of `ROBOT`. List every value it can have. Next to
    each one, write (in a comment, or on paper) which mode or modes it can mean. Use the picture.
 
    <Why>
@@ -61,13 +59,12 @@ it's running on real hardware. Look closely: one clue alone isn't always enough.
 
    ✅ **Check:** You can name the method and say what it returns on a laptop running the simulator.
 
-4. **Pass both clues.** In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
+4. **Write the decision.** One way to write it is a `switch` on the robot type with one `case` per value. For the case
+   that can mean two modes, use the method you found and a `? :` to choose between them. Any
+   other way that picks the right mode for every case works too.
 
-5. **Write the switch.** In `modeFor`, write a `switch` on `robot` with one `case` per value. For the case that can mean
-   two modes, use `isReal` and a `? :` to choose between them.
-
-6. **Cover every path.** Add a `default` so the method always returns something, even if someone adds a new robot
-   type later.
+5. **Cover every path.** Make sure the method always returns something, even if someone adds a new robot type later
+   (in a `switch`, that's a `default`).
 
    ✅ **Check:** **Build** shows no red squiggles in `Constants.java`.
 
@@ -79,7 +76,7 @@ Open each hint only after you've tried the one before it.
 
 <Hint title="Hint 1">
 
-A `switch (robot)` with one `case` per robot type reads nicely here.
+A `switch (RobotConfig.ROBOT)` with one `case` per robot type reads nicely here.
 
 </Hint>
 
@@ -99,8 +96,7 @@ Each case can `return` straight away. One of them needs a `? :` (ternary) to cho
 
 **Build**, then **Simulate**. The console should print no errors and AdvantageKit should log
 that it's running in SIM. (Your project's `RobotConfig.ROBOT` is set to `V3_Horse_SIM`.)
-
-Then run **Check my lesson**. Its tests ask `modeFor` about every robot type, on and off real
+Then run **Check my lesson**. It asks your `getMode()` about every robot type, on and off real
 hardware, which the simulator alone can't show you.
 
 <CheckLesson course="horse" lesson="01-robot-mode" />

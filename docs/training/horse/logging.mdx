@@ -41,9 +41,8 @@ The wheel's speed already happened, so it can't change. What the code decides ca
 
 <Exercise title="Where do the logs go?" course="horse" lesson="02-logging" file="src/main/java/first/robot/Robot.java">
 
-1. **Find the mode switch.** In `Robot.java`, find `addDataReceivers(mode)` with the `switch (mode)` and your TODO inside.
-   The constructor calls it just *before* `Logger.start()`: receivers have to be added before the
-   logger starts.
+1. **Find the mode switch.** In `Robot.java`'s constructor, find the `switch (Constants.getMode())` with your TODO inside.
+   Notice `Logger.start()` *below* it: everything you add has to happen before that line.
 
 2. **Meet the Logger.** Open AdvantageKit's `Logger` in the docs. Find the method that adds a **data receiver**, and
    read its parameter type. Then find the method that sets a **replay source**.
@@ -93,7 +92,7 @@ For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setRepla
 
 <Hint title="Hint 3">
 
-`addDataReceivers` runs *before* `Logger.start()`, so the receivers are in place when logging begins.
+The receivers are added *before* `Logger.start()`, which is already below your TODO.
 
 </Hint>
 

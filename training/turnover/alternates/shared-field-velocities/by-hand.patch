@@ -1,0 +1,18 @@
+# A student's answer: the deadband written out by hand, without MathUtil.
+--- src/main/java/first/robot/commands/shared/DriveCommands.java
++++ src/main/java/first/robot/commands/shared/DriveCommands.java
+@@ -80,10 +80,10 @@ public final class DriveCommands {
+     return Commands.run(
+         () -> {
+           // Apply deadband
+-          double linearMagnitude =
+-              MathUtil.applyDeadband(
+-                  Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble()),
+-                  driveConstants.driverDeadband);
++          double db = driveConstants.driverDeadband;
++          double push = Math.hypot(xSupplier.getAsDouble(), ySupplier.getAsDouble());
++          // Ignore pushes inside the deadband, and stretch the rest so a full push is still 1.
++          double linearMagnitude = push < db ? 0.0 : (Math.min(push, 1.0) - db) / (1.0 - db);
+           Rotation2d linearDirection =
+               new Rotation2d(xSupplier.getAsDouble(), ySupplier.getAsDouble());
+ 

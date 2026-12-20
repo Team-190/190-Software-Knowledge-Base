@@ -20,11 +20,10 @@ lessons:
       It has two clues: `RobotConfig.ROBOT`, which says what this build is for, and WPILib, which knows if
       it's running on real hardware. Look closely: one clue alone isn't always enough.
     steps:
-      - title: Find your TODOs
+      - title: Find your TODO
         do: |
-          Open `Constants.java`. There are two TODOs: one in `getMode()`, and one in `modeFor(robot, isReal)`,
-          which `getMode()` asks. `modeFor`'s placeholder always returns the same mode. Your job is to make it
-          decide.
+          Open `Constants.java` and find `getMode()`. The placeholder always returns the same mode. Your job is
+          to make it decide.
       - title: Know your cases
         do: |
           Open `RobotConfig.java` and list every robot type. There are several, because this code also ran on
@@ -34,12 +33,12 @@ lessons:
         do: |
           Open `RobotBase` and find a **static** method that tells you whether the code is on real hardware.
         look: RobotBase
-      - title: Pass both clues
-        do: In `getMode()`, hand `modeFor` this build's robot type and the answer from the method you found.
-      - title: Write the switch
+      - title: Write the decision
         do: |
-          In `modeFor`, switch on `robot`. Robot types that mean the same thing can share a `case`. For the ones
-          that can mean two modes, use `isReal`. Add a `default`, so the method always returns something.
+          One way is a `switch` on the robot type, where robot types that mean the same thing share a `case`.
+          For the ones that can mean two modes, use the method you found. Any other way that picks the right
+          mode for every robot type works too. Make sure the method always returns something (in a `switch`,
+          that's a `default`).
         checkpoint: "**Build** shows no red squiggles in `Constants.java`."
     hints:
       - One `case` can list several values, separated by commas.
@@ -48,9 +47,9 @@ lessons:
       - "One of the cases needs a `? :` (ternary) to choose between two modes."
     check: |
       **Build**, then **Simulate**. The console shows no errors, and AdvantageKit logs that it's running in SIM.
-      (Your project's `RobotConfig.ROBOT` is set to `{{Enum}}_SIM`.) Then run **Check my lesson**. Its tests
-      ask `modeFor` about real and simulator builds, on and off real hardware, which the simulator alone can't
-      show you.
+      (Your project's `RobotConfig.ROBOT` is set to `{{Enum}}_SIM`.)
+      Then run **Check my lesson**. It asks your `getMode()` about every robot type, on and off real
+      hardware, which the simulator alone can't show you.
   shared-logging:
     title: Where do the logs go?
     time: 20 min
@@ -73,8 +72,8 @@ lessons:
     steps:
       - title: Find the mode switch
         do: |
-          In `Robot.java`, find `addDataReceivers(mode)` and your TODO inside. It runs before `Logger.start()`:
-          everything you add has to happen before the logger starts.
+          In `Robot.java`'s constructor, find your TODO. `Logger.start()` comes *after* it: everything you add has
+          to happen before that line.
       - title: Meet the Logger
         do: |
           Find the method that adds a **data receiver**, and read its parameter type. Then find the one that sets
@@ -85,7 +84,7 @@ lessons:
         look: WPILOGWriter
       - title: Set up REPLAY
         do: |
-          Replay reads an old log and writes a new one. One `LogFileUtil` method asks which
+          Replay reads an old log and writes a new one, as fast as it can. One `LogFileUtil` method asks which
           log to replay, and another makes a new file name next to it. The class that *reads* a log has a name
           that mirrors the writer's.
         look: LogFileUtil
@@ -97,7 +96,7 @@ lessons:
         <Api name="Logger#addDataReceiver" /> adds a receiver. AdvantageKit gives you <Api name="WPILOGWriter" /> (files) and <Api name="NT4Publisher" /> (live).
       - |
         For replay: <Api name="LogFileUtil#findReplayLog" />, <Api name="Logger#setReplaySource" /> with a <Api name="WPILOGReader" />, and <Api name="LogFileUtil#addPathSuffix" /> for the new file name.
-      - "Running replay as fast as it can is already done for you, right after `addDataReceivers`."
+      - "`setUseTiming(false)` is the robot's own method. It means: don't wait 20 ms between loops."
     check: |
       Simulate, then open **📈 AdvantageScope**: `AdvantageKit/...` fields appear live. (The placeholder already
       does that much. The REAL and REPLAY cases you have to get right by reading.) Then run **Check my
@@ -325,10 +324,8 @@ lessons:
 
       The simulator won't catch a mix-up either, because all four simulated corners are the same.
     steps:
-      - title: Find the SIM drive
-        do: |
-          In `{{Class}}RobotContainer`, find `simDrive()`. The `{{Enum}}_SIM` case calls it; your TODO is inside,
-          and the drivetrain you build is what it returns.
+      - title: Find the SIM case
+        do: In `{{Class}}RobotContainer`, find the TODO in the `{{Enum}}_SIM` case.
       - title: Read the constructor
         do: |
           Open `SwerveDrive` and find its constructor. Write its parameters down as a numbered list: type and name.
@@ -350,7 +347,7 @@ lessons:
           `{{Class}}RobotState` with matching shapes and pass them with `::`.
         why: The drive calls these whenever it needs them, so it always gets the latest pose.
     hints:
-      - "Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO. Yours is `return new SwerveDrive(...)`."
+      - "Look for another `drive = new SwerveDrive(...)` below the switch: it has the same shape with do-nothing IO."
       - |
         `new GyroIO() {}` is a <Api name="GyroIO" /> that does nothing. The constants are `{{Class}}Constants.DRIVE_CONSTANTS`; the modules are <Api name="SwerveModuleIOSim" />.
       - "The last two arguments are method references to RobotState's pose getter and pose reset."
@@ -378,12 +375,11 @@ lessons:
     steps:
       - title: Start from the sim version
         do: |
-          The `{{Enum}}` case calls `realGyro()`, then hands that gyro to `realDrive(gyro)`. Copy your SIM drive
-          into `realDrive`. Everything that isn't IO stays the same, and the gyro is now the one passed in.
+          Copy your SIM drive into the `{{Enum}}` case. Everything that isn't IO stays the same.
       - title: The real gyro
         do: |
           On `GyroIO`'s page, look for "All Known Implementing Classes" and find the Pigeon 2 one. Its constructor
-          wants something besides the constants. `realGyro()` returns it.
+          wants something besides the constants. Build it first, into the `gyroIO` variable.
         look: GyroIOPigeon2
       - title: The real modules
         do: Find the module IO for TalonFX motors and check that its constructor matches the sim one.
@@ -418,9 +414,7 @@ lessons:
       So split the left stick into **how far** it's pushed and **which way**. Only "how far" gets changed.
     steps:
       - title: Find the placeholders
-        do: |
-          In `DriveCommands`, find `shapeStick(...)` and `shapeTurn(...)`. `joystickDrive(...)` calls both every
-          loop, with the sticks and the deadband size.
+        do: In `DriveCommands.joystickDrive(...)`, find `linearMagnitude`, `linearDirection` and `omega`.
       - title: The stick as a vector
         do: |
           The left stick's x and y make a vector. Its length is how hard the driver pushes. Java's `Math` class has
@@ -428,19 +422,14 @@ lessons:
           haven't met it.
       - title: Deadband, then square
         do: |
-          Find WPILib's deadband helper and read its parameters. The deadband size is passed in. After the
-          deadband, square how far it's pushed.
+          Find WPILib's deadband helper and read its parameters. The deadband size is in `driveConstants`. After
+          the deadband, square how far it's pushed.
         look: MathUtil#applyDeadband
       - title: The direction
         do: "`Rotation2d` can be built straight from an (x, y) direction. Check its constructors."
         look: Rotation2d
-      - title: Hand it back
-        do: |
-          `shapeStick` returns one `Translation2d`: an arrow as long as the squared push, pointing the way the
-          stick points. Check its constructors for one that takes a length and a direction.
-        look: Translation2d
       - title: Rotation input
-        do: In `shapeTurn`, apply the same deadband to the rotation stick.
+        do: Apply the same deadband to the rotation stick for `omega`.
         checkpoint: "**Build** succeeds. You'll drive with it after lesson 16."
     hints:
       - |
@@ -448,8 +437,9 @@ lessons:
       - |
         A <Api name="Rotation2d" /> has a constructor that takes an (x, y) pair.
     check: |
-      You'll drive with this after lesson 16. For now, Build, then run **Check my lesson**: it pushes the
-      sticks a little, halfway and all the way, and checks what comes out.
+      You'll drive with this after lesson 16. For now, Build. Your deadband only reaches the drivetrain
+      once the next lesson turns it into speeds, so that lesson's **Check my lesson** checks it: it pushes
+      the sticks a little, halfway and all the way.
   shared-field-velocities:
     title: From stick to speed
     time: 15 min

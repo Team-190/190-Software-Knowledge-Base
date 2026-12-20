@@ -18,7 +18,9 @@
 //   tests [course...]          for courses with "tests": true, run the per-lesson JUnit tests (tagged
 //                              with the lesson id) on every snapshot: at <lesson>-start, every
 //                              earlier lesson's tests pass and that lesson's own tests fail; at
-//                              final, all pass. Lists the lessons that have no tests yet.
+//                              final, all pass; and every other correct answer in
+//                              <course>/alternates/<lesson>/*.patch (a diff against the finished
+//                              code) passes its lesson's tests. Lists the lessons with no tests yet.
 //   libraries [course...]      download every library the courses need (CI fills its Gradle cache with it)
 //   sim-check [course...] [--all]
 //                              build, then run tools/sim-smoke.mjs on the snapshots students
@@ -490,6 +492,36 @@ function lessonTests(courseIds) {
         } else console.log(`tests ${label}: ${lesson.id} ... ${r.failed} of ${r.passed + r.failed} fail, as they should`);
       }
     });
+    // Other correct answers (training/<course>/alternates/<lesson>/*.patch, each a diff against the
+    // finished code): a lesson's tests check what the code does, so they must pass these too.
+    const finalSnap = snaps.find((s) => s.name === 'final');
+    const altDir = path.join(course.dir, 'alternates');
+    for (const lessonId of fs.existsSync(altDir) ? fs.readdirSync(altDir).sort() : []) {
+      if (!course.lessons.some((l) => l.id === lessonId)) {
+        problems.push(`${id}/alternates/${lessonId}: no such lesson`);
+        continue;
+      }
+      for (const patch of fs.readdirSync(path.join(altDir, lessonId)).filter((f) => f.endsWith('.patch')).sort()) {
+        const label = `${id}/alternates/${lessonId}/${patch}`;
+        fs.rmSync(path.join(work, 'src'), { recursive: true, force: true });
+        fs.cpSync(path.join(finalSnap.dir, 'src'), path.join(work, 'src'), { recursive: true });
+        try {
+          execFileSync('git', ['apply', '-p0', path.join(altDir, lessonId, patch)], { cwd: work, stdio: 'pipe' });
+        } catch (err) {
+          console.log(`tests ${label} ... DOESN'T APPLY\n${String(err.stderr ?? err)}`);
+          problems.push(`${label}: doesn't apply to the finished code any more`);
+          continue;
+        }
+        const r = runTagged(work, lessonId);
+        if (!r.compiled) {
+          console.log(`tests ${label} ... DIDN'T COMPILE\n${r.output}`);
+          problems.push(`${label}: didn't compile`);
+        } else if (r.failed || !r.passed) {
+          console.log(`tests ${label} ... FAILED\n${r.failures.map((f) => `    ${f}`).join('\n')}`);
+          problems.push(`${label}: a correct answer written another way should pass ${lessonId}'s tests`);
+        } else console.log(`tests ${label} ... ${r.passed} pass`);
+      }
+    }
     if (untested.length) console.log(`${id}: ${untested.length} lesson(s) have no tests yet: ${untested.join(', ')}`);
   }
   if (problems.length) {

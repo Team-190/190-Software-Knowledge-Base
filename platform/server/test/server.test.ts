@@ -264,7 +264,7 @@ describe('server', () => {
     expect(open.statusCode).toBe(200);
     expect(await event).toEqual({ type: 'git', event: 'toolchain-update' });
     const status = await app.inject({ method: 'GET', url: '/api/workspaces/xrp/status', cookies });
-    expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1' });
+    expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1', kind: 'toolchain' });
   });
 
   it('refuses a sign-in whose GitHub profile has no name', async () => {

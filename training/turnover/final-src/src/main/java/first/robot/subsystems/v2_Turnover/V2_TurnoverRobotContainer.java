@@ -72,7 +72,6 @@ import first.robot.util.command.ContinuousConditionalCommand;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.littletonrobotics.junction.Logger;
@@ -110,117 +109,49 @@ public class V2_TurnoverRobotContainer implements RobotContainer {
 
   private final Map<LoggedNetworkBoolean, PathAdjustmentMode> pathAdjustmentModeMap;
 
-  /** The real robot's gyro, a Pigeon 2. (null means: use a stand-in that does nothing.) */
-  public static GyroIO realGyro() {
-    // #student real-drive Build the Pigeon 2 gyro IO. It tells RobotState when the heading was read.
-    return new GyroIOPigeon2(
-        V2_TurnoverConstants.DRIVE_CONSTANTS, V2_TurnoverRobotState::setHeadingUpdateTimestamp);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The real robot's drivetrain, reading {@code gyro}. (null means: use a stand-in that does
-   * nothing.)
-   */
-  public static SwerveDrive realDrive(GyroIO gyro) {
-    // #student real-drive Build the SwerveDrive with the gyro and a SwerveModuleIOTalonFX for each corner.
-    return new SwerveDrive(
-        V2_TurnoverConstants.DRIVE_CONSTANTS,
-        gyro,
-        new SwerveModuleIOTalonFX(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOTalonFX(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOTalonFX(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOTalonFX(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V2_TurnoverRobotState::getGlobalPose,
-        V2_TurnoverRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The simulated drivetrain. (null means: use a stand-in that does nothing.) */
-  public static SwerveDrive simDrive() {
-    // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
-    return new SwerveDrive(
-        V2_TurnoverConstants.DRIVE_CONSTANTS,
-        new GyroIO() {},
-        new SwerveModuleIOSim(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOSim(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOSim(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOSim(
-            V2_TurnoverConstants.DRIVE_CONSTANTS,
-            V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V2_TurnoverRobotState::getGlobalPose,
-        V2_TurnoverRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The real robot's intake; {@code fastIntake} is the fast-intake button. (null means: use a
-   * stand-in that does nothing.)
-   */
-  public static Intake realIntake(BooleanSupplier fastIntake) {
-    // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-    return new Intake(
-        new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-        new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
-        fastIntake,
-        new Intake.IntakeStateSetter(
-            V2_TurnoverRobotState.getLedStates()::setIntakeIn,
-            V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
-            s -> {},
-            V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The simulated intake; {@code fastIntake} is the fast-intake button. (null means: use a stand-in
-   * that does nothing.)
-   */
-  public static Intake simIntake(BooleanSupplier fastIntake) {
-    // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-    return new Intake(
-        new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-        new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
-        fastIntake,
-        new Intake.IntakeStateSetter(
-            V2_TurnoverRobotState.getLedStates()::setIntakeIn,
-            V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
-            s -> {},
-            V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
   public V2_TurnoverRobotContainer() {
 
     if (Constants.getMode() != RobotMode.REPLAY) {
       switch (RobotConfig.ROBOT) {
         case V2_TURNOVER:
-          gyroIO = realGyro();
-          drive = realDrive(gyroIO);
-          intake = realIntake(driver.leftBumper());
+          // #student real-drive Build the Pigeon 2 gyro IO and the SwerveDrive with a SwerveModuleIOTalonFX for each corner.
+          gyroIO =
+              new GyroIOPigeon2(
+                  V2_TurnoverConstants.DRIVE_CONSTANTS,
+                  V2_TurnoverRobotState::setHeadingUpdateTimestamp);
+          drive =
+              new SwerveDrive(
+                  V2_TurnoverConstants.DRIVE_CONSTANTS,
+                  gyroIO,
+                  new SwerveModuleIOTalonFX(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOTalonFX(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V2_TurnoverRobotState::getGlobalPose,
+                  V2_TurnoverRobotState::resetPose);
+          // #else
+          // #endstudent
+          // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+          intake =
+              new Intake(
+                  new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+                  new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
+                  driver.leftBumper(),
+                  new Intake.IntakeStateSetter(
+                      V2_TurnoverRobotState.getLedStates()::setIntakeIn,
+                      V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                      s -> {},
+                      V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
+          // #else
+          // #endstudent
           // #student clopper-wiring Build the clopper for the real robot (TalonFX IOs): roller floor, tunnel top, tunnel bottom, side rollers.
           clopper =
               new V2_TurnoverClopper(
@@ -275,8 +206,40 @@ public class V2_TurnoverRobotContainer implements RobotContainer {
           new V2_TurnoverCANdle();
           break;
         case V2_TURNOVER_SIM:
-          drive = simDrive();
-          intake = simIntake(driver.leftBumper());
+          // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+          drive =
+              new SwerveDrive(
+                  V2_TurnoverConstants.DRIVE_CONSTANTS,
+                  new GyroIO() {},
+                  new SwerveModuleIOSim(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOSim(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOSim(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOSim(
+                      V2_TurnoverConstants.DRIVE_CONSTANTS,
+                      V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V2_TurnoverRobotState::getGlobalPose,
+                  V2_TurnoverRobotState::resetPose);
+          // #else
+          // #endstudent
+          // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+          intake =
+              new Intake(
+                  new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+                  new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
+                  driver.leftBumper(),
+                  new Intake.IntakeStateSetter(
+                      V2_TurnoverRobotState.getLedStates()::setIntakeIn,
+                      V2_TurnoverRobotState.getLedStates()::setIntakeCollecting,
+                      s -> {},
+                      V2_TurnoverRobotState.getLedStates()::setIntakeSlowRolling));
+          // #else
+          // #endstudent
           // #student clopper-wiring Build the clopper for simulation (Sim IOs): roller floor, tunnel top, tunnel bottom, side rollers.
           clopper =
               new V2_TurnoverClopper(

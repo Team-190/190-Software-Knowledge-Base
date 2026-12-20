@@ -55,7 +55,6 @@ import first.robot.util.CV2_input.XKeysInput;
 import first.robot.util.CV2_input.XboxElite2Input;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
@@ -102,115 +101,35 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
   private final BooleanEntry rightTrenchEntry =
       pathAdjustmentTable.getBooleanTopic("Right Trench").getEntry(false);
 
-  /** The real robot's gyro, a Pigeon 2. (null means: use a stand-in that does nothing.) */
-  public static GyroIO realGyro() {
-    // #student real-drive Build the Pigeon 2 gyro IO. It tells RobotState when the heading was read.
-    return new GyroIOPigeon2(
-        V1_DoomSpiralConstants.DRIVE_CONSTANTS, V1_DoomSpiralRobotState::setHeadingUpdateTimestamp);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The real robot's drivetrain, reading {@code gyro}. (null means: use a stand-in that does
-   * nothing.)
-   */
-  public static SwerveDrive realDrive(GyroIO gyro) {
-    // #student real-drive Build the SwerveDrive with the gyro and a SwerveModuleIOTalonFX for each corner.
-    return new SwerveDrive(
-        V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-        gyro,
-        new SwerveModuleIOTalonFX(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOTalonFX(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOTalonFX(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOTalonFX(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V1_DoomSpiralRobotState::getGlobalPose,
-        V1_DoomSpiralRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /** The simulated drivetrain. (null means: use a stand-in that does nothing.) */
-  public static SwerveDrive simDrive() {
-    // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
-    return new SwerveDrive(
-        V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-        new GyroIO() {},
-        new SwerveModuleIOSim(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
-        new SwerveModuleIOSim(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
-        new SwerveModuleIOSim(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
-        new SwerveModuleIOSim(
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS,
-            V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
-        V1_DoomSpiralRobotState::getGlobalPose,
-        V1_DoomSpiralRobotState::resetPose);
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The real robot's intake; {@code fastIntake} is the fast-intake button. (null means: use a
-   * stand-in that does nothing.)
-   */
-  public static Intake realIntake(BooleanSupplier fastIntake) {
-    // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-    return new Intake(
-        new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-        new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
-        fastIntake,
-        new Intake.IntakeStateSetter(
-            V1_DoomSpiralRobotState.getLedStates()::setIntakeIn,
-            V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
-            V1_DoomSpiralRobotState.getLedStates()::setSpitting,
-            s -> {}));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
-  /**
-   * The simulated intake; {@code fastIntake} is the fast-intake button. (null means: use a stand-in
-   * that does nothing.)
-   */
-  public static Intake simIntake(BooleanSupplier fastIntake) {
-    // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
-    return new Intake(
-        new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
-        new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
-        fastIntake,
-        new Intake.IntakeStateSetter(
-            V1_DoomSpiralRobotState.getLedStates()::setIntakeIn,
-            V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
-            V1_DoomSpiralRobotState.getLedStates()::setSpitting,
-            s -> {}));
-    // #else
-    // return null;
-    // #endstudent
-  }
-
   public V1_DoomSpiralRobotContainer() {
     if (Constants.getMode() != RobotMode.REPLAY) {
       switch (RobotConfig.ROBOT) {
         case V1_DOOMSPIRAL:
-          gyroIO = realGyro();
-          drive = realDrive(gyroIO);
+          // #student real-drive Build the Pigeon 2 gyro IO and the SwerveDrive with a SwerveModuleIOTalonFX for each corner.
+          gyroIO =
+              new GyroIOPigeon2(
+                  V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                  V1_DoomSpiralRobotState::setHeadingUpdateTimestamp);
+          drive =
+              new SwerveDrive(
+                  V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                  gyroIO,
+                  new SwerveModuleIOTalonFX(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOTalonFX(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOTalonFX(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V1_DoomSpiralRobotState::getGlobalPose,
+                  V1_DoomSpiralRobotState::resetPose);
+          // #else
+          // #endstudent
           // #student climber-wiring Build the Climber: a TalonFX arm IO, and the robot roll from the gyro.
           climber =
               new Climber(
@@ -218,7 +137,19 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
                   gyroIO.getRoll().asSupplier());
           // #else
           // #endstudent
-          intake = realIntake(driver.leftBumper());
+          // #student intake-wiring Build the Intake for the real robot (TalonFX IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+          intake =
+              new Intake(
+                  new GenericRollerIOTalonFX(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+                  new FourBarLinkageIOTalonFX(IntakeConstants.LINKAGE_CONSTANTS),
+                  driver.leftBumper(),
+                  new Intake.IntakeStateSetter(
+                      V1_DoomSpiralRobotState.getLedStates()::setIntakeIn,
+                      V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
+                      V1_DoomSpiralRobotState.getLedStates()::setSpitting,
+                      s -> {}));
+          // #else
+          // #endstudent
           // #student spindexer-wiring Build the spindexer for the real robot (TalonFX IOs): spindexer IO, kicker roller IO, feeder roller IO, and their names.
           spindexer =
               new V1_DoomSpiralSpindexer(
@@ -271,14 +202,46 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
           break;
 
         case V1_DOOMSPIRAL_SIM:
-          drive = simDrive();
+          // #student sim-drive Build the SwerveDrive for simulation: no gyro, and a SwerveModuleIOSim for each corner.
+          drive =
+              new SwerveDrive(
+                  V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                  new GyroIO() {},
+                  new SwerveModuleIOSim(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontLeft()),
+                  new SwerveModuleIOSim(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.frontRight()),
+                  new SwerveModuleIOSim(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backLeft()),
+                  new SwerveModuleIOSim(
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS,
+                      V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.backRight()),
+                  V1_DoomSpiralRobotState::getGlobalPose,
+                  V1_DoomSpiralRobotState::resetPose);
+          // #else
+          // #endstudent
           // swank = new V1_DoomSpiralSwank(new V1_DoomSpiralSwankIOTalonFXSim());
           // #student climber-wiring Build the Climber for sim: a simulated arm IO, and roll always 0.
           climber =
               new Climber(new ArmIOTalonFXSim(ClimberConstants.CLIMBER_CONSTANTS), Radians::zero);
           // #else
           // #endstudent
-          intake = simIntake(driver.leftBumper());
+          // #student intake-wiring Build the Intake for simulation (Sim IOs): roller IO, linkage IO, the fast-intake button (driver left bumper), and the LED state setters.
+          intake =
+              new Intake(
+                  new GenericRollerIOSim(IntakeConstants.INTAKE_ROLLER_CONSTANTS),
+                  new FourBarLinkageIOSim(IntakeConstants.LINKAGE_CONSTANTS),
+                  driver.leftBumper(),
+                  new Intake.IntakeStateSetter(
+                      V1_DoomSpiralRobotState.getLedStates()::setIntakeIn,
+                      V1_DoomSpiralRobotState.getLedStates()::setIntakeCollecting,
+                      V1_DoomSpiralRobotState.getLedStates()::setSpitting,
+                      s -> {}));
+          // #else
+          // #endstudent
           // #student spindexer-wiring Build the spindexer for simulation (Sim IOs): spindexer IO, kicker roller IO, feeder roller IO, and their names.
           spindexer =
               new V1_DoomSpiralSpindexer(

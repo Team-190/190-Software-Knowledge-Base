@@ -33,6 +33,7 @@ export interface ToolchainHost {
   readStamp(repo: string): Promise<Stamp | undefined>;
   /** Paths on the repo's main branch under the given prefix. */
   listPaths(repo: string, prefix: string): Promise<string[]>;
+  /** Open update PRs the server made: toolchain ones and lesson ones (lesson-updates.ts). */
   listUpdatePrs(repo: string): Promise<UpdatePr[]>;
   closeUpdatePr(repo: string, pr: UpdatePr): Promise<void>;
   /** Commits files (and deletions) on top of main to `branch` and opens a PR into main. */
@@ -136,7 +137,7 @@ export async function updateRepo(
     const current = await host.readStamp(repo);
     if (current?.fingerprint === target.stamp.fingerprint) return { repo, status: 'current' };
     const branch = updateBranch(target.stamp);
-    const open = await host.listUpdatePrs(repo);
+    const open = (await host.listUpdatePrs(repo)).filter((p) => p.branch.startsWith(UPDATE_BRANCH_PREFIX));
     const same = open.find((p) => p.branch === branch);
     if (same) return { repo, status: 'pending', pr: same.url };
     if (dryRun) return { repo, status: 'would-open' };
