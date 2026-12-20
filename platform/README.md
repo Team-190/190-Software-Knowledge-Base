@@ -379,8 +379,9 @@ checksums in `training/toolchain.json` → `vscode`. It works the way CodeRunner
 - **What the student's VS Code knows about the server.** The extension talks to the server over a
   second socket in the same folder (`server/src/control.ts`, one JSON message per line). Through it
   come **WPILib: Simulate Robot Code** (F5), **Debug Robot Code**, **Build Robot Code**, **Stop
-  Simulation** (Shift+F5), **Open Driver Station / AdvantageScope / PathPlanner / API Docs**,
-  **Look Up in API Docs** (Ctrl+Shift+D), **Save Checkpoint**, **Reset File to the Start of a
+  Simulation** (Shift+F5), **Open Driver Station / AdvantageScope / Elastic / PathPlanner / API
+  Docs** (Ctrl+Alt+Shift+D/A/E/P/H; H looks up the word under the cursor in a Java editor),
+  **Keyboard Shortcuts** (Ctrl+Alt+Shift+K), **Save Checkpoint**, **Reset File to the Start of a
   Lesson**, **Apply Project Update**, and **Open Another Project…** (Ctrl+R). The editor-title W
   button lists them, and status bar items show the sim and open the tools. Builds go through the
   server's queue (`MAX_CONCURRENT_BUILDS`). The real `vscode-wpilib` extension isn't installed:
@@ -577,8 +578,8 @@ code a lesson teaches is wrapped in a student block:
   versions (WPILib, Phoenix 6, AdvantageKit, PathPlannerLib, delomboked GompeiLib), into
   `training/.generated/apidocs` and `static/apidocs`, with one search index (`index.json`). Rerun
   it after `bump`, `sync-vendordeps` or `bump-gompeilib` (they remind you). Students open them from the
-  **📖 API docs** button in the site header (or Ctrl/Cmd+Shift+D) on any page, from `<Api>` links,
-  at `/api`, and in the IDE's 📖 Docs tab (Ctrl/Cmd+Shift+D on a word). `/api/how-to` plays scripted
+  **📖 API docs** button in the site header (or Ctrl+Alt+Shift+H) on any page, from `<Api>` links,
+  at `/api`, and in the IDE's 📖 Docs tab (Ctrl+Alt+Shift+H on a word). `/api/how-to` plays scripted
   lookups in the real search and viewer; the scripts are `src/components/apidocs/demos.json`
   (step types `think`, `search`, `pick`, `follow`, `point`, `read`; regions `title`, `declaration`,
   `inheritance`, `description`, `nested`, `fields`, `constructors`, `methods`, `inherited`,

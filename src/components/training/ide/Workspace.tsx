@@ -18,7 +18,11 @@ import type { PaneMessage } from './lessonBridge';
 import Sash from './shell/Sash';
 import FitFrame from './FitFrame';
 import { TOOLS, toolById, type ToolContext, type ToolId } from './tools';
+import { isShortcut, shortcutLabel, TOOL_KEYS } from '../../shortcuts';
 import { NoNameWarning } from './Welcome';
+
+/** The list of the IDE's keyboard shortcuts (opens in the lesson pane). */
+const SHORTCUTS_DOC = '/training/IDE_SHORTCUTS';
 
 type Props = {
   course: string;
@@ -168,6 +172,21 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     closeTool(id);
   };
 
+  // The tools' shortcuts while this page has focus (the Driver Station bar, the dock's tabs, ...).
+  // VS Code binds the same keys inside the editor, and the lesson pane passes them on. Capture, so
+  // the site-wide API docs drawer doesn't open over the IDE as well.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tool = (Object.keys(TOOL_KEYS) as ToolId[]).find((id) => isShortcut(e, TOOL_KEYS[id]));
+      if (!tool) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openToolRef.current(tool);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
   // Sim started → AdvantageScope (unless the student closed it before).
   const wasRunning = useRef(false);
   useEffect(() => {
@@ -222,6 +241,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
       showZone('code', true);
       api.show(course, msg.file, msg.lesson && `TODO(${msg.lesson})`).catch((e: Error) => setNotice(`Couldn't open that file: ${e.message}`));
     } else if (msg.frc190 === 'docs') void lookUpRef.current(msg.query);
+    else if (msg.frc190 === 'tool') openTool(msg.tool);
   };
 
   useEffect(() => {
@@ -539,7 +559,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
               {docsUrl ? (
                 <ApiViewer url={docsUrl} onNavigate={setDocsUrl} />
               ) : (
-                <p className={styles.muted}>Search, or right-click a word in your code and pick Look Up in API Docs (Ctrl+Shift+D).</p>
+                <p className={styles.muted}>Search, or right-click a word in your code and pick Look Up in API Docs ({shortcutLabel(TOOL_KEYS.docs)}).</p>
               )}
             </div>
           </div>
@@ -633,8 +653,20 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                       <strong>{t.title}</strong>
                       <small>{t.description}</small>
                     </span>
+                    <kbd className={styles.toolKey}>{shortcutLabel(TOOL_KEYS[t.id])}</kbd>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className={styles.toolMenuFooter}
+                  onClick={() => {
+                    setPaneGo((g) => ({ to: SHORTCUTS_DOC, n: (g?.n ?? 0) + 1 }));
+                    showZone('lesson', true);
+                    setToolMenu(false);
+                  }}>
+                  <i className="codicon codicon-keyboard" />
+                  <span>All keyboard shortcuts</span>
+                </button>
               </div>
             )}
           </div>
@@ -687,7 +719,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                           </div>
                         ))}
                         {closed.map((t) => (
-                          <button key={t.id} type="button" className={styles.tabGhost} title={`Open ${t.title}`} aria-label={`Open ${t.title}`} onClick={() => openTool(t.id)}>
+                          <button key={t.id} type="button" className={styles.tabGhost} title={`Open ${t.title} (${shortcutLabel(TOOL_KEYS[t.id])})`} aria-label={`Open ${t.title}`} onClick={() => openTool(t.id)}>
                             <i className={`codicon codicon-${t.icon}`} />
                           </button>
                         ))}

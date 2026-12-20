@@ -85,6 +85,16 @@ export function machineSettings(o: MachineSettingsOptions): Record<string, unkno
     // The sim's ports (halsim, NT4) open in the /ide page's tools, not as forwarded ports.
     'remote.autoForwardPorts': false,
     'remote.restoreForwardedPorts': false,
+    // The tools' shortcuts (Ctrl+Alt+Shift+<letter>) also work with the terminal focused, instead
+    // of going to the shell. Added to VS Code's own list.
+    'terminal.integrated.commandsToSkipShell': [
+      'frc190.openDriverStation',
+      'frc190.openAdvantageScope',
+      'frc190.openElastic',
+      'frc190.openPathPlanner',
+      'frc190.openApiDocs',
+      'frc190.showShortcuts',
+    ],
     // No AI features: nothing could reach them, and this is a place to learn to write the code.
     'chat.disableAIFeatures': true,
     // ---- git: the server commits and pushes (autosave); VS Code shows changes ----

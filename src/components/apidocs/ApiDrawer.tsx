@@ -6,6 +6,7 @@ import { entryName, loadApiIndex, urlOf, type ApiEntry } from '.';
 import ApiSearch from './ApiSearch';
 import ApiViewer from './ApiViewer';
 import styles from './apidocs.module.css';
+import { isShortcut, TOOL_KEYS } from '../shortcuts';
 
 type DrawerApi = {
   /** Open the drawer at a reference such as `TalonFX#setControl`. */
@@ -25,8 +26,8 @@ export function useApiDrawer(): DrawerApi | null {
 /** `list`: whether the search results column is showing. It folds away once a page is open. */
 type State = { open: boolean; query: string; url?: string; selected?: string; missing?: string; list: boolean };
 
-/** Ctrl/Cmd+Shift+D. The IDE's editor has its own binding (look up the word under the cursor). */
-const isShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd';
+/** Ctrl+Alt+Shift+H (../shortcuts.ts). The IDE's editor has its own binding (look up the word under the cursor). */
+const isDocsShortcut = (e: KeyboardEvent) => isShortcut(e, TOOL_KEYS.docs);
 const inEditor = () => !!(document.activeElement as HTMLElement | null)?.closest?.('.monaco-editor');
 
 export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.Element {
@@ -56,7 +57,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isShortcut(e) || inEditor()) return;
+      if (!isDocsShortcut(e) || inEditor()) return;
       e.preventDefault();
       api.openSearch();
     };

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ToolId } from './tools';
 
 /**
  * How a docs page inside the IDE's lesson pane (LessonPane.tsx) and the IDE talk. The pane is an
@@ -16,6 +17,8 @@ export type PaneMessage =
   | { frc190: 'show'; lesson?: string; file?: string }
   /** An API docs link: opens in the IDE's docs tab, not over the narrow lesson. */
   | { frc190: 'docs'; query: string }
+  /** A tool's keyboard shortcut pressed while the lesson has focus (src/components/shortcuts.ts). */
+  | { frc190: 'tool'; tool: ToolId }
   /** Check my lesson: run this lesson's tests. */
   | { frc190: 'check'; lesson: string };
 

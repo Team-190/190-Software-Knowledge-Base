@@ -641,7 +641,8 @@
   right: 0;
   top: 30px;
   z-index: 20;
-  width: 320px;
+  width: 400px;
+  max-width: calc(100vw - 16px);
   padding: 4px;
   background: var(--vs-widget);
   border: 1px solid #454545;
@@ -666,6 +667,28 @@
 }
 
 .toolMenu small {
+  color: var(--vs-muted);
+}
+
+.toolKey {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding: 1px 5px;
+  font: 11px var(--ifm-font-family-monospace);
+  color: var(--vs-muted);
+  background: transparent;
+  border: 1px solid #454545;
+  border-radius: 3px;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.viewBar .toolMenu .toolMenuFooter {
+  align-items: center;
+  margin-top: 4px;
+  border-top: 1px solid #454545;
+  border-radius: 0;
   color: var(--vs-muted);
 }
 

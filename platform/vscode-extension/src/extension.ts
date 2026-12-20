@@ -144,6 +144,20 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const setContext = (key: string, value: unknown) => void vscode.commands.executeCommand('setContext', key, value);
 
+  // ---- keyboard shortcuts: read from this extension's package.json, so the list can't go stale --
+  type Keybinding = { command: string; key: string; when?: string };
+  const pkg = context.extension.packageJSON as { contributes: { keybindings: Keybinding[]; commands: { command: string; title: string }[] } };
+  /** `ctrl+alt+shift+d` → `Ctrl+Alt+Shift+D`. The same keys on every OS (no mac override). */
+  const keyLabel = (key: string) =>
+    key
+      .split(' ')
+      .map((chord) => chord.split('+').map((k) => (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))).join('+'))
+      .join(' ');
+  const keyOf = (command: string): string | undefined => {
+    const k = pkg.contributes.keybindings.find((b) => b.command === command);
+    return k && keyLabel(k.key);
+  };
+
   // ---- status bar: like WPILib's, plus one button per tool -------------------------------------
   const simItem = vscode.window.createStatusBarItem('frc190.sim', vscode.StatusBarAlignment.Left, 50);
   simItem.name = 'Robot Simulation';
@@ -170,7 +184,8 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   for (const [id, item] of Object.entries(toolItems) as [ToolId, vscode.StatusBarItem][]) {
     item.text = toolInfo[id].text;
-    item.tooltip = toolInfo[id].tooltip;
+    const key = keyOf(toolInfo[id].command);
+    item.tooltip = key ? `${toolInfo[id].tooltip} (${key})` : toolInfo[id].tooltip;
     item.command = toolInfo[id].command;
     item.name = toolInfo[id].name;
     context.subscriptions.push(item);
@@ -546,6 +561,35 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     ),
   );
+
+  /** Every shortcut this IDE adds, and the browser Driver Station's keys. Picking one runs it. */
+  cmd('frc190.showShortcuts', async () => {
+    type Item = vscode.QuickPickItem & { command?: string };
+    const title = (command: string) => pkg.contributes.commands.find((c) => c.command === command)?.title ?? command;
+    const seen = new Set<string>();
+    const items: Item[] = [{ label: 'This IDE', kind: vscode.QuickPickItemKind.Separator }];
+    for (const b of pkg.contributes.keybindings) {
+      if (b.command === 'frc190.openPathPlanner' && !hello?.hasPaths) continue;
+      if (seen.has(b.key)) continue; // API docs: one key, two commands (open / look up)
+      seen.add(b.key);
+      const docs = b.command === 'frc190.lookUpDocs' || b.command === 'frc190.openApiDocs';
+      items.push({
+        label: docs ? 'Open API Docs' : title(b.command),
+        description: keyLabel(b.key),
+        detail: docs ? 'In a Java file, looks up the word under the cursor' : undefined,
+        command: docs ? 'frc190.openApiDocs' : b.command,
+      });
+    }
+    items.push(
+      { label: 'Driver Station (the bar under the editor)', kind: vscode.QuickPickItemKind.Separator },
+      { label: 'Disable the robot', description: 'Space', detail: 'Anywhere outside the editor and the tools, like the real Driver Station' },
+      { label: 'Drive with the keyboard', description: 'W A S D, Q E to turn', detail: 'While the Drive button is selected' },
+      { label: 'VS Code', kind: vscode.QuickPickItemKind.Separator },
+      { label: 'All VS Code keyboard shortcuts…', description: 'Ctrl+K Ctrl+S', command: 'workbench.action.openGlobalKeybindings' },
+    );
+    const pick = await vscode.window.showQuickPick(items, { placeHolder: 'Keyboard shortcuts (pick one to run it)', matchOnDescription: true, matchOnDetail: true });
+    if (pick?.command) await vscode.commands.executeCommand(pick.command);
+  });
 
   cmd('frc190.startTool', async () => {
     const items = (Object.keys(toolInfo) as ToolId[])

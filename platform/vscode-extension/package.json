@@ -36,7 +36,8 @@
       { "command": "frc190.resetFile", "title": "Reset File to the Start of a Lesson", "category": "WPILib", "enablement": "frc190.isCourse" },
       { "command": "frc190.applyToolchainUpdate", "title": "Apply Project Update", "category": "WPILib", "enablement": "frc190.toolchainUpdate" },
       { "command": "frc190.switchProject", "title": "Open Another Project…", "category": "FRC 190" },
-      { "command": "frc190.back", "title": "Back to the Knowledge Base", "category": "FRC 190" }
+      { "command": "frc190.back", "title": "Back to the Knowledge Base", "category": "FRC 190" },
+      { "command": "frc190.showShortcuts", "title": "Keyboard Shortcuts", "category": "WPILib", "icon": "$(keyboard)" }
     ],
     "menus": {
       "editor/title": [
@@ -57,7 +58,13 @@
     "keybindings": [
       { "command": "frc190.simulate", "key": "f5", "when": "!inDebugMode && !frc190.simRunning" },
       { "command": "frc190.stopSim", "key": "shift+f5", "when": "!inDebugMode && frc190.simRunning" },
-      { "command": "frc190.lookUpDocs", "key": "ctrl+shift+d", "mac": "cmd+shift+d", "when": "editorTextFocus && editorLangId == java" },
+      { "command": "frc190.openDriverStation", "key": "ctrl+alt+shift+d" },
+      { "command": "frc190.openAdvantageScope", "key": "ctrl+alt+shift+a" },
+      { "command": "frc190.openElastic", "key": "ctrl+alt+shift+e" },
+      { "command": "frc190.openPathPlanner", "key": "ctrl+alt+shift+p", "when": "frc190.hasPaths" },
+      { "command": "frc190.lookUpDocs", "key": "ctrl+alt+shift+h", "when": "editorTextFocus && editorLangId == java" },
+      { "command": "frc190.openApiDocs", "key": "ctrl+alt+shift+h", "when": "!editorTextFocus || editorLangId != java" },
+      { "command": "frc190.showShortcuts", "key": "ctrl+alt+shift+k" },
       { "command": "frc190.switchProject", "key": "ctrl+r", "mac": "cmd+r" }
     ]
   },

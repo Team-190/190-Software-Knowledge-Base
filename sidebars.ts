@@ -525,6 +525,7 @@ const sidebars: SidebarsConfig = {
             collapsed: false,
             items: [
                 'training/TRAINING_OVERVIEW',
+                'training/IDE_SHORTCUTS',
                 {
                     type: 'category',
                     label: 'XRP Java Course',

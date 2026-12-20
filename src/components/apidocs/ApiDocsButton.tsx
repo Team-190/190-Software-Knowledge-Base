@@ -1,10 +1,11 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useApiDrawer } from './ApiDrawer';
 import styles from './apidocs.module.css';
+import { TOOL_KEYS } from '../shortcuts';
 
 /**
  * The navbar's "Search API docs" button (`type: 'custom-apiDocs'` in docusaurus.config.ts). Opens
- * the docs drawer on any page. Ctrl/Cmd+Shift+D does the same (see ApiDrawerProvider).
+ * the docs drawer on any page. Ctrl+Alt+Shift+H does the same (see ApiDrawerProvider).
  */
 export default function ApiDocsButton({ mobile }: { mobile?: boolean }): JSX.Element {
   const drawer = useApiDrawer();
@@ -22,7 +23,7 @@ export default function ApiDocsButton({ mobile }: { mobile?: boolean }): JSX.Ele
   return (
     <button type="button" className={styles.navButton} onClick={() => drawer?.openSearch()} title="Search the API docs">
       <span>📖 API docs</span>
-      <kbd className={styles.navKey}>{mac ? '⌘⇧D' : 'Ctrl+Shift+D'}</kbd>
+      <kbd className={styles.navKey}>{mac ? `⌃⌥⇧${TOOL_KEYS.docs}` : `Ctrl+Alt+Shift+${TOOL_KEYS.docs}`}</kbd>
     </button>
   );
 }
