@@ -178,9 +178,18 @@ from a terminal: `"C:\Program Files\FRC190Training\frc190-training.exe" status`.
 **Automatic updates (Linux and Windows).** The process that runs the server checks every 2 minutes
 and installs what's new by itself; there is no separate updater:
 - **Server images** (`start.sh` on both systems, via `check-images.sh`): it pulls the server,
-  AdvantageScope and cloudflared images (and the student sandbox image, which needs no restart).
-  If a running one changed, it warns everyone in the IDE, waits 15 s, stops the stack and exits 75;
+  AdvantageScope and cloudflared images, and the student sandbox (runner) image. If a running
+  server image changed, it warns everyone in the IDE, waits 15 s, stops the stack and exits 75;
   systemd / the Windows launcher start it again on the new images.
+- **Student sandboxes** (the server, `Runner.maintain()` in `server/src/runner.ts`, every minute):
+  once a newer runner image is pulled, a sandbox nobody is connected to is removed (the next open
+  starts one on the new image; opening the IDE also replaces a stale one nobody is on). A sandbox
+  in use gets a 15 s warning in the IDE (VS Code saves open files), waits for running builds, and
+  is replaced; the IDE then reloads VS Code. Files are on the host, so nothing is lost; a running
+  sim stops. The runner image usually lands about half an hour after the server image (it warms
+  the Gradle caches), so this is what moves everyone to the new VS Code extension. Sandboxes with
+  nothing connected (the IDE page's console, VS Code, the Driver Station) are also removed after
+  `SIM_IDLE_MINUTES`.
 - **The app and installer:** on Windows, `frc190-training.exe run` checks this repo's GitHub
   Releases (with an ETag, so it stays well under GitHub's rate limit), downloads the setup .exe,
   warns the IDE, waits 15 s, and installs it silently (the app closes; reopen it from the Start

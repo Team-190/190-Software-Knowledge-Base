@@ -106,6 +106,7 @@ export async function codeServerRoutes(app: FastifyInstance, deps: CodeServerDep
       const s = deps.sessionFor(req.user, course);
       if (!s || !s.editorAvailable) return client.close(4409, 'project not open');
       s.touch();
+      s.attach(client);
       deps.attach(req.user, client, course);
       const upstreamPath = req.url.slice(prefixOf(course).length) || '/';
       // code-server checks that Origin matches Host on websockets: give it a matching pair.

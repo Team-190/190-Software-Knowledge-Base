@@ -57,7 +57,7 @@ async function app(socket: string): Promise<FastifyInstance> {
     req.user = typeof login === 'string' ? { id: 1, login, name: login, mentor: false, exp: Number.MAX_SAFE_INTEGER } : null;
   });
   await a.register(websocket);
-  const session = { editorSocket: socket, editorAvailable: true, touch() {} } as unknown as RunnerSession;
+  const session = { editorSocket: socket, editorAvailable: true, touch() {}, attach() {} } as unknown as RunnerSession;
   await codeServerRoutes(a, {
     sessionFor: (user, project) => (user.login === 'alice' && project === 'xrp' ? session : undefined),
     siteOrigin: 'http://localhost:3000',

@@ -48,8 +48,10 @@ RUN apt-get update \
 
 COPY --from=jdk17 /opt/java/openjdk /opt/jdk17
 
-# Matches the owner of the workspace directories on the host (see platform/README.md).
-RUN userdel -r ubuntu 2>/dev/null || true; useradd -m -u 1000 runner
+# Matches the owner of the workspace directories on the host (see platform/README.md). bash, not
+# useradd's default /bin/sh: VS Code's terminal opens the login shell, and Ubuntu's ~/.bashrc gives
+# it a colored prompt, colored ls/grep, completion and history (and VS Code's shell integration).
+RUN userdel -r ubuntu 2>/dev/null || true; useradd -m -s /bin/bash -u 1000 runner
 USER runner
 ENV GRADLE_USER_HOME=/home/runner/.gradle \
     GRADLE_OPTS="-Xmx512m -Dorg.gradle.daemon.idletimeout=900000" \

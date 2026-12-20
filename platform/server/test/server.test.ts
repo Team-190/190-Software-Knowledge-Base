@@ -66,7 +66,7 @@ function fakeGitHub(): GitHub {
 }
 
 const openedFiles: unknown[][] = [];
-const fakeSession = { touch() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile: (...a: unknown[]) => void openedFiles.push(a) }, build: async () => ({ ok: true, diagnostics: [] }) };
+const fakeSession = { touch() {}, attach() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile: (...a: unknown[]) => void openedFiles.push(a) }, build: async () => ({ ok: true, diagnostics: [] }) };
 const ended: string[] = [];
 const fakeRunner = {
   session: async () => fakeSession,

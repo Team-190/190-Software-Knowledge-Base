@@ -4,7 +4,8 @@
 # Pulls the newest images and exits:
 #   0   nothing running needs replacing (or there's no internet: keep what's here)
 #   10  a running service (server, ascope, cloudflared) has a newer image: restart to use it
-# The student sandbox image is pulled too, but never needs a restart: new sandboxes use it.
+# The student sandbox image is pulled too, but needs no restart here: the server moves sandboxes
+# to it (Runner.maintain() in server/src/runner.ts).
 # Runs as root from the folder with docker-compose.yml, with start.sh's environment.
 cd "$(dirname "$0")" || exit 0
 

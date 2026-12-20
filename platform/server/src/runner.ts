@@ -5,6 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import type { WebSocket } from 'ws';
 import type { Config } from './config.js';
 import { ControlServer, type ControlHandler } from './control.js';
 import { parseJavacOutput, type Diagnostic } from './diagnostics.js';
@@ -34,6 +35,10 @@ export const CONTAINER_VSCODE_DATA = '/home/runner/.local/share/code-server';
 export const CONTAINER_RUN = '/run/frc190';
 /** How long a new sandbox gets for code-server to start listening. */
 const CODE_SERVER_START_MS = 60_000;
+/** Warning an open IDE gets before its sandbox moves to a newer image (like a server update's). */
+export const SANDBOX_UPDATE_NOTICE_S = 15;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What differs between projects when building and simulating. */
 export type ProjectRuntime = {
@@ -52,7 +57,10 @@ export const DEFAULT_RUNTIME: ProjectRuntime = { mainClass: 'first.Main', simTas
 export type RunnerEvent =
   | { type: 'output'; stream: 'stdout' | 'stderr'; text: string }
   | { type: 'status'; state: 'building' | 'built' | 'build-failed' | 'sim-starting' | 'sim-running' | 'sim-stopped' }
-  | { type: 'diagnostics'; diagnostics: Diagnostic[] };
+  | { type: 'diagnostics'; diagnostics: Diagnostic[] }
+  /** The sandbox moves to a newer runner image: VS Code restarts, files stay (they're on the host). */
+  | { type: 'sandbox'; event: 'restarting'; seconds: number }
+  | { type: 'sandbox'; event: 'restarted' };
 
 /** Limits how many Gradle builds run at once across all students (MAX_CONCURRENT_BUILDS; size it to the server's cores and RAM). */
 class Semaphore {
@@ -87,7 +95,10 @@ function run(cmd: string, args: string[]): Promise<{ code: number; out: string }
  * One sandboxed container per active student+course. Its main process is the student's VS Code
  * (code-server, on a unix socket this server proxies to the browser); builds and sims run in it with
  * `docker exec`. It stays up while the student has the IDE open so the Gradle daemon and the Java
- * language server stay warm, and is removed after SIM_IDLE_MINUTES with no activity.
+ * language server stay warm, and is removed after SIM_IDLE_MINUTES with nothing connected.
+ *
+ * After an update pulls a newer runner image, a sandbox nobody is connected to is removed (the next
+ * open starts one on the new image), and one in use is moved to it after a warning (refresh()).
  *
  * Sandbox: no internet (internal Docker network shared only with this server), memory/CPU/PID
  * limits, all capabilities dropped, non-root user. Mounted: the student's own workspace, the
@@ -106,6 +117,12 @@ export class Session extends EventEmitter {
   onControl?: ControlHandler;
   /** Set by the server: the `hello` the extension gets when it connects. */
   helloInfo?: () => Promise<object>;
+  /** Open connections: the IDE page's console and VS Code's websockets (attach()). */
+  private readonly sockets = new Set<WebSocket>();
+  /** Builds and lesson checks running or queued: the sandbox isn't replaced under them. */
+  private jobs = 0;
+  /** A move to a newer image in progress (refresh()); start() waits for it. */
+  private refreshing?: Promise<void>;
 
   constructor(
     readonly name: string,
@@ -113,6 +130,8 @@ export class Session extends EventEmitter {
     private readonly config: Config,
     private readonly builds: Semaphore,
     readonly runtime: ProjectRuntime = DEFAULT_RUNTIME,
+    /** The newest runner image this computer has (its ID), or undefined if unknown. */
+    private readonly newestImage: () => Promise<string | undefined> = async () => undefined,
   ) {
     super();
     this.control = new ControlServer(
@@ -167,6 +186,38 @@ export class Session extends EventEmitter {
 
   get idleMs(): number {
     return Date.now() - this.lastActive;
+  }
+
+  /** Counts a websocket of the student's as using this sandbox until it closes. */
+  attach(sock: WebSocket): void {
+    this.sockets.add(sock);
+    this.touch();
+    sock.once('close', () => {
+      this.sockets.delete(sock);
+      this.touch();
+    });
+  }
+
+  /** How many of the student's websockets are open to this sandbox (0: nobody is using it). */
+  get connected(): number {
+    return this.sockets.size;
+  }
+
+  /** A build or lesson check is running or queued. */
+  get busy(): boolean {
+    return this.jobs > 0;
+  }
+
+  get isRefreshing(): boolean {
+    return this.refreshing !== undefined;
+  }
+
+  /** The image the running container was started from (its ID), or undefined if it isn't running. */
+  async containerImage(): Promise<string | undefined> {
+    if (this.local) return undefined;
+    const { code, out } = await run('docker', ['inspect', '-f', '{{.State.Running}} {{.Image}}', this.name]);
+    const [state, image] = out.trim().split(' ');
+    return code === 0 && state === 'true' ? image : undefined;
   }
 
   private get local(): boolean {
@@ -244,8 +295,44 @@ export class Session extends EventEmitter {
 
   async start(): Promise<void> {
     if (this.local) return this.startLocalEditor();
-    const running = await run('docker', ['inspect', '-f', '{{.State.Running}}', this.name]);
-    if (running.code === 0 && running.out.trim() === 'true') return this.waitForEditor();
+    if (this.refreshing) await this.refreshing.catch(() => undefined);
+    const image = await this.containerImage();
+    if (image) {
+      // From before an update and nobody on it (the student is opening the IDE again): start a new
+      // one on the new image. Someone still on it gets refresh() instead.
+      const newest = this.connected === 0 && !this.busy ? await this.newestImage() : undefined;
+      if (!newest || newest === image) return this.waitForEditor();
+      await this.stopSim().catch(() => undefined);
+    }
+    await this.launch();
+  }
+
+  /**
+   * Moves a sandbox in use to the newest image: warns its IDE (which saves open files), waits for
+   * running builds, then replaces the container. The working copy and VS Code's data are on the host,
+   * so nothing is lost; the IDE reloads VS Code when it hears `restarted`.
+   */
+  refresh(noticeSeconds = SANDBOX_UPDATE_NOTICE_S): Promise<void> {
+    if (this.local) return Promise.resolve();
+    this.refreshing ??= (async () => {
+      try {
+        this.emitEvent({ type: 'sandbox', event: 'restarting', seconds: noticeSeconds });
+        await sleep(noticeSeconds * 1000);
+        while (this.busy) await sleep(1000);
+        const hadSim = this.simRunning;
+        await this.stopSim().catch(() => undefined);
+        if (hadSim) this.emitEvent({ type: 'status', state: 'sim-stopped' });
+        await this.launch();
+        this.emitEvent({ type: 'sandbox', event: 'restarted' });
+      } finally {
+        this.refreshing = undefined;
+      }
+    })();
+    return this.refreshing;
+  }
+
+  /** Starts a new container (removing any old one) and waits for its VS Code. */
+  private async launch(): Promise<void> {
     await run('docker', ['rm', '-f', this.name]);
     await fs.rm(this.editorSocket, { force: true });
     const { code, out } = await run('docker', [
@@ -337,6 +424,7 @@ export class Session extends EventEmitter {
   /** Compiles the project and reports javac errors (the extension shows the ones the Java extension doesn't). */
   async build(): Promise<{ ok: boolean; diagnostics: Diagnostic[] }> {
     this.touch();
+    this.jobs++;
     const release = await this.builds.acquire();
     try {
       this.emitEvent({ type: 'status', state: 'building' });
@@ -355,6 +443,7 @@ export class Session extends EventEmitter {
       return { ok: code === 0, diagnostics };
     } finally {
       release();
+      this.jobs--;
     }
   }
 
@@ -364,6 +453,7 @@ export class Session extends EventEmitter {
    */
   async checkLesson(lesson: string): Promise<LessonCheck & { diagnostics: Diagnostic[] }> {
     this.touch();
+    this.jobs++;
     const release = await this.builds.acquire();
     try {
       this.emitEvent({ type: 'status', state: 'building' });
@@ -385,6 +475,7 @@ export class Session extends EventEmitter {
       return { ran, ok: ran && tests.length > 0 && tests.every((t) => t.ok), tests: tests ?? [], diagnostics };
     } finally {
       release();
+      this.jobs--;
     }
   }
 
@@ -462,11 +553,31 @@ export class Runner {
   private readonly sessions = new Map<string, Session>();
   private readonly builds: Semaphore;
   private readonly reaper: NodeJS.Timeout;
+  private maintaining = false;
 
-  constructor(private readonly config: Config) {
+  /**
+   * `refreshImages`: move sandboxes to a newer runner image once the update loop has pulled it (off
+   * for the load test, whose sandboxes have no IDE to warn). `noticeSeconds`: the warning before.
+   */
+  constructor(
+    private readonly config: Config,
+    private readonly opts: { refreshImages?: boolean; noticeSeconds?: number } = {},
+  ) {
     this.builds = new Semaphore(config.MAX_CONCURRENT_BUILDS);
-    this.reaper = setInterval(() => this.reapIdle(), 60_000);
+    this.reaper = setInterval(() => void this.maintain(), 60_000);
     this.reaper.unref();
+  }
+
+  private imageCache?: { at: number; id?: string };
+
+  /** The ID of the newest runner image here (platform/stack's update loop pulls it). Cached 30 s. */
+  async newestImage(maxAgeMs = 30_000): Promise<string | undefined> {
+    if (this.config.RUNNER_MODE === 'local') return undefined;
+    if (this.imageCache && Date.now() - this.imageCache.at < maxAgeMs) return this.imageCache.id;
+    const { code, out } = await run('docker', ['image', 'inspect', '-f', '{{.Id}}', this.config.RUNNER_IMAGE]);
+    const id = code === 0 && out.trim() ? out.trim() : undefined;
+    this.imageCache = { at: Date.now(), id };
+    return id;
   }
 
   static containerName(login: string, course: string): string {
@@ -477,7 +588,7 @@ export class Runner {
     const name = Runner.containerName(login, course);
     let s = this.sessions.get(name);
     if (!s) {
-      s = new Session(name, hostWorkspace, this.config, this.builds, runtime);
+      s = new Session(name, hostWorkspace, this.config, this.builds, runtime, () => this.newestImage());
       this.sessions.set(name, s);
     }
     await s.prepare();
@@ -503,13 +614,43 @@ export class Runner {
     return this.builds.queued;
   }
 
+  /** Every minute: idle sandboxes go, and sandboxes on an older image move to the new one. */
+  async maintain(): Promise<void> {
+    if (this.maintaining) return;
+    this.maintaining = true;
+    try {
+      await this.reapIdle();
+      if (this.opts.refreshImages !== false) await this.refreshStale();
+    } catch {
+      // docker hiccup: try again next minute
+    } finally {
+      this.maintaining = false;
+    }
+  }
+
   private async reapIdle(): Promise<void> {
     const limit = this.config.SIM_IDLE_MINUTES * 60_000;
     for (const [name, s] of this.sessions) {
-      if (s.idleMs > limit && s.listenerCount('event') === 0) {
+      if (s.idleMs > limit && s.connected === 0 && !s.busy && !s.isRefreshing) {
         this.sessions.delete(name);
         await s.destroy();
       }
+    }
+  }
+
+  private async refreshStale(): Promise<void> {
+    if (this.config.RUNNER_MODE === 'local' || this.sessions.size === 0) return;
+    const newest = await this.newestImage(0);
+    if (!newest) return;
+    for (const [name, s] of this.sessions) {
+      if (s.isRefreshing || s.busy) continue;
+      const image = await s.containerImage();
+      if (!image || image === newest) continue;
+      if (s.connected === 0) {
+        // Nobody on it: the next open starts a new one on the new image.
+        this.sessions.delete(name);
+        await s.destroy();
+      } else void s.refresh(this.opts.noticeSeconds).catch(() => undefined);
     }
   }
 

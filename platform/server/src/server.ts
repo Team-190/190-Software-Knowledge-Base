@@ -701,6 +701,8 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     consoles.set(key, set);
     set.add(sock);
     presence.attach(req.user, sock, course);
+    // An open IDE page keeps its sandbox: not reaped as idle, warned before an image update.
+    runner.get(req.user.login, course)?.attach(sock);
     sock.on('close', () => set.delete(sock));
   });
 
@@ -713,6 +715,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       const s = runner.get(req.user.login, course);
       if (!s?.simRunning) return client.close(4409, 'simulation not running');
       s.touch();
+      s.attach(client);
       presence.attach(req.user, client, course);
       // NT4 negotiates its version through the subprotocol. The browser side already settled on
       // one; ask upstream for exactly that so both ends speak the same version.

@@ -333,7 +333,7 @@ type Round = { maxBuilds: number; students: StudentResult[]; samples: Sample[] }
 
 async function round(maxBuilds: number): Promise<Round> {
   console.log(`\n=== ${students} student(s), MAX_CONCURRENT_BUILDS=${maxBuilds}, ${minutes} min ===`);
-  const runner = new Runner({ ...config, MAX_CONCURRENT_BUILDS: maxBuilds });
+  const runner = new Runner({ ...config, MAX_CONCURRENT_BUILDS: maxBuilds }, { refreshImages: false });
   const samples: Sample[] = [];
   let sampling = true;
   const sampler = (async () => {

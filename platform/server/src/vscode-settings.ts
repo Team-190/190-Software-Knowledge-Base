@@ -85,6 +85,8 @@ export function machineSettings(o: MachineSettingsOptions): Record<string, unkno
     // The sim's ports (halsim, NT4) open in the /ide page's tools, not as forwarded ports.
     'remote.autoForwardPorts': false,
     'remote.restoreForwardedPorts': false,
+    // The runner user's login shell is bash (runner-image/Dockerfile); say so in case it isn't found.
+    'terminal.integrated.defaultProfile.linux': 'bash',
     // The tools' shortcuts (Ctrl+Alt+Shift+<letter>) also work with the terminal focused, instead
     // of going to the shell. Added to VS Code's own list.
     'terminal.integrated.commandsToSkipShell': [

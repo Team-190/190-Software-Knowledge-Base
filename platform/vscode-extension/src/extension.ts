@@ -31,7 +31,9 @@ type ServerEvent =
   | { type: 'openFile'; path: string; line?: number; find?: string }
   | { type: 'toolchainUpdate'; update?: Update }
   | { type: 'conflict'; branch?: string }
-  | { type: 'git'; event: string; detail?: string };
+  | { type: 'git'; event: string; detail?: string }
+  /** The sandbox moves to a newer image (an update): VS Code restarts, the IDE page reloads it. */
+  | { type: 'sandbox'; event: 'restarting' | 'restarted'; seconds?: number };
 type Reply = { id: number; ok: boolean; result?: unknown; error?: string };
 
 /** The robot program died: GradleRIO's sim prints one of these first. */
@@ -262,6 +264,10 @@ export function activate(context: vscode.ExtensionContext): void {
         setContext('frc190.hasPaths', e.hasPaths);
         showToolchainUpdate(e.toolchainUpdate);
         showConflict(e.conflictBranch);
+        break;
+      case 'sandbox':
+        // Save now, so nothing typed since the last autosave is lost when the sandbox restarts.
+        if (e.event === 'restarting') void vscode.workspace.saveAll(false);
         break;
       case 'output':
         output.append(e.text);

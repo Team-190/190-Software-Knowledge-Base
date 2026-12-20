@@ -98,6 +98,10 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   const [serverVersion, setServerVersion] = useState<ServerVersion>();
   /** The server announced a restart for an update: when it goes down (ms epoch), and why. */
   const [restart, setRestart] = useState<{ at: number; reason: string }>();
+  /** The sandbox is moving to a newer image (an update): VS Code restarts at `at`, then reloads. */
+  const [editorRestart, setEditorRestart] = useState<{ at: number }>();
+  /** Bumped to reload the VS Code iframe (after its sandbox restarted). */
+  const [editorKey, setEditorKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [narrow, setNarrow] = useState(false);
   /** The one zone showing on a narrow screen. */
@@ -377,6 +381,12 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
         const msg = JSON.parse(String(ev.data));
         if (msg.type === 'output') {
           if (ROBOT_CRASH.test(msg.text)) simCrashSeen.current = true;
+        } else if (msg.type === 'sandbox') {
+          if (msg.event === 'restarting') setEditorRestart({ at: Date.now() + (Number(msg.seconds) || 0) * 1000 });
+          else if (msg.event === 'restarted') {
+            setEditorRestart(undefined);
+            setEditorKey((k) => k + 1);
+          }
         } else if (msg.type === 'server' && msg.event === 'restarting') {
           setRestart({ at: Date.now() + (Number(msg.seconds) || 0) * 1000, reason: String(msg.reason ?? 'an update') });
         } else if (msg.type === 'status') {
@@ -437,6 +447,11 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     }, 250);
     return () => clearInterval(tick);
   }, [restart]);
+  useEffect(() => {
+    if (!editorRestart) return undefined;
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(tick);
+  }, [editorRestart]);
 
   const simulate = () =>
     void api
@@ -585,6 +600,16 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
           </span>
         </div>
       )}
+      {editorRestart && !restart && (
+        <div className={clsx(styles.simEndedBanner, styles.restartBanner)} role="status">
+          <i className="codicon codicon-sync" />
+          <span>
+            {editorRestart.at > now
+              ? `VS Code restarts in ${Math.ceil((editorRestart.at - now) / 1000)} s for an update. Your files are saved first; you don't need to do anything.`
+              : 'VS Code is restarting for an update. It comes back by itself in a moment.'}
+          </span>
+        </div>
+      )}
       <nav className={styles.viewBar} aria-label="Views">
         <a className={styles.titleBack} href={backHref} title="Leave the IDE">
           <i className="codicon codicon-chevron-left" /> Knowledge base
@@ -700,7 +725,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                 )}
                 {z === 'code' && (
                   <div className={styles.toolBody}>
-                    <iframe className={styles.vscodeFrame} src={`${apiBase}${opened.editor}`} title="VS Code" allow="clipboard-read; clipboard-write; fullscreen" />
+                    <iframe key={editorKey} className={styles.vscodeFrame} src={`${apiBase}${opened.editor}`} title="VS Code" allow="clipboard-read; clipboard-write; fullscreen" />
                   </div>
                 )}
                 {z === 'dock' && tools.length > 0 && (
