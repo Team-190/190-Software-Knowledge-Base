@@ -256,7 +256,9 @@ jobs:
 
   publish-templates:
     name: Publish lesson templates
-    needs: [changes, site, lessons, lessons-sim, server]
+    # runner-image: students build offline, so a template must not go out before the image holding its
+    # libraries. When the image isn't rebuilt that job is skipped, which doesn't block this one.
+    needs: [changes, site, lessons, lessons-sim, server, runner-image]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.lessons == 'true' }}
     runs-on: ubuntu-latest
     steps:

@@ -76,14 +76,16 @@ ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 # everything here; in a student repo it only formats what they changed).
 # frc190DownloadSources also caches each library's -sources.jar, which the language server attaches
 # so students can open WPILib, vendor and GompeiLib classes as real code (not decompiled).
+# retry: these downloads hit many vendors' Maven servers, and one brief outage would fail the build.
 COPY --chown=runner:runner training/shared/gradle/download-sources.init.gradle /tmp/download-sources.init.gradle
 COPY --chown=runner:runner training/.generated /tmp/warm
-RUN set -e; for d in /tmp/warm/*/final; do \
+RUN set -e; retry() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }; \
+    for d in /tmp/warm/*/final; do \
       cd "$d"; \
-      ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
+      retry ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 180 ./gradlew --no-daemon --console=plain run || true; \
       ./gradlew --no-daemon --console=plain test || true; \
-      ./gradlew --no-daemon --console=plain spotlessApply; \
+      retry ./gradlew --no-daemon --console=plain spotlessApply; \
     done; \
     rm -rf /tmp/warm
 
@@ -92,12 +94,13 @@ RUN set -e; for d in /tmp/warm/*/final; do \
 # pulls in (tests' native libraries, formatters, ...) so ./gradlew build works in the terminal. The
 # weekly CI rebuild picks up new dependencies; a student branch that adds one won't build until then.
 COPY --from=team-repos /team-repos.txt /tmp/team-repos.txt
-RUN set -e; while read -r id repo java simTask; do \
+RUN set -e; retry() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }; \
+    while read -r id repo java simTask; do \
       [ -n "$id" ] || continue; \
       git clone --quiet --depth 1 "https://github.com/$repo.git" "/tmp/team/$id"; \
       cd "/tmp/team/$id"; \
       if [ "$java" = 17 ]; then export JAVA_HOME=/opt/jdk17; else export JAVA_HOME=/opt/java/openjdk; fi; \
-      ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
+      retry ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 240 ./gradlew --no-daemon --console=plain "$simTask" || true; \
       ./gradlew --no-daemon --console=plain build || true; \
     done < /tmp/team-repos.txt; \
