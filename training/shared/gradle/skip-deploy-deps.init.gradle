@@ -1,0 +1,11 @@
+// Runner image only (~/.gradle/init.d): GradleRIO's `build` runs downloadDepsPreemptively, which
+// fetches the robot's own (SystemCore/roboRIO) native libraries so a later deploy works without the
+// internet. A sandbox can't deploy and has no internet, and the image only caches what the desktop
+// build and the simulator need, so `./gradlew build` would fail with "No cached version of ...
+// available for offline mode". Skip it, like `-x downloadDepsPreemptively`, in projects that have it
+// (excluding a task a project doesn't have is an error).
+gradle.projectsEvaluated { g ->
+    if (g.rootProject.allprojects.any { it.tasks.findByName('downloadDepsPreemptively') != null }) {
+        g.startParameter.excludedTaskNames += 'downloadDepsPreemptively'
+    }
+}

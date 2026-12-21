@@ -17,6 +17,12 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "languages": [
+      { "id": "frc190-output", "aliases": ["WPILib Output"], "mimetypes": ["text/x-code-output", "x-code-output"] }
+    ],
+    "grammars": [
+      { "language": "frc190-output", "scopeName": "text.frc190.output", "path": "./syntaxes/frc190-output.tmLanguage.json" }
+    ],
     "commands": [
       { "command": "frc190.wpilibMenu", "title": "WPILib Command Palette", "category": "WPILib", "icon": "resources/wpilib.svg" },
       { "command": "frc190.simulate", "title": "Simulate Robot Code", "category": "WPILib", "icon": "$(debug-start)" },

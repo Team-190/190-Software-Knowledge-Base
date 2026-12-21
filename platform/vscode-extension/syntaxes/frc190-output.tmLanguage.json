@@ -1,0 +1,62 @@
+{
+  "$comment": "Colors the WPILib and Check my lesson Output channels (src/extension.ts): Gradle's plain console, javac, JUnit and the robot program's own output. The Output panel doesn't show ANSI colors, only a grammar's. Scopes are ones every built-in theme colors: token.*-token (as the built-in log grammar), markup.*, comment.",
+  "scopeName": "text.frc190.output",
+  "name": "WPILib Output",
+  "patterns": [
+    { "include": "#quiet" },
+    { "include": "#headings" },
+    { "include": "#task" },
+    { "include": "#errors" },
+    { "include": "#warnings" },
+    { "include": "#success" }
+  ],
+  "repository": {
+    "quiet": {
+      "patterns": [
+        { "name": "comment.line.frc190", "match": "^\\s+at \\S.*$" },
+        { "name": "comment.line.frc190", "match": "^\\s*\\.\\.\\. \\d+ more$" },
+        { "name": "comment.line.frc190", "match": "^(Picked up JAVA_TOOL_OPTIONS|Starting a Gradle Daemon|\\[Incubating\\]|Deprecated Gradle features|You can use '--warning-mode|For more on this, please refer|Consider enabling configuration cache|\\d+ actionable tasks?:|> Run with --|> Get more help at|\\* Try:).*$" }
+      ]
+    },
+    "headings": {
+      "patterns": [
+        { "name": "markup.heading.frc190", "match": "^> (Build|Simulate|Debug) Robot Code.*$" },
+        { "name": "markup.heading.frc190", "match": "^> Check my lesson:.*$" }
+      ]
+    },
+    "task": {
+      "match": "^(> Task) (\\S+)(?:\\s+(FAILED))?(?:\\s+(.*))?$",
+      "captures": {
+        "1": { "name": "keyword.other.frc190" },
+        "2": { "name": "entity.name.function.frc190" },
+        "3": { "name": "token.error-token" },
+        "4": { "name": "comment.line.frc190" }
+      }
+    },
+    "errors": {
+      "patterns": [
+        { "name": "token.error-token", "match": "^(BUILD FAILED|FAILURE:|\\* What went wrong:|Exception in thread).*$" },
+        { "name": "token.error-token", "match": "^\\s*✗.*$" },
+        { "name": "token.error-token", "match": "^(Your code didn't compile|The tests didn't run|\\d+ of \\d+ checks don't pass yet).*$" },
+        { "name": "token.error-token", "match": "\\b(error|Error|ERROR)\\b:?" },
+        { "name": "token.error-token", "match": "\\bFAILED\\b" },
+        { "name": "token.error-token", "match": "\\b(?:[a-z_$][\\w$]*\\.)*[A-Z][\\w$]*(Exception|Error)\\b" }
+      ]
+    },
+    "warnings": {
+      "patterns": [
+        { "name": "token.warn-token", "match": "\\b(warning|Warning|WARNING|WARN)\\b:?" },
+        { "name": "token.warn-token", "match": "\\bloop overrun\\b" }
+      ]
+    },
+    "success": {
+      "patterns": [
+        { "name": "markup.inserted.frc190", "match": "^BUILD SUCCESSFUL.*$" },
+        { "name": "markup.inserted.frc190", "match": "^\\s*✓.*$" },
+        { "name": "markup.inserted.frc190", "match": "^All \\d+ checks pass.*$" },
+        { "name": "markup.inserted.frc190", "match": "\\bPASSED\\b" },
+        { "name": "markup.inserted.frc190", "match": "Robot program startup complete" }
+      ]
+    }
+  }
+}

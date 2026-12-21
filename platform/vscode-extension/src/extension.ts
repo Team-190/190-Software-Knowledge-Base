@@ -115,9 +115,12 @@ class Control {
   }
 }
 
+/** The Output channels' language: syntaxes/frc190-output.tmLanguage.json colors Gradle, javac, JUnit and robot output. */
+const OUTPUT_LANGUAGE = 'frc190-output';
+
 export function activate(context: vscode.ExtensionContext): void {
   const socketPath = process.env.FRC190_CONTROL;
-  const output = vscode.window.createOutputChannel('WPILib');
+  const output = vscode.window.createOutputChannel('WPILib', OUTPUT_LANGUAGE);
   context.subscriptions.push(output);
   if (!socketPath) {
     output.appendLine('FRC190_CONTROL is not set: this VS Code is not running on the FRC 190 training server.');
@@ -205,7 +208,7 @@ export function activate(context: vscode.ExtensionContext): void {
   checkItem.tooltip = "Run this lesson's tests: do they pass with your code?";
   checkItem.command = 'frc190.checkLesson';
   context.subscriptions.push(checkItem);
-  const checkOutput = vscode.window.createOutputChannel('Check my lesson');
+  const checkOutput = vscode.window.createOutputChannel('Check my lesson', OUTPUT_LANGUAGE);
   context.subscriptions.push(checkOutput);
 
   const render = () => {

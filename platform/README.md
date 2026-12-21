@@ -411,7 +411,9 @@ checksums in `training/toolchain.json` → `vscode`. It works the way CodeRunner
   agent on `127.0.0.1:5005` (inside that sandbox only) to GradleRIO 2027's `run` task, and the
   extension attaches the Java debugger. Team repos on WPILib 2025/2026 (`simulateJava`) can't be
   debugged; the extension says so.
-- **The terminal** works and is offline: `offline.init.gradle` makes `./gradlew` offline too.
+- **The terminal** works and is offline: `offline.init.gradle` makes `./gradlew` offline too, and
+  `skip-deploy-deps.init.gradle` skips GradleRIO's `downloadDepsPreemptively` (the robot-side
+  libraries for a deploy, which the image doesn't cache), so `./gradlew build` works.
 - **Memory.** On 2026-12-13 one sandbox with VS Code, the Java language server (after the import),
   Gradle and the Horse sim used 1.7 GiB of its 2.5 GiB (`RUNNER_MEMORY`), about 0.4 GiB more than
   the old custom editor. Re-run the load test before planning a big session.

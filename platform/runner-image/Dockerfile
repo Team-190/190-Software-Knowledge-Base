@@ -64,6 +64,9 @@ COPY --chown=runner:runner training/shared/gradle/local-maven.init.gradle /home/
 COPY --chown=runner:runner training/shared/gradle/platform-sim.init.gradle /home/runner/.gradle/init.d/frc190-platform-sim.gradle
 # Keeps the language server's import from seeing a build's generated sources twice (see the file).
 COPY --chown=runner:runner training/shared/gradle/ide.init.gradle /home/runner/.gradle/init.d/frc190-ide.gradle
+# `build` without the robot-side (SystemCore/roboRIO) libraries a deploy needs (see the file): the
+# warm-up below doesn't cache them, so ./gradlew build in the terminal works offline.
+COPY --chown=runner:runner training/shared/gradle/skip-deploy-deps.init.gradle /home/runner/.gradle/init.d/frc190-skip-deploy-deps.gradle
 ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 
 # Pre-warm the Gradle cache with every course's final snapshot so student containers can build
@@ -82,8 +85,9 @@ RUN set -e; for d in /tmp/warm/*/final; do \
     rm -rf /tmp/warm
 
 # The same for the team's robot repos (their default branch as of this build): their Gradle
-# wrapper, WPILib, vendor libraries and sim natives. The weekly CI rebuild picks up new
-# dependencies; a student branch that adds one won't build until then.
+# wrapper, WPILib, vendor libraries and sim natives, and with `build` whatever else their own build
+# pulls in (tests' native libraries, formatters, ...) so ./gradlew build works in the terminal. The
+# weekly CI rebuild picks up new dependencies; a student branch that adds one won't build until then.
 COPY --from=team-repos /team-repos.txt /tmp/team-repos.txt
 RUN set -e; while read -r id repo java simTask; do \
       [ -n "$id" ] || continue; \
@@ -92,6 +96,7 @@ RUN set -e; while read -r id repo java simTask; do \
       if [ "$java" = 17 ]; then export JAVA_HOME=/opt/jdk17; else export JAVA_HOME=/opt/java/openjdk; fi; \
       ./gradlew --no-daemon --console=plain -I /tmp/download-sources.init.gradle compileJava frc190DownloadSources; \
       FRC190_PLATFORM_SIM=1 timeout 240 ./gradlew --no-daemon --console=plain "$simTask" || true; \
+      ./gradlew --no-daemon --console=plain build || true; \
     done < /tmp/team-repos.txt; \
     rm -rf /tmp/team /tmp/download-sources.init.gradle
 
