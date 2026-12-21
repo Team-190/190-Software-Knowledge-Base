@@ -127,6 +127,32 @@ MockClient fakeServer({required List<http.Request> seen, String code = 'c0de', b
           }),
           200,
         );
+      case ('GET', '/setup/students'):
+        if (!cookieOk) return http.Response('no', 403);
+        return http.Response(
+          jsonEncode({
+            'students': [
+              for (final login in onNow) {'login': login, 'lastWrite': 0, 'bytes': 100, 'on': true},
+              {'login': 'carol', 'lastWrite': 0, 'bytes': 100, 'on': false},
+            ],
+          }),
+          200,
+        );
+      case ('GET', final p) when p.startsWith('/setup/students/') && p.endsWith('/log'):
+        if (!cookieOk) return http.Response('no', 403);
+        return http.Response(
+          jsonEncode({
+            'login': p.split('/')[3],
+            'lines': [
+              '2026-12-20T18:00:00.000Z is online (10.0.0.5)',
+              '2026-12-20T18:00:05.000Z [horse] opened the project',
+              '2026-12-20T18:01:00.000Z [horse] build failed (4 s): 1 error',
+              '  src/main/java/first/robot/Robot.java:12: cannot find symbol',
+              '2026-12-20T18:02:00.000Z [horse] build OK (3 s)',
+            ],
+          }),
+          200,
+        );
       case ('POST', '/setup/people/kick'):
         if (!cookieOk || req.headers['origin'] != 'http://localhost:8787') return http.Response('no', 403);
         onNow.remove((jsonDecode(req.body) as Map)['login']);

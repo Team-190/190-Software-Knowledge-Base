@@ -366,6 +366,25 @@ describe('who is on, and signing people out', () => {
     expect(res.json().people).toMatchObject([{ login: 'alice', active: true, projects: ['xrp'] }]);
   });
 
+  it("keeps each person's own log, readable only with the setup code", async () => {
+    const cookies = cookieFor('alice', 1);
+    await admin.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    await admin.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'edited\n' } });
+    await admin.inject({ method: 'POST', url: '/api/workspaces/xrp/checkpoint', cookies, payload: { message: 'Drive forward' } });
+    await admin.inject({ method: 'POST', url: '/setup/people/kick', cookies: setupCookies, headers: local, payload: { login: 'alice' } });
+
+    expect((await admin.inject({ url: '/setup/students' })).statusCode).toBe(403);
+    expect((await admin.inject({ url: '/setup/students/alice/log' })).statusCode).toBe(403);
+    expect((await admin.inject({ url: '/setup/students', cookies: setupCookies })).json().students).toMatchObject([{ login: 'alice', on: false }]);
+    const lines: string[] = (await admin.inject({ url: '/setup/students/alice/log', cookies: setupCookies })).json().lines;
+    const text = lines.map((l) => l.replace(/^\S+ /, '')).join('\n');
+    expect(text).toContain('is online');
+    expect(text).toContain('[xrp] opened the project');
+    expect(text).toContain('[xrp] saved to GitHub: "Drive forward"');
+    expect(text).toContain('was signed out by an admin');
+    expect((await admin.inject({ url: '/setup/students/..%2Fx/log', cookies: setupCookies })).statusCode).toBe(400);
+  });
+
   it('signs someone out: saves their work, stops their sandbox, refuses their cookie, even after a restart', async () => {
     const cookies = cookieFor('alice', 1);
     await admin.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });

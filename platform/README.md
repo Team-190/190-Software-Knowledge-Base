@@ -94,7 +94,7 @@ you run the server day to day:
 | Server | Running? Start / Stop / Restart (a stop also removes every student sandbox); **Start at boot** on or off (turn it off at events); the addresses it answers on. |
 | Setup | GitHub App, tunnel token, export/import of the setup. |
 | Settings | The optional overrides (`.env`) as a form; offers to restart to apply. |
-| People | Who is using the IDE right now (active or idle, which projects, since when), with **Sign out** to kick someone: their work is committed and pushed, their sandboxes stop, and their login stops working until they sign in again with GitHub. Needs the same unlock as Setup. |
+| People | Who is using the IDE right now (active or idle, which projects, since when), with **Sign out** to kick someone: their work is committed and pushed, their sandboxes stop, and their login stops working until they sign in again with GitHub. **Student logs**: each person's own log (**Log**, also for people who aren't on now): sign-ins, projects opened, saves, builds with their errors, lesson checks, simulations (and the exception when one crashes), and their sandbox starting and stopping. Kept on the server in `WORKSPACES_DIR/.logs/students/<login>.log` (no sandbox can see it), up to about 2 MB each. Needs the same unlock as Setup. |
 | Logs | Everything the server does, live, from one log file: every container's output, plus a `session:` line for each sign-in, sign-out, kick, and person coming online or going idle. Linux: `/var/log/frc190-training/server.log` (group `adm`; also in the journal). Windows: `C:\ProgramData\FRC190Training\logs\server.log` (the launcher's own lines too, marked `launcher:`). |
 
 Actions that change something ask for an admin's password (Linux: polkit, remembered for a few

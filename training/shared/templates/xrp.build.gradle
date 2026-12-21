@@ -2,6 +2,7 @@
 plugins {
     id "java"
     id "application"
+    id "com.diffplug.spotless" version "8.10.0"
     id "org.wpilib.GradleRIO" version "{{WPILIB_VERSION}}"
 }
 
@@ -67,3 +68,22 @@ wpi.java.configureTestTasks(test)
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
+
+// Spotless formats your Java code (Google Java Format, like the team's robot code) every time you
+// build. Only files you've changed since your last commit (Save Checkpoint) are formatted, so lesson
+// files you haven't touched stay as they are. Without git (the training's own checks) it stays off.
+def gitRepo = file('.git').exists()
+spotless {
+    if (gitRepo) ratchetFrom 'HEAD'
+    java {
+        target fileTree('.') {
+            include '**/*.java'
+            exclude '**/build/**'
+        }
+        toggleOffOn()
+        googleJavaFormat()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+if (gitRepo) compileJava.dependsOn spotlessApply

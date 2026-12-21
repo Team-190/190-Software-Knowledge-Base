@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { WebSocket } from 'ws';
 import { loadConfig } from '../src/config.js';
-import { Runner, type RunnerEvent } from '../src/runner.js';
+import { crashLines, gradleFailure, Runner, type RunnerEvent } from '../src/runner.js';
 
 /**
  * A stand-in for `docker` on PATH: one container, whose state lives in $FAKE_DOCKER. `run` starts a
@@ -134,5 +134,47 @@ describe('runner sandboxes', () => {
     await r.maintain();
     expect(hasContainer()).toBe(false);
     expect(r.get('alice', 'horse')).toBeUndefined();
+  });
+});
+
+describe("the student's log", () => {
+  it('records the sandbox starting, builds, and why it stopped', async () => {
+    const r = makeRunner({ SIM_IDLE_MINUTES: '0' });
+    const lines: string[] = [];
+    r.studentLog = (login, project, text) => lines.push(`${login} ${project} ${text}`);
+    const s = await open(r);
+    await s.build(); // the fake docker exec exits 0
+    await new Promise((res) => setTimeout(res, 5));
+    await r.maintain();
+    expect(lines[0]).toMatch(/^alice horse sandbox started \(\d+ s\)$/);
+    expect(lines[1]).toMatch(/^alice horse build OK \(\d+ s\)$/);
+    expect(lines[2]).toBe('alice horse sandbox stopped: nothing open for 0 minutes');
+  });
+
+  it("keeps a failed build's Gradle reason and a crashed sim's exception", () => {
+    const gradle = [
+      'FAILURE: Build failed with an exception.',
+      '',
+      '* What went wrong:',
+      "Could not determine the dependencies of task ':downloadDepsPreemptively'.",
+      '> No cached version of com.ctre.phoenix6:api-cpp:26.70.0-alpha-2 available for offline mode.',
+      '',
+      '* Try:',
+      '> Run with --stacktrace option to get the stack trace.',
+    ].join('\n');
+    expect(gradleFailure(gradle)).toEqual([
+      "Could not determine the dependencies of task ':downloadDepsPreemptively'.",
+      '> No cached version of com.ctre.phoenix6:api-cpp:26.70.0-alpha-2 available for offline mode.',
+    ]);
+    const sim = [
+      '********** Robot program startup complete **********',
+      'Unhandled exception: java.lang.NullPointerException: Cannot invoke "Arm.stop()" because "arm" is null',
+      '\tat first.robot.Robot.teleopInit(Robot.java:40)',
+      '\tat org.wpilib.IterativeRobotBase.loopFunc(IterativeRobotBase.java:300)',
+      '> Task :run FAILED',
+      'FAILURE: Build failed with an exception.',
+    ];
+    expect(crashLines(sim)).toEqual(sim.slice(1, 4));
+    expect(crashLines(['a', 'b'])).toEqual(['a', 'b']);
   });
 });

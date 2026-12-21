@@ -66,7 +66,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Unlock'));
     await settle(tester);
     expect(find.text('2 people on'), findsOneWidget);
-    expect(find.text('alice'), findsOneWidget);
+    expect(find.text('alice'), findsNWidgets(2)); // on now, and under Student logs
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out').first);
     await tester.pumpAndSettle();
@@ -77,6 +77,36 @@ void main() {
     expect(find.textContaining('Signed out alice. Saved their work in xrp.'), findsOneWidget);
     expect(find.text('1 person on'), findsOneWidget);
     expect(find.text('alice'), findsNothing);
+  });
+
+  testWidgets("People: each person's own log, also for people who aren't on", (tester) async {
+    bigWindow(tester);
+    final seen = <http.Request>[];
+    final model = AppModel(FakeBackend(), client: fakeServer(seen: seen, people: ['alice']));
+    await tester.pumpWidget(TrainingApp(model: model));
+    await tester.tap(find.text('People'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Unlock'));
+    await settle(tester);
+    expect(find.text('Student logs'), findsOneWidget);
+    expect(find.text('carol'), findsOneWidget);
+    expect(find.text('on now'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Log').last); // carol's
+    await settle(tester);
+    expect(seen.any((r) => r.url.path == '/setup/students/carol/log'), isTrue);
+    expect(find.text('carol: log'), findsOneWidget);
+    expect(find.textContaining('build failed (4 s): 1 error', findRichText: true), findsOneWidget);
+    expect(find.text('src/main/java/first/robot/Robot.java:12: cannot find symbol'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Filter'), 'opened');
+    await tester.pump();
+    expect(find.textContaining('opened the project', findRichText: true), findsOneWidget);
+    expect(find.textContaining('build OK', findRichText: true), findsNothing);
+
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(find.text('carol: log'), findsNothing);
   });
 
   testWidgets('Logs: starts following only when opened, and shows lines', (tester) async {

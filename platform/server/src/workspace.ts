@@ -250,9 +250,10 @@ export class Workspace {
       await this.git.add(['-A', '--', ...this.commitPaths()]);
       const staged = (await this.git.diff(['--cached', '--name-only'])).trim();
       let committed = false;
+      let msg = '';
       if (staged) {
         const files = staged.split('\n');
-        const msg =
+        msg =
           message?.trim() ||
           `Autosave: ${files.length === 1 ? path.posix.basename(files[0]) : `${files.length} files`}`;
         await this.git.commit(msg, undefined, {
@@ -263,7 +264,7 @@ export class Workspace {
       this.dirty = false;
       this.lastSeen = '';
       const result = await this.syncLocked();
-      if (committed && result.status === 'ok') this.opts.onEvent?.({ type: 'committed' });
+      if (committed && result.status === 'ok') this.opts.onEvent?.({ type: 'committed', detail: msg });
       return { ...result, committed };
     });
   }

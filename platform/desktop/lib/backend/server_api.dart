@@ -145,6 +145,23 @@ class SetupClient {
     }
   }
 
+  /// Everyone with a log on this server (GET /setup/students), most recently active first.
+  Future<List<StudentLogInfo>> students() async {
+    try {
+      final j = await _call('GET', '/setup/students');
+      return [for (final s in (j['students'] as List)) StudentLogInfo.fromJson(s as Map<String, dynamic>)];
+    } on SetupException catch (e) {
+      if (e.statusCode == 404) throw SetupException('The server keeps no student logs yet: it needs updating.', statusCode: 404);
+      rethrow;
+    }
+  }
+
+  /// The end of [login]'s own log, oldest first (`GET /setup/students/<login>/log`).
+  Future<List<StudentLogEntry>> studentLog(String login, {int lines = 2000}) async {
+    final j = await _call('GET', '/setup/students/${Uri.encodeComponent(login)}/log?lines=$lines');
+    return StudentLogEntry.parseAll([for (final l in (j['lines'] as List)) l as String]);
+  }
+
   /// Signs [login] out now. They can sign in again with GitHub.
   Future<KickResult> kick(String login) async => KickResult.fromJson(await _call('POST', '/setup/people/kick', {'login': login}));
 }
@@ -188,3 +205,57 @@ class KickResult {
   /// Projects whose work was saved (committed and pushed) as they were signed out.
   final List<String> saved;
 }
+
+/// Someone with a log on the server (GET /setup/students).
+class StudentLogInfo {
+  StudentLogInfo.fromJson(Map<String, dynamic> j)
+    : login = j['login'] as String,
+      lastWrite = DateTime.fromMillisecondsSinceEpoch((j['lastWrite'] as num).toInt()),
+      on = j['on'] == true;
+  final String login;
+
+  /// When something last happened in their log.
+  final DateTime lastWrite;
+
+  /// On the server right now (the People list).
+  final bool on;
+}
+
+/// One entry of a student's log (platform/server/src/student-log.ts): a line
+/// `<ISO time> [<project>] <text>`, then its detail lines (indented by two spaces).
+class StudentLogEntry {
+  StudentLogEntry({required this.time, this.project, required this.text, this.details = const []});
+  final DateTime? time;
+  final String? project;
+  final String text;
+  final List<String> details;
+
+  static final _line = RegExp(r'^(\d{4}-\d\d-\d\dT[\d:.]+Z) (?:\[([^\]]+)\] )?(.*)$');
+
+  static List<StudentLogEntry> parseAll(List<String> lines) {
+    final out = <StudentLogEntry>[];
+    for (final l in lines) {
+      final m = _line.firstMatch(l);
+      if (m != null) {
+        out.add(StudentLogEntry(time: DateTime.tryParse(m.group(1)!)?.toLocal(), project: m.group(2), text: m.group(3)!, details: []));
+      } else if (l.startsWith('  ') && out.isNotEmpty) {
+        out.last.details.add(l.substring(2));
+      } else {
+        out.add(StudentLogEntry(time: null, text: l, details: []));
+      }
+    }
+    return out;
+  }
+
+  /// How it reads at a glance: something went wrong, went well, or neither.
+  StudentLogTone get tone {
+    final t = text.toLowerCase();
+    if (RegExp(r"failed|didn't|couldn't|ended by itself|conflicted|don't pass|tried to sign in|was signed out by").hasMatch(t)) {
+      return StudentLogTone.bad;
+    }
+    if (RegExp(r'\bok\b|all \d+ pass').hasMatch(t)) return StudentLogTone.good;
+    return StudentLogTone.plain;
+  }
+}
+
+enum StudentLogTone { good, bad, plain }

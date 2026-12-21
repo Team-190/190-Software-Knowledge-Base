@@ -52,6 +52,8 @@ export class Presence {
   private readonly people = new Map<string, Person>();
   private readonly signedOut = new Map<string, number>();
   private readonly sweeper: NodeJS.Timeout;
+  /** Set by the server: each line also goes to that person's own log (student-log.ts). */
+  onPersonLog?: (login: string, text: string, project?: string) => void;
 
   constructor(
     private readonly log: FastifyBaseLogger,
@@ -61,6 +63,12 @@ export class Presence {
     this.load();
     this.sweeper = setInterval(() => this.sweep(), 30_000);
     this.sweeper.unref();
+  }
+
+  /** A `session:` line in the server's log, and in [login]'s own log (without "session: <login>"). */
+  private note(level: 'info' | 'warn', fields: Record<string, unknown> & { login: string }, text: string): void {
+    this.log[level]({ event: 'session', ...fields }, `session: ${fields.login} ${text}`);
+    this.onPersonLog?.(fields.login, text);
   }
 
   private key(login: string): string {
@@ -106,13 +114,14 @@ export class Presence {
     if (!p) {
       p = { login: s.login, name: s.name, mentor: s.mentor, ip, since: t, lastSeen: t, projects: new Set(), sockets: new Set() };
       this.people.set(k, p);
-      this.log.info({ event: 'session', login: s.login, ip, mentor: s.mentor }, `session: ${s.login} is online${ip ? ` (${ip})` : ''}`);
+      this.note('info', { login: s.login, ip, mentor: s.mentor }, `is online${ip ? ` (${ip})` : ''}`);
     }
     p.lastSeen = t;
     if (ip) p.ip = ip;
     if (project && !p.projects.has(project)) {
       p.projects.add(project);
       this.log.info({ event: 'session', login: s.login, project }, `session: ${s.login} opened ${project}`);
+      this.onPersonLog?.(s.login, 'opened the project', project);
     }
   }
 
@@ -128,16 +137,16 @@ export class Presence {
   }
 
   signedIn(s: Pick<Session, 'login' | 'mentor'>, ip?: string): void {
-    this.log.info({ event: 'session', login: s.login, ip, mentor: s.mentor }, `session: ${s.login} signed in with GitHub${ip ? ` (${ip})` : ''}`);
+    this.note('info', { login: s.login, ip, mentor: s.mentor }, `signed in with GitHub${ip ? ` (${ip})` : ''}`);
   }
 
   refused(login: string, ip?: string, why = "isn't in the organization"): void {
-    this.log.warn({ event: 'session', login, ip }, `session: ${login} tried to sign in but ${why}`);
+    this.note('warn', { login, ip }, `tried to sign in but ${why}`);
   }
 
   /** They signed out themselves. */
   signedOff(s: Session): void {
-    this.log.info({ event: 'session', login: s.login }, `session: ${s.login} signed out`);
+    this.note('info', { login: s.login }, `signed out`);
     this.drop(this.key(s.login));
   }
 
@@ -152,7 +161,7 @@ export class Presence {
     const p = this.people.get(k);
     for (const sock of p?.sockets ?? []) sock.close(SIGNED_OUT_CLOSE, 'signed out by a mentor');
     this.people.delete(k);
-    this.log.warn({ event: 'session', login, by }, `session: ${login} was signed out by ${by}`);
+    this.note('warn', { login, by }, `was signed out by ${by}`);
     return Boolean(p);
   }
 
@@ -183,7 +192,7 @@ export class Presence {
     for (const [k, p] of this.people) {
       if (p.sockets.size === 0 && t - p.lastSeen >= OFFLINE_MS) {
         const minutes = Math.round((t - p.since) / 60_000);
-        this.log.info({ event: 'session', login: p.login, minutes }, `session: ${p.login} went offline (on for ${minutes} min)`);
+        this.note('info', { login: p.login, minutes }, `went offline (on for ${minutes} min)`);
         this.drop(k);
       }
     }

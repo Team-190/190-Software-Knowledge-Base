@@ -22,6 +22,7 @@ import { setupRoutes, type SetupDeps, type SetupGuard } from './setup.js';
 import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type UpdatePr } from './toolchain-updates.js';
 import { LESSON_BRANCH_PREFIX, updateLessonCourse, updateLessonRepo } from './lesson-updates.js';
 import { Workspace } from './workspace.js';
+import { StudentLogs } from './student-log.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -52,7 +53,15 @@ export type GitHubLike = Pick<
  * `setup`: serve the setup page too (not in DEV_MODE). `localToken`: the secret the host's update
  * loop sends to the /api/local endpoints (index.ts writes it to <STATE_DIR>/local-token).
  */
-export type Deps = { config: Config; github: GitHubLike; runner: Runner; setup?: SetupDeps; localToken?: string };
+export type Deps = {
+  config: Config;
+  github: GitHubLike;
+  runner: Runner;
+  setup?: SetupDeps;
+  localToken?: string;
+  /** Each student's own log (default: <WORKSPACES_DIR>/.logs/students). */
+  studentLogs?: StudentLogs;
+};
 
 /**
  * Logs are JSON lines on stdout, which the service writes to one log with everything else (Linux:
@@ -88,8 +97,18 @@ export async function buildSetupServer(setup: SetupDeps) {
   return app;
 }
 
-export async function buildServer({ config, github, runner, setup, localToken }: Deps) {
+export async function buildServer({ config, github, runner, setup, localToken, studentLogs: givenLogs }: Deps) {
   const app = newApp();
+  /**
+   * What each student did (the app's People page): their sessions from Presence, their sandbox's
+   * builds, checks, sims and starts/stops from the Runner, and their saves from here.
+   */
+  const studentLogs =
+    givenLogs ??
+    new StudentLogs(path.join(config.WORKSPACES_DIR, '.logs', 'students'), undefined, undefined, (err) =>
+      app.log.warn({ err: String(err) }, "couldn't write a student's log"),
+    );
+  runner.studentLog = (login, project, text, details) => studentLogs.write(login, project, text, details);
   const courses = loadCourses(config.TRAINING_DIR);
   const teamRepos = loadTeamRepos(config.TRAINING_DIR);
   const projects = loadProjects(config.TRAINING_DIR, courses, teamRepos);
@@ -164,6 +183,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
 
   /** Who is on now; sign-ins, sign-outs and kicks are logged with the rest of the server's log. */
   const presence = new Presence(app.log, setup ? path.join(setup.store.dir, 'signed-out.json') : undefined);
+  presence.onPersonLog = (login, text, project) => studentLogs.write(login, project, text);
 
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => {
@@ -236,6 +256,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
         parkPrefix: team ? `web-autosave/${user.login.toLowerCase()}/` : undefined,
         autosaveMs: config.AUTOSAVE_COMMIT_SECONDS * 1000,
         onEvent: (e) => {
+          gitLog(user.login, project.id, e);
           broadcast(user.login, project.id, { type: 'git', event: e.type, detail: e.detail });
           toEditor(user.login, project.id, e.type === 'conflict' ? { type: 'conflict', branch: e.detail } : { type: 'git', event: e.type, detail: e.detail });
         },
@@ -248,6 +269,17 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     await ws.open();
     if (project.kind === 'course') void refreshPendingUpdate(studentRepoName(project.course, user.login));
     return ws;
+  }
+
+  /** A workspace's saves, pulls and conflicts, in the student's log. */
+  function gitLog(login: string, project: string, e: { type: string; detail?: string }): void {
+    if (e.type === 'committed') {
+      const msg = e.detail ?? '';
+      studentLogs.write(login, project, msg.startsWith('Autosave') ? `autosaved to GitHub (${msg.replace(/^Autosave:?\s*/, '') || 'edits'})` : `saved to GitHub: "${msg}"`);
+    } else if (e.type === 'pulled') studentLogs.write(login, project, 'pulled commits pushed from another computer');
+    else if (e.type === 'conflict')
+      studentLogs.write(login, project, `their edits conflicted with a push from another computer: saved on branch ${e.detail ?? '?'}`);
+    else if (e.type === 'error') studentLogs.write(login, project, `couldn't save to GitHub: ${redactSecrets(e.detail ?? '')}`);
   }
 
   // ---- console channel: build output, sim status, git events -------------------------------
@@ -379,6 +411,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
         if (!project.course.lessons.some((l) => l.id === lesson)) throw new Error('unknown lesson');
         try {
           await w.resetFile(rel, await github.authedUrl(project.course.templateRepo), snapshotBranch(lesson));
+          studentLogs.write(user.login, project.id, `reset ${rel} to the start of lesson ${lesson}`);
         } catch (err) {
           if (err instanceof PathError) throw err;
           throw new Error(`${rel} doesn't exist at the start of that lesson.`);
@@ -422,6 +455,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       throw Object.assign(new Error(describeError(err)), { statusCode: 502 });
     }
     pendingUpdates.delete(name.toLowerCase());
+    studentLogs.write(user.login, project.id, `applied the project update (${isLessonPr(pr) ? 'lesson files' : 'toolchain'})`);
     await w.sync();
     // A second update (the other kind) may be waiting too.
     await refreshPendingUpdate(name);
@@ -892,7 +926,7 @@ export async function buildServer({ config, github, runner, setup, localToken }:
       }
       for (const sock of consoles.get(key) ?? []) sock.close(4401, 'signed out by a mentor');
       consoles.delete(key);
-      await runner.end(login, project);
+      await runner.end(login, project, 'signed out by an admin');
     }
     return { wasOn, saved };
   }
@@ -901,6 +935,21 @@ export async function buildServer({ config, github, runner, setup, localToken }:
     app.get('/setup/people', async (req, reply) => {
       if (!setupGuard(req, reply)) return;
       return { people: presence.list() };
+    });
+
+    /** Everyone with a log (student-log.ts), most recently active first, and whether they're on now. */
+    app.get('/setup/students', async (req, reply) => {
+      if (!setupGuard(req, reply)) return;
+      const on = new Set(presence.list().map((p) => p.login.toLowerCase()));
+      return { students: (await studentLogs.list()).map((s) => ({ ...s, on: on.has(s.login) })) };
+    });
+
+    /** The end of one person's log: `lines` lines (default 2000, at most 20000), oldest first. */
+    app.get('/setup/students/:login/log', async (req, reply) => {
+      if (!setupGuard(req, reply)) return;
+      const { login } = z.object({ login: z.string().regex(/^[A-Za-z0-9-]{1,39}$/) }).parse(req.params);
+      const { lines } = z.object({ lines: z.coerce.number().int().min(1).max(20_000).default(2000) }).parse(req.query);
+      return { login: login.toLowerCase(), lines: await studentLogs.read(login, lines) };
     });
 
     app.post('/setup/people/kick', async (req, reply) => {

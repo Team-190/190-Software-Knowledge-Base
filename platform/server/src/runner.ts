@@ -40,6 +40,57 @@ export const SANDBOX_UPDATE_NOTICE_S = 15;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** A line for the student's log (student-log.ts), with any detail lines under it. */
+export type StudentLogFn = (text: string, details?: string[]) => void;
+/** How many build errors, and lines of a crashed sim's output, go in the student's log. */
+const LOG_DETAIL_LINES = 8;
+
+const seconds = (since: number) => `${Math.max(1, Math.round((Date.now() - since) / 1000))} s`;
+
+/** A build's errors for the student's log: "path:line: message", the first few. */
+function diagnosticLines(diagnostics: Diagnostic[]): string[] {
+  const errors = diagnostics.filter((d) => d.severity === 'error');
+  const lines = errors.slice(0, LOG_DETAIL_LINES).map((d) => `${d.file}:${d.line}: ${d.message}`);
+  if (errors.length > LOG_DETAIL_LINES) lines.push(`... and ${errors.length - LOG_DETAIL_LINES} more`);
+  return lines;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Gradle's "* What went wrong:" section, for a failed build with no javac errors. */
+export function gradleFailure(out: string): string[] {
+  const lines = out.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('* What went wrong:'));
+  if (start < 0) return lines.filter((l) => l.trim()).slice(-LOG_DETAIL_LINES);
+  const section: string[] = [];
+  for (const l of lines.slice(start + 1)) {
+    if (/^\* (Try|Where|Exception is):/.test(l) || section.length >= LOG_DETAIL_LINES) break;
+    if (l.trim()) section.push(l.trim());
+  }
+  return section;
+}
+
+/**
+ * The end of a sim that ended by itself: from the last exception's first line (a robot program
+ * crash prints one), else the last lines. Gradle's own failure message after it is left out.
+ */
+export function crashLines(tail: string[]): string[] {
+  const header = /(Exception in thread|Unhandled exception|^Error at |^ERROR|\b[\w.$]*(Exception|Error)(:|$))/;
+  let at = -1;
+  for (let i = tail.length - 1; i >= 0; i--) {
+    if (header.test(tail[i]) && !/^\s+at /.test(tail[i]) && !/^(FAILURE|BUILD FAILED|> Task)/.test(tail[i])) {
+      at = i;
+      // The first line of that exception (a "Caused by" chain or a Robot error header above it).
+      while (at > 0 && header.test(tail[at - 1]) && !/^\s+at /.test(tail[at - 1])) at--;
+      break;
+    }
+  }
+  if (at < 0) return tail.slice(-LOG_DETAIL_LINES);
+  const out = tail.slice(at, at + LOG_DETAIL_LINES);
+  const gradle = out.findIndex((l, i) => i > 0 && /^(> Task|FAILURE|BUILD FAILED)/.test(l));
+  return gradle > 0 ? out.slice(0, gradle) : out;
+}
+
 /** What differs between projects when building and simulating. */
 export type ProjectRuntime = {
   /** Robot program main class: stopping the sim kills the JVM running it. */
@@ -123,6 +174,10 @@ export class Session extends EventEmitter {
   private jobs = 0;
   /** A move to a newer image in progress (refresh()); start() waits for it. */
   private refreshing?: Promise<void>;
+  /** Set by the Runner: writes to the student's own log (student-log.ts). */
+  log: StudentLogFn = () => undefined;
+  /** Sims stopSim() was asked to stop: their ending isn't a crash. */
+  private readonly stoppedSims = new WeakSet<ChildProcess>();
 
   constructor(
     readonly name: string,
@@ -303,6 +358,7 @@ export class Session extends EventEmitter {
       const newest = this.connected === 0 && !this.busy ? await this.newestImage() : undefined;
       if (!newest || newest === image) return this.waitForEditor();
       await this.stopSim().catch(() => undefined);
+      this.log('sandbox was on an older image: starting a new one');
     }
     await this.launch();
   }
@@ -317,6 +373,7 @@ export class Session extends EventEmitter {
     this.refreshing ??= (async () => {
       try {
         this.emitEvent({ type: 'sandbox', event: 'restarting', seconds: noticeSeconds });
+        this.log(`server update: VS Code restarts in ${noticeSeconds} s, on the new sandbox image`);
         await sleep(noticeSeconds * 1000);
         while (this.busy) await sleep(1000);
         const hadSim = this.simRunning;
@@ -324,6 +381,7 @@ export class Session extends EventEmitter {
         if (hadSim) this.emitEvent({ type: 'status', state: 'sim-stopped' });
         await this.launch();
         this.emitEvent({ type: 'sandbox', event: 'restarted' });
+        this.log(`VS Code restarted on the new sandbox image${hadSim ? ' (the simulation was stopped)' : ''}`);
       } finally {
         this.refreshing = undefined;
       }
@@ -333,6 +391,7 @@ export class Session extends EventEmitter {
 
   /** Starts a new container (removing any old one) and waits for its VS Code. */
   private async launch(): Promise<void> {
+    const t0 = Date.now();
     await run('docker', ['rm', '-f', this.name]);
     await fs.rm(this.editorSocket, { force: true });
     const { code, out } = await run('docker', [
@@ -357,8 +416,17 @@ export class Session extends EventEmitter {
       CONTAINER_CODE_SERVER,
       ...this.codeServerArgs(`${CONTAINER_RUN}/code.sock`, CONTAINER_VSCODE_DATA, CONTAINER_EXTENSIONS, CONTAINER_WORKSPACE),
     ]);
-    if (code !== 0) throw new Error(`failed to start runner: ${out}`);
-    await this.waitForEditor();
+    if (code !== 0) {
+      this.log("sandbox didn't start", [out.trim()]);
+      throw new Error(`failed to start runner: ${out}`);
+    }
+    try {
+      await this.waitForEditor();
+    } catch (err) {
+      this.log("sandbox started but VS Code didn't (no code-server socket after 60 s)");
+      throw err;
+    }
+    this.log(`sandbox started (${seconds(t0)})`);
   }
 
   /** Dev only: code-server on this machine, no sandbox. */
@@ -425,7 +493,9 @@ export class Session extends EventEmitter {
   async build(): Promise<{ ok: boolean; diagnostics: Diagnostic[] }> {
     this.touch();
     this.jobs++;
+    const queuedAt = Date.now();
     const release = await this.builds.acquire();
+    const t0 = Date.now();
     try {
       this.emitEvent({ type: 'status', state: 'building' });
       const p = this.gradle(['compileJava']);
@@ -440,6 +510,15 @@ export class Session extends EventEmitter {
       const diagnostics = parseJavacOutput(out, this.local ? this.hostWorkspace : CONTAINER_WORKSPACE);
       this.emitEvent({ type: 'diagnostics', diagnostics });
       this.emitEvent({ type: 'status', state: code === 0 ? 'built' : 'build-failed' });
+      const waited = t0 - queuedAt >= 2000 ? `, waited ${seconds(queuedAt)} for a free build slot` : '';
+      if (code === 0) this.log(`build OK (${seconds(t0)}${waited})`);
+      else {
+        const errors = diagnostics.filter((d) => d.severity === 'error').length;
+        this.log(
+          `build failed (${seconds(t0)}${waited}): ${errors ? plural(errors, 'error') : "no javac errors, see Gradle's output"}`,
+          errors ? diagnosticLines(diagnostics) : gradleFailure(out),
+        );
+      }
       return { ok: code === 0, diagnostics };
     } finally {
       release();
@@ -455,6 +534,7 @@ export class Session extends EventEmitter {
     this.touch();
     this.jobs++;
     const release = await this.builds.acquire();
+    const t0 = Date.now();
     try {
       this.emitEvent({ type: 'status', state: 'building' });
       await fs.rm(path.join(this.hostWorkspace, 'build', 'test-results', 'test'), { recursive: true, force: true });
@@ -472,7 +552,24 @@ export class Session extends EventEmitter {
       const tests = await readLessonResults(this.hostWorkspace);
       const ran = tests !== undefined;
       this.emitEvent({ type: 'status', state: ran ? 'built' : 'build-failed' });
-      return { ran, ok: ran && tests.length > 0 && tests.every((t) => t.ok), tests: tests ?? [], diagnostics };
+      const ok = ran && tests.length > 0 && tests.every((t) => t.ok);
+      const took = seconds(t0);
+      if (!ran) {
+        const errors = diagnostics.filter((d) => d.severity === 'error').length;
+        this.log(
+          `Check my lesson ${lesson}: ${errors ? `didn't compile, ${plural(errors, 'error')}` : "the tests didn't run"} (${took})`,
+          errors ? diagnosticLines(diagnostics) : gradleFailure(out),
+        );
+      } else if (tests.length === 0) this.log(`Check my lesson ${lesson}: no checks for this lesson (${took})`);
+      else if (ok) this.log(`Check my lesson ${lesson}: all ${tests.length} pass (${took})`);
+      else {
+        const failing = tests.filter((t) => !t.ok);
+        this.log(
+          `Check my lesson ${lesson}: ${failing.length} of ${tests.length} don't pass yet (${took})`,
+          failing.slice(0, LOG_DETAIL_LINES).map((t) => `✗ ${t.name}${t.message ? `: ${t.message}` : ''}`),
+        );
+      }
+      return { ran, ok, tests: tests ?? [], diagnostics };
     } finally {
       release();
       this.jobs--;
@@ -493,20 +590,37 @@ export class Session extends EventEmitter {
     const p = this.gradle([this.runtime.simTask], { FRC190_PLATFORM_SIM: '1', ...(opts.debug ? { FRC190_DEBUG: '1' } : {}) });
     this.sim = p;
     this.simRunning = true;
+    /** The end of its output, for the log if it crashes. */
+    const tail: string[] = [];
+    const t0 = Date.now();
+    this.log(opts.debug ? 'debugging the robot code in simulation' : 'simulating the robot code');
+    let partial = '';
     const onData = (stream: 'stdout' | 'stderr') => (d: Buffer) => {
       const text = d.toString();
       if (text.includes('HALSimWS') || text.includes('Listening')) {
         this.emitEvent({ type: 'status', state: 'sim-running' });
       }
       this.emitEvent({ type: 'output', stream, text });
+      const lines = (partial + text).split('\n');
+      partial = lines.pop() ?? '';
+      tail.push(...lines.filter((l) => l.trim()));
+      if (tail.length > 200) tail.splice(0, tail.length - 200);
     };
     p.stdout!.on('data', onData('stdout'));
     p.stderr!.on('data', onData('stderr'));
-    p.on('close', () => {
+    p.on('close', (code) => {
+      const stopped = this.stoppedSims.has(p);
       if (this.sim === p) {
         this.sim = undefined;
         this.simRunning = false;
         this.emitEvent({ type: 'status', state: 'sim-stopped' });
+      }
+      const minutes = Math.round((Date.now() - t0) / 60_000);
+      const ran = minutes >= 1 ? `after ${plural(minutes, 'minute')}` : `after ${seconds(t0)}`;
+      if (stopped) this.log(`simulation stopped ${ran}`);
+      else {
+        if (partial.trim()) tail.push(partial);
+        this.log(`simulation ended by itself ${ran} (exit code ${code ?? '?'})`, crashLines(tail));
       }
     });
     return built;
@@ -514,6 +628,7 @@ export class Session extends EventEmitter {
 
   async stopSim(): Promise<void> {
     if (!this.sim) return;
+    this.stoppedSims.add(this.sim);
     if (this.local) {
       try {
         process.kill(-this.sim.pid!, 'SIGTERM');
@@ -531,9 +646,11 @@ export class Session extends EventEmitter {
     this.simRunning = false;
   }
 
-  async destroy(): Promise<void> {
+  /** Stops the sandbox. `reason` goes in the student's log ("idle 15 min", ...). */
+  async destroy(reason?: string): Promise<void> {
     await this.stopSim().catch(() => undefined);
     await this.control.close();
+    if (reason && !this.local) this.log(`sandbox stopped: ${reason}`);
     if (this.local) {
       if (this.localEditor?.pid) {
         try {
@@ -554,6 +671,8 @@ export class Runner {
   private readonly builds: Semaphore;
   private readonly reaper: NodeJS.Timeout;
   private maintaining = false;
+  /** Set by the server: each student's own log (student-log.ts). */
+  studentLog?: (login: string, project: string, text: string, details?: string[]) => void;
 
   /**
    * `refreshImages`: move sandboxes to a newer runner image once the update loop has pulled it (off
@@ -589,6 +708,7 @@ export class Runner {
     let s = this.sessions.get(name);
     if (!s) {
       s = new Session(name, hostWorkspace, this.config, this.builds, runtime, () => this.newestImage());
+      s.log = (text, details) => this.studentLog?.(login, course, text, details);
       this.sessions.set(name, s);
     }
     await s.prepare();
@@ -602,12 +722,12 @@ export class Runner {
   }
 
   /** Stops and removes one student's sandbox for a project, if it's running. */
-  async end(login: string, course: string): Promise<void> {
+  async end(login: string, course: string, reason?: string): Promise<void> {
     const name = Runner.containerName(login, course);
     const s = this.sessions.get(name);
     if (!s) return;
     this.sessions.delete(name);
-    await s.destroy();
+    await s.destroy(reason);
   }
 
   get queuedBuilds(): number {
@@ -633,7 +753,7 @@ export class Runner {
     for (const [name, s] of this.sessions) {
       if (s.idleMs > limit && s.connected === 0 && !s.busy && !s.isRefreshing) {
         this.sessions.delete(name);
-        await s.destroy();
+        await s.destroy(`nothing open for ${plural(Math.round(s.idleMs / 60_000), 'minute')}`);
       }
     }
   }
@@ -649,7 +769,7 @@ export class Runner {
       if (s.connected === 0) {
         // Nobody on it: the next open starts a new one on the new image.
         this.sessions.delete(name);
-        await s.destroy();
+        await s.destroy('a server update has a newer one, and nothing was open (the next open starts it)');
       } else void s.refresh(this.opts.noticeSeconds).catch(() => undefined);
     }
   }
@@ -681,6 +801,6 @@ export class Runner {
 
   async shutdown(): Promise<void> {
     clearInterval(this.reaper);
-    await Promise.all([...this.sessions.values()].map((s) => s.destroy()));
+    await Promise.all([...this.sessions.values()].map((s) => s.destroy('the server is stopping')));
   }
 }
