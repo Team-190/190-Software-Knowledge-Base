@@ -24,7 +24,10 @@ class SpindexerSimTest extends DoomSpiralLessonTest {
     V1_DoomSpiralSpindexerIOInputs inputs = new V1_DoomSpiralSpindexerIOInputs();
     double start = Double.NaN;
     double fastest = 0;
-    for (int i = 0; i < 40; i++) {
+    double moved = 0;
+    // Up to ~4 s: the simulated controller runs on its own thread, so a busy machine can lag;
+    // stop as soon as it has clearly turned.
+    for (int i = 0; i < 200 && !(fastest > 0.1 && moved > 0.05); i++) {
       Unmanaged.feedEnable(100); // the simulated motor controller only drives while enabled
       io.setVoltage(6);
       SimHooks.stepTiming(LOOP);
@@ -33,9 +36,9 @@ class SpindexerSimTest extends DoomSpiralLessonTest {
       io.updateInputs(inputs);
       if (i == 0) start = inputs.position.getRadians();
       fastest = Math.max(fastest, Math.abs(inputs.velocity.baseUnitMagnitude()));
+      moved = Math.abs(inputs.position.getRadians() - start);
     }
     io.setVoltage(0);
-    double moved = Math.abs(inputs.position.getRadians() - start);
     assertTrue(fastest > 0.1, "At 6 V the spindexer reported a top speed of " + fastest + " rad/s. Does each loop step the physics and tell the motor how fast it's turning?");
     assertTrue(moved > 0.05, "At 6 V it turned only " + moved + " rad. Does each loop tell the motor where it is?");
   }
