@@ -98,6 +98,7 @@ function msgpackDecode(buf) {
   return out;
 }
 const ntTopics = new Map(); // id -> name
+const ntTypes = new Map(); // name -> NT type (like double, struct:Pose2d)
 const ntFirst = new Map(); // name -> JSON of first value
 const ntChanged = new Set();
 const ntLast = new Map(); // name -> JSON of latest value
@@ -126,7 +127,10 @@ function connectNT() {
   };
   nt.onmessage = (ev) => {
     if (typeof ev.data === 'string') {
-      for (const m of JSON.parse(ev.data)) if (m.method === 'announce') ntTopics.set(m.params.id, m.params.name);
+      for (const m of JSON.parse(ev.data)) if (m.method === 'announce') {
+          ntTopics.set(m.params.id, m.params.name);
+          ntTypes.set(m.params.name, m.params.type);
+        }
       return;
     }
     const vals = msgpackDecode(Buffer.from(ev.data));
@@ -216,7 +220,7 @@ ws.close();
 nt.close();
 for (const re of listTopics)
   for (const n of [...ntFirst.keys()].filter((n) => re.test(n)).sort())
-    console.log(`${ntChanged.has(n) ? 'changed  ' : 'constant '} ${n}  ${(ntSeen.get(n) ?? []).map((v) => v.slice(0, 24)).join(' / ')}`);
+    console.log(`${ntChanged.has(n) ? 'changed  ' : 'constant '} ${n}  [${ntTypes.get(n) ?? '?'}]  ${(ntSeen.get(n) ?? []).map((v) => v.slice(0, 24)).join(' / ')}`);
 for (const re of finalTopics)
   for (const n of [...ntFirst.keys()].filter((n) => re.test(n)).sort()) {
     const last = ntLast.get(n) ?? ''; // binary values arrive as hex strings

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState, type JSX, type ReactNode } from 'react';
 import { useApiDrawer } from '@site/src/components/apidocs/ApiDrawer';
+import { trackInIde } from './ide/lessonBridge';
 import styles from './training.module.css';
 
 type Props = {
@@ -24,7 +25,11 @@ export default function FindIt({ children, start, answers, hint }: Props): JSX.E
   const drawer = useApiDrawer();
   const [value, setValue] = useState('');
   const [result, setResult] = useState<'right' | 'wrong' | null>(null);
-  const check = () => setResult(answers.some((a) => norm(a) === norm(value)) ? 'right' : 'wrong');
+  const check = () => {
+    const right = answers.some((a) => norm(a) === norm(value));
+    setResult(right ? 'right' : 'wrong');
+    trackInIde('find-it', { start, answer: value.slice(0, 200), right });
+  };
   return (
     <div className={clsx(styles.findIt, result === 'right' && styles.findItRight)}>
       <div className={styles.findItHeader}>

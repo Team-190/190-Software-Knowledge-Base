@@ -1,6 +1,6 @@
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path	2026-12-19 09:09:48.586445346 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path	2026-12-21 22:01:22.212990333 -0500
 @@ -0,0 +1,115 @@
 +{
 +  "version": "2025.0",
@@ -119,7 +119,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1_BACK.path b/src/mai
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path	2026-12-19 09:09:48.586474155 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path	2026-12-21 22:01:22.213012418 -0500
 @@ -0,0 +1,109 @@
 +{
 +  "version": "2025.0",
@@ -232,7 +232,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_1.path b/src/main/dep
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path	2026-12-19 09:09:48.586503918 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path	2026-12-21 22:01:22.213031113 -0500
 @@ -0,0 +1,122 @@
 +{
 +  "version": "2025.0",
@@ -358,7 +358,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2_BACK.path b/src/mai
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path	2026-12-19 09:09:48.586533504 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path	2026-12-21 22:01:22.213049173 -0500
 @@ -0,0 +1,169 @@
 +{
 +  "version": "2025.0",
@@ -531,7 +531,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_2.path b/src/main/dep
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path	2026-12-19 09:09:48.586563255 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path	2026-12-21 22:01:22.213066391 -0500
 @@ -0,0 +1,102 @@
 +{
 +  "version": "2025.0",
@@ -637,7 +637,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3_BACK.path b/src/mai
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path	2026-12-19 09:09:48.586593694 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path	2026-12-21 22:01:22.213083927 -0500
 @@ -0,0 +1,162 @@
 +{
 +  "version": "2025.0",
@@ -803,7 +803,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_3.path b/src/main/dep
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path	2026-12-19 09:09:48.586625574 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path	2026-12-21 22:01:22.213101173 -0500
 @@ -0,0 +1,122 @@
 +{
 +  "version": "2025.0",
@@ -929,7 +929,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4_BACK.path b/src/mai
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path
 --- a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path	2026-12-19 09:09:48.586656030 -0500
++++ b/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path	2026-12-21 22:01:22.213118156 -0500
 @@ -0,0 +1,129 @@
 +{
 +  "version": "2025.0",
@@ -1062,7 +1062,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/E_RIGHT_PATH_4.path b/src/main/dep
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_1.path b/src/main/deploy/pathplanner/paths/F_PATH_1.path
 --- a/src/main/deploy/pathplanner/paths/F_PATH_1.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/F_PATH_1.path	2026-12-19 09:09:48.586686990 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_1.path	2026-12-21 22:01:22.213136709 -0500
 @@ -0,0 +1,54 @@
 +{
 +  "version": "2025.0",
@@ -1120,7 +1120,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_1.path b/src/main/deploy/pa
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_2.path b/src/main/deploy/pathplanner/paths/F_PATH_2.path
 --- a/src/main/deploy/pathplanner/paths/F_PATH_2.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/F_PATH_2.path	2026-12-19 09:09:48.586720762 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_2.path	2026-12-21 22:01:22.213154586 -0500
 @@ -0,0 +1,95 @@
 +{
 +  "version": "2025.0",
@@ -1219,7 +1219,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_2.path b/src/main/deploy/pa
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_3.path b/src/main/deploy/pathplanner/paths/F_PATH_3.path
 --- a/src/main/deploy/pathplanner/paths/F_PATH_3.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/F_PATH_3.path	2026-12-19 09:09:48.586752167 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_3.path	2026-12-21 22:01:22.213172549 -0500
 @@ -0,0 +1,54 @@
 +{
 +  "version": "2025.0",
@@ -1277,7 +1277,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_3.path b/src/main/deploy/pa
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_4.path b/src/main/deploy/pathplanner/paths/F_PATH_4.path
 --- a/src/main/deploy/pathplanner/paths/F_PATH_4.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/F_PATH_4.path	2026-12-19 09:09:48.586781165 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_4.path	2026-12-21 22:01:22.213192337 -0500
 @@ -0,0 +1,119 @@
 +{
 +  "version": "2025.0",
@@ -1400,7 +1400,7 @@ diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_4.path b/src/main/deploy/pa
 +}
 diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_5.path b/src/main/deploy/pathplanner/paths/F_PATH_5.path
 --- a/src/main/deploy/pathplanner/paths/F_PATH_5.path	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/deploy/pathplanner/paths/F_PATH_5.path	2026-12-19 09:09:48.586809947 -0500
++++ b/src/main/deploy/pathplanner/paths/F_PATH_5.path	2026-12-21 22:01:22.213210612 -0500
 @@ -0,0 +1,59 @@
 +{
 +  "version": "2025.0",
@@ -1462,8 +1462,8 @@ diff -ruN a/src/main/deploy/pathplanner/paths/F_PATH_5.path b/src/main/deploy/pa
 +  "useDefaultConstraints": false
 +}
 diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplanner/settings.json
---- a/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:46.526636518 -0500
-+++ b/src/main/deploy/pathplanner/settings.json	2026-12-19 09:09:48.586837452 -0500
+--- a/src/main/deploy/pathplanner/settings.json	2026-12-21 22:01:20.603922975 -0500
++++ b/src/main/deploy/pathplanner/settings.json	2026-12-21 22:01:22.212935901 -0500
 @@ -1,6 +1,6 @@
  {
 -  "robotWidth": 0.914,
@@ -1486,8 +1486,8 @@ diff -ruN a/src/main/deploy/pathplanner/settings.json b/src/main/deploy/pathplan
    "flModuleX": 0.289,
    "flModuleY": 0.289,
 diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/main/java/first/robot/commands/AutonomousCommands.java
---- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:46.490718103 -0500
-+++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-19 09:09:48.583287110 -0500
+--- a/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-21 22:01:20.567984030 -0500
++++ b/src/main/java/first/robot/commands/AutonomousCommands.java	2026-12-21 22:01:22.211676930 -0500
 @@ -1,834 +1,499 @@
  package first.robot.commands;
  
@@ -2738,8 +2738,8 @@ diff -ruN a/src/main/java/first/robot/commands/AutonomousCommands.java b/src/mai
    }
  }
 diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main/java/first/robot/commands/CompositeCommands.java
---- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:46.491646755 -0500
-+++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-19 09:09:48.583124216 -0500
+--- a/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-21 22:01:20.568909807 -0500
++++ b/src/main/java/first/robot/commands/CompositeCommands.java	2026-12-21 22:01:22.211598195 -0500
 @@ -68,11 +68,15 @@
       */
      public static final Command intakeCoralDriverSequence(
@@ -2793,8 +2793,8 @@ diff -ruN a/src/main/java/first/robot/commands/CompositeCommands.java b/src/main
  
      /**
 diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot/Constants.java
---- a/src/main/java/first/robot/Constants.java	2026-12-19 09:09:46.486284598 -0500
-+++ b/src/main/java/first/robot/Constants.java	2026-12-19 09:09:48.583335515 -0500
+--- a/src/main/java/first/robot/Constants.java	2026-12-21 22:01:20.563626048 -0500
++++ b/src/main/java/first/robot/Constants.java	2026-12-21 22:01:22.211702258 -0500
 @@ -8,6 +8,7 @@
    public static final RobotType ROBOT = RobotType.V2_REDUNDANCY_SIM;
  
@@ -2814,8 +2814,8 @@ diff -ruN a/src/main/java/first/robot/Constants.java b/src/main/java/first/robot
  
    public enum Mode {
 diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Robot.java
---- a/src/main/java/first/robot/Robot.java	2026-12-19 09:09:46.487702218 -0500
-+++ b/src/main/java/first/robot/Robot.java	2026-12-19 09:09:48.582840242 -0500
+--- a/src/main/java/first/robot/Robot.java	2026-12-21 22:01:20.564976550 -0500
++++ b/src/main/java/first/robot/Robot.java	2026-12-21 22:01:22.211452205 -0500
 @@ -1,18 +1,17 @@
  package first.robot;
  
@@ -2937,8 +2937,8 @@ diff -ruN a/src/main/java/first/robot/Robot.java b/src/main/java/first/robot/Rob
    }
  
 diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robot/RobotState.java
---- a/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:46.488680611 -0500
-+++ b/src/main/java/first/robot/RobotState.java	2026-12-19 09:09:48.582991962 -0500
+--- a/src/main/java/first/robot/RobotState.java	2026-12-21 22:01:20.565937423 -0500
++++ b/src/main/java/first/robot/RobotState.java	2026-12-21 22:01:22.211530257 -0500
 @@ -7,7 +7,14 @@
  import first.robot.FieldConstants.Reef.ReefState;
  import first.robot.subsystems.shared.drive.DriveConstants;
@@ -3124,8 +3124,8 @@ diff -ruN a/src/main/java/first/robot/RobotState.java b/src/main/java/first/robo
    public enum RobotMode {
      DISABLED,
 diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/src/main/java/first/robot/subsystems/shared/climber/Climber.java
---- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 09:09:46.493726257 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-19 09:09:48.583506363 -0500
+--- a/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-21 22:01:20.571011183 -0500
++++ b/src/main/java/first/robot/subsystems/shared/climber/Climber.java	2026-12-21 22:01:22.211791156 -0500
 @@ -74,6 +74,7 @@
     * @return True if the climber is ready, false otherwise.
     */
@@ -3170,8 +3170,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/climber/Climber.java b/s
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java
---- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:46.495602058 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-19 09:09:48.583737576 -0500
+--- a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-21 22:01:20.572885387 -0500
++++ b/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.java	2026-12-21 22:01:22.211909678 -0500
 @@ -1,195 +1,135 @@
  package first.robot.subsystems.shared.drive;
  
@@ -3495,8 +3495,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/drive/DriveConstants.jav
 +          .build();
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:46.500051244 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-19 09:09:48.583907974 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-21 22:01:20.577215153 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstants.java	2026-12-21 22:01:22.211997654 -0500
 @@ -1,33 +1,92 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -3731,8 +3731,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/ElevatorConstan
  
      public static ElevatorPositions getPosition(ReefState state) {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java
---- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:46.499510699 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-19 09:09:48.583958761 -0500
+--- a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-21 22:01:20.576693662 -0500
++++ b/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java	2026-12-21 22:01:22.212024035 -0500
 @@ -1,16 +1,15 @@
  package first.robot.subsystems.shared.elevator;
  
@@ -4260,8 +4260,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/elevator/Elevator.java b
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:46.501938674 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-19 09:09:48.584037264 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-21 22:01:20.579004770 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.java	2026-12-21 22:01:22.212062811 -0500
 @@ -1,112 +1,90 @@
  package first.robot.subsystems.shared.funnel;
  
@@ -4453,7 +4453,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelConstants.j
    @RequiredArgsConstructor
    public enum FunnelState {
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	2026-12-19 09:09:46.502128084 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	2026-12-21 22:01:20.579179146 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,88 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -4545,7 +4545,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIO.java b/s
 -  public default void updateConstraints(double maxAcceleration, double maxVelocity) {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	2026-12-19 09:09:46.502458348 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	2026-12-21 22:01:20.579488946 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,137 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -4686,7 +4686,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOSim.java 
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	2026-12-19 09:09:46.503131236 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	2026-12-21 22:01:20.580145659 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,258 +0,0 @@
 -package first.robot.subsystems.shared.funnel;
@@ -4948,8 +4948,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelIOTalonFX.j
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java
---- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:46.501615801 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-19 09:09:48.584086572 -0500
+--- a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-21 22:01:20.578696725 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java	2026-12-21 22:01:22.212105876 -0500
 @@ -2,292 +2,133 @@
  
  import static org.wpilib.units.Units.*;
@@ -5328,7 +5328,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/Funnel.java b/src
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java
 --- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	2026-12-19 09:09:48.584121624 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.java	2026-12-21 22:01:22.212086991 -0500
 @@ -0,0 +1,15 @@
 +package first.robot.subsystems.shared.funnel;
 +
@@ -5347,7 +5347,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIO.ja
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java
 --- a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	2026-12-19 09:09:48.584154712 -0500
++++ b/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIOReal.java	2026-12-21 22:01:22.212125092 -0500
 @@ -0,0 +1,42 @@
 +package first.robot.subsystems.shared.funnel;
 +
@@ -5392,8 +5392,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/funnel/FunnelSensorIORea
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:48.514211901 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-19 09:09:48.584313124 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-21 22:01:22.156933542 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.java	2026-12-21 22:01:22.212229226 -0500
 @@ -3,15 +3,20 @@
  import org.wpilib.math.util.Units;
  
@@ -5423,7 +5423,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraConstants.j
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java b/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java
---- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	2026-12-19 09:09:46.505501570 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	2026-12-21 22:01:20.582407390 -0500
 +++ b/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,92 +0,0 @@
 -package first.robot.subsystems.shared.vision;
@@ -5519,8 +5519,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/CameraIOLimelight
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java
---- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:46.506609570 -0500
-+++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-19 09:09:48.584352485 -0500
+--- a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-21 22:01:20.583482923 -0500
++++ b/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.java	2026-12-21 22:01:22.212206784 -0500
 @@ -1,307 +1,73 @@
  package first.robot.subsystems.shared.vision;
  
@@ -5891,8 +5891,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/shared/vision/VisionConstants.j
 +      List.of(LIMELIGHT_CENTER, LIMELIGHT_LEFT, LIMELIGHT_RIGHT);
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-19 09:09:46.513045848 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-19 09:09:48.584864861 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-21 22:01:20.589797022 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeConstants.java	2026-12-21 22:01:22.212494487 -0500
 @@ -1,117 +1,86 @@
  package first.robot.subsystems.v2_Redundancy.superstructure.intake;
  
@@ -6086,7 +6086,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
    @RequiredArgsConstructor
    public enum IntakeExtensionState {
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	2026-12-19 09:09:46.513239973 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	2026-12-21 22:01:20.589973712 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,89 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -6179,7 +6179,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  public default void maxExt() {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	2026-12-19 09:09:46.513589726 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	2026-12-21 22:01:20.590311400 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,146 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -6329,7 +6329,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	2026-12-19 09:09:46.514225245 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	2026-12-21 22:01:20.590912378 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntakeIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,238 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.intake;
@@ -6571,8 +6571,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-19 09:09:46.512722926 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-19 09:09:48.584913647 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-21 22:01:20.589477418 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/intake/V2_RedundancyIntake.java	2026-12-21 22:01:22.212520387 -0500
 @@ -2,21 +2,27 @@
  
  import static org.wpilib.units.Units.*;
@@ -6828,8 +6828,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/in
    }
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-19 09:09:46.514893200 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-19 09:09:48.584995917 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-21 22:01:20.591566165 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorConstants.java	2026-12-21 22:01:22.212564564 -0500
 @@ -1,90 +1,82 @@
  package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
  
@@ -6994,7 +6994,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
    @RequiredArgsConstructor
    public static enum ManipulatorRollerState {
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	2026-12-19 09:09:46.515073417 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	2026-12-21 22:01:20.591745616 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIO.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,83 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -7081,7 +7081,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  public default void armMax() {}
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	2026-12-19 09:09:46.515406546 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	2026-12-21 22:01:20.592052248 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOSim.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,129 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -7214,7 +7214,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	2026-12-19 09:09:46.516070835 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	2026-12-21 22:01:20.592693064 -0500
 +++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,262 +0,0 @@
 -package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
@@ -7480,8 +7480,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 -  }
 -}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-19 09:09:46.514625499 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-19 09:09:48.585043901 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-21 22:01:20.591302785 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulator.java	2026-12-21 22:01:22.212609704 -0500
 @@ -2,6 +2,10 @@
  
  import static org.wpilib.units.Units.*;
@@ -7546,7 +7546,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
  
      if (RobotState.isHasAlgae()
          && Set.of(
-@@ -52,18 +67,19 @@
+@@ -52,71 +67,64 @@
                  ManipulatorRollerState.ALGAE_INTAKE,
                  ManipulatorRollerState.CORAL_INTAKE)
              .contains(rollerGoal)) {
@@ -7569,7 +7569,12 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
    }
  
    public void setRollerGoal(ManipulatorRollerState rollerGoal) {
-@@ -73,50 +89,39 @@
++    // Remember it: periodic() runs after this and sends the roller its goal again. (The team's
++    // version never stored it, so periodic() put the roller back to STOP every loop.)
++    this.rollerGoal = rollerGoal;
+     if (RobotState.isHasAlgae()
+         && Set.of(
+                 ManipulatorRollerState.STOP,
                  ManipulatorRollerState.ALGAE_INTAKE,
                  ManipulatorRollerState.CORAL_INTAKE)
              .contains(rollerGoal)) {
@@ -7631,7 +7636,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
    }
  
    public void setAlgaeArmGoal(ManipulatorArmState goal) {
-@@ -124,31 +129,14 @@
+@@ -124,31 +132,14 @@
      armGoal = goal;
    }
  
@@ -7669,7 +7674,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
    }
  
    public Command waitUntilAlgaeArmAtGoal() {
-@@ -156,25 +144,34 @@
+@@ -156,25 +147,34 @@
    }
  
    public Command homingSequence() {
@@ -7711,7 +7716,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
  }
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	2026-12-19 09:09:48.585079986 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIO.java	2026-12-21 22:01:22.212590490 -0500
 @@ -0,0 +1,24 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -7739,7 +7744,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	2026-12-19 09:09:48.585113597 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOSim.java	2026-12-21 22:01:22.212631097 -0500
 @@ -0,0 +1,34 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -7777,7 +7782,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java
 --- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	1969-12-31 19:00:00.000000000 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	2026-12-19 09:09:48.585147350 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/manipulator/V2_RedundancyManipulatorRollerIOTalonFX.java	2026-12-21 22:01:22.212649840 -0500
 @@ -0,0 +1,64 @@
 +package first.robot.subsystems.v2_Redundancy.superstructure.manipulator;
 +
@@ -7844,8 +7849,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/ma
 +  }
 +}
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-19 09:09:46.509990902 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-19 09:09:48.584620387 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-21 22:01:20.586785991 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureAction.java	2026-12-21 22:01:22.212668158 -0500
 @@ -1,6 +1,6 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -7879,8 +7884,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-19 09:09:46.511303477 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-19 09:09:48.584663691 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-21 22:01:20.588060912 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructureEdges.java	2026-12-21 22:01:22.212397495 -0500
 @@ -1,8 +1,8 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -7931,8 +7936,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
        V2_RedundancyManipulator manipulator) {
      // Create all edge lists (NoneEdges, NoAlgaeEdges, AlgaeEdges)
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-19 09:09:46.509729710 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-19 09:09:48.584710576 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-21 22:01:20.586523812 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructure.java	2026-12-21 22:01:22.212425647 -0500
 @@ -1,10 +1,10 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -8059,8 +8064,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-19 09:09:46.511653458 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-19 09:09:48.584755772 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-21 22:01:20.588411308 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2_RedundancySuperstructurePose.java	2026-12-21 22:01:22.212369420 -0500
 @@ -1,8 +1,8 @@
  package first.robot.subsystems.v2_Redundancy.superstructure;
  
@@ -8101,8 +8106,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/superstructure/V2
  
    /**
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-19 09:09:46.507008926 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-19 09:09:48.584419370 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-21 22:01:20.583878046 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMechanism3d.java	2026-12-21 22:01:22.212686532 -0500
 @@ -98,8 +98,7 @@
                          0.0,
                          armAngle.getRadians()
@@ -8124,8 +8129,8 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyMech
                    0.0))),
        ALGAE_INTAKE.transformBy(new Transform3d(-intakePosition, 0.0, 0.0, new Rotation3d()))
 diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java
---- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-19 09:09:46.508129868 -0500
-+++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-19 09:09:48.584466064 -0500
+--- a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-21 22:01:20.584976956 -0500
++++ b/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobotContainer.java	2026-12-21 22:01:22.212267684 -0500
 @@ -10,44 +10,54 @@
  import first.robot.commands.CompositeCommands.SharedCommands;
  import first.robot.commands.CompositeCommands.V2_RedundancyCompositeCommands;
@@ -8489,7 +8494,7 @@ diff -ruN a/src/main/java/first/robot/subsystems/v2_Redundancy/V2_RedundancyRobo
    }
  
 diff -ruN a/src/main/java/first/robot/util/LimelightHelpers.java b/src/main/java/first/robot/util/LimelightHelpers.java
---- a/src/main/java/first/robot/util/LimelightHelpers.java	2026-12-19 09:09:46.519632061 -0500
+--- a/src/main/java/first/robot/util/LimelightHelpers.java	2026-12-21 22:01:20.596271874 -0500
 +++ b/src/main/java/first/robot/util/LimelightHelpers.java	1969-12-31 19:00:00.000000000 -0500
 @@ -1,1643 +0,0 @@
 -// LimelightHelpers v1.10 (REQUIRES LLOS 2024.9.1 OR LATER)
@@ -10135,3 +10140,3002 @@ diff -ruN a/src/main/java/first/robot/util/LimelightHelpers.java b/src/main/java
 -    return results;
 -  }
 -}
+diff -ruN a/src/test/java/first/robot/lessons/AlignBench.java b/src/test/java/first/robot/lessons/AlignBench.java
+--- a/src/test/java/first/robot/lessons/AlignBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/AlignBench.java	2026-12-21 22:01:22.213834201 -0500
+@@ -0,0 +1,83 @@
++package first.robot.lessons;
++
++import first.robot.FieldConstants.Reef;
++import first.robot.FieldConstants.Reef.ReefPose;
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.RobotState;
++import java.util.ArrayList;
++import java.util.List;
++import org.wpilib.command2.Command;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.geometry.Translation2d;
++import org.wpilib.math.kinematics.ChassisVelocities;
++
++/** Lines up on a reef post: the robot moves the way the command asks, and RobotState follows. */
++final class AlignBench {
++  static final int TAG = 20;
++  final RecordingDrive drive;
++  Pose2d pose;
++  final List<Double> distances = new ArrayList<>();
++
++  AlignBench(RecordingDrive drive) {
++    this.drive = drive;
++    StateBench.alliance("blue");
++    RobotState.setReefPost(ReefPose.LEFT);
++    RobotState.setReefHeight(ReefState.L3);
++  }
++
++  /** The post's setpoint, with the robot already facing the way it scores there. */
++  Pose2d post() {
++    Pose2d spot = ClosestTagTest.inFrontOf(TAG);
++    Rotation2d base = Reef.reefMap.get(TAG).getPostSetpoint(ReefPose.LEFT).getRotation();
++    StateBench.place(new Pose2d(spot.getTranslation(), base));
++    Rotation2d facing = RobotState.getReefAlignData().coralSetpoint().getRotation();
++    StateBench.place(new Pose2d(spot.getTranslation(), facing));
++    return RobotState.getReefAlignData().coralSetpoint();
++  }
++
++  /** Puts the robot exactly on the algae setpoint in front of the tag; returns it. */
++  Pose2d atAlgae() {
++    Pose2d spot = ClosestTagTest.inFrontOf(TAG);
++    StateBench.place(spot);
++    Pose2d algae = RobotState.getReefAlignData().algaeSetpoint();
++    StateBench.place(algae);
++    pose = RobotState.getReefAlignData().algaeSetpoint();
++    StateBench.place(pose);
++    return pose;
++  }
++
++  /** Starts {@code off} from the post (field meters), facing the post's heading. */
++  AlignBench from(Translation2d off) {
++    Pose2d p = post();
++    pose = new Pose2d(p.getTranslation().plus(off), p.getRotation());
++    StateBench.place(pose);
++    return this;
++  }
++
++  double distance() {
++    return pose.getTranslation().getDistance(RobotState.getReefAlignData().coralSetpoint().getTranslation());
++  }
++
++  /** Runs {@code command} for {@code loops} loops, moving the robot as asked. Returns whether it ended. */
++  boolean run(Command command, int loops) {
++    distances.clear();
++    distances.add(distance());
++    drive.last = new ChassisVelocities();
++    command.initialize();
++    for (int i = 0; i < loops; i++) {
++      command.execute();
++      ChassisVelocities v = drive.last;
++      Translation2d field = new Translation2d(v.vx, v.vy).rotateBy(pose.getRotation());
++      pose = new Pose2d(pose.getTranslation().plus(field.times(0.02)), pose.getRotation().plus(Rotation2d.fromRadians(v.omega * 0.02)));
++      StateBench.place(pose);
++      distances.add(distance());
++      if (command.isFinished()) {
++        command.end(false);
++        return true;
++      }
++    }
++    command.end(true);
++    return false;
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/AlignTest.java b/src/test/java/first/robot/lessons/AlignTest.java
+--- a/src/test/java/first/robot/lessons/AlignTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/AlignTest.java	2026-12-21 22:01:22.213857658 -0500
+@@ -0,0 +1,68 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.RobotState;
++import first.robot.commands.DriveCommands;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.geometry.Translation2d;
++
++/**
++ * Auto-align onto a reef post. The error, its PID, turning the speeds back to the field, and where
++ * the controllers start only show together: until the last of the four lessons, the robot can't line
++ * up at all. So they're all checked at that lesson.
++ */
++class AlignTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void on() {
++    if (drive == null) drive = new RecordingDrive();
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  @AfterEach
++  void putBack() {
++    RobotState.setReefHeight(ReefState.STOW);
++  }
++
++  private static void reaches(Translation2d off, String where) {
++    AlignBench b = new AlignBench(drive).from(off);
++    b.run(DriveCommands.autoAlignReefCoral(drive), 300);
++    assertTrue(b.distance() < 0.05, "Starting " + where + " of the post, the robot should end up on it; it's " + b.distance() + " m away. (Closest it got: " + b.distances.stream().mapToDouble(d -> d).min().orElse(0) + " m.)");
++  }
++
++  @Test
++  @Tag("reef-align-bug")
++  @DisplayName("From beside the post, the robot slides onto it")
++  void beside() {
++    reaches(new Translation2d(0.25, -0.3), "0.4 m to one side");
++  }
++
++  @Test
++  @Tag("reef-align-bug")
++  @DisplayName("From the other side too")
++  void otherSide() {
++    reaches(new Translation2d(-0.3, 0.25), "0.4 m to the other side");
++  }
++
++  @Test
++  @Tag("reef-align-bug")
++  @DisplayName("Twice in a row, each align heads straight for the post")
++  void straightEveryTime() {
++    for (Translation2d off : new Translation2d[] {new Translation2d(0.25, -0.3), new Translation2d(-0.4, 0.1)}) {
++      AlignBench b = new AlignBench(drive).from(off);
++      b.run(DriveCommands.autoAlignReefCoral(drive), 300);
++      double start = b.distances.get(0);
++      double worst = b.distances.stream().mapToDouble(d -> d).max().orElse(0);
++      assertTrue(worst < start + 0.02, "Starting " + start + " m from the post, the robot first drove away, to " + worst + " m. Where do the X and Y controllers start planning from?");
++      assertTrue(b.distance() < 0.05, "And it should end up on the post (it's " + b.distance() + " m away).");
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/AutosTest.java b/src/test/java/first/robot/lessons/AutosTest.java
+--- a/src/test/java/first/robot/lessons/AutosTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/AutosTest.java	2026-12-21 22:01:22.213875965 -0500
+@@ -0,0 +1,82 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import com.pathplanner.lib.path.PathPlannerPath;
++import first.robot.Robot;
++import first.robot.RobotState;
++import first.robot.testing.Peek;
++import first.robot.testing.SimRobot;
++import first.robot.util.AutoChooser;
++import java.util.Map;
++import java.util.function.Supplier;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.driverstation.internal.DriverStationBackend;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.simulation.DriverStationSim;
++import org.wpilib.simulation.SimHooks;
++
++@Tag("red-autos")
++@DisplayName("The 4-piece right auto")
++class AutosTest extends RedundancyLessonTest {
++  private static final String NAME = "4 Piece Left";
++  private Robot robot;
++  private AutoChooser chooser;
++  private String usual;
++
++  @BeforeEach
++  void pick() {
++    robot = SimRobot.get();
++    chooser = Peek.field(Peek.field(robot, "robotContainer"), "autoChooser");
++    usual = Peek.field(chooser, "selected");
++    StateBench.alliance("blue");
++    DriverStationBackend.observeUserProgramStarting();
++  }
++
++  @AfterEach
++  void putBack() {
++    CommandScheduler.getInstance().cancelAll();
++    disable();
++    if (usual != null) chooser.select(usual);
++    DriverStationBackend.clearUserProgramStarted();
++  }
++
++  private void robotLoops(int n) {
++    for (int i = 0; i < n; i++) {
++      SimHooks.stepTiming(LOOP);
++      DriverStationSim.notifyNewData();
++      robot.robotPeriodic();
++    }
++  }
++
++  @Test
++  @DisplayName("It's on the chooser")
++  void onChooser() {
++    Map<String, Supplier<Command>> routines = Peek.field(chooser, "autoRoutines");
++    assertTrue(routines.containsKey(NAME), "Add \"" + NAME + "\" to the auto chooser (the name exactly).");
++  }
++
++  @Test
++  @DisplayName("Picked and enabled, Redundancy starts at the first path and drives it")
++  void drives() throws Exception {
++    Map<String, Supplier<Command>> routines = Peek.field(chooser, "autoRoutines");
++    assertTrue(routines.containsKey(NAME), "Add \"" + NAME + "\" to the auto chooser first.");
++    chooser.select(NAME);
++    Pose2d start = PathPlannerPath.fromPathFile("A_LEFT_PATH1").getStartingHolonomicPose().orElseThrow();
++    enable(RobotMode.AUTONOMOUS);
++    robot.autonomousInit();
++    robotLoops(3);
++    Pose2d first = RobotState.getRobotPoseReef();
++    assertTrue(first.getTranslation().getDistance(start.getTranslation()) < 0.3, "At the start of auto the robot should be put at the first path's start, " + start + " (it's at " + first + ").");
++    robotLoops(75);
++    Pose2d later = RobotState.getRobotPoseReef();
++    assertTrue(later.getTranslation().getDistance(start.getTranslation()) > 0.5, "After 1.5 s of auto the robot should be driving the first path (it's at " + later + ").");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/AutoTeleopTest.java b/src/test/java/first/robot/lessons/AutoTeleopTest.java
+--- a/src/test/java/first/robot/lessons/AutoTeleopTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/AutoTeleopTest.java	2026-12-21 22:01:22.213893780 -0500
+@@ -0,0 +1,87 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.Robot;
++import first.robot.testing.LessonTest;
++import first.robot.testing.Peek;
++import first.robot.testing.SimRobot;
++import first.robot.util.AutoChooser;
++import java.util.Map;
++import java.util.function.Supplier;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.command2.Commands;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.simulation.DriverStationSim;
++
++@Tag("reef-auto-teleop")
++@DisplayName("Auto, then teleop")
++class AutoTeleopTest extends LessonTest {
++  private static final String TEST_AUTO = "Practice auto (test)";
++
++  private Robot robot;
++  private AutoChooser chooser;
++  private String usualChoice;
++
++  @BeforeEach
++  void pickTestAuto() {
++    robot = SimRobot.get();
++    chooser = Peek.field(Peek.field(robot, "robotContainer"), "autoChooser");
++    usualChoice = Peek.field(chooser, "selected");
++    chooser.addCmd(TEST_AUTO, Commands::idle);
++    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
++    disable();
++    chooser.select(TEST_AUTO);
++  }
++
++  @AfterEach
++  void removeTestAuto() {
++    Map<String, Supplier<Command>> routines = Peek.field(chooser, "autoRoutines");
++    routines.remove(TEST_AUTO);
++    Peek.set(chooser, "options", routines.keySet().toArray(new String[0]));
++    disable();
++    if (usualChoice != null) chooser.select(usualChoice); // put the robot's own pick back
++  }
++
++  /** The command autonomousInit() started, or null. */
++  private Command started() {
++    return Peek.field(robot, "autonomousCommand");
++  }
++
++  @Test
++  @DisplayName("autonomousInit() starts the auto picked on the chooser")
++  void autoStarts() {
++    enable(RobotMode.AUTONOMOUS);
++    robot.autonomousInit();
++    Command auto = started();
++    assertNotNull(auto, "When auto starts, ask the container for the picked auto.");
++    assertEquals(TEST_AUTO, auto.getName(), "That's not the auto picked on the chooser.");
++    assertTrue(isScheduled(auto), "When auto starts, the picked auto should be scheduled.");
++  }
++
++  @Test
++  @DisplayName("teleopInit() stops the auto if it's still running")
++  void teleopStopsAuto() {
++    enable(RobotMode.AUTONOMOUS);
++    robot.autonomousInit();
++    Command auto = started();
++    assertTrue(
++        auto != null && isScheduled(auto),
++        "The auto has to start before teleop can stop it (see the test above).");
++    enable(RobotMode.TELEOPERATED);
++    robot.teleopInit();
++    assertFalse(
++        CommandScheduler.getInstance().isScheduled(auto),
++        "An auto still running when teleop starts would fight the driver.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/BumpersTest.java b/src/test/java/first/robot/lessons/BumpersTest.java
+--- a/src/test/java/first/robot/lessons/BumpersTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/BumpersTest.java	2026-12-21 22:01:22.213911057 -0500
+@@ -0,0 +1,29 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.subsystems.shared.drive.DriveConstants;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.util.Units;
++
++@Tag("reef-bumpers")
++@DisplayName("Bumpers and track width")
++class BumpersTest extends RedundancyLessonTest {
++  private static final double BUMPERS_IN = 34.5;
++  private static final double TRACK_IN = 22.75;
++
++  @Test
++  @DisplayName("The drive knows the bumpers' width and length, in meters")
++  void bumpers() {
++    assertEquals(Units.inchesToMeters(BUMPERS_IN), DriveConstants.DRIVE_CONFIG.bumperWidth(), 0.002, "Bumper width: side to side, bumper to bumper, in meters (it was measured in inches).");
++    assertEquals(Units.inchesToMeters(BUMPERS_IN), DriveConstants.DRIVE_CONFIG.bumperLength(), 0.002, "Bumper length: front to back, in meters.");
++  }
++
++  @Test
++  @DisplayName("The drive knows the track width, in meters")
++  void track() {
++    assertEquals(Units.inchesToMeters(TRACK_IN), DriveConstants.DRIVE_CONFIG.trackWidth(), 0.002, "Track width: left wheels to right wheels (wheel centers), in meters.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ClimberBench.java b/src/test/java/first/robot/lessons/ClimberBench.java
+--- a/src/test/java/first/robot/lessons/ClimberBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ClimberBench.java	2026-12-21 22:01:22.213929781 -0500
+@@ -0,0 +1,66 @@
++package first.robot.lessons;
++
++import first.robot.subsystems.shared.climber.Climber;
++import first.robot.subsystems.shared.climber.ClimberConstants;
++import first.robot.subsystems.shared.climber.ClimberIO;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.simulation.SimHooks;
++
++/** The shared climber on a pretend winch (turns 0.5 rad per loop per volt) and switches. */
++final class ClimberBench {
++  static final class Winch implements ClimberIO {
++    double radians;
++    double volts;
++    double highestVolts;
++    boolean one;
++    boolean two;
++
++    @Override
++    public void updateInputs(ClimberIOInputs inputs) {
++      radians += volts * 0.5;
++      inputs.positionRadians = radians;
++      inputs.appliedVolts = volts;
++      inputs.redundantSwitchOne = one;
++      inputs.redundantSwitchTwo = two;
++    }
++
++    @Override
++    public void setVoltage(double v) {
++      volts = v;
++      highestVolts = Math.max(highestVolts, v);
++    }
++
++    @Override
++    public boolean isClimbed() {
++      return radians >= ClimberConstants.CLIMBER_CLIMBED_RADIANS;
++    }
++  }
++
++  final Winch winch = new Winch();
++  final Climber climber = new Climber(winch);
++
++  ClimberBench() {
++    CommandScheduler.getInstance().unregisterSubsystem(climber);
++  }
++
++  void loop() {
++    SimHooks.stepTiming(0.02);
++    climber.periodic();
++  }
++
++  /** Runs {@code command} a loop at a time until it ends; returns the loops it took, or -1. */
++  int run(Command command, int maxLoops) {
++    command.initialize();
++    for (int i = 0; i < maxLoops; i++) {
++      loop();
++      command.execute();
++      if (command.isFinished()) {
++        command.end(false);
++        return i + 1;
++      }
++    }
++    command.end(true);
++    return -1;
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ClimberTest.java b/src/test/java/first/robot/lessons/ClimberTest.java
+--- a/src/test/java/first/robot/lessons/ClimberTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ClimberTest.java	2026-12-21 22:01:22.213948106 -0500
+@@ -0,0 +1,67 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.subsystems.shared.climber.ClimberConstants;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++/** The shared climber: ready switches, releasing, winching. */
++class ClimberTest extends RedundancyLessonTest {
++  private static final double DELAY = ClimberConstants.CLIMBER_TIMING_CONFIG.REDUNDANCY_DELAY_SECONDS();
++
++  @Test
++  @Tag("reef-climber-ready")
++  @DisplayName("Both switches pressed long enough: ready")
++  void bothPressed() {
++    ClimberBench b = new ClimberBench();
++    b.winch.one = true;
++    b.winch.two = true;
++    b.loop();
++    assertFalse(b.climber.climberReady(), "The switches were only just pressed: wait " + DELAY + " s to be sure.");
++    for (int i = 0; i < (int) Math.ceil(DELAY / 0.02) + 5; i++) {
++      b.loop();
++      b.climber.climberReady();
++    }
++    assertTrue(b.climber.climberReady(), "Both switches have been pressed for longer than " + DELAY + " s: the climber is ready.");
++  }
++
++  @Test
++  @Tag("reef-climber-ready")
++  @DisplayName("Neither switch pressed: not ready")
++  void nonePressed() {
++    ClimberBench b = new ClimberBench();
++    for (int i = 0; i < 50; i++) {
++      b.loop();
++      assertFalse(b.climber.climberReady(), "Neither switch is pressed.");
++    }
++  }
++
++  @Test
++  @Tag("reef-climber-release")
++  @DisplayName("Release unwinds the winch slowly until it has turned 20 rad, then stops")
++  void release() {
++    ClimberBench b = new ClimberBench();
++    int loops = b.run(b.climber.releaseClimber(), 300);
++    assertTrue(b.winch.highestVolts > 0 && b.winch.highestVolts < 3, "Releasing, the winch should unwind gently (a small positive voltage), not " + b.winch.highestVolts + " V.");
++    assertNotEquals(-1, loops, "The release should end once the winch has turned 20 rad.");
++    assertTrue(b.winch.radians >= 20 && b.winch.radians < 22, "It should stop at 20 rad (stopped at " + b.winch.radians + ").");
++    assertEquals(0, b.winch.volts, 1e-6, "When the release ends, stop the winch.");
++  }
++
++  @Test
++  @Tag("reef-climber-winch")
++  @DisplayName("Winching runs at full voltage until climbed, then stops")
++  void winch() {
++    ClimberBench b = new ClimberBench();
++    int loops = b.run(b.climber.winchClimber(), 300);
++    assertEquals(12, b.winch.highestVolts, 1e-6, "Winching uses the full 12 V.");
++    assertNotEquals(-1, loops, "The winch should stop once the climb is done.");
++    assertTrue(b.winch.radians >= ClimberConstants.CLIMBER_CLIMBED_RADIANS, "It stopped before the climb was done (at " + b.winch.radians + " rad).");
++    assertEquals(0, b.winch.volts, 1e-6, "When the climb is done, stop the winch.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ClosestTagTest.java b/src/test/java/first/robot/lessons/ClosestTagTest.java
+--- a/src/test/java/first/robot/lessons/ClosestTagTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ClosestTagTest.java	2026-12-21 22:01:22.213967504 -0500
+@@ -0,0 +1,47 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.RobotState;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.geometry.Transform2d;
++
++@Tag("reef-closest-tag")
++@DisplayName("The closest reef face")
++class ClosestTagTest extends RedundancyLessonTest {
++  @AfterEach
++  void blue() {
++    StateBench.alliance("blue");
++  }
++
++  /** 1.2 m in front of AprilTag {@code id}, facing it. */
++  static Pose2d inFrontOf(int id) {
++    Pose2d tag = RobotState.FIELD.get().getTagPose(id).orElseThrow().toPose2d();
++    return tag.transformBy(new Transform2d(1.2, 0, Rotation2d.PI));
++  }
++
++  private static void check(String alliance, int... tags) {
++    StateBench.alliance(alliance);
++    for (int id : tags) {
++      StateBench.place(inFrontOf(id));
++      assertEquals(id, RobotState.getReefAlignData().closestReefTag(), "On " + alliance + ", the robot is right in front of reef tag " + id + ".");
++    }
++  }
++
++  @Test
++  @DisplayName("On blue, in front of each face of the blue reef")
++  void blueReef() {
++    check("blue", 17, 18, 19, 20, 21, 22);
++  }
++
++  @Test
++  @DisplayName("On red, in front of each face of the red reef")
++  void redReef() {
++    check("red", 6, 7, 8, 9, 10, 11);
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/DriveGainsTest.java b/src/test/java/first/robot/lessons/DriveGainsTest.java
+--- a/src/test/java/first/robot/lessons/DriveGainsTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/DriveGainsTest.java	2026-12-21 22:01:22.213985516 -0500
+@@ -0,0 +1,34 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import edu.wpi.team190.gompeilib.core.utility.control.Gains;
++import first.robot.subsystems.shared.drive.DriveConstants;
++import first.robot.subsystems.shared.drive.TunerConstantsV2_Redundancy;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-drive-gains")
++@DisplayName("Drive gains")
++class DriveGainsTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("The drive motors use the gains Tuner X found")
++  void driveGains() {
++    Gains g = DriveConstants.DRIVE_GAINS;
++    var tuned = TunerConstantsV2_Redundancy.driveGains;
++    assertEquals(tuned.kP, g.getKP(), 1e-9, "Drive kP doesn't match Tuner X's driveGains.");
++    assertEquals(tuned.kD, g.getKD(), 1e-9, "Drive kD doesn't match Tuner X's driveGains.");
++    assertEquals(tuned.kS, g.getKS(), 1e-9, "Drive kS doesn't match Tuner X's driveGains.");
++    assertEquals(tuned.kV, g.getKV(), 1e-9, "Drive kV doesn't match Tuner X's driveGains.");
++  }
++
++  @Test
++  @DisplayName("The steering motors use Tuner X's steer gains")
++  void turnGains() {
++    Gains g = DriveConstants.TURN_GAINS;
++    var tuned = TunerConstantsV2_Redundancy.steerGains;
++    assertEquals(tuned.kP, g.getKP(), 1e-9, "Steering kP doesn't match Tuner X's steerGains.");
++    assertEquals(tuned.kD, g.getKD(), 1e-9, "Steering kD doesn't match Tuner X's steerGains.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/DriveSticks.java b/src/test/java/first/robot/lessons/DriveSticks.java
+--- a/src/test/java/first/robot/lessons/DriveSticks.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/DriveSticks.java	2026-12-21 22:01:22.214003993 -0500
+@@ -0,0 +1,34 @@
++package first.robot.lessons;
++
++import first.robot.commands.DriveCommands;
++import first.robot.subsystems.shared.drive.DriveConstants;
++import org.wpilib.command2.Command;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++
++/** Redundancy's teleop drive command, on a {@link RecordingDrive}, with the sticks held still. */
++final class DriveSticks {
++  private DriveSticks() {}
++
++  /** Driving with the sticks at (x forward, y left, turn left), facing {@code heading}. */
++  static Command sticks(RecordingDrive drive, double x, double y, double turn, Rotation2d heading) {
++    StateBench.place(new Pose2d(3, 3, heading));
++    return DriveCommands.joystickDrive(drive, () -> x, () -> y, () -> turn, () -> false, () -> false, () -> false);
++  }
++
++  static Command sticks(RecordingDrive drive, double x, double y, double turn) {
++    return sticks(drive, x, y, turn, Rotation2d.ZERO);
++  }
++
++  static double deadband() {
++    return DriveConstants.DRIVER_DEADBAND;
++  }
++
++  static double maxSpeed() {
++    return DriveConstants.DRIVE_CONFIG.maxLinearVelocityMetersPerSecond();
++  }
++
++  static double maxTurn() {
++    return DriveConstants.DRIVE_CONFIG.maxAngularVelocity();
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ElevatorAtGoalTest.java b/src/test/java/first/robot/lessons/ElevatorAtGoalTest.java
+--- a/src/test/java/first/robot/lessons/ElevatorAtGoalTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ElevatorAtGoalTest.java	2026-12-21 22:01:22.214021097 -0500
+@@ -0,0 +1,35 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.subsystems.shared.elevator.ElevatorConstants.ElevatorPositions;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-elevator-at-goal")
++@DisplayName("Is the elevator there?")
++class ElevatorAtGoalTest extends RedundancyLessonTest {
++  private static ElevatorBench at(double offsetMeters) {
++    ElevatorBench b = new ElevatorBench();
++    b.elevator.setPosition(ElevatorPositions.L3);
++    b.motor.meters = ElevatorPositions.L3.getPosition() + offsetMeters;
++    b.loop();
++    return b;
++  }
++
++  @Test
++  @DisplayName("Within the tolerance counts, above or below")
++  void within() {
++    assertTrue(at(-0.01).elevator.inTolerance(0.02), "1 cm short of the goal is within 2 cm.");
++    assertTrue(at(0.01).elevator.inTolerance(0.02), "1 cm past the goal is within 2 cm too.");
++  }
++
++  @Test
++  @DisplayName("Further than the tolerance doesn't count, above or below")
++  void outside() {
++    assertFalse(at(-0.05).elevator.inTolerance(0.02), "5 cm short isn't within 2 cm.");
++    assertFalse(at(0.05).elevator.inTolerance(0.02), "5 cm past the goal isn't within 2 cm either: compare the size of the error.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ElevatorBench.java b/src/test/java/first/robot/lessons/ElevatorBench.java
+--- a/src/test/java/first/robot/lessons/ElevatorBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ElevatorBench.java	2026-12-21 22:01:22.214040489 -0500
+@@ -0,0 +1,64 @@
++package first.robot.lessons;
++
++import static org.wpilib.units.Units.Meters;
++import static org.wpilib.units.Units.Volts;
++
++import edu.wpi.team190.gompeilib.core.utility.phoenix.GainSlot;
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIO;
++import first.robot.subsystems.shared.elevator.Elevator;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.units.measure.Distance;
++import org.wpilib.units.measure.Voltage;
++
++/** An Elevator on a pretend motor: the test says where it is and sees what it was told. */
++final class ElevatorBench {
++  static final class Motor implements ExtensionIO {
++    double meters;
++    Double goalMeters;
++    Double volts;
++    GainSlot slot;
++    int positionGoals;
++    /** How far it moves toward its goal each loop (0: it stays put). */
++    double metersPerLoop;
++
++    @Override
++    public void updateInputs(ExtensionIOInputs inputs) {
++      if (goalMeters != null && metersPerLoop > 0) {
++        double error = goalMeters - meters;
++        meters += Math.copySign(Math.min(Math.abs(error), metersPerLoop), error);
++      }
++      inputs.position = Meters.of(meters);
++      inputs.gainSlot = slot;
++    }
++
++    @Override
++    public void setPositionGoal(Distance goal) {
++      goalMeters = goal.in(Meters);
++      volts = null;
++      positionGoals++;
++    }
++
++    @Override
++    public void setVoltageGoal(Voltage v) {
++      volts = v.in(Volts);
++      goalMeters = null;
++    }
++
++    @Override
++    public void setGainSlot(GainSlot s) {
++      slot = s;
++    }
++  }
++
++  final Motor motor = new Motor();
++  final Elevator elevator = new Elevator(motor);
++
++  ElevatorBench() {
++    CommandScheduler.getInstance().unregisterSubsystem(elevator);
++  }
++
++  /** One loop: the elevator reads its motor, then tells it what to do. */
++  void loop() {
++    elevator.periodic();
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ElevatorGearingTest.java b/src/test/java/first/robot/lessons/ElevatorGearingTest.java
+--- a/src/test/java/first/robot/lessons/ElevatorGearingTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ElevatorGearingTest.java	2026-12-21 22:01:22.214063719 -0500
+@@ -0,0 +1,25 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.subsystems.shared.elevator.ElevatorConstants;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.util.Units;
++
++@Tag("reef-elevator-gearing")
++@DisplayName("Elevator gearing")
++class ElevatorGearingTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("The motors turn 4 times for each turn of the drum")
++  void ratio() {
++    assertEquals(4.0, ElevatorConstants.ELEVATOR_CONSTANTS.extensionGearRatio, 1e-9, "Read the gearbox in the comment above ElevatorConstants: motor turns per drum turn.");
++  }
++
++  @Test
++  @DisplayName("The drum's radius, in meters")
++  void drum() {
++    assertEquals(Units.inchesToMeters(2.256 / 2), ElevatorConstants.ELEVATOR_CONSTANTS.drumRadius, 1e-4, "The comment gives the drum across (its diameter), in inches. GompeiLib wants the radius, in meters.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ElevatorPeriodicTest.java b/src/test/java/first/robot/lessons/ElevatorPeriodicTest.java
+--- a/src/test/java/first/robot/lessons/ElevatorPeriodicTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ElevatorPeriodicTest.java	2026-12-21 22:01:22.214081503 -0500
+@@ -0,0 +1,50 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++
++import edu.wpi.team190.gompeilib.core.utility.phoenix.GainSlot;
++import first.robot.subsystems.shared.elevator.ElevatorConstants.ElevatorPositions;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-elevator-periodic")
++@DisplayName("The elevator's loop")
++class ElevatorPeriodicTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("Holding a height sends that height to the motors")
++  void sendsHeight() {
++    ElevatorBench b = new ElevatorBench();
++    b.elevator.setPosition(ElevatorPositions.L3);
++    b.loop();
++    assertNotNull(b.motor.goalMeters, "Every loop, the elevator should tell its Extension the height to go to.");
++    assertEquals(ElevatorPositions.L3.getPosition(), b.motor.goalMeters, 1e-6, "That's not the height it was asked to hold.");
++  }
++
++  @Test
++  @DisplayName("Moving uses slot 0; settling into stow uses slot 1")
++  void slots() {
++    ElevatorBench b = new ElevatorBench();
++    b.elevator.setPosition(ElevatorPositions.L2);
++    b.loop();
++    assertEquals(GainSlot.ZERO, b.motor.slot, "Going anywhere but stow, use the slot-0 gains.");
++    b.elevator.setPosition(ElevatorPositions.STOW);
++    b.loop();
++    assertEquals(GainSlot.ONE, b.motor.slot, "Going to stow (goal 0), use the softer slot-1 gains.");
++  }
++
++  @Test
++  @DisplayName("Driving by voltage, the loop doesn't take over")
++  void voltage() {
++    ElevatorBench b = new ElevatorBench();
++    b.elevator.setPosition(ElevatorPositions.L2);
++    b.loop();
++    b.elevator.setVoltage(3);
++    int before = b.motor.positionGoals;
++    b.loop();
++    b.loop();
++    assertEquals(before, b.motor.positionGoals, "While something drives the elevator by voltage, don't send height goals (that would switch it back).");
++    assertEquals(3.0, b.motor.volts, 1e-6, "The voltage should reach the motors.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ElevatorReefHeightTest.java b/src/test/java/first/robot/lessons/ElevatorReefHeightTest.java
+--- a/src/test/java/first/robot/lessons/ElevatorReefHeightTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ElevatorReefHeightTest.java	2026-12-21 22:01:22.214100270 -0500
+@@ -0,0 +1,26 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.subsystems.shared.elevator.ElevatorConstants;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-elevator-reef-height")
++@DisplayName("Reef level to elevator height")
++class ElevatorReefHeightTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("Each reef level goes to its height in the table")
++  void eachLevel() {
++    for (ReefState level : new ReefState[] {ReefState.L1, ReefState.L2, ReefState.L3, ReefState.L4, ReefState.ALGAE_INTAKE_TOP, ReefState.STOW}) {
++      ElevatorBench b = new ElevatorBench();
++      b.elevator.setPosition(() -> level);
++      b.loop();
++      var expected = ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP.get(level);
++      assertEquals(expected, b.elevator.getPosition(), "For " + level + ", look up the named height in REEF_STATE_ELEVATOR_POSITION_MAP.");
++      assertEquals(expected.getPosition(), b.motor.goalMeters, 1e-6, "For " + level + ", the elevator should head for " + expected + ".");
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/Fakes.java b/src/test/java/first/robot/lessons/Fakes.java
+--- a/src/test/java/first/robot/lessons/Fakes.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/Fakes.java	2026-12-21 22:01:22.214117795 -0500
+@@ -0,0 +1,70 @@
++package first.robot.lessons;
++
++import static org.wpilib.units.Units.Volts;
++
++import edu.wpi.team190.gompeilib.core.utility.phoenix.GainSlot;
++import edu.wpi.team190.gompeilib.subsystems.arm.ArmIO;
++import edu.wpi.team190.gompeilib.subsystems.generic.roller.GenericRollerIO;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.units.measure.Voltage;
++
++/** Pretend motors: where the test says they are, and what they were last told. */
++final class Fakes {
++  private Fakes() {}
++
++  static final class Arm implements ArmIO {
++    Rotation2d position = Rotation2d.ZERO;
++    Rotation2d positionGoal;
++    GainSlot gainSlot;
++    Double volts;
++    /** How far it moves toward its goal each loop (0: it stays put). */
++    double degPerLoop;
++    /** The torque current it reports. */
++    double torqueAmps;
++
++    @Override
++    public void updateInputs(ArmIOInputs inputs) {
++      if (positionGoal != null && degPerLoop > 0) {
++        double error = positionGoal.minus(position).getDegrees();
++        position = position.plus(Rotation2d.fromDegrees(Math.copySign(Math.min(Math.abs(error), degPerLoop), error)));
++      }
++      inputs.position = position;
++      inputs.torqueCurrentAmps = new double[] {torqueAmps};
++    }
++
++    @Override
++    public void setVoltageGoal(Voltage v) {
++      volts = v.in(Volts);
++      positionGoal = null;
++    }
++
++    @Override
++    public void setPositionGoal(Rotation2d goal) {
++      positionGoal = goal;
++      volts = null;
++    }
++
++    @Override
++    public void setGainSlot(GainSlot slot) {
++      gainSlot = slot;
++    }
++
++    /** What the arm's encoder was last told it reads (null if never). */
++    Rotation2d seededTo;
++
++    @Override
++    public void setPosition(Rotation2d p) {
++      position = p;
++      seededTo = p;
++    }
++  }
++
++  static final class Roller implements GenericRollerIO {
++    double volts;
++
++    @Override
++    public void setVoltageGoal(Voltage v) {
++      volts = v.in(Volts);
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/FieldRelativeTest.java b/src/test/java/first/robot/lessons/FieldRelativeTest.java
+--- a/src/test/java/first/robot/lessons/FieldRelativeTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/FieldRelativeTest.java	2026-12-21 22:01:22.214135168 -0500
+@@ -0,0 +1,62 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.simulation.DriverStationSim;
++
++@Tag("reef-field-relative")
++@DisplayName("Field-relative driving")
++class FieldRelativeTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void setUp() {
++    if (drive == null) drive = new RecordingDrive();
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  @AfterEach
++  void blue() {
++    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
++    DriverStationSim.notifyNewData();
++  }
++
++  private static void alliance(AllianceStationID id) {
++    DriverStationSim.setAllianceStationId(id);
++    DriverStationSim.notifyNewData();
++  }
++
++  @Test
++  @DisplayName("Turned to face left, forward on the stick still drives down the field")
++  void facingLeft() {
++    alliance(AllianceStationID.BLUE_1);
++    ChassisVelocities v = drive.drive(DriveSticks.sticks(drive, 1, 0, 0, Rotation2d.fromDegrees(90)));
++    assertEquals(0, v.vx, 0.01, "The robot faces left, so down the field isn't its front.");
++    assertEquals(-DriveSticks.maxSpeed(), v.vy, 0.01, "Down the field is to the robot's right when it faces left.");
++  }
++
++  @Test
++  @DisplayName("On red, forward on the stick drives away from the red driver station")
++  void red() {
++    alliance(AllianceStationID.RED_1);
++    ChassisVelocities v = drive.drive(DriveSticks.sticks(drive, 1, 0, 0, Rotation2d.fromDegrees(90)));
++    assertEquals(0, v.vx, 0.01, "The robot faces across the field, so neither driver's forward is its front.");
++    assertEquals(DriveSticks.maxSpeed(), v.vy, 0.01, "Red drivers stand at the other end: their forward is toward the blue wall, to the robot's left here.");
++  }
++
++  @Test
++  @DisplayName("Turning speed is the same whichever way the robot faces")
++  void omega() {
++    alliance(AllianceStationID.BLUE_1);
++    assertEquals(DriveSticks.maxTurn(), drive.drive(DriveSticks.sticks(drive, 0, 0, 1, Rotation2d.fromDegrees(135))).omega, 0.01, "Turning doesn't depend on heading.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/FunnelAutoCloseTest.java b/src/test/java/first/robot/lessons/FunnelAutoCloseTest.java
+--- a/src/test/java/first/robot/lessons/FunnelAutoCloseTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/FunnelAutoCloseTest.java	2026-12-21 22:01:22.214154169 -0500
+@@ -0,0 +1,44 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.RobotState;
++import first.robot.subsystems.shared.funnel.FunnelConstants.FunnelState;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("red-funnel-auto-close")
++@DisplayName("Funnel: closing on coral by itself")
++class FunnelAutoCloseTest extends RedundancyLessonTest {
++  @AfterEach
++  void putBack() {
++    RobotState.setIntakingCoral(false);
++  }
++
++  @Test
++  @DisplayName("Intaking, the funnel closes on coral, then opens once the manipulator has it")
++  void closesThenOpens() {
++    FunnelBench b = new FunnelBench();
++    RobotState.setIntakingCoral(true);
++    b.loops(3);
++    assertEquals(FunnelState.OPENED, b.funnel.getClapDaddyGoal(), "No coral yet: stay open.");
++    b.beam = true;
++    b.loops(6);
++    assertEquals(FunnelState.CLOSED, b.funnel.getClapDaddyGoal(), "The funnel sees coral: close on it.");
++    b.funnel.setManipulatorHasCoral(true);
++    b.loop();
++    assertEquals(FunnelState.OPENED, b.funnel.getClapDaddyGoal(), "The manipulator has it: open again for the next one.");
++  }
++
++  @Test
++  @DisplayName("Not intaking, coral in the funnel doesn't close it")
++  void onlyWhileIntaking() {
++    FunnelBench b = new FunnelBench();
++    RobotState.setIntakingCoral(false);
++    b.beam = true;
++    b.loops(6);
++    assertEquals(FunnelState.OPENED, b.funnel.getClapDaddyGoal(), "Only close by itself while intaking.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/FunnelBench.java b/src/test/java/first/robot/lessons/FunnelBench.java
+--- a/src/test/java/first/robot/lessons/FunnelBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/FunnelBench.java	2026-12-21 22:01:22.214172434 -0500
+@@ -0,0 +1,39 @@
++package first.robot.lessons;
++
++import first.robot.subsystems.shared.funnel.Funnel;
++import first.robot.subsystems.shared.funnel.FunnelSensorIO;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.simulation.SimHooks;
++
++/** The funnel on a pretend clap-daddy arm, roller and sensors. */
++final class FunnelBench {
++  boolean beam;
++  Rotation2d absolute = Rotation2d.ZERO;
++  final Fakes.Arm clapDaddy = new Fakes.Arm();
++  final Fakes.Roller roller = new Fakes.Roller();
++  final Funnel funnel =
++      new Funnel(
++          clapDaddy,
++          roller,
++          new FunnelSensorIO() {
++            @Override
++            public void updateInputs(FunnelSensorIOInputs inputs) {
++              inputs.hasCoral = beam;
++              inputs.clapDaddyAbsolutePosition = absolute;
++            }
++          });
++
++  FunnelBench() {
++    if (first.robot.RobotState.getMode() == null) first.robot.RobotState.setMode(first.robot.RobotState.RobotMode.TELEOP);
++  }
++
++  /** One loop, 20 ms after the last. */
++  void loop() {
++    SimHooks.stepTiming(0.02);
++    funnel.periodic();
++  }
++
++  void loops(int n) {
++    for (int i = 0; i < n; i++) loop();
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/FunnelTest.java b/src/test/java/first/robot/lessons/FunnelTest.java
+--- a/src/test/java/first/robot/lessons/FunnelTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/FunnelTest.java	2026-12-21 22:01:22.214190969 -0500
+@@ -0,0 +1,101 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import com.ctre.phoenix6.hardware.CANcoder;
++import first.robot.subsystems.shared.drive.DriveConstants;
++import first.robot.subsystems.shared.funnel.FunnelConstants;
++import first.robot.subsystems.shared.funnel.FunnelSensorIO.FunnelSensorIOInputs;
++import first.robot.subsystems.shared.funnel.FunnelSensorIOReal;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.simulation.DIOSim;
++
++/** The funnel's sensors, seeding the clap daddy's encoder, and the beam-break debounce. */
++class FunnelTest extends RedundancyLessonTest {
++  private static FunnelSensorIOReal io;
++  private static final CANcoder CANCODER = new CANcoder(FunnelConstants.CLAP_DADDY_CANCODER_ID, DriveConstants.DRIVE_CONFIG.canBus());
++  private static final DIOSim BEAM = new DIOSim(FunnelConstants.CORAL_SENSOR_ID);
++
++  private static FunnelSensorIOInputs read(boolean beam, double cancoderRotations) throws InterruptedException {
++    if (io == null) io = new FunnelSensorIOReal();
++    FunnelSensorIOInputs in = new FunnelSensorIOInputs();
++    for (int i = 0; i < 15; i++) {
++      BEAM.setValue(beam);
++      CANCODER.getSimState().setRawPosition(cancoderRotations);
++      Thread.sleep(20); // the simulated CANcoder runs on its own clock
++      io.updateInputs(in);
++    }
++    return in;
++  }
++
++  @Test
++  @Tag("reef-funnel-sensors")
++  @DisplayName("The beam break shows up as coral")
++  void beam() throws InterruptedException {
++    assertTrue(read(true, 0).hasCoral, "The beam break says something's there: hasCoral.");
++    assertFalse(read(false, 0).hasCoral, "The beam break says nothing's there.");
++  }
++
++  @Test
++  @Tag("reef-funnel-sensors")
++  @DisplayName("The CANcoder's turns, divided by its gearing, are the clap daddy's angle")
++  void geared() throws InterruptedException {
++    double a = read(false, 0).clapDaddyAbsolutePosition.getRotations();
++    double b = read(false, 0.15).clapDaddyAbsolutePosition.getRotations();
++    double expected = 0.15 / FunnelConstants.CLAP_DADDY_CANCODER_GEAR_RATIO;
++    assertEquals(expected, Math.abs(b - a), 0.005, "The CANcoder turned 0.15 rotations, so the clap daddy turned " + expected + ". Divide by the gearing (CLAP_DADDY_CANCODER_GEAR_RATIO).");
++  }
++
++  @Test
++  @Tag("reef-funnel-seed")
++  @DisplayName("At startup, the clap daddy's motor learns its real angle, once")
++  void seeds() {
++    FunnelBench b = new FunnelBench();
++    b.absolute = Rotation2d.fromDegrees(75);
++    b.loop();
++    assertNotNull(b.clapDaddy.seededTo, "On the first loop, copy the CANcoder's angle into the motor's encoder.");
++    assertEquals(75, b.clapDaddy.seededTo.getDegrees(), 0.01, "The motor should be told it's at the CANcoder's angle.");
++    b.clapDaddy.seededTo = null;
++    b.absolute = Rotation2d.fromDegrees(10);
++    b.loops(5);
++    assertEquals(null, b.clapDaddy.seededTo, "Only once: after that, the motor's own encoder keeps track.");
++  }
++
++  @Test
++  @Tag("reef-funnel-debounce")
++  @DisplayName("Coral counts once the beam break has seen it for 50 ms")
++  void debounce() {
++    FunnelBench b = new FunnelBench();
++    b.loops(3);
++    b.beam = true;
++    b.loop();
++    assertFalse(b.funnel.hasCoral(), "The beam just broke: too soon to count it.");
++    b.loop();
++    assertFalse(b.funnel.hasCoral(), "40 ms isn't enough yet.");
++    b.loops(2);
++    assertTrue(b.funnel.hasCoral(), "After 80 ms of a broken beam, there's coral.");
++  }
++
++  @Test
++  @Tag("reef-funnel-debounce")
++  @DisplayName("A flicker starts the 50 ms over")
++  void flicker() {
++    FunnelBench b = new FunnelBench();
++    b.beam = true;
++    b.loops(2);
++    b.beam = false;
++    b.loop();
++    b.beam = true;
++    b.loop();
++    assertFalse(b.funnel.hasCoral(), "The beam flickered: start counting again.");
++    b.beam = false;
++    b.loops(5);
++    assertFalse(b.funnel.hasCoral(), "Nothing there: no coral.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/LimelightsTest.java b/src/test/java/first/robot/lessons/LimelightsTest.java
+--- a/src/test/java/first/robot/lessons/LimelightsTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/LimelightsTest.java	2026-12-21 22:01:22.214210932 -0500
+@@ -0,0 +1,35 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++
++import first.robot.subsystems.shared.vision.VisionConstants;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-limelights")
++@DisplayName("The Limelights")
++class LimelightsTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("On the real robot, there's a Limelight camera for each config")
++  void cameras() {
++    int n = VisionConstants.LIMELIGHTS.size();
++    for (int i = 0; i < n; i++) {
++      assertEquals("CameraStaticLimelight", realPart("vision.cameras[" + i + "]"), "Camera " + i + " should be a CameraStaticLimelight.");
++      assertEquals("CameraIOLimelight", realPart("vision.cameras[" + i + "].io"), "Each Limelight camera talks through a CameraIOLimelight.");
++    }
++    assertNull(realPart("vision.cameras[" + n + "]"), "One camera per config in VisionConstants.LIMELIGHTS, no more.");
++  }
++
++  @Test
++  @DisplayName("Each Limelight sends its pose estimates somewhere")
++  void observers() {
++    int n = VisionConstants.LIMELIGHTS.size();
++    for (int i = 0; i < n; i++) {
++      String observer = realPart("vision.cameras[" + i + "].poseObservers[0]");
++      assertNotNull(observer, "Camera " + i + " has no pose observer: give it RobotState's field localizer.");
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/LocalizersTest.java b/src/test/java/first/robot/lessons/LocalizersTest.java
+--- a/src/test/java/first/robot/lessons/LocalizersTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/LocalizersTest.java	2026-12-21 22:01:22.214228291 -0500
+@@ -0,0 +1,53 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.RobotState;
++import java.util.Optional;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.system.Timer;
++
++@Tag("reef-localizers")
++@DisplayName("Keeping track of the pose")
++class LocalizersTest extends RedundancyLessonTest {
++  @BeforeEach
++  void start() {
++    StateBench.alliance("blue");
++    StateBench.place(StateBench.pose(3, 3, 0));
++  }
++
++  @Test
++  @DisplayName("Rolling the wheels 1 m forward moves the field pose and the reef pose 1 m")
++  void drivesForward() {
++    StateBench.loop(StateBench.gyro(), 1.0, Rotation2d.ZERO);
++    assertEquals(4, RobotState.getRobotPoseField().getX(), 0.05, "The field pose should move with the wheels: give it the new wheel distances every loop.");
++    assertEquals(4, RobotState.getRobotPoseReef().getX(), 0.05, "The reef pose has its own estimator, and it needs the wheels too.");
++  }
++
++  @Test
++  @DisplayName("Turning the gyro turns both poses")
++  void turns() {
++    StateBench.loop(StateBench.gyro().plus(Rotation2d.fromDegrees(30)), 0, Rotation2d.ZERO);
++    assertEquals(30, RobotState.getRobotPoseField().getRotation().getDegrees(), 0.5, "The field pose's heading comes from the gyro.");
++    assertEquals(30, RobotState.getRobotPoseReef().getRotation().getDegrees(), 0.5, "So does the reef pose's.");
++  }
++
++  @Test
++  @DisplayName("RobotState remembers where the robot was a moment ago")
++  void remembers() {
++    double before = Timer.getTimestamp();
++    StateBench.loop(StateBench.gyro(), 0.5, Rotation2d.ZERO);
++    StateBench.loop(StateBench.gyro(), 0.5, Rotation2d.ZERO);
++    Optional<Pose2d> then = RobotState.getBufferedPose(before);
++    Optional<Pose2d> now = RobotState.getBufferedPose(Timer.getTimestamp());
++    assertTrue(then.isPresent() && now.isPresent(), "Camera pictures arrive late, so RobotState keeps the last poses: add each loop's pose to the buffer.");
++    assertEquals(3, then.get().getX(), 0.05, "40 ms ago the robot was still at x = 3.");
++    assertEquals(4, now.get().getX(), 0.05, "Now it's 1 m further on.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/LoggingTest.java b/src/test/java/first/robot/lessons/LoggingTest.java
+--- a/src/test/java/first/robot/lessons/LoggingTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/LoggingTest.java	2026-12-21 22:01:22.214245891 -0500
+@@ -0,0 +1,37 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.testing.LogReceivers;
++import first.robot.testing.RealRobot;
++import java.util.List;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++/**
++ * Checks which log receivers your robot's start-up adds: on the real robot (built with your code, no
++ * robot attached) and in the simulator. However you wrote it, the receivers are what count.
++ */
++// REPLAY isn't tested here: finding the log to replay asks for a file, which a test can't answer.
++@Tag("reef-logging")
++@DisplayName("Where do the logs go?")
++class LoggingTest extends RedundancyLessonTest {
++  @Test
++  @DisplayName("On the real robot, logs go to a log file and to NetworkTables")
++  void real() {
++    assertEquals(
++        List.of("NT4Publisher", "WPILOGWriter"),
++        RealRobot.logReceivers("V2_REDUNDANCY"),
++        "On the robot you want a file to read after the match, and live values while it runs.");
++  }
++
++  @Test
++  @DisplayName("In the simulator, logs go to NetworkTables only")
++  void sim() {
++    assertEquals(
++        List.of("NT4Publisher"),
++        RealRobot.names(LogReceivers.all()),
++        "In the simulator you watch values live; nothing needs saving.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/PathFollowTest.java b/src/test/java/first/robot/lessons/PathFollowTest.java
+--- a/src/test/java/first/robot/lessons/PathFollowTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/PathFollowTest.java	2026-12-21 22:01:22.214263306 -0500
+@@ -0,0 +1,90 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import com.pathplanner.lib.path.PathPlannerPath;
++import first.robot.util.AllianceFlipUtil;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.Command;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Translation2d;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.simulation.SimHooks;
++
++@Tag("reef-path-follow")
++@DisplayName("Following a path")
++class PathFollowTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void setUp() {
++    if (drive == null) drive = new RecordingDrive();
++    enable(RobotMode.AUTONOMOUS);
++  }
++
++  @AfterEach
++  void backToBlue() {
++    StateBench.alliance("blue");
++  }
++
++  private static PathPlannerPath path() {
++    try {
++      return PathPlannerPath.fromPathFile("A_LEFT_PATH1");
++    } catch (Exception e) {
++      throw new RuntimeException(e);
++    }
++  }
++
++  /** Which way the path leaves its start, on the field (flipped for red). */
++  private static Translation2d leaving(PathPlannerPath path) {
++    var poses = path.getPathPoses();
++    Translation2d a = AllianceFlipUtil.apply(poses.get(0)).getTranslation();
++    Translation2d b = AllianceFlipUtil.apply(poses.get(Math.min(5, poses.size() - 1))).getTranslation();
++    Translation2d d = b.minus(a);
++    return d.div(d.getNorm());
++  }
++
++  /** Field-relative direction of the speeds the drive was given, at heading of {@code pose}. */
++  private static Translation2d asked(ChassisVelocities robotRelative, Pose2d pose) {
++    Translation2d v = new Translation2d(robotRelative.vx, robotRelative.vy).rotateBy(pose.getRotation());
++    return v;
++  }
++
++  private static void follows(String alliance) {
++    StateBench.alliance(alliance);
++    PathPlannerPath path = path();
++    Pose2d start = AllianceFlipUtil.apply(path.getStartingHolonomicPose().orElseThrow());
++    // The field estimate is 2 m off; the reef estimate is right on the start.
++    StateBench.place(new Pose2d(start.getX(), start.getY() + 2, start.getRotation()), start);
++    Command follow = drive.followPath(path);
++    drive.last = new ChassisVelocities();
++    follow.initialize();
++    for (int i = 0; i < 15; i++) {
++      SimHooks.stepTiming(LOOP);
++      follow.execute();
++    }
++    ChassisVelocities v = drive.last; // before end(): a path that ends at rest stops the drive when it ends
++    follow.end(true);
++    Translation2d dir = asked(v, start);
++    assertTrue(dir.getNorm() > 0.1, "Following the path on " + alliance + ", the drive was never asked to move.");
++    double along = dir.div(dir.getNorm()).dot(leaving(path));
++    assertTrue(along > 0.8, "On " + alliance + ", the robot should drive the way the path goes (" + leaving(path) + "), but was asked to go " + dir + ". Track the reef pose, and flip the path for red.");
++  }
++
++  @Test
++  @DisplayName("On blue, the robot drives along the path, tracked with the reef pose")
++  void blue() {
++    follows("blue");
++  }
++
++  @Test
++  @DisplayName("On red, the path is flipped to the red side")
++  void red() {
++    follows("red");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RecordingDrive.java b/src/test/java/first/robot/lessons/RecordingDrive.java
+--- a/src/test/java/first/robot/lessons/RecordingDrive.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RecordingDrive.java	2026-12-21 22:01:22.214281204 -0500
+@@ -0,0 +1,40 @@
++package first.robot.lessons;
++
++import edu.wpi.team190.gompeilib.core.io.components.inertial.GyroIO;
++import edu.wpi.team190.gompeilib.subsystems.drivebases.swervedrive.SwerveModuleIO;
++import first.robot.subsystems.shared.drive.Drive;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.simulation.SimHooks;
++
++/** A drive with no motors that remembers the last speeds it was asked for. */
++final class RecordingDrive extends Drive {
++  /** The last speeds passed to {@link #runVelocity}, robot-relative. */
++  ChassisVelocities last = new ChassisVelocities();
++
++  RecordingDrive() {
++    super(new GyroIO() {}, new SwerveModuleIO() {}, new SwerveModuleIO() {}, new SwerveModuleIO() {}, new SwerveModuleIO() {});
++    CommandScheduler.getInstance().unregisterSubsystem(this);
++  }
++
++  @Override
++  public void runVelocity(ChassisVelocities speeds) {
++    last = speeds;
++  }
++
++  /** Runs {@code command} by hand for {@code loops} robot loops and returns the last speeds it asked for. */
++  ChassisVelocities drive(Command command, int loops) {
++    command.initialize();
++    for (int i = 0; i < loops; i++) {
++      SimHooks.stepTiming(0.02);
++      command.execute();
++    }
++    command.end(false);
++    return last;
++  }
++
++  ChassisVelocities drive(Command command) {
++    return drive(command, 1);
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedBench.java b/src/test/java/first/robot/lessons/RedBench.java
+--- a/src/test/java/first/robot/lessons/RedBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedBench.java	2026-12-21 22:01:22.214298495 -0500
+@@ -0,0 +1,129 @@
++package first.robot.lessons;
++
++import static org.wpilib.units.Units.Meters;
++import static org.wpilib.units.Units.Volts;
++
++import edu.wpi.team190.gompeilib.subsystems.extension.ExtensionIO;
++import first.robot.RobotState;
++import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntake;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulator;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorRollerIO;
++import org.wpilib.command2.Command;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.simulation.SimHooks;
++import org.wpilib.units.measure.Distance;
++import org.wpilib.units.measure.Voltage;
++
++/** Redundancy's intake and manipulator on pretend motors. */
++final class RedBench {
++  /** The intake slide's motor. Moves 0.01 m per loop per volt when driven open loop. */
++  static final class Slide implements ExtensionIO {
++    double meters;
++    Double goalMeters;
++    Double volts;
++    double torqueAmps;
++    Distance seededTo;
++    /** How far it moves toward a position goal each loop. */
++    double metersPerLoop;
++
++    @Override
++    public void updateInputs(ExtensionIOInputs inputs) {
++      if (volts != null) meters += volts * 0.01;
++      if (goalMeters != null && metersPerLoop > 0) {
++        double error = goalMeters - meters;
++        meters += Math.copySign(Math.min(Math.abs(error), metersPerLoop), error);
++      }
++      inputs.position = Meters.of(meters);
++      inputs.torqueCurrentAmps = new double[] {torqueAmps};
++    }
++
++    @Override
++    public void setPositionGoal(Distance goal) {
++      goalMeters = goal.in(Meters);
++      volts = null;
++    }
++
++    @Override
++    public void setVoltageGoal(Voltage v) {
++      volts = v.in(Volts);
++      goalMeters = null;
++    }
++
++    @Override
++    public void setPosition(Distance p) {
++      meters = p.in(Meters);
++      seededTo = p;
++    }
++
++    @Override
++    public boolean atPositionGoal(Distance reference) {
++      return Math.abs(meters - reference.in(Meters)) <= 0.01;
++    }
++  }
++
++  static final class ManipulatorRoller implements V2_RedundancyManipulatorRollerIO {
++    double velocity;
++    double acceleration;
++    double torqueAmps;
++    double volts;
++
++    @Override
++    public void updateInputs(V2_RedundancyManipulatorRollerIOInputs inputs) {
++      inputs.velocityRadiansPerSecond = velocity;
++      inputs.accelerationRadiansPerSecondSquared = acceleration;
++      inputs.torqueCurrentAmps = torqueAmps;
++      inputs.appliedVolts = volts;
++    }
++
++    @Override
++    public void setVoltage(double v) {
++      volts = v;
++    }
++  }
++
++  final Slide slide = new Slide();
++  final Fakes.Roller intakeRoller = new Fakes.Roller();
++  final V2_RedundancyIntake intake = new V2_RedundancyIntake(slide, intakeRoller);
++
++  final Fakes.Arm arm = new Fakes.Arm();
++  final ManipulatorRoller roller = new ManipulatorRoller();
++  final V2_RedundancyManipulator manipulator = new V2_RedundancyManipulator(arm, roller);
++
++  RedBench() {
++    RobotState.setMode(RobotState.RobotMode.TELEOP);
++    RobotState.setHasAlgae(false);
++    RobotState.setIntakingAlgae(false);
++    RobotState.setIntakingCoral(false);
++  }
++
++  void loop() {
++    SimHooks.stepTiming(0.02);
++    intake.periodic();
++    manipulator.periodic();
++  }
++
++  void loops(int n) {
++    for (int i = 0; i < n; i++) loop();
++  }
++
++  /** Runs {@code command} a loop at a time, calling {@code each} first; returns the loops it took, or -1. */
++  int run(Command command, int maxLoops, Runnable each) {
++    command.initialize();
++    for (int i = 0; i < maxLoops; i++) {
++      each.run();
++      loop();
++      command.execute();
++      if (command.isFinished()) {
++        command.end(false);
++        loop();
++        return i + 1;
++      }
++    }
++    command.end(true);
++    return -1;
++  }
++
++  static double deg(Rotation2d r) {
++    return r.getDegrees();
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedCompositeTest.java b/src/test/java/first/robot/lessons/RedCompositeTest.java
+--- a/src/test/java/first/robot/lessons/RedCompositeTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedCompositeTest.java	2026-12-21 22:01:22.214316697 -0500
+@@ -0,0 +1,162 @@
++package first.robot.lessons;
++
++import static first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates.*;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.RobotState;
++import first.robot.commands.CompositeCommands.V2_RedundancyCompositeCommands;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.function.BooleanSupplier;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
++
++/** Redundancy's composite commands: station intake, scoring, and algae off the reef. */
++class RedCompositeTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void on() {
++    if (drive == null) drive = new RecordingDrive();
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  @AfterEach
++  void putBack() {
++    RobotState.setReefHeight(ReefState.STOW);
++    RobotState.setHasAlgae(false);
++  }
++
++  /** Schedules {@code command} and runs {@code loops} loops (calling {@code each} first), recording the goal each loop. */
++  private static List<V2_RedundancySuperstructureStates> goals(RedSuperBench b, Command command, int loops, Runnable each) {
++    List<V2_RedundancySuperstructureStates> seen = new ArrayList<>();
++    CommandScheduler.getInstance().schedule(command);
++    for (int i = 0; i < loops; i++) {
++      each.run();
++      b.loop();
++      var g = b.superstructure.getTargetState();
++      if (seen.isEmpty() || seen.get(seen.size() - 1) != g) seen.add(g);
++    }
++    return seen;
++  }
++
++  private static List<V2_RedundancySuperstructureStates> goals(RedSuperBench b, Command command, int loops) {
++    return goals(b, command, loops, () -> {});
++  }
++
++  @Test
++  @Tag("red-intake-sequence")
++  @DisplayName("Station intake: forget algae, go to INTAKE_STATION until there's coral, then stow")
++  void intake() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      RobotState.setHasAlgae(true);
++      Command c = V2_RedundancyCompositeCommands.intakeCoralDriverSequence(b.superstructure, b.parts.intake);
++      goals(b, c, 5);
++      assertFalse(RobotState.isHasAlgae(), "Intaking coral, the robot can't be holding algae: tell RobotState.");
++      assertEquals(INTAKE_STATION, b.superstructure.getTargetState(), "While intaking, the superstructure's goal is INTAKE_STATION.");
++      b.loops(20);
++      assertEquals(INTAKE_STATION, b.superstructure.getTargetState(), "No coral yet: keep intaking.");
++      b.parts.slide.torqueAmps = 40; // coral pushing on the intake
++      b.loops(5);
++      assertEquals(STOW_DOWN, b.superstructure.getTargetState(), "Coral's in: stow.");
++      assertFalse(c.isScheduled(), "And the sequence is done.");
++    }
++  }
++
++  private static Command score(RedSuperBench b, BooleanSupplier aligned) {
++    return V2_RedundancyCompositeCommands.scoreCoralSequence(b.elevator, b.superstructure, aligned);
++  }
++
++  @Test
++  @Tag("red-score-sequence")
++  @DisplayName("Not lined up yet: raise to the level, but don't score")
++  void waitsForAlign() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      RobotState.setReefHeight(ReefState.L3);
++      var seen = goals(b, score(b, () -> false), 60);
++      assertEquals(L3, b.superstructure.getTargetState(), "With L3 picked, go up to L3 while lining up (goals: " + seen + ").");
++      assertFalse(seen.contains(SCORE_L3), "Not lined up: don't score (goals: " + seen + ").");
++    }
++  }
++
++  @Test
++  @Tag("red-score-sequence")
++  @DisplayName("Lined up at L3: raise, score, then stow")
++  void scoresL3() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      RobotState.setReefHeight(ReefState.L3);
++      var seen = goals(b, score(b, () -> true), 150);
++      int up = seen.indexOf(L3), scored = seen.indexOf(SCORE_L3);
++      assertTrue(up >= 0 && scored > up, "Raise to L3, then score at SCORE_L3 (goals: " + seen + ").");
++      assertEquals(STOW_DOWN, seen.get(seen.size() - 1), "After scoring at L3, stow (goals: " + seen + ").");
++    }
++  }
++
++  @Test
++  @Tag("red-score-sequence")
++  @DisplayName("L4 goes up through L3, scores, and stays up")
++  void scoresL4() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      RobotState.setReefHeight(ReefState.L4);
++      var seen = goals(b, score(b, () -> true), 150);
++      assertEquals(L3, seen.get(seen.contains(START) ? 1 : 0), "Going to L4 from below, head for L3 first (goals: " + seen + ").");
++      assertTrue(seen.contains(SCORE_L4), "Then score at L4 (goals: " + seen + ").");
++      assertFalse(seen.indexOf(SCORE_L4) >= 0 && seen.subList(seen.indexOf(SCORE_L4), seen.size()).contains(STOW_DOWN), "After L4, don't stow: the next coral goes there too (goals: " + seen + ").");
++    }
++  }
++
++  private static Command algae(RedSuperBench b, ReefState level) {
++    return V2_RedundancyCompositeCommands.intakeAlgaeFromReefSequence(drive, b.superstructure, () -> level, new Camera[0]);
++  }
++
++  @Test
++  @Tag("red-algae-sequence")
++  @DisplayName("Algae from the reef: intake at the right level until there's algae, then stow up and back away")
++  void algaeTop() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      AlignBench a = new AlignBench(drive);
++      a.atAlgae();
++      assertTrue(RobotState.getReefAlignData().atAlgaeSetpoint(), "(The robot should be on the algae setpoint.)");
++      Command c = algae(b, ReefState.ALGAE_INTAKE_TOP);
++      goals(b, c, 10);
++      assertEquals(INTAKE_REEF_L3, b.superstructure.getTargetState(), "The top algae: go to INTAKE_REEF_L3.");
++      b.loops(20);
++      assertEquals(INTAKE_REEF_L3, b.superstructure.getTargetState(), "No algae yet: keep intaking.");
++      RobotState.setHasAlgae(true);
++      drive.last = new ChassisVelocities();
++      double fastestBack = 0;
++      boolean stowedUp = false;
++      for (int i = 0; i < 40; i++) {
++        b.loop();
++        fastestBack = Math.max(fastestBack, Math.abs(drive.last.vx));
++        stowedUp |= b.superstructure.getTargetState() == STOW_UP;
++      }
++      assertTrue(stowedUp, "Holding algae, stow up (goal is " + b.superstructure.getTargetState() + ").");
++      assertTrue(fastestBack > 0.5, "And back away from the reef for a moment.");
++      assertFalse(c.isScheduled(), "Then the sequence is done.");
++    }
++  }
++
++  @Test
++  @Tag("red-algae-sequence")
++  @DisplayName("The bottom algae: INTAKE_REEF_L2")
++  void algaeBottom() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      new AlignBench(drive).atAlgae();
++      goals(b, algae(b, ReefState.ALGAE_INTAKE_BOTTOM), 10);
++      assertEquals(INTAKE_REEF_L2, b.superstructure.getTargetState(), "The bottom algae: go to INTAKE_REEF_L2.");
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedIntakeTest.java b/src/test/java/first/robot/lessons/RedIntakeTest.java
+--- a/src/test/java/first/robot/lessons/RedIntakeTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedIntakeTest.java	2026-12-21 22:01:22.214343286 -0500
+@@ -0,0 +1,91 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.wpilib.units.Units.Meters;
++
++import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntakeConstants;
++import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntakeConstants.IntakeExtensionState;
++import first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntakeConstants.IntakeRollerState;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++/** Redundancy's floor intake: the slide, its periodic, coral by current, and homing. */
++class RedIntakeTest extends RedundancyLessonTest {
++  @Test
++  @Tag("red-intake-slide")
++  @DisplayName("One motor turn moves the slide 0.0266 m")
++  void slide() {
++    var c = V2_RedundancyIntakeConstants.EXTENSION_CONSTANTS;
++    double perMotorTurn = 2 * Math.PI * c.drumRadius / c.extensionGearRatio;
++    assertEquals(3.0, c.extensionGearRatio, 1e-9, "The gearbox is 3:1: three motor turns for each pulley turn.");
++    assertEquals(0.0266, perMotorTurn, 1e-4, "Each pulley turn moves the slide 0.0798 m, which is once around a drum: 2 pi r = 0.0798.");
++  }
++
++  @Test
++  @Tag("red-intake-periodic")
++  @DisplayName("The slide gets its goal and the roller its voltage")
++  void periodic() {
++    RedBench b = new RedBench();
++    b.intake.setExtensionGoal(IntakeExtensionState.INTAKE);
++    b.intake.setRollerGoal(IntakeRollerState.INTAKE);
++    b.loops(2);
++    assertNotNull(b.slide.goalMeters, "The slide was never sent a position goal.");
++    assertEquals(IntakeExtensionState.INTAKE.getDistance(), b.slide.goalMeters, 1e-6, "Send the slide the goal's distance.");
++    assertEquals(IntakeRollerState.INTAKE.getVoltage(), b.intakeRoller.volts, 1e-6, "Send the roller its goal's voltage.");
++    b.intake.setExtensionGoal(IntakeExtensionState.STOW);
++    b.intake.setRollerGoal(IntakeRollerState.STOP);
++    b.loops(2);
++    assertEquals(0, b.slide.goalMeters, 1e-6, "Change the goal, and the slide gets the new one.");
++    assertEquals(0, b.intakeRoller.volts, 1e-6, "Change the roller's goal, and it gets the new voltage.");
++  }
++
++  @Test
++  @Tag("red-intake-has-coral")
++  @DisplayName("Coral jammed against the rollers makes the slide push hard")
++  void hasCoral() {
++    RedBench b = new RedBench();
++    b.slide.torqueAmps = 10;
++    b.loop();
++    assertFalse(b.intake.hasCoral(), "10 A is just the slide moving: no coral.");
++    b.slide.torqueAmps = 35;
++    b.loop();
++    assertTrue(b.intake.hasCoral(), "35 A: something is pushing back. That's coral.");
++    b.slide.torqueAmps = -35;
++    b.loop();
++    assertTrue(b.intake.hasCoral(), "Pushing hard the other way counts too.");
++  }
++
++  @Test
++  @Tag("red-intake-homing")
++  @DisplayName("Homing drives the slide in until it stalls, then calls that zero")
++  void homing() {
++    RedBench b = new RedBench();
++    b.slide.meters = 0.2;
++    b.loop();
++    double[] lowestVolts = {0};
++    int loops =
++        b.run(
++            b.intake.homingSequence(),
++            300,
++            () -> {
++              if (b.slide.volts != null) lowestVolts[0] = Math.min(lowestVolts[0], b.slide.volts);
++              // A hard stop at -0.1 m: the motor stalls and its current shoots up.
++              if (b.slide.meters <= -0.1) {
++                b.slide.meters = -0.1;
++                b.slide.torqueAmps = 60;
++              } else {
++                b.slide.torqueAmps = 5;
++              }
++            });
++    assertTrue(lowestVolts[0] < 0, "Homing should drive the slide in (a negative voltage).");
++    assertNotEquals(-1, loops, "Homing should end when the slide stalls against the hard stop.");
++    assertNotNull(b.slide.seededTo, "At the hard stop, tell the slide's encoder where it is.");
++    assertEquals(0, b.slide.seededTo.in(Meters), 1e-6, "The hard stop is zero.");
++    assertEquals(0, b.slide.volts == null ? 0 : b.slide.volts, 1e-6, "Once homed, stop pushing.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedManipulatorTest.java b/src/test/java/first/robot/lessons/RedManipulatorTest.java
+--- a/src/test/java/first/robot/lessons/RedManipulatorTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedManipulatorTest.java	2026-12-21 22:01:22.214364452 -0500
+@@ -0,0 +1,136 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.RobotState;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorConstants;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorConstants.ManipulatorArmState;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorConstants.ManipulatorRollerState;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorRollerIO.V2_RedundancyManipulatorRollerIOInputs;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorRollerIOSim;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Rotation2d;
++
++/** Redundancy's manipulator: its roller sim, algae by feel, holding, at-goal and homing. */
++class RedManipulatorTest extends RedundancyLessonTest {
++  @AfterEach
++  void forget() {
++    RobotState.setHasAlgae(false);
++    RobotState.setIntakingAlgae(false);
++  }
++
++  @Test
++  @Tag("red-manipulator-roller-sim")
++  @DisplayName("The simulated roller speeds up with voltage, and reports it")
++  void rollerSim() {
++    V2_RedundancyManipulatorRollerIOSim sim = new V2_RedundancyManipulatorRollerIOSim();
++    V2_RedundancyManipulatorRollerIOInputs in = new V2_RedundancyManipulatorRollerIOInputs();
++    sim.setVoltage(6);
++    sim.updateInputs(in);
++    double first = in.velocityRadiansPerSecond;
++    for (int i = 0; i < 10; i++) sim.updateInputs(in);
++    assertTrue(in.velocityRadiansPerSecond > first && in.velocityRadiansPerSecond > 0, "With 6 V, the roller should speed up (velocityRadiansPerSecond rising).");
++    assertTrue(in.accelerationRadiansPerSecondSquared > 0, "While it speeds up, report its acceleration.");
++    assertEquals(6, in.appliedVolts, 1e-6, "Report the voltage you applied.");
++    sim.setVoltage(20);
++    sim.updateInputs(in);
++    assertEquals(12, in.appliedVolts, 1e-6, "A motor can't get more than 12 V: clamp it.");
++  }
++
++  @Test
++  @Tag("red-manipulator-has-algae")
++  @DisplayName("While intaking algae, a slow, steady roller means a ball")
++  void hasAlgae() {
++    RedBench b = new RedBench();
++    RobotState.setIntakingAlgae(true);
++    b.roller.velocity = 40;
++    b.roller.acceleration = 0;
++    b.loop();
++    assertTrue(b.manipulator.hasAlgae(), "Intaking algae, the roller is slow (40 rad/s) and steady: there's a ball.");
++    b.roller.velocity = 300;
++    b.loop();
++    assertFalse(b.manipulator.hasAlgae(), "A roller spinning fast (300 rad/s) is empty.");
++    b.roller.velocity = 40;
++    b.roller.acceleration = 3000;
++    b.loop();
++    assertFalse(b.manipulator.hasAlgae(), "Slow but speeding up hard: it's just starting, not holding a ball.");
++    RobotState.setIntakingAlgae(false);
++    b.roller.acceleration = 0;
++    b.loop();
++    assertFalse(b.manipulator.hasAlgae(), "Not intaking algae, a slow roller means nothing: it's just stopped.");
++  }
++
++  private static double expectedHold(double amps) {
++    double x = Math.abs(amps);
++    double y = x <= 20 ? -0.0003 * x * x * x + 0.0124286 * x * x - 0.241071 * x + 4.00643 : 0.0005 * x * x - 0.1015 * x + 3.7425;
++    return Math.clamp(1.25 * y, 0.10, ManipulatorRollerState.ALGAE_INTAKE.getVoltage() / 1.5);
++  }
++
++  @Test
++  @Tag("red-manipulator-hold")
++  @DisplayName("Holding algae, the roller squeezes by the team's curve")
++  void hold() {
++    RedBench b = new RedBench();
++    RobotState.setHasAlgae(true);
++    for (double amps : new double[] {0, 10, 20, 30, -10, 80}) {
++      b.roller.torqueAmps = amps;
++      b.loop(); // reads the current
++      b.loop(); // and squeezes by it
++      assertEquals(expectedHold(amps), b.roller.volts, 0.01, "At " + amps + " A of roller current, the hold voltage should be " + expectedHold(amps) + " V. Check the curve's pieces, the 1.25, and the clamp.");
++    }
++  }
++
++  @Test
++  @Tag("red-manipulator-at-goal")
++  @DisplayName("At goal only within tolerance")
++  void atGoal() {
++    RedBench b = new RedBench();
++    b.manipulator.setAlgaeArmGoal(ManipulatorArmState.PROCESSOR);
++    b.arm.position = ManipulatorArmState.PROCESSOR.getAngle();
++    b.loop();
++    assertTrue(b.manipulator.algaeArmAtGoal(), "The arm is right at its goal.");
++    b.arm.position = ManipulatorArmState.PROCESSOR.getAngle().plus(Rotation2d.fromDegrees(30));
++    b.arm.positionGoal = null;
++    b.loop();
++    assertFalse(b.manipulator.algaeArmAtGoal(), "The arm is 30 degrees past its goal: not there yet.");
++  }
++
++  @Test
++  @Tag("red-manipulator-homing")
++  @DisplayName("Homing claims the top, drives down until it stalls, then calls that the bottom")
++  void homing() {
++    RedBench b = new RedBench();
++    var params = V2_RedundancyManipulatorConstants.ARM_CONSTANTS.armParameters;
++    b.arm.position = Rotation2d.fromDegrees(10);
++    b.loop();
++    Rotation2d[] claimed = {null};
++    double[] lowest = {0};
++    int[] loopsDown = {0};
++    int loops =
++        b.run(
++            b.manipulator.homingSequence(),
++            300,
++            () -> {
++              if (claimed[0] == null && b.arm.seededTo != null) claimed[0] = b.arm.seededTo;
++              if (b.arm.volts != null && b.arm.volts < 0) {
++                lowest[0] = Math.min(lowest[0], b.arm.volts);
++                loopsDown[0]++;
++              }
++              // The arm hits bottom after 10 loops of driving down.
++              b.arm.torqueAmps = loopsDown[0] >= 10 ? 60 : 5;
++            });
++    assertNotNull(claimed[0], "Start by telling the arm's encoder it's at the top.");
++    assertEquals(params.maxAngle().getDegrees(), claimed[0].getDegrees(), 0.01, "Claim the top of travel, so the soft limit lets the arm drive all the way down.");
++    assertTrue(lowest[0] < 0, "Drive the arm down (a negative voltage).");
++    assertNotEquals(-1, loops, "Homing should end when the arm stalls at the bottom.");
++    assertEquals(params.minAngle().getDegrees(), b.arm.seededTo.getDegrees(), 0.01, "At the bottom, tell the encoder it's at the lowest angle.");
++    assertTrue(b.arm.volts == null || Math.abs(b.arm.volts) < 1e-6, "Once homed, stop driving down.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedSuperBench.java b/src/test/java/first/robot/lessons/RedSuperBench.java
+--- a/src/test/java/first/robot/lessons/RedSuperBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedSuperBench.java	2026-12-21 22:01:22.214384717 -0500
+@@ -0,0 +1,144 @@
++package first.robot.lessons;
++
++import first.robot.RobotState;
++import first.robot.subsystems.shared.elevator.Elevator;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructure;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureEdges.EdgeCommand;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates;
++import first.robot.testing.Peek;
++import java.lang.reflect.InvocationTargetException;
++import java.lang.reflect.Method;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Optional;
++import org.jgrapht.Graph;
++import org.wpilib.command2.Command;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.simulation.DriverStationSim;
++import org.wpilib.simulation.SimHooks;
++
++/**
++ * Redundancy's superstructure on pretend mechanisms. Each mechanism moves toward its goal at a
++ * speed the test picks; the command scheduler runs the superstructure and its edges, as on the
++ * robot.
++ */
++final class RedSuperBench implements AutoCloseable {
++  final ElevatorBench.Motor elevatorMotor = new ElevatorBench.Motor();
++  final Elevator elevator = new Elevator(elevatorMotor);
++  final FunnelBench funnelBench = new FunnelBench();
++  final RedBench parts = new RedBench();
++  final V2_RedundancySuperstructure superstructure;
++  final List<V2_RedundancySuperstructureStates> visited = new ArrayList<>();
++
++  RedSuperBench() {
++    superstructure = new V2_RedundancySuperstructure(elevator, funnelBench.funnel, parts.intake, parts.manipulator);
++    speed(1000);
++  }
++
++  /** Mechanism speed: meters (elevator, slide) and 100 × that in degrees (arms) per loop. */
++  RedSuperBench speed(double metersPerLoop) {
++    elevatorMotor.metersPerLoop = metersPerLoop;
++    parts.slide.metersPerLoop = metersPerLoop;
++    parts.arm.degPerLoop = metersPerLoop * 100;
++    funnelBench.clapDaddy.degPerLoop = metersPerLoop * 100;
++    return this;
++  }
++
++  /** One robot loop: the scheduler runs the superstructure's periodic (and so the mechanisms'), then the edges. */
++  void loop() {
++    SimHooks.stepTiming(0.02);
++    DriverStationSim.notifyNewData();
++    CommandScheduler.getInstance().run();
++    var now = superstructure.getCurrentState();
++    if (visited.isEmpty() || visited.get(visited.size() - 1) != now) visited.add(now);
++  }
++
++  void loops(int n) {
++    for (int i = 0; i < n; i++) loop();
++  }
++
++  /** The mechanisms' own loops only (no state machine). */
++  void mechanisms() {
++    SimHooks.stepTiming(0.02);
++    elevator.periodic();
++    funnelBench.funnel.periodic();
++    parts.intake.periodic();
++    parts.manipulator.periodic();
++  }
++
++  /** Puts every mechanism exactly at its goal. */
++  void arrive() {
++    if (elevatorMotor.goalMeters != null) elevatorMotor.meters = elevatorMotor.goalMeters;
++    if (parts.slide.goalMeters != null) parts.slide.meters = parts.slide.goalMeters;
++    if (parts.arm.positionGoal != null) parts.arm.position = parts.arm.positionGoal;
++    if (funnelBench.clapDaddy.positionGoal != null) funnelBench.clapDaddy.position = funnelBench.clapDaddy.positionGoal;
++  }
++
++  /** Runs {@code command} by hand with the mechanisms' loops; returns whether it finished within {@code loops}. */
++  boolean runs(Command command, int loops, Runnable eachLoop) {
++    command.initialize();
++    for (int i = 0; i < loops; i++) {
++      mechanisms();
++      eachLoop.run();
++      command.execute();
++      if (command.isFinished()) {
++        command.end(false);
++        return true;
++      }
++    }
++    command.end(true);
++    return false;
++  }
++
++  void goal(V2_RedundancySuperstructureStates goal) {
++    Command c = superstructure.runGoal(goal);
++    c.initialize();
++    c.execute();
++    c.end(false);
++  }
++
++  boolean until(V2_RedundancySuperstructureStates state, int max) {
++    for (int i = 0; i < max; i++) {
++      if (superstructure.getCurrentState() == state && superstructure.getNextState() == null) return true;
++      loop();
++    }
++    return superstructure.getCurrentState() == state;
++  }
++
++  Graph<V2_RedundancySuperstructureStates, EdgeCommand> graph() {
++    return Peek.field(superstructure, "graph");
++  }
++
++  boolean allowed(V2_RedundancySuperstructureStates from, V2_RedundancySuperstructureStates to, V2_RedundancySuperstructureStates goal) {
++    EdgeCommand edge = graph().getEdge(from, to);
++    if (edge == null) throw new IllegalArgumentException("(test) no edge " + from + " -> " + to);
++    return (Boolean) call("isEdgeAllowed", new Class<?>[] {EdgeCommand.class, V2_RedundancySuperstructureStates.class}, edge, goal);
++  }
++
++  @SuppressWarnings("unchecked")
++  Optional<V2_RedundancySuperstructureStates> bfs(V2_RedundancySuperstructureStates start, V2_RedundancySuperstructureStates goal) {
++    return (Optional<V2_RedundancySuperstructureStates>) call("bfs", new Class<?>[] {V2_RedundancySuperstructureStates.class, V2_RedundancySuperstructureStates.class}, start, goal);
++  }
++
++  private Object call(String name, Class<?>[] types, Object... args) {
++    try {
++      Method m = V2_RedundancySuperstructure.class.getDeclaredMethod(name, types);
++      m.setAccessible(true);
++      return m.invoke(superstructure, args);
++    } catch (InvocationTargetException e) {
++      if (e.getCause() instanceof RuntimeException r) throw r;
++      throw new RuntimeException(e.getCause());
++    } catch (ReflectiveOperationException e) {
++      throw new RuntimeException(e);
++    }
++  }
++
++  @Override
++  public void close() {
++    CommandScheduler.getInstance().cancelAll();
++    CommandScheduler.getInstance().unregisterSubsystem(superstructure);
++    RobotState.setHasAlgae(false);
++    RobotState.setIntakingAlgae(false);
++    RobotState.setIntakingCoral(false);
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedSuperstructureTest.java b/src/test/java/first/robot/lessons/RedSuperstructureTest.java
+--- a/src/test/java/first/robot/lessons/RedSuperstructureTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedSuperstructureTest.java	2026-12-21 22:01:22.214405330 -0500
+@@ -0,0 +1,303 @@
++package first.robot.lessons;
++
++import static first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates.*;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.RobotState;
++import first.robot.subsystems.shared.elevator.ElevatorConstants;
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureEdges;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructurePose;
++import first.robot.subsystems.v2_Redundancy.superstructure.V2_RedundancySuperstructureStates;
++import first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulatorConstants.ManipulatorRollerState;
++import java.lang.reflect.Method;
++import java.util.ArrayDeque;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.Optional;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.Command;
++import org.wpilib.hardware.hal.RobotMode;
++
++/** Redundancy's superstructure: poses, actions, edges, the search, and stepping through the graph. */
++class RedSuperstructureTest extends RedundancyLessonTest {
++  @BeforeEach
++  void on() {
++    enable(RobotMode.TELEOPERATED);
++    RobotState.setHasAlgae(false);
++  }
++
++  private static double height(ReefState level) {
++    return ElevatorConstants.REEF_STATE_ELEVATOR_POSITION_MAP.get(level).getPosition();
++  }
++
++  /** Checks that every mechanism was sent to {@code pose}'s goals. */
++  private static void sentTo(RedSuperBench b, V2_RedundancySuperstructurePose pose, String what) {
++    assertNotNull(b.elevatorMotor.goalMeters, what + ": the elevator got no height.");
++    assertEquals(height(pose.getElevatorHeight()), b.elevatorMotor.goalMeters, 1e-6, what + ": the elevator should head for " + pose.getElevatorHeight() + ".");
++    assertNotNull(b.parts.arm.positionGoal, what + ": the arm got no angle.");
++    assertEquals(pose.getArmState().getAngle().getDegrees(), b.parts.arm.positionGoal.getDegrees(), 0.01, what + ": the arm should head for " + pose.getArmState() + ".");
++    assertNotNull(b.parts.slide.goalMeters, what + ": the intake slide got no goal.");
++    assertEquals(pose.getIntakeState().getDistance(), b.parts.slide.goalMeters, 1e-6, what + ": the intake slide should head for " + pose.getIntakeState() + ".");
++    assertEquals(pose.getFunnelState(), b.funnelBench.funnel.getClapDaddyGoal(), what + ": the funnel should head for " + pose.getFunnelState() + ".");
++  }
++
++  private static void poseOnce(V2_RedundancySuperstructureStates state) {
++    try (RedSuperBench b = new RedSuperBench().speed(0)) {
++      V2_RedundancySuperstructurePose pose = state.getPose();
++      Command c = pose.asCommand(b.elevator, b.funnelBench.funnel, b.parts.intake, b.parts.manipulator);
++      c.initialize();
++      c.execute();
++      b.mechanisms();
++      sentTo(b, pose, "After one loop of the " + state + " pose's command");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-pose-command")
++  @DisplayName("A pose's command sends all four mechanisms there, at once")
++  void poseCommand() {
++    poseOnce(SCORE_L1);
++    poseOnce(FUNNEL_CLOSE_WITH_STOW_UP);
++  }
++
++  @Test
++  @Tag("reef-ss-action")
++  @DisplayName("A state's action sets the funnel's, intake's and manipulator's rollers")
++  void action() {
++    try (RedSuperBench b = new RedSuperBench().speed(0)) {
++      var station = INTAKE_STATION.getAction();
++      station.get(b.funnelBench.funnel, b.parts.intake, b.parts.manipulator);
++      assertEquals(station.getFunnelRollerState(), b.funnelBench.funnel.getRollerGoal(), "INTAKE_STATION's action should run the funnel roller.");
++      assertEquals(station.getManipulatorRollerState().getVoltage(), b.parts.roller.volts, 1e-6, "INTAKE_STATION's action should run the manipulator roller.");
++      var floor = INTAKE_FLOOR.getAction();
++      floor.get(b.funnelBench.funnel, b.parts.intake, b.parts.manipulator);
++      assertEquals(floor.getIntakeRollerState(), b.parts.intake.getIntakeRollerGoal(), "INTAKE_FLOOR's action should run the intake roller.");
++      assertEquals(floor.getFunnelRollerState(), b.funnelBench.funnel.getRollerGoal(), "INTAKE_FLOOR's action stops the funnel roller.");
++    }
++  }
++
++  private static Command edge(RedSuperBench b, V2_RedundancySuperstructureStates from, V2_RedundancySuperstructureStates to) {
++    try {
++      Method m = V2_RedundancySuperstructureEdges.class.getDeclaredMethod("getEdgeCommand", V2_RedundancySuperstructureStates.class, V2_RedundancySuperstructureStates.class, first.robot.subsystems.shared.elevator.Elevator.class, first.robot.subsystems.shared.funnel.Funnel.class, first.robot.subsystems.v2_Redundancy.superstructure.intake.V2_RedundancyIntake.class, first.robot.subsystems.v2_Redundancy.superstructure.manipulator.V2_RedundancyManipulator.class);
++      m.setAccessible(true);
++      return (Command) m.invoke(null, from, to, b.elevator, b.funnelBench.funnel, b.parts.intake, b.parts.manipulator);
++    } catch (ReflectiveOperationException e) {
++      throw new RuntimeException(e);
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-edge-command")
++  @DisplayName("An ordinary edge sends the mechanisms to the next state's pose")
++  void edgeCommand() {
++    try (RedSuperBench b = new RedSuperBench().speed(0)) {
++      b.runs(edge(b, L1, L2), 3, () -> {});
++      b.mechanisms();
++      sentTo(b, L2.getPose(), "The edge L1 -> L2");
++    }
++    try (RedSuperBench b = new RedSuperBench().speed(0)) {
++      b.runs(edge(b, FUNNEL_CLOSE_WITH_STOW_DOWN, STOW_DOWN), 3, () -> {});
++      b.mechanisms();
++      sentTo(b, STOW_DOWN.getPose(), "The edge FUNNEL_CLOSE_WITH_STOW_DOWN -> STOW_DOWN");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-edge-allowed")
++  @DisplayName("ALGAE edges need algae, NO_ALGAE edges need none, the rest are always open")
++  void algaeRule() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      assertTrue(b.allowed(STOW_DOWN, L1, L1), "With no algae, a NO_ALGAE edge (STOW_DOWN -> L1) is open.");
++      assertFalse(b.allowed(STOW_UP, BARGE, BARGE), "With no algae, an ALGAE edge (STOW_UP -> BARGE) is closed.");
++      assertTrue(b.allowed(L1, L2, L2), "A NONE edge (L1 -> L2) is always open.");
++      RobotState.setHasAlgae(true);
++      assertFalse(b.allowed(STOW_DOWN, L1, L1), "Holding algae, a NO_ALGAE edge (STOW_DOWN -> L1) is closed.");
++      assertTrue(b.allowed(STOW_UP, BARGE, BARGE), "Holding algae, an ALGAE edge (STOW_UP -> BARGE) is open.");
++      assertTrue(b.allowed(L1, L2, L2), "A NONE edge (L1 -> L2) is open with algae too.");
++    }
++  }
++
++  /** Steps from {@code start} to {@code goal} over allowed edges, by our own search; -1 if there's no way. */
++  private static int distance(RedSuperBench b, V2_RedundancySuperstructureStates start, V2_RedundancySuperstructureStates goal) {
++    var graph = b.graph();
++    Map<V2_RedundancySuperstructureStates, Integer> d = new HashMap<>();
++    ArrayDeque<V2_RedundancySuperstructureStates> q = new ArrayDeque<>();
++    d.put(start, 0);
++    q.add(start);
++    while (!q.isEmpty()) {
++      var s = q.poll();
++      if (s == goal) return d.get(s);
++      for (var e : graph.outgoingEdgesOf(s)) {
++        var t = graph.getEdgeTarget(e);
++        if (!d.containsKey(t) && b.allowed(s, t, goal)) {
++          d.put(t, d.get(s) + 1);
++          q.add(t);
++        }
++      }
++    }
++    return -1;
++  }
++
++  private static void firstStepOk(RedSuperBench b, V2_RedundancySuperstructureStates start, V2_RedundancySuperstructureStates goal) {
++    Optional<V2_RedundancySuperstructureStates> next = b.bfs(start, goal);
++    int whole = distance(b, start, goal);
++    assertTrue(next.isPresent(), "There's a way from " + start + " to " + goal + " (" + whole + " steps); bfs found none.");
++    var n = next.get();
++    assertNotNull(b.graph().getEdge(start, n), "bfs(" + start + ", " + goal + ") said " + n + ", but there's no edge " + start + " -> " + n + ". Return the FIRST state to move to.");
++    assertTrue(b.allowed(start, n, goal), start + " -> " + n + " isn't allowed right now.");
++    assertEquals(whole - 1, distance(b, n, goal), "From " + start + ", going to " + n + " isn't on a shortest way to " + goal + " (" + whole + " steps).");
++  }
++
++  @Test
++  @Tag("reef-ss-bfs")
++  @DisplayName("The search picks the first step of a shortest way to the goal")
++  void bfs() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      firstStepOk(b, START, SCORE_L4);
++      firstStepOk(b, STOW_DOWN, INTAKE_FLOOR);
++      firstStepOk(b, SCORE_L2, INTAKE_REEF_L3);
++      RobotState.setHasAlgae(true);
++      firstStepOk(b, INTAKE_REEF_L2, SCORE_BARGE);
++      firstStepOk(b, REEF_ACQUISITION_L3, SCORE_PROCESSOR);
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-bfs")
++  @DisplayName("With no way there, the search finds nothing")
++  void noWay() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      assertEquals(-1, distance(b, STOW_DOWN, OVERRIDE), "(No edge leads to OVERRIDE.)");
++      assertTrue(b.bfs(STOW_DOWN, OVERRIDE).isEmpty(), "Nothing leads to OVERRIDE, so there's no next state.");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-run-goal")
++  @DisplayName("runGoal sets the superstructure's goal, as a command that needs the superstructure")
++  void runGoal() {
++    try (RedSuperBench b = new RedSuperBench()) {
++      Command c = b.superstructure.runGoal(L3);
++      assertTrue(c.getRequirements().contains(b.superstructure), "The command should require the superstructure, so two goals can't fight.");
++      c.initialize();
++      c.execute();
++      c.end(false);
++      assertEquals(L3, b.superstructure.getTargetState(), "After it runs, the superstructure's goal is L3.");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-step")
++  @DisplayName("Given a goal, the superstructure walks the graph, one edge at a time, and stops there")
++  void walks() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.05)) {
++      b.goal(SCORE_L3);
++      assertTrue(b.until(SCORE_L3, 400), "It should reach SCORE_L3; it's at " + b.superstructure.getCurrentState() + " (visited " + b.visited + ").");
++      for (int i = 1; i < b.visited.size(); i++)
++        assertNotNull(b.graph().getEdge(b.visited.get(i - 1), b.visited.get(i)), "It jumped from " + b.visited.get(i - 1) + " to " + b.visited.get(i) + ", which isn't an edge.");
++      assertEquals(START, b.visited.get(0), "It starts at START.");
++      b.loops(10);
++      assertEquals(SCORE_L3, b.superstructure.getCurrentState(), "At the goal, it stays.");
++      assertNull(b.superstructure.getNextState(), "At the goal, there's no next state.");
++    }
++  }
++
++  /** Gets to STOW_DOWN and lets every mechanism settle there. */
++  private static void settleAtStow(RedSuperBench b) {
++    b.goal(STOW_DOWN);
++    assertTrue(b.until(STOW_DOWN, 400), "(It should get to STOW_DOWN first.)");
++    b.arrive();
++    b.loops(3);
++  }
++
++  @Test
++  @Tag("reef-ss-step")
++  @DisplayName("It doesn't arrive at the next state before the edge is done")
++  void waitsForEdge() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.005)) {
++      settleAtStow(b);
++      b.goal(FLOOR_ACQUISITION);
++      for (int i = 0; i < 50 && b.superstructure.getNextState() != FLOOR_ACQUISITION; i++) b.loop();
++      assertEquals(FLOOR_ACQUISITION, b.superstructure.getNextState(), "It should start the edge to FLOOR_ACQUISITION (visited " + b.visited + ").");
++      b.loops(5);
++      assertNotEquals(FLOOR_ACQUISITION, b.superstructure.getCurrentState(), "The intake slide is still on its way: it isn't at FLOOR_ACQUISITION yet.");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-step")
++  @DisplayName("Disabled, the superstructure has no next state")
++  void disabled() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.005)) {
++      settleAtStow(b);
++      b.goal(FLOOR_ACQUISITION);
++      for (int i = 0; i < 50 && b.superstructure.getNextState() != FLOOR_ACQUISITION; i++) b.loop();
++      RobotState.setMode(RobotState.RobotMode.DISABLED);
++      b.loop();
++      assertNull(b.superstructure.getNextState(), "When the robot is disabled, forget the next state.");
++      RobotState.setMode(RobotState.RobotMode.TELEOP);
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-run-action")
++  @DisplayName("A state's rollers run once the mechanisms reach its pose, not before")
++  void actionOnArrival() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.01)) {
++      settleAtStow(b);
++      b.goal(SCORE_L3);
++      for (int i = 0; i < 600 && b.superstructure.getNextState() != SCORE_L3; i++) b.loop();
++      assertEquals(SCORE_L3, b.superstructure.getNextState(), "It should start the edge to SCORE_L3 (visited " + b.visited + ").");
++      b.loop();
++      assertNotEquals(ManipulatorRollerState.SCORE_CORAL, b.parts.manipulator.getRollerGoal(), "The elevator is still rising to L3: don't score yet.");
++      assertTrue(b.until(SCORE_L3, 400), "It should reach SCORE_L3.");
++      b.loops(3);
++      assertEquals(ManipulatorRollerState.SCORE_CORAL, b.parts.manipulator.getRollerGoal(), "At SCORE_L3, run its action: the manipulator scores.");
++      assertEquals(ManipulatorRollerState.SCORE_CORAL.getVoltage(), b.parts.roller.volts, 1e-6, "And the roller gets the scoring voltage.");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-set-goal")
++  @DisplayName("Going out to FLOOR_ACQUISITION, a new goal of STOW_DOWN turns it around at once")
++  void turnsAround() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.01)) {
++      settleAtStow(b);
++      b.goal(FLOOR_ACQUISITION);
++      for (int i = 0; i < 50 && b.superstructure.getNextState() != FLOOR_ACQUISITION; i++) b.loop();
++      b.loops(10);
++      double partWay = b.parts.slide.meters;
++      assertTrue(partWay > 0.05, "(The intake slide should be on its way out.)");
++      b.goal(STOW_DOWN);
++      b.loops(10);
++      assertTrue(b.parts.slide.meters < partWay, "Asked to stow on the way out, the slide should head back in now, not finish going out first (it went from " + partWay + " to " + b.parts.slide.meters + " m).");
++      assertTrue(b.until(STOW_DOWN, 400), "And it should get back to STOW_DOWN.");
++    }
++  }
++
++  @Test
++  @Tag("reef-ss-set-goal")
++  @DisplayName("Asking for the same goal again changes nothing")
++  void sameGoal() {
++    try (RedSuperBench b = new RedSuperBench().speed(0.01)) {
++      settleAtStow(b);
++      b.goal(FLOOR_ACQUISITION);
++      for (int i = 0; i < 50 && b.superstructure.getNextState() != FLOOR_ACQUISITION; i++) b.loop();
++      b.loops(5);
++      double m = b.parts.slide.meters;
++      b.goal(FLOOR_ACQUISITION);
++      b.loops(5);
++      assertEquals(FLOOR_ACQUISITION, b.superstructure.getNextState(), "Still going to FLOOR_ACQUISITION.");
++      assertTrue(b.parts.slide.meters > m, "Still going out.");
++    }
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RedundancyLessonTest.java b/src/test/java/first/robot/lessons/RedundancyLessonTest.java
+--- a/src/test/java/first/robot/lessons/RedundancyLessonTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RedundancyLessonTest.java	2026-12-21 22:01:22.214429501 -0500
+@@ -0,0 +1,43 @@
++package first.robot.lessons;
++
++import first.robot.testing.LessonTest;
++import first.robot.testing.Peek;
++import first.robot.testing.RealRobot;
++import first.robot.testing.SimRobot;
++import org.junit.jupiter.api.BeforeAll;
++import org.wpilib.command2.Command;
++import org.wpilib.simulation.SimHooks;
++
++/** A lesson test on Redundancy: the simulated robot is built once and shared. */
++abstract class RedundancyLessonTest extends LessonTest {
++  @BeforeAll
++  static void startRobot() {
++    SimRobot.get();
++  }
++
++  /** Runs {@code command} by hand, a loop at a time, until it finishes (at most {@code maxLoops}). Returns whether it finished. */
++  static boolean runToEnd(Command command, int maxLoops) {
++    command.initialize();
++    for (int i = 0; i < maxLoops; i++) {
++      if (command.isFinished()) {
++        command.end(false);
++        return true;
++      }
++      SimHooks.stepTiming(LOOP);
++      command.execute();
++    }
++    boolean finished = command.isFinished();
++    command.end(!finished);
++    return finished;
++  }
++
++  /** A part of the simulated robot, the one every test shares: {@code drive}, {@code elevator}, ... */
++  static <T> T simPart(String name) {
++    return Peek.field(Peek.field(SimRobot.get(), "robotContainer"), name);
++  }
++
++  /** The class name of {@code path} (like {@code drive.gyroIO}) when Redundancy's code builds the real robot; null if missing. */
++  static String realPart(String path) {
++    return RealRobot.part("V2_REDUNDANCY", "robotContainer." + path);
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ResetPoseTest.java b/src/test/java/first/robot/lessons/ResetPoseTest.java
+--- a/src/test/java/first/robot/lessons/ResetPoseTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ResetPoseTest.java	2026-12-21 22:01:22.214448387 -0500
+@@ -0,0 +1,58 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.RobotState;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.system.Timer;
++
++@Tag("reef-reset-pose")
++@DisplayName("Resetting the pose")
++class ResetPoseTest extends RedundancyLessonTest {
++  private static final Pose2d THERE = StateBench.pose(5, 2, 40);
++
++  @BeforeEach
++  void start() {
++    StateBench.alliance("blue");
++    StateBench.place(StateBench.pose(2, 6, -20));
++    StateBench.loop(StateBench.gyro(), 0.3, Rotation2d.ZERO);
++  }
++
++  private static void near(Pose2d expected, Pose2d actual, String message) {
++    assertEquals(expected.getX(), actual.getX(), 0.03, message + " (x)");
++    assertEquals(expected.getY(), actual.getY(), 0.03, message + " (y)");
++    assertEquals(expected.getRotation().getDegrees(), actual.getRotation().getDegrees(), 0.5, message + " (heading)");
++  }
++
++  @Test
++  @DisplayName("After a reset, both poses are where you said")
++  void bothPoses() {
++    RobotState.resetRobotPose(THERE);
++    StateBench.loop();
++    near(THERE, RobotState.getRobotPoseField(), "The field pose should be the pose you reset to.");
++    near(THERE, RobotState.getRobotPoseReef(), "The reef pose should be the pose you reset to as well.");
++  }
++
++  @Test
++  @DisplayName("The robot keeps driving from the new pose")
++  void drivesOn() {
++    RobotState.resetRobotPose(THERE);
++    StateBench.loop(StateBench.gyro(), 0.5, Rotation2d.ZERO);
++    Pose2d expected = THERE.transformBy(new org.wpilib.math.geometry.Transform2d(0.5, 0, Rotation2d.ZERO));
++    near(expected, RobotState.getRobotPoseField(), "Rolling forward 0.5 m after the reset should move 0.5 m the way the robot now faces.");
++    near(expected, RobotState.getRobotPoseReef(), "Same for the reef pose.");
++  }
++
++  @Test
++  @DisplayName("Remembered poses from before the reset are forgotten")
++  void forgetsOld() {
++    RobotState.resetRobotPose(THERE);
++    StateBench.loop();
++    near(THERE, RobotState.getBufferedPose(Timer.getTimestamp() - 0.01).orElse(Pose2d.ZERO), "A camera picture taken just before the reset would look up a pose halfway between the old spot and the new one. Clear what RobotState remembers.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RobotModeTest.java b/src/test/java/first/robot/lessons/RobotModeTest.java
+--- a/src/test/java/first/robot/lessons/RobotModeTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RobotModeTest.java	2026-12-21 22:01:22.214466921 -0500
+@@ -0,0 +1,44 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.testing.LessonTest;
++import first.robot.testing.Pretend;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++/**
++ * Asks your {@code Constants.getMode()} what it answers for each robot type, on and off real hardware.
++ * Any code that gives the right answers passes.
++ */
++@Tag("reef-robot-mode")
++@DisplayName("Which robot is this?")
++class RobotModeTest extends LessonTest {
++  /** The mode's name (the robot's own classes are reloaded for each pretend robot, so compare names). */
++  private static String mode(String robot, boolean onRealHardware) {
++    return String.valueOf(Pretend.robot(robot).onRealHardware(onRealHardware).call("first.robot.Constants", "getMode"));
++  }
++
++  @Test
++  @DisplayName("The simulator's build runs in SIM")
++  void simulatorBuild() {
++    assertEquals("SIM", mode("V2_REDUNDANCY_SIM", false), "A build made for the simulator should always be in SIM.");
++    assertEquals("SIM", mode("V2_REDUNDANCY_SIM", true), "A build made for the simulator is in SIM even if it ends up on real hardware.");
++  }
++
++  @Test
++  @DisplayName("The real robot's build, on the robot, runs in REAL")
++  void realBuildOnRobot() {
++    assertEquals("REAL", mode("V2_REDUNDANCY", true), "This build is for the real robot, and it's running on real hardware.");
++  }
++
++  @Test
++  @DisplayName("The real robot's build, on a laptop, replays a log")
++  void realBuildOnLaptop() {
++    assertEquals(
++        "REPLAY",
++        mode("V2_REDUNDANCY", false),
++        "This build is for the real robot, but it isn't on real hardware. What's left for it to do?");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RobotPeriodicTest.java b/src/test/java/first/robot/lessons/RobotPeriodicTest.java
+--- a/src/test/java/first/robot/lessons/RobotPeriodicTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RobotPeriodicTest.java	2026-12-21 22:01:22.214485724 -0500
+@@ -0,0 +1,75 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import edu.wpi.team190.gompeilib.core.utility.VirtualSubsystem;
++import first.robot.Robot;
++import first.robot.testing.LessonTest;
++import first.robot.testing.SimRobot;
++import java.util.ArrayList;
++import java.util.List;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.command2.CommandScheduler;
++import org.wpilib.command2.Commands;
++import org.wpilib.hardware.hal.RobotMode;
++
++@Tag("reef-robot-periodic")
++@DisplayName("Every 20 ms")
++class RobotPeriodicTest extends LessonTest {
++  private static final List<String> calls = new ArrayList<>();
++
++  // Made once: GompeiLib keeps every virtual subsystem forever.
++  private static final VirtualSubsystem virtual =
++      new VirtualSubsystem() {
++        @Override
++        public void periodic() {
++          calls.add("virtual subsystem");
++        }
++      };
++
++  private Robot robot;
++
++  @BeforeEach
++  void setUp() {
++    robot = SimRobot.get();
++    robot.disabledInit(); // as the robot starts: disabled, which tells RobotState its mode
++    enable(RobotMode.TELEOPERATED);
++    calls.clear();
++  }
++
++  private void oneLoop() {
++    CommandScheduler.getInstance().schedule(Commands.run(() -> calls.add("command")));
++    calls.clear();
++    robot.robotPeriodic();
++  }
++
++  @Test
++  @DisplayName("robotPeriodic() runs the scheduled commands")
++  void runsCommands() {
++    oneLoop();
++    assertEquals(1, calls.stream().filter("command"::equals).count(), "A scheduled command should run once per loop.");
++  }
++
++  @Test
++  @DisplayName("robotPeriodic() runs the virtual subsystems")
++  void runsVirtualSubsystems() {
++    oneLoop();
++    assertEquals(
++        1,
++        calls.stream().filter("virtual subsystem"::equals).count(),
++        "Virtual subsystems aren't run by the command scheduler. Something else has to call them.");
++  }
++
++  @Test
++  @DisplayName("Virtual subsystems run before commands")
++  void order() {
++    oneLoop();
++    assertEquals(
++        List.of("virtual subsystem", "command"),
++        calls,
++        "Commands should see what the virtual subsystems worked out in this loop, not the last one.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/RotationModesTest.java b/src/test/java/first/robot/lessons/RotationModesTest.java
+--- a/src/test/java/first/robot/lessons/RotationModesTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/RotationModesTest.java	2026-12-21 22:01:22.214506222 -0500
+@@ -0,0 +1,53 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import first.robot.commands.DriveCommands;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.simulation.DriverStationSim;
++
++@Tag("reef-rotation-modes")
++@DisplayName("Which way to turn")
++class RotationModesTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void setUp() {
++    if (drive == null) drive = new RecordingDrive();
++    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
++    DriverStationSim.notifyNewData();
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  @Test
++  @DisplayName("Normally the right stick turns the robot, up to its top turning speed")
++  void stick() {
++    assertEquals(DriveSticks.maxTurn(), drive.drive(DriveSticks.sticks(drive, 0, 0, 1)).omega, 0.01, "The turn stick all the way: the drive's max angular speed.");
++    assertEquals(-DriveSticks.maxTurn(), drive.drive(DriveSticks.sticks(drive, 0, 0, -1)).omega, 0.01, "And the other way.");
++  }
++
++  @Test
++  @DisplayName("Barge align turns the robot to face the barge, whatever the stick says")
++  void barge() {
++    // On blue's half, facing 60°: the barge is straight ahead at 0°, so turn right.
++    StateBench.place(new Pose2d(3, 3, Rotation2d.fromDegrees(60)));
++    double omega = drive.drive(DriveCommands.joystickDrive(drive, () -> 0, () -> 0, () -> 1, () -> false, () -> true, () -> false), 3).omega;
++    assertTrue(omega < -0.05, "Barge align (facing 60°, the barge at 0°) should turn right, ignoring the stick; omega was " + omega + ".");
++  }
++
++  @Test
++  @DisplayName("Climb align turns the robot to face its cage")
++  void climb() {
++    StateBench.place(new Pose2d(3, 3, Rotation2d.fromDegrees(-50)));
++    double omega = drive.drive(DriveCommands.joystickDrive(drive, () -> 0, () -> 0, () -> -1, () -> false, () -> false, () -> true), 3).omega;
++    assertTrue(omega > 0.05, "Climb align on blue (facing -50°, the goal at 0°) should turn left, ignoring the stick; omega was " + omega + ".");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/StateBench.java b/src/test/java/first/robot/lessons/StateBench.java
+--- a/src/test/java/first/robot/lessons/StateBench.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/StateBench.java	2026-12-21 22:01:22.214525252 -0500
+@@ -0,0 +1,80 @@
++package first.robot.lessons;
++
++import edu.wpi.team190.gompeilib.subsystems.vision.camera.Camera;
++import first.robot.RobotState;
++import first.robot.testing.Peek;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.interpolation.TimeInterpolatableBuffer;
++import org.wpilib.math.kinematics.SwerveDriveOdometry;
++import org.wpilib.math.kinematics.SwerveModulePosition;
++import org.wpilib.simulation.DriverStationSim;
++import org.wpilib.simulation.SimHooks;
++
++/** Runs RobotState by hand: the test says what the gyro and the wheels read each loop. */
++final class StateBench {
++  private StateBench() {}
++
++  /** What the wheels last read (RobotState keeps them). */
++  static SwerveModulePosition[] wheels() {
++    SwerveModulePosition[] now = Peek.staticField(RobotState.class, "modulePositions");
++    SwerveModulePosition[] copy = new SwerveModulePosition[4];
++    for (int i = 0; i < 4; i++) copy[i] = now[i] == null ? new SwerveModulePosition() : new SwerveModulePosition(now[i].distance, now[i].angle);
++    return copy;
++  }
++
++  /** What the gyro last read. */
++  static Rotation2d gyro() {
++    Rotation2d g = Peek.staticField(RobotState.class, "robotHeading");
++    return g == null ? Rotation2d.ZERO : g;
++  }
++
++  /** One RobotState loop, 20 ms later: the gyro reads {@code gyro}, and every wheel, pointing {@code wheelAngle} (robot-relative), has rolled {@code meters} further. */
++  static void loop(Rotation2d gyro, double meters, Rotation2d wheelAngle) {
++    SwerveModulePosition[] next = wheels();
++    for (int i = 0; i < 4; i++) next[i] = new SwerveModulePosition(next[i].distance + meters, wheelAngle);
++    SimHooks.stepTiming(0.02);
++    RobotState.periodic(gyro, 0, 0, next, new Camera[0]);
++  }
++
++  /** One RobotState loop with the robot standing still. */
++  static void loop() {
++    SwerveModulePosition[] w = wheels();
++    loop(gyro(), 0, w[0].angle);
++  }
++
++  /**
++   * Puts the robot at {@code pose} in every estimate, without RobotState.resetRobotPose (a later
++   * lesson): the estimators themselves are told.
++   */
++  static void place(Pose2d pose) {
++    loop();
++    for (String name : new String[] {"fieldLocalizer", "reefLocalizer"}) {
++      SwerveDrivePoseEstimator e = Peek.staticField(RobotState.class, name);
++      e.resetPosition(gyro(), wheels(), pose);
++    }
++    SwerveDriveOdometry odometry = Peek.staticField(RobotState.class, "odometry");
++    odometry.resetPosition(gyro(), wheels(), pose);
++    TimeInterpolatableBuffer<Pose2d> buffer = Peek.staticField(RobotState.class, "poseBuffer");
++    buffer.clear();
++    loop();
++  }
++
++  /** Puts the reef estimate at {@code reef} and the field estimate somewhere else. */
++  static void place(Pose2d field, Pose2d reef) {
++    place(field);
++    SwerveDrivePoseEstimator e = Peek.staticField(RobotState.class, "reefLocalizer");
++    e.resetPosition(gyro(), wheels(), reef);
++  }
++
++  static Pose2d pose(double x, double y, double deg) {
++    return new Pose2d(x, y, Rotation2d.fromDegrees(deg));
++  }
++
++  static void alliance(String alliance) {
++    DriverStationSim.setAllianceStationId(alliance.equals("red") ? AllianceStationID.RED_1 : AllianceStationID.BLUE_1);
++    DriverStationSim.notifyNewData();
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/StickToSpeedTest.java b/src/test/java/first/robot/lessons/StickToSpeedTest.java
+--- a/src/test/java/first/robot/lessons/StickToSpeedTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/StickToSpeedTest.java	2026-12-21 22:01:22.214544070 -0500
+@@ -0,0 +1,60 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.hardware.hal.AllianceStationID;
++import org.wpilib.hardware.hal.RobotMode;
++import org.wpilib.math.kinematics.ChassisVelocities;
++import org.wpilib.math.util.MathUtil;
++import org.wpilib.simulation.DriverStationSim;
++
++/** Lessons 7-9 together: the deadband, squaring, and top speed only show once speeds come out (lesson 9). */
++@Tag("reef-max-speed")
++@DisplayName("From stick to speed")
++class StickToSpeedTest extends RedundancyLessonTest {
++  private static RecordingDrive drive;
++
++  @BeforeEach
++  void setUp() {
++    if (drive == null) drive = new RecordingDrive();
++    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
++    DriverStationSim.notifyNewData();
++    enable(RobotMode.TELEOPERATED);
++  }
++
++  private static ChassisVelocities sticks(double x, double y) {
++    return drive.drive(DriveSticks.sticks(drive, x, y, 0));
++  }
++
++  @Test
++  @DisplayName("The stick all the way forward (or left) is the drive's top speed, in m/s")
++  void topSpeed() {
++    ChassisVelocities v = sticks(1, 0);
++    assertEquals(DriveSticks.maxSpeed(), v.vx, 0.01, "Full stick forward should be the drive's max linear speed (DRIVE_CONFIG), in m/s.");
++    assertEquals(0, v.vy, 0.01, "Straight forward shouldn't slide sideways.");
++    assertEquals(DriveSticks.maxSpeed(), sticks(0, 1).vy, 0.01, "Full stick left should be top speed to the left (+y).");
++  }
++
++  @Test
++  @DisplayName("A stick that is barely pushed counts as not pushed (the deadband)")
++  void deadband() {
++    assertTrue(Math.abs(sticks(0.5, 0).vx) > 0.01, "Half a push should drive (check top speed first).");
++    ChassisVelocities v = sticks(DriveSticks.deadband() * 0.5, 0);
++    assertEquals(0, Math.hypot(v.vx, v.vy), 1e-9, "A worn stick rests a little off center. That shouldn't drive the robot.");
++  }
++
++  @Test
++  @DisplayName("Half a push is much less than half speed (squared), and diagonals keep their direction")
++  void squared() {
++    double half = sticks(0.5, 0).vx / DriveSticks.maxSpeed();
++    double shaped = Math.pow(MathUtil.applyDeadband(0.5, DriveSticks.deadband()), 2);
++    assertEquals(shaped, half, 0.01, "Half a push came out as " + half + " of top speed. Deadband the push, then square it.");
++    ChassisVelocities d = sticks(0.6, 0.6);
++    assertEquals(d.vx, d.vy, 0.01, "A push up-and-left at 45° should come out at 45°: square the magnitude, not x and y separately.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/ToggleReefPostTest.java b/src/test/java/first/robot/lessons/ToggleReefPostTest.java
+--- a/src/test/java/first/robot/lessons/ToggleReefPostTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/ToggleReefPostTest.java	2026-12-21 22:01:22.214562315 -0500
+@@ -0,0 +1,40 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import first.robot.FieldConstants.Reef.ReefPose;
++import first.robot.FieldConstants.Reef.ReefState;
++import first.robot.RobotState;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++
++@Tag("reef-toggle-post")
++@DisplayName("Toggle the reef post")
++class ToggleReefPostTest extends RedundancyLessonTest {
++  @AfterEach
++  void putBack() {
++    RobotState.setReefPost(ReefPose.LEFT);
++    RobotState.setReefHeight(ReefState.STOW);
++  }
++
++  @Test
++  @DisplayName("Toggling switches LEFT to RIGHT and back")
++  void flips() {
++    RobotState.setReefPost(ReefPose.LEFT);
++    RobotState.toggleReefPost();
++    assertEquals(ReefPose.RIGHT, RobotState.getOIData().currentReefPost(), "From LEFT, a toggle picks RIGHT.");
++    RobotState.toggleReefPost();
++    assertEquals(ReefPose.LEFT, RobotState.getOIData().currentReefPost(), "From RIGHT, a toggle picks LEFT.");
++  }
++
++  @Test
++  @DisplayName("Toggling keeps the height")
++  void keepsHeight() {
++    RobotState.setReefHeight(ReefState.L3);
++    RobotState.setReefPost(ReefPose.RIGHT);
++    RobotState.toggleReefPost();
++    assertEquals(ReefState.L3, RobotState.getOIData().currentReefHeight(), "The driver picked L3. Switching posts shouldn't change that.");
++  }
++}
+diff -ruN a/src/test/java/first/robot/lessons/VisionMeasurementsTest.java b/src/test/java/first/robot/lessons/VisionMeasurementsTest.java
+--- a/src/test/java/first/robot/lessons/VisionMeasurementsTest.java	1969-12-31 19:00:00.000000000 -0500
++++ b/src/test/java/first/robot/lessons/VisionMeasurementsTest.java	2026-12-21 22:01:22.214580669 -0500
+@@ -0,0 +1,53 @@
++package first.robot.lessons;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import edu.wpi.team190.gompeilib.subsystems.vision.data.VisionPoseObservation;
++import first.robot.RobotState;
++import java.util.List;
++import java.util.Set;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Tag;
++import org.junit.jupiter.api.Test;
++import org.wpilib.math.geometry.Pose2d;
++import org.wpilib.math.linalg.VecBuilder;
++import org.wpilib.system.Timer;
++
++@Tag("reef-vision-measurements")
++@DisplayName("Camera poses")
++class VisionMeasurementsTest extends RedundancyLessonTest {
++  @BeforeEach
++  void start() {
++    StateBench.alliance("blue");
++    StateBench.place(StateBench.pose(3, 3, 0));
++  }
++
++  private static VisionPoseObservation seen(Pose2d pose) {
++    return new VisionPoseObservation(pose, Set.of(18), Timer.getTimestamp(), VecBuilder.fill(0.01, 0.01, 0.01));
++  }
++
++  @Test
++  @DisplayName("A camera's pose pulls the field pose toward it")
++  void pullsField() {
++    RobotState.addFieldLocalizerVisionMeasurements(List.of(seen(StateBench.pose(3.5, 3, 0))));
++    double x = RobotState.getRobotPoseField().getX();
++    assertTrue(x > 3.3, "A trusted camera said x = 3.5, but the field pose stayed at x = " + x + ". Give each observation to the field localizer.");
++  }
++
++  @Test
++  @DisplayName("Camera poses don't move the reef pose")
++  void notReef() {
++    RobotState.addFieldLocalizerVisionMeasurements(List.of(seen(StateBench.pose(3.5, 3, 0))));
++    assertEquals(3, RobotState.getRobotPoseReef().getX(), 0.01, "Full-field poses are for the field localizer only. The reef pose gets its own tag sightings.");
++  }
++
++  @Test
++  @DisplayName("An empty (zero) pose is ignored")
++  void skipsZero() {
++    RobotState.addFieldLocalizerVisionMeasurements(List.of(seen(Pose2d.ZERO), seen(StateBench.pose(3, 3, 0))));
++    Pose2d p = RobotState.getRobotPoseField();
++    assertTrue(p.getTranslation().getDistance(StateBench.pose(3, 3, 0).getTranslation()) < 0.05, "A camera that saw nothing reports (0, 0). That isn't a place the robot is: skip it. The pose moved to " + p + ".");
++  }
++}

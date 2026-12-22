@@ -1,6 +1,7 @@
 import * as net from 'node:net';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { trackActivity } from './activity';
 
 /**
  * The FRC 190 training server's side of VS Code. It runs in the student's code-server (inside their
@@ -328,6 +329,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const control = new Control(socketPath, onEvent, () => render());
   context.subscriptions.push({ dispose: () => control.dispose() });
   render();
+  // What the student does here, for the mentors' page (activity.ts).
+  const activity = trackActivity(context, (events) => control.request('activity', { events }), rel);
 
   async function openFile(file: string, line?: number, find?: string) {
     const uri = vscode.Uri.file(path.join(root(), file));
@@ -418,7 +421,13 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // ---- commands ---------------------------------------------------------------------------------
   const fail = (what: string) => (e: Error) => void vscode.window.showErrorMessage(`${what}: ${e.message}`);
-  const cmd = (id: string, fn: (...args: unknown[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+  const cmd = (id: string, fn: (...args: unknown[]) => unknown) =>
+    context.subscriptions.push(
+      vscode.commands.registerCommand(id, (...args: unknown[]) => {
+        activity.command(id, args);
+        return fn(...args);
+      }),
+    );
 
   const run = async (what: 'build' | 'sim' | 'debug') => {
     if (busy) return;

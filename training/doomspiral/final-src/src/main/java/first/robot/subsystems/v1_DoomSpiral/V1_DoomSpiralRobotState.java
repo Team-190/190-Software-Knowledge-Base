@@ -87,29 +87,8 @@ public class V1_DoomSpiralRobotState {
             V1_DoomSpiralConstants.DRIVE_CONSTANTS.driveConfig.kinematics(),
             2);
 
-    // #student robotstate-distance Distance from the robot (hub-zone pose) to the top of the hub (flipped for red).
-    distanceToHub =
-        Distance.ofBaseUnits(
-            getHubZonePose()
-                .getTranslation()
-                .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
-                .getNorm(),
-            Meters);
-    // #else
-    // distanceToHub = Meters.of(0);
-    // #endstudent
-
-    // #student robotstate-distance Distance from the robot to the feed point (the blue outpost feed point, flipped for red).
-    distanceToFeedTranslation =
-        Distance.ofBaseUnits(
-            getGlobalPose()
-                .getTranslation()
-                .minus(AllianceFlipUtil.apply(FieldConstants.Outpost.BLUE_FEED_TRANSLATION))
-                .getNorm(),
-            Meters);
-    // #else
-    // distanceToFeedTranslation = Meters.of(0);
-    // #endstudent
+    distanceToHub = Meters.of(0); // periodic() works these out every loop
+    distanceToFeedTranslation = Meters.of(0);
 
     robotToHubAngle = Rotation2d.fromDegrees(0);
 
@@ -247,6 +226,7 @@ public class V1_DoomSpiralRobotState {
     Logger.recordOutput(
         "GO_BACK_TRIGGER", V1_DoomSpiralAutoTrajectoryCache.GO_BACK_TRIGGER.getAsBoolean());
 
+    // #student robotstate-distance Distance from the robot (hub-zone pose) to the top of the hub (flipped for red).
     distanceToHub =
         Distance.ofBaseUnits(
             getHubZonePose()
@@ -254,13 +234,21 @@ public class V1_DoomSpiralRobotState {
                 .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
                 .getNorm(),
             Meters);
+    // #else
+    // distanceToHub = Meters.of(0);
+    // #endstudent
 
+    // #student robotstate-distance Distance from the robot to the feed point (the blue outpost feed point, flipped for red).
     distanceToFeedTranslation =
         Distance.ofBaseUnits(
             getGlobalPose()
                 .getTranslation()
-                .getDistance(AllianceFlipUtil.apply(FieldConstants.Outpost.BLUE_FEED_TRANSLATION)),
+                .minus(AllianceFlipUtil.apply(FieldConstants.Outpost.BLUE_FEED_TRANSLATION))
+                .getNorm(),
             Meters);
+    // #else
+    // distanceToFeedTranslation = Meters.of(0);
+    // #endstudent
 
     Pose2d shooterPosition = hubPose.transformBy(V1_DoomSpiralShooterConstants.SHOOTER_POSE);
     // #student robotstate-hub-angle Which way should the robot face so the shooter (which sits at SHOOTER_POSE on the robot, facing its own way) points at the hub?

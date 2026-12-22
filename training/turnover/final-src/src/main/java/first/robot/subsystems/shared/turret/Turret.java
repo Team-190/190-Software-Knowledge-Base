@@ -242,7 +242,7 @@ public class Turret {
             .lte(
                 constants
                     .minAngle
-                    .plus(inputs.velocity.times(TurretConstants.TURRET_RANGE_LOOKAHEAD)))
+                    .minus(inputs.velocity.times(TurretConstants.TURRET_RANGE_LOOKAHEAD)))
         || inputs
             .angle
             .gte(

@@ -45,6 +45,23 @@ test {
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
 
+// With -Plesson, compile only the tests it asks for, plus the untagged helpers and any class they
+// name. A test from another lesson that no longer compiles (say a lesson update had to skip a file
+// you edited, and that test needs the new version) then can't stop this lesson's check.
+if (project.hasProperty('lesson') && !(project.property('lesson').toString() =~ /[!]|any\(|none\(/)) {
+    def asked = (project.property('lesson').toString() =~ /[^\s()&|]+/).collect { it } as Set
+    def javaFiles = fileTree('src/test/java').matching { include '**/*.java' }.files
+    def tagsOf = javaFiles.collectEntries { f -> [f.path, (f.text =~ /@Tag\("([^"]+)"\)/).collect { it[1] }] }
+    def keep = javaFiles.findAll { f -> tagsOf[f.path].isEmpty() || tagsOf[f.path].any { asked.contains(it) } }.collect { it.path } as Set
+    for (boolean grew = true; grew;) {
+        def text = javaFiles.findAll { keep.contains(it.path) }.collect { it.text }.join('\n')
+        def more = javaFiles.findAll { !keep.contains(it.path) && text =~ /\b${it.name - '.java'}\b/ }
+        more.each { keep << it.path }
+        grew = !more.isEmpty()
+    }
+    sourceSets.test.java.exclude { el -> !el.directory && el.file.name.endsWith('.java') && !keep.contains(el.file.path) }
+}
+
 // Simulation configuration (e.g. environment variables).
 // FRC190_PLATFORM_SIM is set by the frc190code.com training server: it runs the robot headless
 // and talks to the in-browser Driver Station / AdvantageScope over websockets instead of the

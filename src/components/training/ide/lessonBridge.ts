@@ -20,7 +20,9 @@ export type PaneMessage =
   /** A tool's keyboard shortcut pressed while the lesson has focus (src/components/shortcuts.ts). */
   | { frc190: 'tool'; tool: ToolId }
   /** Check my lesson: run this lesson's tests. */
-  | { frc190: 'check'; lesson: string };
+  | { frc190: 'check'; lesson: string }
+  /** Something the student did on the page that a click alone doesn't say (a quiz answer): for the mentors' page. */
+  | { frc190: 'track'; type: string; data?: Record<string, unknown> };
 
 /** One test's result, by its @DisplayName. */
 export type LessonTestResult = { name: string; ok: boolean; message?: string };
@@ -71,4 +73,9 @@ export function headingInView(): string | undefined {
     at = h.id;
   }
   return at;
+}
+
+/** Tells the IDE about something the student did on this lesson page (nothing on the normal site). */
+export function trackInIde(type: string, data?: Record<string, unknown>): void {
+  if (paneCourse()) tellIde({ frc190: 'track', type, data });
 }

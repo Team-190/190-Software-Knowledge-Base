@@ -7,6 +7,7 @@ import '@vscode/codicons/dist/codicon.css';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
 import ApiSearch from '@site/src/components/apidocs/ApiSearch';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
+import { ActivityTracker } from './activity';
 import { Api, useApiBase, versionLines, type CourseInfo, type OpenResult, type ServerVersion, type TreeEntry, type User } from './api';
 import DriverStation from './DriverStation';
 import ElasticPane from './ElasticPane';
@@ -19,7 +20,7 @@ import Sash from './shell/Sash';
 import FitFrame from './FitFrame';
 import { TOOLS, toolById, type ToolContext, type ToolId } from './tools';
 import { isShortcut, shortcutLabel, TOOL_KEYS } from '../../shortcuts';
-import { NoNameWarning } from './Welcome';
+import { NoNameWarning, TrackingNotice } from './Welcome';
 
 /** The list of the IDE's keyboard shortcuts (opens in the lesson pane). */
 const SHORTCUTS_DOC = '/training/IDE_SHORTCUTS';
@@ -121,6 +122,16 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   const [ascopeKey, setAscopeKey] = useState(0);
   const groupsRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef({ a: 0, b: 0, px: 0 });
+  /** What the student does here, for the mentors' page (activity.ts). */
+  const tracker = useMemo(() => new ActivityTracker(), []);
+  tracker.lesson ??= lesson;
+  useEffect(() => {
+    const detach = tracker.attach(document, 'ide');
+    return () => {
+      detach();
+      tracker.dispose();
+    };
+  }, [tracker]);
 
   const courseInfo = courses.find((c) => c.id === course);
   const isTeam = opened?.kind === 'team';
@@ -142,6 +153,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   /** Opens a tool. 'auto' respects the student having closed it before; 'manual' resets that. */
   const openTool = useCallback(
     (id: ToolId, how: 'manual' | 'auto' = 'manual') => {
+      tracker.track('tool-open', { tool: id, how });
       if (id === 'ds') {
         // Always on screen; asking for it opens the outputs above the bar.
         if (how === 'manual') setDsExpanded(true);
@@ -154,11 +166,17 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
       });
       if (how === 'manual') setNarrowZone('dock');
     },
-    [update],
+    [update, tracker],
   );
   const openToolRef = useRef(openTool);
   openToolRef.current = openTool;
-  const closeTool = useCallback((id: DockTool) => update((l) => withoutTool(l, id)), [update]);
+  const closeTool = useCallback(
+    (id: DockTool) => {
+      tracker.track('tool-close', { tool: id });
+      update((l) => withoutTool(l, id));
+    },
+    [update, tracker],
+  );
   const showZone = useCallback(
     (zone: ZoneId, show: boolean) => {
       update((l) => {
@@ -233,13 +251,20 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   openLessonRef.current = openLesson;
 
   const onPaneMessage = (msg: PaneMessage) => {
+    if (msg.frc190 === 'track') {
+      tracker.track(msg.type, msg.data, 'lesson');
+      return;
+    }
     if (msg.frc190 === 'page') {
       setPage({ path: msg.path, title: msg.title });
       window.localStorage.setItem(lastPageKey(course), msg.path);
       const here = courseInfo?.lessons.find((l) => `/${l.doc}` === msg.path.replace(/\/$/, ''));
+      // A page that isn't a lesson (an API page, the shortcuts) still counts for the lesson they were on.
+      tracker.pageShown(msg.path, msg.title, here?.id ?? tracker.lesson, lessonShownRef.current);
       // The address bar and the API docs suggestions follow the lesson.
       if (here && here.id !== lesson) history.replace(`/ide?${new URLSearchParams({ course, lesson: here.id })}`);
     } else if (msg.frc190 === 'show') {
+      tracker.track('show-in-code', { lesson: msg.lesson, file: msg.file }, 'lesson');
       if (!msg.file) return;
       setNarrowZone('code');
       showZone('code', true);
@@ -247,6 +272,16 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     } else if (msg.frc190 === 'docs') void lookUpRef.current(msg.query);
     else if (msg.frc190 === 'tool') openTool(msg.tool);
   };
+
+  /** Each page the lesson pane loads gets the tracker's listeners (and the last page loses them). */
+  const detachLesson = useRef<() => void>(undefined);
+  const onLessonLoad = useCallback(
+    (win: Window) => {
+      detachLesson.current?.();
+      detachLesson.current = tracker.attach(win.document, 'lesson');
+    },
+    [tracker],
+  );
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -375,8 +410,16 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     let ws: WebSocket | undefined;
     let closed = false;
     const connect = () => {
-      ws = new WebSocket(api.wsUrl(`/api/workspaces/${course}/console`));
-      ws.onopen = () => void api.status(course).then((s) => setSimRunning(s.simRunning ?? false)).catch(() => undefined);
+      const sock = new WebSocket(api.wsUrl(`/api/workspaces/${course}/console`));
+      ws = sock;
+      sock.onopen = () => {
+        void api.status(course).then((s) => setSimRunning(s.simRunning ?? false)).catch(() => undefined);
+        tracker.connect((events) => {
+          if (sock.readyState !== WebSocket.OPEN) return false;
+          sock.send(JSON.stringify({ type: 'activity', events }));
+          return true;
+        });
+      };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(String(ev.data));
         if (msg.type === 'output') {
@@ -418,6 +461,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
         }
       };
       ws.onclose = (ev) => {
+        tracker.connect(undefined);
         if (ev.code === 4401) {
           // Signed out (by a mentor, or the session ended): back to the sign-in page.
           setSignedOut(true);
@@ -430,9 +474,17 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     connect();
     return () => {
       closed = true;
+      tracker.flush();
       ws?.close();
     };
-  }, [api, course, opened, refreshTree, history]);
+  }, [api, course, opened, refreshTree, history, tracker]);
+
+  // The IDE opened: the screen it's on and the browser, once.
+  useEffect(() => {
+    if (!opened) return;
+    tracker.track('ide-open', { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio, userAgent: navigator.userAgent.slice(0, 300), view: layout.view });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, [Boolean(opened), tracker]);
 
   // An update restart: count down, then go back to the knowledge base. VS Code saves files as you
   // type, and the server commits every open workspace before it goes down.
@@ -463,6 +515,20 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
       .catch((e: Error) => setNotice(`Couldn't start the simulator: ${e.message}`));
   const stopSim = () => void api.stopSim(course).catch(() => undefined);
 
+  // Views and which zones show, as the student changes them.
+  const shownZones = opened?.editor ? (() => {
+    const v = viewState(layout);
+    return `${v.zones.lesson ? 'L' : ''}${v.zones.code ? 'C' : ''}${v.zones.dock ? 'D' : ''}`;
+  })() : '';
+  useEffect(() => {
+    if (!shownZones) return;
+    tracker.track('view', { view: layout.view, lesson: shownZones.includes('L'), code: shownZones.includes('C'), dock: shownZones.includes('D'), narrow });
+  }, [layout.view, shownZones, narrow, tracker]);
+  const lessonShownRef = useRef(true);
+  const lessonShown = narrow ? narrowZone === 'lesson' : shownZones.includes('L');
+  lessonShownRef.current = lessonShown;
+  useEffect(() => tracker.lessonVisible(lessonShown), [lessonShown, tracker]);
+
   // ---- render: signed out -------------------------------------------------------------------
   const returnTo = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/ide';
   if (error && user === null) return <div className={clsx(styles.ide, styles.center)}>{error}</div>;
@@ -477,6 +543,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
         {typeof window !== 'undefined' && window.location.search.includes('no-name') && <NoNameWarning />}
         {signedOut && <p className={styles.warn}>You were signed out of the training server. Your work was saved; sign in again to keep going.</p>}
         <p>Your code is saved to your own repository in the Team-190 GitHub organization.</p>
+        <TrackingNotice />
         <a className={styles.vsButton} href={api.loginUrl(returnTo)}>
           <i className="codicon codicon-github" /> Sign in with GitHub
         </a>
@@ -721,7 +788,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
               )}
               <div className={clsx(styles.toolGroup, !visible && styles.offstage)} style={visible ? { flex: `${view.weights[z]} 1 0` } : undefined} aria-hidden={!visible}>
                 {z === 'lesson' && startPage && (
-                  <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onMessage={onPaneMessage} onCheck={isTeam ? undefined : checkLesson} passed={passed} onClose={() => showZone('lesson', false)} />
+                  <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onFrameLoad={onLessonLoad} onMessage={onPaneMessage} onCheck={isTeam ? undefined : checkLesson} passed={passed} onClose={() => showZone('lesson', false)} />
                 )}
                 {z === 'code' && (
                   <div className={styles.toolBody}>
@@ -794,6 +861,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
         onExpand={setDsExpanded}
         onSimulate={simulate}
         onStop={stopSim}
+        onState={(enabled, mode) => tracker.track('robot-state', { enabled, mode })}
       />
     </div>
   );

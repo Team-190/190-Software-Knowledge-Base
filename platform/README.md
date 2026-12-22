@@ -274,9 +274,12 @@ update recorded in `.frc190/lessons.json`. Files the student edited are left alo
 PR. Toolchain files and `.frc190/` are never touched (toolchain updates own them). Students get the
 same **Apply** notification; Apply works the PR out again first, so edits made since it opened are kept.
 
-A partial update can stop the tests compiling: if a lesson test now calls a method that moved into a
-file the student had already edited (for example a new `Constants.modeFor`), that file has to be reset
-to its lesson start, or the change made by hand. Preview before publishing a big lesson change:
+A partial update can leave a lesson test that no longer compiles: it calls something that changed in a
+file the student had already edited. **Check my lesson** builds with `-Plesson=<id>`, and then the
+templates' `build.gradle` compiles only that lesson's tagged tests, the untagged helpers and the
+classes they name, so one stale test only breaks its own lesson's check. A stale *helper* still breaks
+every check; then reset the file to its lesson start, or make the change by hand. Preview before
+publishing a big lesson change:
 
 ```js
 await fetch('https://api.frc190code.com/api/mentor/lesson-updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
@@ -535,18 +538,22 @@ code a lesson teaches is wrapped in a student block:
     Lesson 24 (slide) and lesson 33 (flywheel, volts or amps) are good examples.
   - Run `npm run build` after changing one. The dev site hides errors that only happen when pages are
     drawn on the server, such as using `window`.
-- **Tests for each lesson (Check my lesson)**, in tracks with `"tests": true` in course.json (Horse so
-  far). They're JUnit 5 tests in the student repo, where students can read them.
-  - One class per lesson in `final-src/src/test/java/first/robot/lessons/`, tagged with the lesson id
+- **Tests for each lesson (Check my lesson)**, in tracks with `"tests": true` in course.json (all six
+  robots). They're JUnit 5 tests in the student repo, where students can read them.
+  - Classes in `final-src/src/test/java/first/robot/lessons/`, each test tagged with its lesson id
     (`@Tag("02-logging")`). Each `@DisplayName` says what the code must do, never how to write it, and
-    each assertion message is a nudge a student can act on. The IDE shows both.
-  - Test only what the lesson's block decides, with as little of the robot as possible. Where the
-    code reads globals, give it a seam that takes them as arguments (`Constants.modeFor(robot,
-    isReal)`, `Robot.addDataReceivers(mode)`), and keep the real call as its own small block.
+    each assertion message is a nudge a student can act on. The IDE shows both. Untagged classes there
+    are shared helpers (pretend motors and benches such as `RedSuperBench`).
+  - Test the robot's behavior, as written: no test-only seams or helpers in robot code, and any correct
+    answer passes. Other correct answers live in `<course>/alternates/<lesson>/*.patch`, and `tests`
+    requires them to pass too. A lesson whose effect only shows after a later one is checked by that
+    lesson's tests (for example, align fixes show only once all four align lessons are done).
   - `training/shared/test-support/` (copied into those tracks' snapshots) has `LessonTest` (HAL
     started, sim time paused, the scheduler and Driver Station reset before each test; `enable`,
-    `loops`, `seconds`), `SimRobot` (one shared `Robot`), `Peek` (read a private field) and
-    `LogReceivers` (which AdvantageKit receivers a call adds).
+    `loops`, `seconds`), `SimRobot` (one shared `Robot`), `Peek` (private fields and static
+    methods), `Pretend` (reloads `first.robot.*` as another robot type, or as real hardware),
+    `RealRobot` (builds the real robot in a child JVM and reports its parts) and `LogReceivers`
+    (which AdvantageKit receivers a call adds).
   - `npm run training -- tests [course]` (in CI) runs each lesson's start snapshot: every earlier
     lesson's tests must pass (the lesson needs no later code) and its own must fail (they test the
     student's block). `final` must pass them all. It lists the lessons that have no tests yet.
@@ -555,13 +562,18 @@ code a lesson teaches is wrapped in a student block:
     When everything passes, the server records the lesson in `.frc190/progress.json`, committed with
     the student's work, and the page shows ✓.
 - **An AdvantageScope layout for each lesson with code to write**, in
-  `training/<course>/ascope/<lesson id>.json` (Horse unit 1 so far). The IDE's AdvantageScope pane
+  `training/<course>/ascope/<lesson id>.json` (every robot). The IDE's AdvantageScope pane
   switches to it when the student opens that lesson, once: after that the arrangement is theirs.
   - The file is AdvantageScope's own **File > Export Layout** (desktop), so build it there: open a sim
     log of the lesson's finished code (or connect to the sim), arrange the tabs, export.
   - Show what the student's code just changed, using keys that exist **once that lesson is done**:
     later lessons' blocks are still TODOs then (in unit 1 the drive doesn't move yet). List them with
     `node training/tools/sim-smoke.mjs <copy of training/.generated/<course>/<next lesson>-start> --list .`
+  - Turnover, DoomSpiral, Poot, Redundancy and StackUp's layouts are generated:
+    `python3 training/tools/ascope_layouts.py <course> <topics.txt>` writes them all and checks every
+    key and type against a topic list (`sim-smoke.mjs .generated/<course>/final --list .`). Edit the
+    script, not the JSON. Keys come from `final`, so a layout can show a mechanism before the lesson
+    that wires it in (it stays empty until then).
   - course.json `ascope.liveMode` says how the keys are written. Horse's is `nt4-akit`
     (AdvantageScope's "NT4 (AdvantageKit)" mode), so keys read like a log file's: `/RealOutputs/…`, and
     a layout works on a real match log too. The IDE switches the pane to that mode.

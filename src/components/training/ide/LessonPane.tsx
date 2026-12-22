@@ -10,6 +10,8 @@ type Props = {
   go?: { to: string; n: number };
   title?: string;
   onMessage: (msg: PaneMessage) => void;
+  /** Each page the pane loads (same site: its document is reachable), for the activity tracker. */
+  onFrameLoad?: (win: Window) => void;
   /** Check my lesson, asked by the page (its CheckLesson button). */
   onCheck?: (lesson: string) => Promise<LessonCheckResult>;
   /** The lessons whose check passed: the page shows a ✓. */
@@ -23,7 +25,7 @@ const scrollKey = (path: string) => `frc190.lesson.scroll.${path}`;
  * The lesson beside the code: the real docs page in an iframe (same site), without the site's
  * navigation. Any knowledge base page works, with back and forward, and each page keeps its place.
  */
-export default function LessonPane({ course, start, go, title, onMessage, onCheck, passed, onClose }: Props): JSX.Element {
+export default function LessonPane({ course, start, go, title, onMessage, onFrameLoad, onCheck, passed, onClose }: Props): JSX.Element {
   const frame = useRef<HTMLIFrameElement>(null);
   const startRef = useRef(start);
   const onMessageRef = useRef(onMessage);
@@ -70,6 +72,7 @@ export default function LessonPane({ course, start, go, title, onMessage, onChec
   const onLoad = () => {
     const win = frame.current?.contentWindow;
     if (!win) return;
+    onFrameLoad?.(win);
     const place = Number(window.sessionStorage.getItem(scrollKey(win.location.pathname)));
     if (win.location.hash) {
       // The site scrolls to a heading as it starts, before code blocks and fonts settle: do it again after.

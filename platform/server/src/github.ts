@@ -208,6 +208,19 @@ export class GitHub {
       .sort((a, b) => (b.pushedAt ?? '').localeCompare(a.pushedAt ?? ''));
   }
 
+  /** A text file on a repo's main branch in the org (undefined if it isn't there). The mentors' page reads progress files with it. */
+  async readRepoFile(repo: string, filePath: string): Promise<string | undefined> {
+    const gh = await this.octokit();
+    try {
+      const { data } = await gh.rest.repos.getContent({ owner: this.config.GITHUB_ORG, repo, path: filePath, ref: 'main' });
+      if (Array.isArray(data) || data.type !== 'file') return undefined;
+      return Buffer.from((data as { content: string }).content, 'base64').toString('utf8');
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return undefined;
+      throw err;
+    }
+  }
+
   /**
    * What's loose in the org's settings for student privacy (empty when fine). Needs the App's
    * organization_administration: read; throws without it.

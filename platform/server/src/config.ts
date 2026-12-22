@@ -66,6 +66,8 @@ const Env = z.object({
   SIM_IDLE_MINUTES: z.coerce.number().default(15),
   /** Commit + push after this long without edits. */
   AUTOSAVE_COMMIT_SECONDS: z.coerce.number().default(60),
+  /** The mentors' activity view (activity.ts) drops events and file snapshots older than this. */
+  ACTIVITY_RETENTION_DAYS: z.coerce.number().int().min(1).default(180),
   /**
    * 30 s after start, check every student repo against its course's toolchain and open update PRs
    * (also done whenever CI republishes a template). Off for tests.

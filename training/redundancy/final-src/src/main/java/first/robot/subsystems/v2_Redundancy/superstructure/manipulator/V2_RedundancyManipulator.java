@@ -83,6 +83,9 @@ public class V2_RedundancyManipulator implements Subsystem {
   }
 
   public void setRollerGoal(ManipulatorRollerState rollerGoal) {
+    // Remember it: periodic() runs after this and sends the roller its goal again. (The team's
+    // version never stored it, so periodic() put the roller back to STOP every loop.)
+    this.rollerGoal = rollerGoal;
     if (RobotState.isHasAlgae()
         && Set.of(
                 ManipulatorRollerState.STOP,

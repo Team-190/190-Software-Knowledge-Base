@@ -23,6 +23,8 @@ import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type Upd
 import { LESSON_BRANCH_PREFIX, updateLessonCourse, updateLessonRepo } from './lesson-updates.js';
 import { Workspace } from './workspace.js';
 import { StudentLogs } from './student-log.js';
+import { ActivityStore, type ActivityEvent, type ActivitySource } from './activity.js';
+import { activityGrid, lessonsAcross, lessonTitle, parseProgress, summarize, type Progress } from './mentor.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -34,6 +36,12 @@ declare module 'fastify' {
 const EDIT_POLL_MS = 5_000;
 /** The tools the IDE page opens beside VS Code. */
 const ToolId = z.enum(['ds', 'ascope', 'elastic', 'pathplanner', 'docs']);
+/** Mentor-team checks, the student repo list and progress files are reused for this long. */
+const MENTOR_CACHE_MS = 5 * 60_000;
+/** At most this many activity events in one batch from the IDE or VS Code. */
+const ACTIVITY_BATCH_MAX = 500;
+/** An event's data past this (as JSON) is dropped (snapshots are stored apart and don't count). */
+const ACTIVITY_DATA_MAX = 64 * 1024;
 
 /** The parts of GitHub the server uses; DevGitHub implements the same shape for local dev. */
 export type GitHubLike = Pick<
@@ -46,6 +54,7 @@ export type GitHubLike = Pick<
   | 'ensureStudentRepo'
   | 'ensureTeamBranch'
   | 'listStudentRepos'
+  | 'readRepoFile'
   | 'toolchainHost'
 >;
 
@@ -61,6 +70,8 @@ export type Deps = {
   localToken?: string;
   /** Each student's own log (default: <WORKSPACES_DIR>/.logs/students). */
   studentLogs?: StudentLogs;
+  /** Everything each student does, for the mentors' page (default: <WORKSPACES_DIR>/.logs/activity). */
+  activity?: ActivityStore;
 };
 
 /**
@@ -97,7 +108,7 @@ export async function buildSetupServer(setup: SetupDeps) {
   return app;
 }
 
-export async function buildServer({ config, github, runner, setup, localToken, studentLogs: givenLogs }: Deps) {
+export async function buildServer({ config, github, runner, setup, localToken, studentLogs: givenLogs, activity: givenActivity }: Deps) {
   const app = newApp();
   /**
    * What each student did (the app's People page): their sessions from Presence, their sandbox's
@@ -109,6 +120,84 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       app.log.warn({ err: String(err) }, "couldn't write a student's log"),
     );
   runner.studentLog = (login, project, text, details) => studentLogs.write(login, project, text, details);
+  /** Every student's activity, for mentors (activity.ts, mentor.ts). */
+  const activity =
+    givenActivity ??
+    new ActivityStore(path.join(config.WORKSPACES_DIR, '.logs', 'activity'), {
+      retentionDays: config.ACTIVITY_RETENTION_DAYS,
+      onError: (err) => app.log.warn({ err: String(err) }, "couldn't write a student's activity"),
+    });
+  /** The lesson each student has open, per `<login>/<project>`: stamped on the events that don't say. */
+  const lessonNow = new Map<string, string>();
+  /** Records an activity event, with the lesson the student has open in that project. */
+  function record(login: string, project: string | undefined, src: ActivitySource, type: string, data?: Record<string, unknown>, extra: { t?: string; lesson?: string } = {}): void {
+    const key = project ? workspaceKey(login, project) : undefined;
+    if (key && extra.lesson) lessonNow.set(key, extra.lesson);
+    activity.record(login, { t: extra.t, src, type, project, lesson: extra.lesson ?? (key ? lessonNow.get(key) : undefined), data });
+    if (src === 'server' && project) progressCache.delete(`${login.toLowerCase()}/${project}`);
+  }
+  runner.studentEvent = (login, project, type, data) => {
+    // A check is for the lesson it names, which is the one the student is on.
+    record(login, project, 'server', type, data, type === 'check' && typeof data?.lesson === 'string' ? { lesson: data.lesson } : {});
+  };
+  /** Progress files read for the mentors' page, per `<login>/<course>`, for a few minutes. */
+  const progressCache = new Map<string, { at: number; progress: Progress }>();
+
+  /**
+   * A batch of events from the IDE page or VS Code. Each is `{ type, t?, lesson?, src?, data? }`;
+   * a `data.snapshot` (`{ path, content }`, from VS Code) goes to the snapshot store instead.
+   * Times more than ten minutes off are replaced with now (a wrong clock on a school laptop).
+   */
+  function takeActivity(login: string, project: string, from: 'ide' | 'editor', raw: unknown): void {
+    if (!Array.isArray(raw)) return;
+    const now = Date.now();
+    const lessons = (() => {
+      const p = projects.get(project);
+      return p?.kind === 'course' ? new Set(p.course.lessons.map((l) => l.id)) : new Set<string>();
+    })();
+    for (const item of raw.slice(0, ACTIVITY_BATCH_MAX)) {
+      if (!item || typeof item !== 'object') continue;
+      const e = item as { type?: unknown; t?: unknown; lesson?: unknown; src?: unknown; data?: unknown };
+      if (typeof e.type !== 'string' || !/^[a-z][a-z-]{0,39}$/.test(e.type)) continue;
+      const src: ActivitySource = from === 'ide' && e.src === 'lesson' ? 'lesson' : from;
+      const at = typeof e.t === 'string' ? Date.parse(e.t) : NaN;
+      const t = Number.isFinite(at) && Math.abs(at - now) < 10 * 60_000 ? new Date(at).toISOString() : new Date(now).toISOString();
+      const lesson = typeof e.lesson === 'string' && lessons.has(e.lesson) ? e.lesson : undefined;
+      let data = e.data && typeof e.data === 'object' && !Array.isArray(e.data) ? { ...(e.data as Record<string, unknown>) } : undefined;
+      const snap = data?.snapshot as { path?: unknown; content?: unknown } | undefined;
+      if (data && snap) {
+        delete data.snapshot;
+        if (from === 'editor' && typeof snap.path === 'string' && typeof snap.content === 'string') {
+          data.snapshotStored = activity.snapshot(login, project, snap.path, snap.content, t);
+        }
+      }
+      if (data && JSON.stringify(data).length > ACTIVITY_DATA_MAX) data = { truncated: true };
+      record(login, project, src, e.type, data, { t, lesson });
+    }
+  }
+
+  /** Mentor-team membership, checked again after MENTOR_CACHE_MS (per login). */
+  const mentorChecks = new Map<string, { at: number; ok: boolean }>();
+  async function stillMentor(login: string): Promise<boolean> {
+    const key = login.toLowerCase();
+    const hit = mentorChecks.get(key);
+    if (hit && Date.now() - hit.at < MENTOR_CACHE_MS) return hit.ok;
+    let ok: boolean;
+    try {
+      ok = await github.isMentor(login);
+    } catch {
+      // GitHub unreachable: keep the last answer rather than locking mentors out.
+      ok = hit?.ok ?? false;
+    }
+    mentorChecks.set(key, { at: Date.now(), ok });
+    return ok;
+  }
+
+  // Old events and snapshots go after ACTIVITY_RETENTION_DAYS: checked a minute after start, then daily.
+  const pruneSoon = setTimeout(() => void activity.prune().catch((err) => app.log.warn({ err: String(err) }, 'activity prune failed')), 60_000);
+  const pruneDaily = setInterval(() => void activity.prune().catch((err) => app.log.warn({ err: String(err) }, 'activity prune failed')), 86_400_000);
+  pruneSoon.unref();
+  pruneDaily.unref();
   const courses = loadCourses(config.TRAINING_DIR);
   const teamRepos = loadTeamRepos(config.TRAINING_DIR);
   const projects = loadProjects(config.TRAINING_DIR, courses, teamRepos);
@@ -183,7 +272,10 @@ export async function buildServer({ config, github, runner, setup, localToken, s
 
   /** Who is on now; sign-ins, sign-outs and kicks are logged with the rest of the server's log. */
   const presence = new Presence(app.log, setup ? path.join(setup.store.dir, 'signed-out.json') : undefined);
-  presence.onPersonLog = (login, text, project) => studentLogs.write(login, project, text);
+  presence.onPersonLog = (login, text, project) => {
+    studentLogs.write(login, project, text);
+    record(login, project, 'server', 'session', { text });
+  };
 
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => {
@@ -272,7 +364,11 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   }
 
   /** A workspace's saves, pulls and conflicts, in the student's log. */
-  function gitLog(login: string, project: string, e: { type: string; detail?: string }): void {
+  function gitLog(login: string, project: string, e: { type: string; detail?: string; stats?: unknown }): void {
+    if (e.type === 'committed') record(login, project, 'server', 'commit', { message: e.detail, auto: (e.detail ?? '').startsWith('Autosave'), stats: e.stats });
+    else if (e.type === 'pulled') record(login, project, 'server', 'pull');
+    else if (e.type === 'conflict') record(login, project, 'server', 'conflict', { branch: e.detail });
+    else if (e.type === 'error') record(login, project, 'server', 'save-error', { error: redactSecrets(e.detail ?? '') });
     if (e.type === 'committed') {
       const msg = e.detail ?? '';
       studentLogs.write(login, project, msg.startsWith('Autosave') ? `autosaved to GitHub (${msg.replace(/^Autosave:?\s*/, '') || 'edits'})` : `saved to GitHub: "${msg}"`);
@@ -376,6 +472,10 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       case 'build':
         await w.commit().catch(() => undefined); // "on Run": save first
         return s.build();
+      case 'activity':
+        // What the student did in VS Code (the extension batches it): see mentor.ts for the types.
+        takeActivity(user.login, project.id, 'editor', req.events);
+        return { ok: true };
       case 'simulate':
         await w.commit().catch(() => undefined);
         return s.startSim({ debug: req.debug === true });
@@ -412,6 +512,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
         try {
           await w.resetFile(rel, await github.authedUrl(project.course.templateRepo), snapshotBranch(lesson));
           studentLogs.write(user.login, project.id, `reset ${rel} to the start of lesson ${lesson}`);
+          record(user.login, project.id, 'server', 'reset-file', { path: rel, lesson });
         } catch (err) {
           if (err instanceof PathError) throw err;
           throw new Error(`${rel} doesn't exist at the start of that lesson.`);
@@ -456,6 +557,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     }
     pendingUpdates.delete(name.toLowerCase());
     studentLogs.write(user.login, project.id, `applied the project update (${isLessonPr(pr) ? 'lesson files' : 'toolchain'})`);
+    record(user.login, project.id, 'server', 'update-applied', { kind: isLessonPr(pr) ? 'lessons' : 'toolchain', url: pr.url });
     await w.sync();
     // A second update (the other kind) may be waiting too.
     await refreshPendingUpdate(name);
@@ -503,6 +605,8 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     }
     const mentor = await github.isMentor(user.login);
     presence.signedIn({ login: user.login, mentor }, req.ip);
+    mentorChecks.set(user.login.toLowerCase(), { at: Date.now(), ok: mentor });
+    record(user.login, undefined, 'server', 'signed-in', { name: user.name.trim(), mentor, ip: req.ip, userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300) });
     reply.setCookie(
       SESSION_COOKIE,
       encodeSession({ id: user.id, login: user.login, name: user.name.trim(), mentor }, config.SESSION_SECRET),
@@ -525,7 +629,10 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   }
 
   app.post('/auth/logout', async (req, reply) => {
-    if (req.user) presence.signedOff(req.user);
+    if (req.user) {
+      presence.signedOff(req.user);
+      record(req.user.login, undefined, 'server', 'signed-out', { ip: req.ip });
+    }
     reply.clearCookie(SESSION_COOKIE, { path: '/', domain: config.COOKIE_DOMAIN });
     return { ok: true };
   });
@@ -567,6 +674,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const ws = await openWorkspace(user, project);
     const s = await runnerFor(user, project, ws);
     const tree = await ws.tree();
+    record(user.login, project.id, 'server', 'project-open', { file, ip: req.ip, userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300) });
     if (file && tree.some((e) => e.path === file)) s.control.openFile(file, line);
     return {
       repo: repoOf(project, user.login),
@@ -738,6 +846,18 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     // An open IDE page keeps its sandbox: not reaped as idle, warned before an image update.
     runner.get(req.user.login, course)?.attach(sock);
     sock.on('close', () => set.delete(sock));
+    // The IDE page sends what the student does there in batches (tracker in the site's ide/activity.ts).
+    const login = req.user.login;
+    sock.on('message', (raw) => {
+      if (!projects.has(course)) return;
+      let msg: { type?: string; events?: unknown };
+      try {
+        msg = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+      if (msg?.type === 'activity') takeActivity(login, course, 'ide', msg.events);
+    });
   });
 
   /** Pipes a browser websocket to a port inside the student's own runner container. */
@@ -829,6 +949,11 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       void runLessonUpdates(course).catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'lesson updates failed'));
       return;
     }
+    // A student pushed (maybe from a laptop): read their progress file again next time.
+    for (const c of courses.values()) {
+      const prefix = `${config.GITHUB_ORG}/${c.studentRepoPrefix}`.toLowerCase();
+      if (full.startsWith(prefix)) progressCache.delete(`${full.slice(prefix.length)}/${c.id}`);
+    }
     for (const w of repoToWorkspaces.get(full) ?? []) {
       if (payload.ref !== `refs/heads/${w.branch}`) continue;
       await w.sync();
@@ -855,18 +980,223 @@ export async function buildServer({ config, github, runner, setup, localToken, s
 
   // ---- mentors -------------------------------------------------------------------------------
 
-  app.get('/api/mentor/students', async (req, reply) => {
+  /**
+   * A signed-in mentor, or a 403. The session's mentor flag is set at sign-in; membership of the
+   * mentor team is checked again every few minutes, so someone taken off it loses access then, not
+   * when their cookie runs out.
+   */
+  const requireMentor = async (req: FastifyRequest, reply: FastifyReply): Promise<Session | undefined> => {
     const user = requireUser(req, reply);
-    if (!user) return;
-    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    if (!user) return undefined;
+    if (!user.mentor || !(await stillMentor(user.login))) {
+      reply.code(403).send({ error: 'mentors only' });
+      return undefined;
+    }
+    return user;
+  };
+
+  /** Every login the mentors' page knows: anyone with activity, a working copy, or a student repo. */
+  async function knownLogins(): Promise<string[]> {
+    const all = new Set(await activity.logins());
+    for (const d of await fs.promises.readdir(config.WORKSPACES_DIR).catch(() => [] as string[])) {
+      if (/^[a-z0-9-]{1,39}$/.test(d)) all.add(d);
+    }
+    for (const p of presence.list()) all.add(p.login.toLowerCase());
+    for (const r of await studentRepos()) all.add(r.login);
+    return [...all].sort();
+  }
+
+  /** The org's student training repos, by login and course (GitHub, cached for a few minutes). */
+  let repoCache: { at: number; repos: { login: string; course: string; pushedAt: string | null; url: string }[] } | undefined;
+  async function studentRepos() {
+    if (repoCache && Date.now() - repoCache.at < MENTOR_CACHE_MS) return repoCache.repos;
+    const prefixes = [...courses.values()].sort((a, b) => b.studentRepoPrefix.length - a.studentRepoPrefix.length);
+    let list: { name: string; pushedAt: string | null; url: string }[] = [];
+    try {
+      list = await github.listStudentRepos();
+    } catch (err) {
+      app.log.warn({ err: redactSecrets(String(err)) }, "mentors: couldn't list the student repos");
+      return repoCache?.repos ?? [];
+    }
+    const repos = list.flatMap((r) => {
+      const c = prefixes.find((c) => r.name.toLowerCase().startsWith(c.studentRepoPrefix.toLowerCase()));
+      return c ? [{ login: r.name.slice(c.studentRepoPrefix.length).toLowerCase(), course: c.id, pushedAt: r.pushedAt, url: r.url }] : [];
+    });
+    repoCache = { at: Date.now(), repos };
+    return repos;
+  }
+
+  /**
+   * A student's passed lessons in each course: from their working copy here, else from their repo on
+   * GitHub (work done only on a laptop), cached for a few minutes.
+   */
+  async function progressOf(login: string): Promise<Record<string, Progress>> {
+    const out: Record<string, Progress> = {};
+    const repos = new Set((await studentRepos()).filter((r) => r.login === login).map((r) => r.course));
+    for (const c of courses.values()) {
+      const key = `${login}/${c.id}`;
+      const hit = progressCache.get(key);
+      if (hit && Date.now() - hit.at < MENTOR_CACHE_MS) {
+        out[c.id] = hit.progress;
+        continue;
+      }
+      const local = path.join(workspaceRoot(login, c.id), PROGRESS_PATH);
+      let text = await fs.promises.readFile(local, 'utf8').catch(() => undefined);
+      if (text === undefined && repos.has(c.id)) text = await github.readRepoFile(studentRepoName(c, login), PROGRESS_PATH).catch(() => undefined);
+      const progress = parseProgress(text);
+      progressCache.set(key, { at: Date.now(), progress });
+      out[c.id] = progress;
+    }
+    return out;
+  }
+
+  const TzQuery = z.object({ tz: z.coerce.number().int().min(-840).max(840).default(0) });
+  const LoginParams = z.object({ login: z.string().regex(/^[A-Za-z0-9-]{1,39}$/).transform((s) => s.toLowerCase()) });
+
+  /** One student's summary (mentor.ts) from their events and progress. */
+  async function studentSummary(login: string, tz: number, on: Map<string, { name: string }>) {
+    const events = await activity.all(login);
+    return summarize({ login, name: on.get(login)?.name, on: on.has(login), events, courses: [...courses.values()], progress: await progressOf(login), now: Date.now(), tzOffset: tz });
+  }
+  const onNow = () => new Map(presence.list().map((p) => [p.login.toLowerCase(), { name: p.name, mentor: p.mentor }]));
+  const isMentorLogin = async (login: string, events?: ActivityEvent[]) =>
+    onNow().get(login)?.mentor ?? [...(events ?? (await activity.all(login)))].reverse().find((e) => e.type === 'signed-in')?.data?.mentor === true;
+
+  /** The org's student training repos (name, last push, link). */
+  app.get('/api/mentor/students', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
     return { repos: await github.listStudentRepos() };
+  });
+
+  /** Everyone, most recently active first: the overview's rows. `?tz=`: the browser's timezone offset. */
+  app.get('/api/mentor/overview', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { tz } = TzQuery.parse(req.query);
+    const on = onNow();
+    const repos = await studentRepos();
+    const students = [];
+    for (const login of await knownLogins()) {
+      const sum = await studentSummary(login, tz, on);
+      students.push({
+        ...sum,
+        mentor: await isMentorLogin(login),
+        // The lesson lists are for the detail page: the overview keeps the counts.
+        courses: sum.courses.map(({ lessons: _l, ...c }) => c),
+        repos: repos.filter((r) => r.login === login).map((r) => ({ course: r.course, pushedAt: r.pushedAt, url: r.url })),
+      });
+    }
+    students.sort((a, b) => Number(b.on) - Number(a.on) || (b.lastActive ?? '').localeCompare(a.lastActive ?? '') || a.login.localeCompare(b.login));
+    return {
+      students,
+      courses: [...courses.values()].map((c) => ({ id: c.id, title: c.title, lessons: c.lessons.length })),
+      projects: [...projects.values()].map((p) => ({ id: p.id, title: p.title, kind: p.kind })),
+    };
+  });
+
+  /** One student: their summary with every lesson, their week-by-hour activity, and their repos. */
+  app.get('/api/mentor/students/:login', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const { tz } = TzQuery.parse(req.query);
+    const events = await activity.all(login);
+    const sum = await studentSummary(login, tz, onNow());
+    return {
+      ...sum,
+      mentor: await isMentorLogin(login, events),
+      grid: activityGrid(events, Date.now(), tz),
+      presence: presence.list().find((p) => p.login.toLowerCase() === login),
+      repos: (await studentRepos()).filter((r) => r.login === login),
+      snapshotProjects: await activity.snapshotProjects(login),
+      eventCount: events.length,
+    };
+  });
+
+  /** A page of one student's events, newest first: `before` (ISO), `limit`, `type`/`src` (comma lists), `project`. */
+  app.get('/api/mentor/students/:login/events', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const q = z
+      .object({
+        before: z.string().max(40).optional(),
+        limit: z.coerce.number().int().min(1).max(2000).default(300),
+        type: z.string().max(4000).optional(),
+        src: z.string().max(100).optional(),
+        project: z.string().max(80).optional(),
+      })
+      .parse(req.query);
+    const list = (v?: string) => v?.split(',').map((x) => x.trim()).filter(Boolean);
+    return { events: await activity.page(login, { before: q.before, limit: q.limit, types: list(q.type), sources: list(q.src), project: q.project }) };
+  });
+
+  /** The files a student's VS Code snapshotted in a project (their typing history). */
+  app.get('/api/mentor/students/:login/files', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const { project } = z.object({ project: z.string().regex(/^[a-z0-9-]{1,80}$/) }).parse(req.query);
+    return { files: await activity.snapshotFiles(login, project) };
+  });
+
+  /** Every snapshot of one file, oldest first: the replay. */
+  app.get('/api/mentor/students/:login/files/history', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const q = z.object({ project: z.string().regex(/^[a-z0-9-]{1,80}$/), path: z.string().min(1).max(512) }).parse(req.query);
+    return { snapshots: await activity.snapshotHistory(login, q.project, q.path) };
+  });
+
+  /** Their plain-text log (student-log.ts), as the server app's People page shows it. */
+  app.get('/api/mentor/students/:login/log', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const { lines } = z.object({ lines: z.coerce.number().int().min(1).max(20_000).default(2000) }).parse(req.query);
+    return { lines: await studentLogs.read(login, lines) };
+  });
+
+  /** "Where do students get stuck": every lesson of a course across every student who isn't a mentor. */
+  app.get('/api/mentor/lessons', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { course: id } = z.object({ course: z.string().regex(/^[a-z0-9-]+$/) }).parse(req.query);
+    const course = getCourse(id);
+    const on = onNow();
+    const rows = [];
+    for (const login of await knownLogins()) {
+      const events = await activity.all(login);
+      if (await isMentorLogin(login, events)) continue;
+      const sum = summarize({ login, on: on.has(login), events, courses: [course], progress: await progressOf(login), now: Date.now() });
+      rows.push({ login, stats: sum.courses[0], current: sum.current });
+    }
+    return { course: { id: course.id, title: course.title }, lessons: lessonsAcross(course, rows) };
+  });
+
+  /**
+   * Live events for the mentors' page: every student's (`?login=` for one), as they're recorded.
+   * Snapshots aren't sent (they're large); the page fetches them when it needs them.
+   */
+  app.get('/api/mentor/live', { websocket: true }, (sock, req) => {
+    if (!originAllowed(req, siteOrigins)) return sock.close(4403, 'origin not allowed');
+    const user = req.user;
+    if (!user) return sock.close(4401, 'not signed in');
+    const { login } = z.object({ login: z.string().regex(/^[A-Za-z0-9-]{1,39}$/).optional() }).parse(req.query);
+    void stillMentor(user.login).then((ok) => {
+      if (!user.mentor || !ok) return sock.close(4403, 'mentors only');
+      const want = login?.toLowerCase();
+      const off = activity.subscribe((who, e) => {
+        if (want && who !== want) return;
+        if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ login: who, event: e }));
+      });
+      // Taken off the mentor team while watching: stop.
+      const recheck = setInterval(() => void stillMentor(user.login).then((still) => !still && sock.close(4403, 'mentors only')), MENTOR_CACHE_MS);
+      recheck.unref();
+      sock.on('close', () => {
+        off();
+        clearInterval(recheck);
+      });
+    });
   });
 
   /** Runs toolchain updates now (all courses, or ?course=), or previews them with ?dryRun=1. */
   app.post('/api/mentor/toolchain-updates', async (req, reply) => {
-    const user = requireUser(req, reply);
-    if (!user) return;
-    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    if (!(await requireMentor(req, reply))) return;
     const q = z.object({ course: z.string().optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
     const list = q.course ? [getCourse(q.course)] : [...courses.values()];
     const dryRun = q.dryRun === '1' || q.dryRun === 'true';
@@ -876,17 +1206,13 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   });
 
   app.get('/api/mentor/toolchain-updates', async (req, reply) => {
-    const user = requireUser(req, reply);
-    if (!user) return;
-    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    if (!(await requireMentor(req, reply))) return;
     return { runs: [...toolchainRuns.values()] };
   });
 
   /** Runs lesson updates now (all courses, or ?course=), or previews them with ?dryRun=1. */
   app.post('/api/mentor/lesson-updates', async (req, reply) => {
-    const user = requireUser(req, reply);
-    if (!user) return;
-    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    if (!(await requireMentor(req, reply))) return;
     const q = z.object({ course: z.string().optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
     const list = q.course ? [getCourse(q.course)] : [...courses.values()];
     const dryRun = q.dryRun === '1' || q.dryRun === 'true';
@@ -896,9 +1222,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   });
 
   app.get('/api/mentor/lesson-updates', async (req, reply) => {
-    const user = requireUser(req, reply);
-    if (!user) return;
-    if (!user.mentor) return reply.code(403).send({ error: 'mentors only' });
+    if (!(await requireMentor(req, reply))) return;
     return { runs: [...lessonRuns.values()] };
   });
 
@@ -1021,6 +1345,8 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   });
 
   app.addHook('onClose', async () => {
+    clearTimeout(pruneSoon);
+    clearInterval(pruneDaily);
     presence.dispose();
     // Save everyone's work before going down (an update, a restart from the app, a reboot): commit
     // and push every open workspace. A Windows update replaces the disk the working copies are on.
@@ -1038,6 +1364,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     }
     for (const w of workspaces.values()) w.dispose();
     await runner.shutdown();
+    await activity.flush();
   });
 
   return app;
@@ -1063,7 +1390,4 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 /** "05-drive-gains" → "05 · drive gains", for the IDE's lesson pickers. */
-export function lessonTitle(id: string): string {
-  const m = /^(\d+)-(.*)$/.exec(id);
-  return m ? `${m[1]} · ${m[2].replace(/-/g, ' ')}` : id.replace(/-/g, ' ');
-}
+export { lessonTitle };

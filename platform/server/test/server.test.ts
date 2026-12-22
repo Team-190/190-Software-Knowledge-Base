@@ -52,7 +52,8 @@ function fakeGitHub(): GitHub {
       return { id: 42, login: 'dave', name: code === 'noname' ? null : code === 'blank' ? '  ' : code };
     },
     isOrgMember: async () => true,
-    isMentor: async () => false,
+    // Mentors are logins starting with "mentor" (taking someone off the team: see mentorTeam).
+    isMentor: async (login: string) => login.startsWith('mentor') && !removedMentors.has(login),
     // alice's xrp repo has an open toolchain-update PR.
     async toolchainHost() {
       return {
@@ -66,6 +67,7 @@ function fakeGitHub(): GitHub {
 }
 
 const openedFiles: unknown[][] = [];
+const removedMentors = new Set<string>();
 const fakeSession = { touch() {}, attach() {}, on() {}, simRunning: false, editorAvailable: true, control: { send() {}, openFile: (...a: unknown[]) => void openedFiles.push(a) }, build: async () => ({ ok: true, diagnostics: [] }) };
 const ended: string[] = [];
 const fakeRunner = {
@@ -77,8 +79,8 @@ const fakeRunner = {
   shutdown: async () => {},
 } as unknown as Runner;
 
-const cookieFor = (login: string, id: number) => ({
-  [SESSION_COOKIE]: encodeSession({ id, login, name: login, mentor: false }, SECRET),
+const cookieFor = (login: string, id: number, mentor = false) => ({
+  [SESSION_COOKIE]: encodeSession({ id, login, name: login, mentor }, SECRET),
 });
 
 beforeEach(async () => {
@@ -405,5 +407,124 @@ describe('who is on, and signing people out', () => {
     // Signing in again (a new cookie) works.
     await new Promise((r) => setTimeout(r, 5));
     expect((await admin.inject({ url: '/api/me', cookies: cookieFor('alice', 1) })).json().user).toMatchObject({ login: 'alice' });
+  });
+});
+
+describe("the mentors' page", () => {
+  const ws = (url: string, cookies: Record<string, string>, onMessage: (m: unknown) => void, onClose?: (code: number) => void) =>
+    app.injectWS(
+      url,
+      { headers: { origin: 'https://frc190code.com', cookie: `${SESSION_COOKIE}=${cookies[SESSION_COOKIE]}` }, socket: { remoteAddress: '127.0.0.1' } } as never,
+      {
+        onInit: (w) => {
+          w.on('message', (d) => onMessage(JSON.parse(String(d))));
+          if (onClose) w.on('close', (c) => onClose(c));
+        },
+      },
+    );
+  const xrpLesson = () => JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/xrp/course.json'), 'utf8')).lessons[0].id as string;
+
+  afterEach(() => removedMentors.clear());
+
+  it('is only for mentors: students, forged flags and people taken off the mentor team get 403', async () => {
+    expect((await app.inject({ url: '/api/mentor/overview' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    // A cookie saying "mentor" for someone GitHub says isn't on the team.
+    expect((await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('alice', 1, true) })).statusCode).toBe(403);
+    expect((await app.inject({ url: '/api/mentor/students/alice/events', cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    expect((await app.inject({ url: '/api/mentor/students/alice/files?project=xrp', cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    expect((await app.inject({ url: '/api/mentor/lessons?course=xrp', cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    expect((await app.inject({ url: '/api/mentor/students', cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    expect((await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('mentor-sam', 9, true) })).statusCode).toBe(200);
+  });
+
+  it("records what a student does in the IDE and VS Code, and shows it to mentors", async () => {
+    await app.ready();
+    const cookies = cookieFor('alice', 1);
+    const lesson = xrpLesson();
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    const sock = await ws('/api/workspaces/xrp/console', cookies, () => undefined);
+    const now = new Date().toISOString();
+    sock.send(
+      JSON.stringify({
+        type: 'activity',
+        events: [
+          { type: 'page', src: 'lesson', lesson, t: now, data: { path: '/x' } },
+          { type: 'click', t: now, data: { label: 'Tools', x: 10, y: 20 } },
+          { type: 'quiz', src: 'lesson', t: '2001-01-01T00:00:00Z', data: { correct: true } },
+          { type: 'Bad Type!' },
+          { type: 'copy', lesson: 'not-a-lesson', data: { text: 'x'.repeat(70 * 1024) } },
+        ],
+      }),
+    );
+    const mentor = cookieFor('mentor-sam', 9, true);
+    const types = async () => (await app.inject({ url: '/api/mentor/students/alice/events', cookies: mentor })).json().events.map((e: { type: string }) => e.type);
+    // The socket's batch lands first (its messages are handled as they arrive).
+    await expect.poll(types).toContain('copy');
+    const ask = (req: object) => (fakeSession as unknown as { onControl: (r: object) => Promise<unknown> }).onControl({ id: 1, ...req });
+    await ask({ type: 'activity', events: [{ type: 'edit', data: { path: 'src/A.java', added: 2, snapshot: { path: 'src/A.java', content: 'class A {}' } } }] });
+    // A build from the sandbox: it gets the lesson the student had open.
+    (fakeRunner as unknown as { studentEvent: (...a: unknown[]) => void }).studentEvent('alice', 'xrp', 'build', { ok: false, diagnostics: [{ file: 'A.java', line: 1, severity: 'error', message: "';' expected" }] });
+
+    let events: { type: string; src: string; lesson?: string; t: string; data?: Record<string, unknown> }[] = [];
+    await expect
+      .poll(async () => {
+        events = (await app.inject({ url: '/api/mentor/students/alice/events', cookies: mentor })).json().events;
+        return events.map((e) => `${e.src}:${e.type}`);
+      })
+      .toEqual(['server:build', 'editor:edit', 'ide:copy', 'lesson:quiz', 'ide:click', 'lesson:page', 'server:project-open', 'server:session', 'server:session']);
+    expect(events[0].lesson).toBe(lesson);
+    expect(events[1].data).toEqual({ path: 'src/A.java', added: 2, snapshotStored: true });
+    expect(events[2].data).toEqual({ truncated: true });
+    expect(events[2].lesson).toBe(lesson);
+    // A clock far off is replaced with the server's time.
+    expect(Date.parse(events[3].t)).toBeGreaterThan(Date.now() - 60_000);
+
+    // The timeline asks for every type it shows at once.
+    const every = Array.from({ length: 60 }, (_, i) => `type-number-${i}`).join(',');
+    expect((await app.inject({ url: `/api/mentor/students/alice/events?type=${every}`, cookies: mentor })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/api/mentor/students/alice/events?type=build,quiz', cookies: mentor })).json().events.map((e: { type: string }) => e.type)).toEqual(['build', 'quiz']);
+    expect((await app.inject({ url: '/api/mentor/students/alice/files?project=xrp', cookies: mentor })).json().files).toMatchObject([{ path: 'src/A.java', count: 1 }]);
+    expect((await app.inject({ url: '/api/mentor/students/alice/files/history?project=xrp&path=src/A.java', cookies: mentor })).json().snapshots).toMatchObject([{ content: 'class A {}' }]);
+
+    const overview = (await app.inject({ url: '/api/mentor/overview?tz=300', cookies: mentor })).json();
+    const alice = overview.students.find((s: { login: string }) => s.login === 'alice');
+    expect(alice).toMatchObject({ on: true, mentor: false, builds: { total: 1, failed: 1 }, current: { project: 'xrp', lesson }, courses: [{ id: 'xrp', passed: 0 }] });
+    expect(alice.courses[0].lessons).toBeUndefined();
+
+    const detail = (await app.inject({ url: '/api/mentor/students/alice', cookies: mentor })).json();
+    expect(detail.courses[0].lessons[0]).toMatchObject({ id: lesson, builds: 1, failedBuilds: 1, topErrors: [{ message: "';' expected", count: 1 }] });
+    expect(detail.grid).toHaveLength(28);
+    expect(detail.snapshotProjects).toEqual(['xrp']);
+
+    const across = (await app.inject({ url: '/api/mentor/lessons?course=xrp', cookies: mentor })).json();
+    expect(across.lessons[0]).toMatchObject({ id: lesson, started: 1, current: ['alice'] });
+    expect((await app.inject({ url: '/api/mentor/students/..%2Fx/events', cookies: mentor })).statusCode).toBe(400);
+    sock.terminate();
+  });
+
+  it('shows passed lessons from the progress file in the working copy', async () => {
+    const cookies = cookieFor('alice', 1);
+    const lesson = xrpLesson();
+    await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
+    const dir = path.join(tmp, 'workspaces', 'alice', 'xrp', '.frc190');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'progress.json'), JSON.stringify({ passed: { [lesson]: '2026-12-20T18:00:00.000Z' } }));
+    const overview = (await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('mentor-sam', 9, true) })).json();
+    expect(overview.students.find((s: { login: string }) => s.login === 'alice').courses[0]).toMatchObject({ id: 'xrp', passed: 1, lastPassed: { lesson } });
+  });
+
+  it('streams events live to mentors only', async () => {
+    await app.ready();
+    const closed = await new Promise<number>((resolve) => void ws('/api/mentor/live', cookieFor('alice', 1), () => undefined, resolve));
+    expect(closed).toBe(4403);
+    const got: { login: string; event: { type: string } }[] = [];
+    const sock = await ws('/api/mentor/live?login=alice', cookieFor('mentor-sam', 9, true), (m) => got.push(m as never));
+    await new Promise((r) => setTimeout(r, 50));
+    const studentEvent = (fakeRunner as unknown as { studentEvent: (...a: unknown[]) => void }).studentEvent;
+    studentEvent('bob', 'xrp', 'build', { ok: true });
+    studentEvent('alice', 'xrp', 'sim-start', {});
+    await expect.poll(() => got.map((g) => `${g.login}:${g.event.type}`)).toEqual(['alice:sim-start']);
+    sock.terminate();
   });
 });

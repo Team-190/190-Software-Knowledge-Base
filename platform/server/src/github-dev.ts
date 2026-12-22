@@ -112,6 +112,16 @@ export class DevGitHub {
       .map((d) => ({ name: d.replace(/\.git$/, ''), pushedAt: null, url: path.join(this.root, d) }));
   }
 
+  async readRepoFile(repo: string, filePath: string): Promise<string | undefined> {
+    const dir = path.join(this.root, `${repo}.git`);
+    if (!fs.existsSync(dir)) return undefined;
+    try {
+      return this.git(dir, 'show', `main:${filePath}`);
+    } catch {
+      return undefined;
+    }
+  }
+
   /** No pull requests locally: toolchain and lesson updates find nothing to do in DEV_MODE. */
   async toolchainHost(): Promise<UpdateHost> {
     const none = async () => {

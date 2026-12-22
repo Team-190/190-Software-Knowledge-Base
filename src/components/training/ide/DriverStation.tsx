@@ -20,6 +20,8 @@ type Props = {
   onExpand: (open: boolean) => void;
   onSimulate: () => void;
   onStop: () => void;
+  /** Enabled or disabled, or the mode changed (the activity tracker). */
+  onState?: (enabled: boolean, mode: string) => void;
 };
 
 /**
@@ -31,7 +33,7 @@ type Props = {
  * Keys typed inside VS Code or a tool go to that iframe and never reach this page, so keyboard
  * driving works only while the Drive button has focus, and the button says which it is.
  */
-export default function DriverStation({ url, running, hiddenTypes = [], expanded, onExpand, onSimulate, onStop }: Props): JSX.Element {
+export default function DriverStation({ url, running, hiddenTypes = [], expanded, onExpand, onSimulate, onStop, onState }: Props): JSX.Element {
   const client = useRef<HalSimClient | null>(null);
   const [connected, setConnected] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -71,6 +73,17 @@ export default function DriverStation({ url, running, hiddenTypes = [], expanded
   useEffect(() => {
     client.current?.setState(enabled, mode);
   }, [enabled, mode, connected]);
+  const onStateRef = useRef(onState);
+  onStateRef.current = onState;
+  // Enabling, disabling and mode changes, for the mentors' page.
+  const firstState = useRef(true);
+  useEffect(() => {
+    if (firstState.current) {
+      firstState.current = false;
+      return;
+    }
+    onStateRef.current?.(enabled, mode);
+  }, [enabled, mode]);
 
   useEffect(() => {
     const look = () => setGamepad(Boolean(navigator.getGamepads?.().find((g) => g)));

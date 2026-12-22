@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useState, type JSX, type ReactNode } from 'react';
+import { trackInIde } from './ide/lessonBridge';
 import styles from './training.module.css';
 
 export type QuizQuestion = {
@@ -24,7 +25,11 @@ function Question({ q, index }: { q: QuizQuestion; index: number }): JSX.Element
           key={i}
           type="button"
           disabled={answered}
-          onClick={() => setPicked(i)}
+          onClick={(e) => {
+            setPicked(i);
+            const legend = e.currentTarget.closest('fieldset')?.querySelector('legend')?.textContent ?? '';
+            trackInIde('quiz', { question: index + 1, text: legend.trim().slice(0, 200), picked: i, answer: q.answer, correct: i === q.answer, choice: e.currentTarget.textContent?.trim().slice(0, 200) });
+          }}
           className={clsx(
             styles.option,
             answered && i === q.answer && styles.correct,

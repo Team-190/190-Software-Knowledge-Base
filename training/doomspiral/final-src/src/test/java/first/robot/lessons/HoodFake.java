@@ -19,6 +19,8 @@ final class HoodFake implements HoodIO {
   /** The last position the motor was told it's at (re-zeroing), or null. */
   Rotation2d positionSet;
   Current torqueCurrent = Amps.of(0);
+  /** What the motor says when asked whether it's at its position goal. */
+  boolean atGoal;
 
   @Override
   public void updateInputs(HoodIOInputs inputs) {
@@ -38,6 +40,11 @@ final class HoodFake implements HoodIO {
   @Override
   public void setPosition(Rotation2d position) {
     positionSet = position;
+  }
+
+  @Override
+  public boolean atPositionGoal(Rotation2d position) {
+    return atGoal;
   }
 
   /** The robot's hood, on {@code io}. */

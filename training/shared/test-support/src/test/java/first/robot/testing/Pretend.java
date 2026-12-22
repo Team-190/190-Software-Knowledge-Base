@@ -22,7 +22,8 @@ import java.lang.reflect.Method;
  * <p>It loads a fresh copy of the robot's classes ({@code first.robot.*}, not the tests) in which:
  *
  * <ul>
- *   <li>{@code RobotConfig.ROBOT} is the robot type you name;
+ *   <li>{@code ROBOT} is the robot type you name ({@code RobotConfig.ROBOT}, or {@code Constants.ROBOT} on
+ *       robots that keep it there);
  *   <li>{@code RobotBase.isReal()} and {@code RobotBase.isSimulation()} give the answer you choose;
  *   <li>optionally, {@code Logger.start()} does nothing ({@link #skipLoggerStart()}).
  * </ul>
@@ -99,6 +100,7 @@ public final class Pretend {
   private static final ClassDesc ROBOT_BASE = ClassDesc.of("org.wpilib.framework.RobotBase");
   private static final ClassDesc LOGGER = ClassDesc.of("org.littletonrobotics.junction.Logger");
   private static final ClassDesc ROBOT_CONFIG = ClassDesc.of("first.robot.RobotConfig");
+  private static final ClassDesc CONSTANTS = ClassDesc.of("first.robot.Constants");
   private static final ClassDesc PRETEND = ClassDesc.of(Pretend.class.getName());
 
   /** Only the robot's own classes are copied; the tests and this harness stay shared. */
@@ -139,7 +141,8 @@ public final class Pretend {
             ClassFile.ClassHierarchyResolverOption.of(
                 ClassHierarchyResolver.ofResourceParsing(Pretend.class.getClassLoader()).orElse(ClassHierarchyResolver.defaultResolver())));
     var model = cf.parse(bytes);
-    boolean isConfig = model.thisClass().asSymbol().equals(ROBOT_CONFIG);
+    ClassDesc self = model.thisClass().asSymbol();
+    boolean isConfig = self.equals(ROBOT_CONFIG) || self.equals(CONSTANTS);
     CodeTransform code =
         (b, e) -> {
           if (e instanceof InvokeInstruction i && i.owner().asSymbol().equals(ROBOT_BASE) && real != null && i.typeSymbol().descriptorString().equals("()Z")) {
@@ -163,9 +166,9 @@ public final class Pretend {
               && robot != null
               && e instanceof FieldInstruction f
               && f.opcode() == java.lang.classfile.Opcode.PUTSTATIC
-              && f.owner().asSymbol().equals(ROBOT_CONFIG)
+              && f.owner().asSymbol().equals(self)
               && f.name().stringValue().equals("ROBOT")) {
-            // Replace whatever RobotConfig set ROBOT to with the robot type asked for.
+            // Replace whatever the class set ROBOT to with the robot type asked for.
             b.pop();
             b.getstatic(f.typeSymbol(), robot, f.typeSymbol());
           }

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** `blocks`: extra `#student` block ids the lesson covers (code shared between robots), so `TODO(<block>)` finds its lesson. */
-export type Lesson = { id: string; doc: string; blocks?: string[] };
+export type Lesson = { id: string; doc: string; blocks?: string[]; unit?: string };
 export type Course = {
   id: string;
   title: string;

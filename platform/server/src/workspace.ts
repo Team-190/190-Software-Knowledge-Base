@@ -55,7 +55,7 @@ type Options = {
   /** Prefix for side branches that hold conflicting browser edits. Default `web-autosave/`. */
   parkPrefix?: string;
   autosaveMs: number;
-  onEvent?: (event: { type: 'committed' | 'pulled' | 'conflict' | 'error'; detail?: string }) => void;
+  onEvent?: (event: { type: 'committed' | 'pulled' | 'conflict' | 'error'; detail?: string; stats?: CommitStats }) => void;
 };
 
 /**
@@ -251,8 +251,10 @@ export class Workspace {
       const staged = (await this.git.diff(['--cached', '--name-only'])).trim();
       let committed = false;
       let msg = '';
+      let stats: CommitStats | undefined;
       if (staged) {
         const files = staged.split('\n');
+        stats = parseNumstat(await this.git.diff(['--cached', '--numstat']).catch(() => ''));
         msg =
           message?.trim() ||
           `Autosave: ${files.length === 1 ? path.posix.basename(files[0]) : `${files.length} files`}`;
@@ -264,7 +266,7 @@ export class Workspace {
       this.dirty = false;
       this.lastSeen = '';
       const result = await this.syncLocked();
-      if (committed && result.status === 'ok') this.opts.onEvent?.({ type: 'committed', detail: msg });
+      if (committed && result.status === 'ok') this.opts.onEvent?.({ type: 'committed', detail: msg, stats });
       return { ...result, committed };
     });
   }
@@ -378,4 +380,17 @@ export class Workspace {
   dispose(): void {
     clearTimeout(this.timer);
   }
+}
+
+/** What a commit changed: per file lines added and removed (binary files count 0). */
+export type CommitStats = { files: { path: string; added: number; removed: number }[]; added: number; removed: number };
+
+/** Parses `git diff --numstat`. */
+export function parseNumstat(text: string): CommitStats {
+  const files: CommitStats['files'] = [];
+  for (const line of text.split('\n')) {
+    const m = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(line);
+    if (m) files.push({ path: m[3], added: m[1] === '-' ? 0 : Number(m[1]), removed: m[2] === '-' ? 0 : Number(m[2]) });
+  }
+  return { files, added: files.reduce((n, f) => n + f.added, 0), removed: files.reduce((n, f) => n + f.removed, 0) };
 }

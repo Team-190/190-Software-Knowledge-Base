@@ -104,18 +104,7 @@ public class V2_TurnoverRobotState {
             V2_TurnoverConstants.DRIVE_CONSTANTS.driveConfig.kinematics(),
             2);
 
-    // #student robotstate-distance Distance from the shooter (not the robot center!) to the top of the hub (flipped for red).
-    distanceToHub =
-        Distance.ofBaseUnits(
-            getHubZonePose()
-                .transformBy(V2_TurnoverConstants.ROBOT_TO_SHOOTER_TRANSFORM_2D)
-                .getTranslation()
-                .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
-                .getNorm(),
-            Meters);
-    // #else
-    // distanceToHub = Meters.of(0);
-    // #endstudent
+    distanceToHub = Meters.of(0); // periodic() works it out every loop
 
     distanceToFeedTranslation =
         Distance.ofBaseUnits(
@@ -292,6 +281,7 @@ public class V2_TurnoverRobotState {
 
     Translation2d feedTranslation = getFeedTranslation();
 
+    // #student robotstate-distance Distance from the shooter (not the robot center!) to the top of the hub (flipped for red).
     distanceToHub =
         Distance.ofBaseUnits(
             getHubZonePose()
@@ -300,6 +290,9 @@ public class V2_TurnoverRobotState {
                 .minus(AllianceFlipUtil.apply(FieldConstants.Hub.topCenterPoint.toTranslation2d()))
                 .getNorm(),
             Meters);
+    // #else
+    // distanceToHub = Meters.of(0);
+    // #endstudent
 
     distanceToFeedTranslation =
         Distance.ofBaseUnits(

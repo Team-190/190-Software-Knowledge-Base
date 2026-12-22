@@ -385,7 +385,9 @@ public final class DriveCommands {
                                 targetRotation.get().getRadians(),
                                 currentRotation.get().getRadians()))
                         .toRobotRelative(AllianceFlipUtil.apply(currentRotation.get()))))
-        .beforeStarting(ShotCalculator::clear);
+        .beforeStarting(ShotCalculator::clear)
+        // Start the profile from where the robot faces now, not from where the last press left it.
+        .beforeStarting(() -> omegaController.reset(currentRotation.get().getRadians()));
   }
 
   public static boolean atAngle(Rotation2d currentRotation, Rotation2d targetRotation) {
@@ -457,7 +459,10 @@ public final class DriveCommands {
                   .toRobotRelative(V1_DoomSpiralRobotState.getHeading()));
           // #else
           // #endstudent
-        });
+        })
+        // Start the profile from where the robot faces now, not from 0 (or the last run).
+        .beforeStarting(
+            () -> omegaController.reset(V1_DoomSpiralRobotState.getHeading().getRadians()));
   }
 
   public static Command wheelRadiusCharacterization(

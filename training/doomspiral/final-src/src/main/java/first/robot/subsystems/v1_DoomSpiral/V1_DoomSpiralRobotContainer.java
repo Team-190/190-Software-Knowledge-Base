@@ -597,7 +597,7 @@ public class V1_DoomSpiralRobotContainer implements RobotContainer {
             SharedCompositeCommands.resetHeading(
                     drive,
                     V1_DoomSpiralRobotState::resetPose,
-                    V1_DoomSpiralRobotState.getGlobalPose()::getTranslation)
+                    () -> V1_DoomSpiralRobotState.getGlobalPose().getTranslation())
                 .withName("xkeys-b10-while"));
     // #else
     // #endstudent

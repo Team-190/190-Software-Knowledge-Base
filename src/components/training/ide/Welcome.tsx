@@ -80,6 +80,7 @@ export default function Welcome(): JSX.Element {
             )}
             {window.location.search.includes('no-name') && <NoNameWarning />}
             <p>Your code is saved to GitHub, in the Team-190 organization.</p>
+            <TrackingNotice />
             <a className={styles.vsButton} href={api.loginUrl(returnTo)}>
               <i className="codicon codicon-github" /> Sign in with GitHub
             </a>
@@ -172,6 +173,13 @@ export default function Welcome(): JSX.Element {
                       <i className="codicon codicon-mortar-board" /> Browse the lessons
                     </a>
                   </li>
+                  {user.mentor && (
+                    <li>
+                      <a className={styles.welcomeLink} href="/mentor">
+                        <i className="codicon codicon-pulse" /> Student progress (mentors)
+                      </a>
+                    </li>
+                  )}
                 </ul>
                 <h2>Recent</h2>
                 {projects === undefined ? (
@@ -182,6 +190,7 @@ export default function Welcome(): JSX.Element {
                   <p className={styles.muted}>Nothing yet. Open a project to start.</p>
                 )}
                 {error && <p className={styles.warn}>{error}</p>}
+                <TrackingNotice />
               </div>
               <div>
                 <h2>Training tracks</h2>
@@ -212,6 +221,7 @@ export default function Welcome(): JSX.Element {
           placeholder={`Signed in as ${user.login} (GitHub)`}
           items={[
             { id: 'site', label: 'Back to frc190code.com', icon: 'home', run: () => void (window.location.href = '/') },
+            ...(user.mentor ? [{ id: 'mentor', label: 'Student Progress (Mentors)', icon: 'pulse', run: () => void (window.location.href = '/mentor') }] : []),
             { id: 'out', label: 'Sign Out', icon: 'sign-out', run: () => void api.logout().then(() => window.location.reload()) },
           ]}
           onClose={() => setPicking(null)}
@@ -230,6 +240,18 @@ export function NoNameWarning(): JSX.Element {
         github.com/settings/profile
       </a>
       , then sign in again.
+    </p>
+  );
+}
+
+/**
+ * Students are told, where they sign in and on the Welcome page, that mentors see what they do in
+ * the IDE (the mentors' page, /mentor: clicks, edits, builds, checks, time on each lesson).
+ */
+export function TrackingNotice(): JSX.Element {
+  return (
+    <p className={styles.muted}>
+      <i className="codicon codicon-eye" /> Mentors can see your activity in the IDE (what you click and type, your builds, checks and time on each lesson) so they can help you.
     </p>
   );
 }

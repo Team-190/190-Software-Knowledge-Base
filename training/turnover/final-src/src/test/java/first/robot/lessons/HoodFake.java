@@ -19,10 +19,19 @@ final class HoodFake implements HoodIO {
   /** The last position the motor was told it's at (re-zeroing), or null. */
   Rotation2d positionSet;
   Current torqueCurrent = Amps.of(0);
+  /** Where the hood is, and whether it says it's at its goal. */
+  Rotation2d position = new Rotation2d();
+  boolean atGoal;
 
   @Override
   public void updateInputs(HoodIOInputs inputs) {
     inputs.torqueCurrent = torqueCurrent;
+    inputs.position = position;
+  }
+
+  @Override
+  public boolean atPositionGoal(Rotation2d positionReference) {
+    return atGoal;
   }
 
   @Override
