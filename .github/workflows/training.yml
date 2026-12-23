@@ -345,6 +345,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the distro test builds the server image, which reads every course.json
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -377,6 +380,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the version is the commit count
+          submodules: true  # the package test builds the server image, which reads every course.json
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
