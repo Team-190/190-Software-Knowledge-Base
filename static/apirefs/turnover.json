@@ -23,13 +23,14 @@
   "shared-auto-teleop": [
     "CommandScheduler",
     "Command",
-    "CommandScheduler#cancelAll",
-    "CommandScheduler#schedule"
+    "CommandScheduler#schedule",
+    "Command#cancel"
   ],
   "drive-gains": [
     "Gains",
-    "Gains.GainsBuilder",
-    "Gains#builder"
+    "SwerveModuleConstantsConversions",
+    "SwerveModuleConstantsConversions#toVelocityGains",
+    "SwerveModuleConstantsConversions#toPositionGains"
   ],
   "bumpers": [
     "org.wpilib.math.util.Units",
@@ -40,48 +41,45 @@
   ],
   "odometry": [
     "Localization",
-    "Timer",
-    "Timer#getTimestamp"
+    "OdometrySample"
   ],
   "sim-drive": [
     "SwerveDrive",
     "GyroIO",
-    "SwerveModuleIOSim"
+    "SwerveModuleHardware#sim"
   ],
   "real-drive": [
     "GyroIOPigeon2",
-    "SwerveModuleIOTalonFX"
+    "SwerveModuleHardwareTalonFX"
   ],
   "shared-deadband": [
-    "MathUtil#applyDeadband",
-    "Rotation2d"
+    "SwerveDriveConstants"
   ],
-  "shared-field-velocities": [
-    "Rotation2d",
-    "Rotation2d#getCos",
-    "Rotation2d#getSin",
-    "SwerveDrive#getMaxLinearSpeedMetersPerSec"
-  ],
-  "shared-robot-relative": [
-    "ChassisVelocities",
-    "ChassisVelocities#toRobotRelative"
-  ],
-  "shared-drive-overrides": [
-    "Pair"
-  ],
-  "shared-align-calculate": [
-    "ProfiledPIDController",
-    "ProfiledPIDController#calculate",
-    "ProfiledPIDController#atGoal"
+  "shared-drive-sticks": [
+    "DriveSticks",
+    "CommandXboxController"
   ],
   "default-command": [
     "SubsystemBase#setDefaultCommand",
-    "CommandGamepad",
-    "Trigger"
+    "ContinuousConditionalCommand",
+    "JoystickDrive.Builder"
+  ],
+  "shared-driver-perspective": [
+    "JoystickDrive.Builder#withDriverPerspective"
+  ],
+  "shared-drive-overrides": [
+    "JoystickDrive.Builder#with",
+    "DriveBehaviors#faceHeading",
+    "DriveBehaviors#scale"
   ],
   "bindings-cardinal": [
     "Trigger#onTrue",
     "Commands#runOnce"
+  ],
+  "shared-turn-gains": [
+    "Gains",
+    "Gains.Builder#withKP",
+    "Gains.Builder#withKD"
   ],
   "shared-reset-heading": [
     "Commands#runOnce",
@@ -91,14 +89,12 @@
     "SwerveDrive",
     "Trigger#onTrue"
   ],
-  "shared-fourbar-periodic": [
-    "Setpoint",
-    "Setpoint#getNewSetpoint"
+  "intake-linkage": [
+    "FourBarLinkageConstants.LinkLengths",
+    "FourBarLinkage"
   ],
-  "shared-fourbar-coupler-angle": [],
-  "shared-fourbar-joints": [],
-  "shared-fourbar-mechanism": [
-    "LoggedMechanismLigament2d"
+  "intake-positions": [
+    "Setpoint"
   ],
   "shared-intake-roller-states": [],
   "shared-intake-deploy-stow": [],
@@ -108,7 +104,9 @@
     "Command#until"
   ],
   "intake-wiring": [
-    "GenericRollerIOSim"
+    "MotorIOTalonFX",
+    "MotorIOSim",
+    "FourBarLinkage"
   ],
   "clopper-periodic": [],
   "clopper-side-rollers": [],
@@ -124,32 +122,13 @@
     "Commands#startEnd"
   ],
   "clopper-wiring": [
-    "GenericRollerIOTalonFXSim",
-    "GenericRollerIOTalonFX"
+    "MotorIOTalonFX",
+    "MotorIOSim",
+    "GenericRoller"
   ],
-  "shared-turret-angle-to-goal": [
-    "Pose2d#transformBy",
-    "Translation2d#getAngle"
-  ],
-  "shared-turret-closest": [],
-  "shared-turret-auto-aim": [],
-  "shared-turret-out-of-range": [],
-  "shared-turret-wrap-detect": [],
-  "shared-turret-unwrap": [],
-  "shared-turret-feedforward": [
-    "SimpleMotorFeedforward#calculate",
-    "ChassisVelocities#toFieldRelative"
-  ],
-  "shared-turret-crt": [],
-  "shared-hood-goals": [],
-  "shared-hood-periodic": [],
-  "shared-hood-sim": [
-    "TalonFXSimState",
-    "SingleJointedArmSim"
-  ],
-  "shared-hood-zero": [
-    "Commands#sequence",
-    "Command#until"
+  "turret-range": [
+    "TurretConstants",
+    "Turret"
   ],
   "robotstate-distance": [
     "Pose2d#transformBy",
@@ -160,21 +139,22 @@
   ],
   "robotstate-hub-zone-pose": [],
   "robotstate-feed-target": [],
-  "drive-aim-error": [],
+  "drive-aim-error": [
+    "DriveBehaviors"
+  ],
   "robotstate-shot-tables": [
     "InterpolatingTreeMap",
     "InverseInterpolator",
     "Interpolator"
   ],
-  "shotcalc-moving": [
-    "ChassisVelocities#toTwist2d",
-    "Twist2d#exp"
+  "shotcalc-solve": [
+    "MovingShotSolver",
+    "MovingShotSolver#solve"
   ],
-  "shotcalc-lookahead": [],
-  "shotcalc-smoothing": [],
-  "shotcalc-turret-velocity": [],
   "robotstate-shot-results": [],
-  "robotstate-hood-tuck": [],
+  "robotstate-hood-tuck": [
+    "GeometryUtil"
+  ],
   "robotstate-prohibit-shot": [],
   "shooter-safety": [],
   "shooter-stow": [],
@@ -188,7 +168,11 @@
   ],
   "shooter-at-goal": [],
   "shooter-wiring": [
-    "GenericFlywheelIOTalonFXSim"
+    "MotorIOTalonFX",
+    "MotorIOSim",
+    "Turret",
+    "GenericHood",
+    "GenericFlywheel"
   ],
   "composite-hold": [],
   "composite-run-hopper": [],
@@ -213,7 +197,11 @@
   "bindings-operator-shoot": [],
   "bindings-operator-shooter-tuning": [],
   "bindings-operator-turret": [],
-  "vision-wiring": [],
+  "vision-wiring": [
+    "Vision",
+    "VisionCoprocessor",
+    "VisionCoprocessorHardwareLimelight4"
+  ],
   "robotstate-vision": [
     "Units#degreesToRadians"
   ],

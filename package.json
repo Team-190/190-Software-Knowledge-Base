@@ -14,7 +14,7 @@
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\"",
-    "training": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON training/scripts/training.mjs"
+    "training": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON training/templates/scripts/training.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

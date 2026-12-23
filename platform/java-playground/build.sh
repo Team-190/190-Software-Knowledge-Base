@@ -20,6 +20,8 @@ repo_root="$(cd "$here/../.." && pwd)"
 work="$here/.work"
 dist="$here/dist"
 pin() { node -p "require('$repo_root/training/toolchain.json').$1"; }
+# WPILib's version is the courses' (the training-templates submodule).
+course_pin() { node -p "require('$repo_root/training/templates/toolchain.json').$1"; }
 mkdir -p "$work" "$dist"
 
 if [ "${1:-}" != "--kit" ]; then
@@ -41,7 +43,7 @@ if [ "${1:-}" != "--kit" ]; then
 fi
 
 # The kit: WPILib's published classes (already pinned for the trainings) under our stand-ins.
-wpilib="$(pin wpilib.version)"
+wpilib="$(course_pin wpilib.version)"
 jars="$work/wpilib-$wpilib"
 mkdir -p "$jars"
 for part in commandsv2 wpimath wpilibj wpiunits wpiutil telemetry tunables; do

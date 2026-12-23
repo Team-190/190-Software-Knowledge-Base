@@ -1,10 +1,10 @@
 import type { JSX, ReactNode } from 'react';
 import { BLUE, DIM, INK, Text } from '../../figure/art';
 import { FIELD, wrap, type Point, type Pose } from '../../model/field';
-import BACK_UP_SHOOT from '!!raw-loader!@site/training/horse/final-src/src/main/deploy/pathplanner/paths/BACK_UP_SHOOT.path';
-import DOUBLE_DIP_1 from '!!raw-loader!@site/training/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_1.path';
-import DOUBLE_DIP_2_CHEESY from '!!raw-loader!@site/training/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_2_CHEESY.path';
-import DOUBLE_DIP_2_OUTLIERS from '!!raw-loader!@site/training/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_2_OUTLIERS.path';
+import BACK_UP_SHOOT from '!!raw-loader!@site/training/templates/courses/horse/final-src/src/main/deploy/pathplanner/paths/BACK_UP_SHOOT.path';
+import DOUBLE_DIP_1 from '!!raw-loader!@site/training/templates/courses/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_1.path';
+import DOUBLE_DIP_2_CHEESY from '!!raw-loader!@site/training/templates/courses/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_2_CHEESY.path';
+import DOUBLE_DIP_2_OUTLIERS from '!!raw-loader!@site/training/templates/courses/horse/final-src/src/main/deploy/pathplanner/paths/DOUBLE_DIP_2_OUTLIERS.path';
 
 /** The blue half of the field, drawn big: 38 units to a meter. */
 const SCALE = 38;

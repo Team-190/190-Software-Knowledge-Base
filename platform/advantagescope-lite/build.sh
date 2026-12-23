@@ -19,7 +19,7 @@
 #
 # A second patch (ide-layout.patch) lets the IDE set the layout: with `nt` set, Lite tells its parent
 # frame it's ready, then accepts {type: 'frc190-layout', layout, liveMode} from it (only from this
-# site). The IDE sends the open lesson's layout (training/<course>/ascope/<lesson>.json).
+# site). The IDE sends the open lesson's layout (training/templates/courses/<course>/ascope/<lesson>.json).
 #
 # Needs: git, node/npm, curl, ar (binutils), tar.
 # Usage: platform/advantagescope-lite/build.sh

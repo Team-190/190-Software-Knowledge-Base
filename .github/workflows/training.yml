@@ -27,7 +27,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      lessons: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.lessons == 'true' }}
+      templates: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.templates == 'true' }}
       server: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.server == 'true' }}
       runner: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.runner == 'true' }}
       apps: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.apps == 'true' }}
@@ -42,11 +42,10 @@ jobs:
           filters: |
             workflow: &workflow
               - .github/workflows/training.yml
-            lessons:
+            # The training-templates submodule moved: publish the student template from it.
+            templates:
               - *workflow
-              - 'training/**'
-              - package.json
-              - package-lock.json
+              - training/templates
             server:
               - *workflow
               - 'platform/server/**'
@@ -73,6 +72,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -80,7 +82,7 @@ jobs:
       - run: npm ci
       - name: Read toolchain
         id: tc
-        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+        run: echo "java=$(node -p "require('./training/templates/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -90,7 +92,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-apidocs-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          key: gradle-apidocs-${{ hashFiles('training/templates/toolchain.json', 'training/templates/shared/**', 'training/templates/lib/gradle/**') }}
           # A new key (any toolchain.json edit) starts from the newest older cache, so only what
           # changed downloads.
           restore-keys: |
@@ -108,7 +110,7 @@ jobs:
         id: playground
         with:
           path: platform/java-playground/dist
-          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json') }}
+          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json', 'training/templates/toolchain.json') }}
       - name: Build the Java playground
         run: platform/java-playground/build.sh ${{ steps.playground.outputs.cache-hit == 'true' && '--kit' || '' }}
       # Every ```java run snippet in docs/ has to do what its page says.
@@ -116,120 +118,13 @@ jobs:
       - run: npm run build
       - name: Lesson code must not use pre-2027 WPILib packages
         run: |
-          if grep -rn "edu\.wpi\.first" docs/training training --include=*.mdx --include=*.md --include=*.java; then
+          if grep -rn "edu\.wpi\.first" docs/training --include=*.mdx --include=*.md; then
             echo "::error::Found edu.wpi.first in training material; WPILib 2027 uses org.wpilib"
             exit 1
           fi
 
-  # Every track's libraries, downloaded by one job and saved once. The jobs below only read this cache:
-  # when each one downloaded its own, Maven Central answered 429 (Too Many Requests), and the first
-  # job to finish saved a cache that was missing the other tracks' libraries.
-  libraries:
-    name: Download libraries
-    needs: [changes]
-    if: needs.changes.outputs.lessons == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        id: cache
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
-          # A new key starts from an older cache, so only what changed downloads.
-          restore-keys: |
-            gradle-libraries-
-            gradle-
-      - uses: actions/setup-node@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          node-version: 22
-      - name: Read toolchain
-        id: tc
-        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          distribution: temurin
-          java-version: ${{ steps.tc.outputs.java }}
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: npm run training -- gompeilib
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: npm run training -- libraries
-
-  lessons:
-    name: Compile every lesson snapshot
-    needs: [changes, libraries]
-    if: needs.changes.outputs.lessons == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Read toolchain
-        id: tc
-        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ steps.tc.outputs.java }}
-      - uses: actions/cache/restore@v4  # filled by the libraries job
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
-          restore-keys: gradle-libraries-
-      # Build the pinned GompeiLib (toolchain.json "gompeilib") so every track compiles against it.
-      # Bumping the pin to a commit with breaking API changes makes this job fail on the tracks that
-      # need updating.
-      - run: npm run training -- gompeilib
-      - name: GompeiLib.json must match the pin
-        run: git diff --exit-code training/shared/vendordeps/GompeiLib.json
-      - run: npm run training -- check
-      # Per-lesson tests (Check my lesson): at each lesson's start, earlier lessons' tests pass and its
-      # own fail; the final code passes them all.
-      - run: npm run training -- tests
-
-  # A starter that compiles can still crash the moment it runs (e.g. a TODO placeholder that leaves a
-  # map empty), and then Driver Station and AdvantageScope have nothing to connect to. Run the
-  # snapshots students simulate (see `sim-check` in training/scripts/training.mjs) headless.
-  lessons-sim:
-    name: Simulate lesson snapshots (${{ matrix.course }})
-    needs: [changes, libraries]
-    if: needs.changes.outputs.lessons == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        course: [doomspiral, frc-foundations, horse, poot, redundancy, stackup, turnover, xrp]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      # js-yaml, for reading lessons.yml
-      - run: npm ci
-      - name: Read toolchain
-        id: tc
-        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ steps.tc.outputs.java }}
-      - uses: actions/cache/restore@v4  # filled by the libraries job
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-libraries-${{ hashFiles('training/toolchain.json', 'training/shared/**', 'training/*/course.json', 'training/tools/fetch-libraries.init.gradle') }}
-          restore-keys: gradle-libraries-
-      - run: npm run training -- gompeilib
-      - run: npm run training -- sim-check ${{ matrix.course }}
+  # The courses' own checks (every lesson snapshot compiles, lesson tests, sim) run in the
+  # training-templates repo, one job per course, before its CI opens the PR that moves the submodule.
 
   server:
     name: Server typecheck + tests
@@ -241,6 +136,9 @@ jobs:
         working-directory: platform/server
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the tests read every course.json (training/templates/courses)
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -255,23 +153,30 @@ jobs:
         run: npm ci --no-audit --no-fund && npm run package
 
   publish-templates:
-    name: Publish lesson templates
+    name: Publish the student template
     # runner-image: students build offline, so a template must not go out before the image holding its
     # libraries. When the image isn't rebuilt that job is skipped, which doesn't block this one.
-    needs: [changes, site, lessons, lessons-sim, server, runner-image]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.lessons == 'true' }}
+    needs: [changes, site, server, runner-image]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.templates == 'true' }}
     runs-on: ubuntu-latest
+    # Every course shares the template's main: one publish at a time, the newest commit last.
+    concurrency:
+      group: publish-templates
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # TRAINING_TEMPLATES_TOKEN: a fine-grained token with Contents: read and write on the
-      # Team-190 *-training-template, frc-foundations-template and *-training-solutions repos.
-      # Skipped (with a warning) until it exists.
-      # Each publish also pushes a `toolchain` branch (toolchain files + .frc190/toolchain.json): the
-      # training server's push webhook sees it and opens toolchain-update PRs on existing student repos.
-      - name: Push snapshots to template repos, finished code to solutions repos
+      # TRAINING_TEMPLATES_TOKEN: a fine-grained token with Contents: read on Team-190/training-templates
+      # and Contents: read and write on Team-190/training-student and Team-190/training-solutions.
+      # Every snapshot is computed from the submodule's commit (recorded in each course folder's
+      # .frc190/source.json); unchanged snapshot branches keep their commit and aren't pushed. The
+      # training server's push webhook (and its 10-minute check) then opens update PRs on student repos.
+      - name: Push the template and the solutions
         env:
           TOKEN: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
         run: |
@@ -279,16 +184,12 @@ jobs:
             echo "::warning::TRAINING_TEMPLATES_TOKEN is not set; the template and solutions repos were not updated"
             exit 0
           fi
-          # Authenticate every github.com push, so publish reaches both the template and the
-          # solutions repo (with --remote it would skip the solutions).
           git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-          for course in $(node -e "const fs=require('fs');for(const d of fs.readdirSync('training'))if(fs.existsSync('training/'+d+'/course.json'))console.log(d)"); do
-            npm run training -- publish "$course"
-          done
+          npm run training -- publish
 
   runner-image:
     name: Build runner image (amd64)
-    needs: [changes, lessons]
+    needs: [changes]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.runner == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -296,13 +197,16 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - id: tc
         run: |
-          echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
-          echo "wpilib=$(node -p "require('./training/toolchain.json').wpilib.version")" >> "$GITHUB_OUTPUT"
+          echo "java=$(node -p "require('./training/templates/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+          echo "wpilib=$(node -p "require('./training/templates/toolchain.json').wpilib.version")" >> "$GITHUB_OUTPUT"
           vs() { node -p "require('./training/toolchain.json').vscode.$1"; }
           {
             echo "cs=$(vs codeServer.version)"; echo "cs_sha=$(vs codeServer.sha256)"
@@ -325,16 +229,17 @@ jobs:
       # extensions (with ours from platform/vscode-extension), the pinned
       # GompeiLib, the init scripts and the Gradle cache warmed from each course's build files and
       # the team repos. Hash exactly those inputs; if an image for that hash exists, point :latest at
-      # it instead of rebuilding (~35 min). The GompeiLib jar isn't byte-reproducible, so its pin in
-      # toolchain.json stands in for it. The weekly run always rebuilds (base image, apt, team repos).
+      # it instead of rebuilding (~35 min). The GompeiLib jar isn't byte-reproducible, so its version
+      # in each course's vendordeps/GompeiLib.json (a hash of lib/) stands in for it. The weekly run always rebuilds (base image, apt, team repos).
       - name: Do the image's dependencies need a rebuild?
         id: deps
         env:
           IMAGE: ghcr.io/team-190/frc190-training-runner
         run: |
           hash=$( {
-            git ls-files -s platform/runner-image platform/vscode-extension training/toolchain.json training/team-repos.json 'training/shared/gradle/*.init.gradle'
-            (cd training/.generated && find */final \( -path '*/build' -o -path '*/.gradle' \) -prune -o -type f \( -name '*.gradle' -o -name '*.properties' \
+            git ls-files -s platform/runner-image platform/vscode-extension training/toolchain.json training/team-repos.json
+            git -C training/templates ls-files -s toolchain.json 'shared/gradle/*.init.gradle'
+            (cd training/templates/.generated && find */final \( -path '*/build' -o -path '*/.gradle' \) -prune -o -type f \( -name '*.gradle' -o -name '*.properties' \
               -o -path '*/gradle/wrapper/*' -o -path '*/vendordeps/*.json' \) -print | LC_ALL=C sort | xargs sha256sum)
           } | sha256sum | cut -c1-16 )
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
@@ -389,6 +294,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the image holds every course.json (training/templates/courses)
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -437,6 +345,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the distro test builds the server image, which reads every course.json
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -469,6 +380,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the version is the commit count
+          submodules: true  # the package test builds the server image, which reads every course.json
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

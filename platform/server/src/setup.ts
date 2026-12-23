@@ -46,7 +46,7 @@ export const APP_PERMISSIONS = {
   administration: 'write',
   contents: 'write',
   members: 'read',
-  // Toolchain-update PRs on student repos (toolchain-updates.ts).
+  // Update PRs on student repos (updates.ts).
   pull_requests: 'write',
   metadata: 'read',
   organization_administration: 'read',

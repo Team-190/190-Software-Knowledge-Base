@@ -14,10 +14,12 @@ RUN npm ci
 COPY platform/server/tsconfig.json ./
 COPY platform/server/src ./src
 RUN npx tsc -p tsconfig.json && npm prune --omit=dev
-# course.json files: which courses exist and their template repos. team-repos.json: the team's
-# robot repos students can open in the IDE.
+# course.json files (which courses exist, from the training-templates submodule) and repos.json (the
+# template and student repos). team-repos.json: the team's robot repos students can open in the IDE.
 COPY training /app/training-src
-RUN find /app/training-src -mindepth 2 -maxdepth 2 -name course.json -exec sh -c 'd=/app/training/$(basename $(dirname "$1")); mkdir -p "$d"; cp "$1" "$d/"' _ {} \; \
+RUN mkdir -p /app/training/templates/courses \
+ && for f in /app/training-src/templates/courses/*/course.json; do d=/app/training/templates/courses/$(basename $(dirname "$f")); mkdir -p "$d"; cp "$f" "$d/"; done \
+ && cp /app/training-src/templates/repos.json /app/training/templates/ \
  && cp /app/training-src/team-repos.json /app/training/ \
  && rm -rf /app/training-src
 ENV TRAINING_DIR=/app/training NODE_ENV=production

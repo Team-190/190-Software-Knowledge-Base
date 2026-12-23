@@ -45,7 +45,14 @@ const IDE_METADATA = ['.classpath', '.project', '.factorypath'];
 const LOCKED = /index\.lock|Unable to create .*\.lock/;
 
 type Options = {
+  /** The git working copy. */
   root: string;
+  /**
+   * A training course: its folder in the student's one repo (every course is a folder there). The
+   * working copy is a sparse checkout of just that folder (plus the repo's root files), every file
+   * the IDE sees is relative to it, and commits pick up only it. Unset for a team repo (the whole repo).
+   */
+  folder?: string;
   /** Returns an authenticated clone/push URL. Called before every network operation (tokens expire). */
   remoteUrl: () => Promise<string>;
   author: Author;
@@ -58,13 +65,27 @@ type Options = {
   onEvent?: (event: { type: 'committed' | 'pulled' | 'conflict' | 'error'; detail?: string; stats?: CommitStats }) => void;
 };
 
-/**
- * One student's working copy of one course repo. All git operations are serialized through a
- * promise chain so a webhook-triggered pull can never interleave with an autosave commit.
- */
-/** Where Check my lesson records passed lessons (lesson-tests.ts PROGRESS_PATH). */
+/** Where Check my lesson records passed lessons, inside a course's folder (lesson-tests.ts PROGRESS_PATH). */
 const PROGRESS_FILE = '.frc190/progress.json';
 
+/**
+ * Clones `url` into `root`; with `folder`, as a sparse checkout of that folder (cone mode keeps the
+ * repo's root files too). The token in `config` is used for this command only (never stored).
+ */
+export async function cloneInto(root: string, url: string, config: string[], branch: string, folder?: string): Promise<void> {
+  await fs.mkdir(path.dirname(root), { recursive: true });
+  await simpleGit().raw([...config, 'clone', ...(folder ? ['--no-checkout'] : []), '--branch', branch, url, root]);
+  if (!folder) return;
+  const git = simpleGit(root);
+  await git.raw(['sparse-checkout', 'set', '--cone', folder]);
+  await git.raw(['checkout', branch]);
+}
+
+/**
+ * One student's working copy of one project: a course folder in their training repo, or a team
+ * repo's branch. All git operations are serialized through a promise chain so a webhook-triggered
+ * pull can never interleave with an autosave commit.
+ */
 export class Workspace {
   private git!: SimpleGit;
   private queue: Promise<unknown> = Promise.resolve();
@@ -75,16 +96,29 @@ export class Workspace {
   readonly policy: PathPolicy;
 
   private readonly absRoot: string;
+  private readonly absDir: string;
 
   constructor(private readonly opts: Options) {
     this.branch = opts.branch ?? 'main';
     this.policy = opts.policy ?? 'course';
     // The path guard compares against absolute paths, and docker -v needs one too.
     this.absRoot = path.resolve(opts.root);
+    this.absDir = opts.folder ? path.join(this.absRoot, opts.folder) : this.absRoot;
   }
 
+  /** The git working copy. */
   get root(): string {
     return this.absRoot;
+  }
+
+  /** The project the IDE, the sandbox and builds see: the course's folder, or the whole team repo. */
+  get dir(): string {
+    return this.absDir;
+  }
+
+  /** A path relative to the project, as git sees it (relative to the working copy). */
+  private inRepo(rel: string): string {
+    return this.opts.folder ? path.posix.join(this.opts.folder, rel) : rel;
   }
 
   /**
@@ -124,9 +158,8 @@ export class Workspace {
         .then(() => true)
         .catch(() => false);
       if (!exists) {
-        await fs.mkdir(path.dirname(this.root), { recursive: true });
         const { url, config } = splitAuth(await this.opts.remoteUrl());
-        await simpleGit().raw([...config, 'clone', '--branch', this.branch, url, this.root]);
+        await cloneInto(this.root, url, config, this.branch, this.opts.folder);
         this.git = simpleGit(this.root);
         await this.setIdentity();
         return { status: 'ok', pulled: true } as const;
@@ -134,6 +167,7 @@ export class Workspace {
       this.git = simpleGit(this.root);
       // Every open: the student has a terminal in VS Code and may have changed it.
       await this.setIdentity();
+      if (this.opts.folder) await this.git.raw(['sparse-checkout', 'set', '--cone', this.opts.folder]);
       return this.syncLocked();
     });
   }
@@ -148,13 +182,13 @@ export class Workspace {
           await walk(path.join(dir, e.name), r);
         } else {
           try {
-            resolveInWorkspace(this.root, r, 'read', this.policy);
+            resolveInWorkspace(this.dir, r, 'read', this.policy);
           } catch {
             continue;
           }
           let writable = true;
           try {
-            resolveInWorkspace(this.root, r, 'write', this.policy);
+            resolveInWorkspace(this.dir, r, 'write', this.policy);
           } catch {
             writable = false;
           }
@@ -162,17 +196,17 @@ export class Workspace {
         }
       }
     };
-    await walk(this.root, '');
+    await walk(this.dir, '');
     return out.sort((a, b) => a.path.localeCompare(b.path));
   }
 
   async readFile(rel: string): Promise<string> {
-    return fs.readFile(resolveInWorkspace(this.root, rel, 'read', this.policy), 'utf8');
+    return fs.readFile(resolveInWorkspace(this.dir, rel, 'read', this.policy), 'utf8');
   }
 
   /** Writes a file and (re)starts the autosave timer. */
   async writeFile(rel: string, content: string): Promise<void> {
-    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
+    const abs = resolveInWorkspace(this.dir, rel, 'write', this.policy);
     await this.serialize(async () => {
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, content);
@@ -185,7 +219,7 @@ export class Workspace {
    * and (re)starts the autosave timer. Only for fixed, server-chosen paths: never a client's.
    */
   async writeServerFile(rel: typeof PROGRESS_FILE, content: string): Promise<void> {
-    const abs = path.join(this.root, rel);
+    const abs = path.join(this.dir, rel);
     await this.serialize(async () => {
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, content);
@@ -195,20 +229,23 @@ export class Workspace {
 
   /** Reads a server-owned file, or undefined if it doesn't exist yet. */
   async readServerFile(rel: typeof PROGRESS_FILE): Promise<string | undefined> {
-    return fs.readFile(path.join(this.root, rel), 'utf8').catch(() => undefined);
+    return fs.readFile(path.join(this.dir, rel), 'utf8').catch(() => undefined);
   }
 
   async deleteFile(rel: string): Promise<void> {
-    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
+    const abs = resolveInWorkspace(this.dir, rel, 'write', this.policy);
     await this.serialize(() => fs.rm(abs, { force: true }));
     this.markDirty();
   }
 
-  /** What a commit picks up: src/ for a course; for a team repo everything the IDE can write. */
+  /** What a commit picks up: the course folder's src/ for a course; for a team repo everything the IDE can write. */
   private commitPaths(): string[] {
     // Check my lesson's progress file (server-written) is committed too, once it exists: git refuses a
     // pathspec that matches nothing.
-    if (this.policy === 'course') return existsSync(path.join(this.root, PROGRESS_FILE)) ? ['src', PROGRESS_FILE] : ['src'];
+    if (this.policy === 'course') {
+      const paths = existsSync(path.join(this.dir, PROGRESS_FILE)) ? ['src', PROGRESS_FILE] : ['src'];
+      return paths.map((p) => this.inRepo(p));
+    }
     return [
       '.',
       ...[...HIDDEN_SEGMENTS].map((seg) => `:(exclude,glob)**/${seg}/**`),
@@ -276,7 +313,7 @@ export class Workspace {
     return this.serialize(() => this.syncLocked());
   }
 
-  private async syncLocked(): Promise<SyncResult> {
+  private async syncLocked(retried = false): Promise<SyncResult> {
     const auth = await this.auth();
     await this.git.raw([...auth, 'fetch', 'origin', this.branch]);
     const remote = `origin/${this.branch}`;
@@ -316,7 +353,16 @@ export class Workspace {
       const aheadNow = Number(
         (await this.git.raw(['rev-list', '--count', `${remote}..HEAD`])).trim(),
       );
-      if (aheadNow > 0) await this.git.raw([...auth, 'push', 'origin', `HEAD:${this.branch}`]);
+      if (aheadNow > 0) {
+        try {
+          await this.git.raw([...auth, 'push', 'origin', `HEAD:${this.branch}`]);
+        } catch (err) {
+          // Another course of the same repo (its own working copy) pushed first. Courses are
+          // separate folders, so the rebase can't conflict: sync again, once.
+          if (!/non-fast-forward|fetch first|rejected/i.test(String((err as Error)?.message ?? err)) || retried) throw err;
+          return this.syncLocked(true);
+        }
+      }
     }
     return { status: 'ok', pulled: behind > 0 };
   }
@@ -348,13 +394,13 @@ export class Workspace {
     return branch;
   }
 
-  /** Replaces one file with its content at the start of a lesson (from the template repo). */
+  /** Replaces one file with its content at the start of a lesson (from the template repo's snapshot branch). */
   async resetFile(rel: string, templateUrl: string, snapshotRef: string): Promise<string> {
-    const abs = resolveInWorkspace(this.root, rel, 'write', this.policy);
+    const abs = resolveInWorkspace(this.dir, rel, 'write', this.policy);
     const content = await this.serialize(async () => {
       const { url, config } = splitAuth(templateUrl);
       await this.git.raw([...config, 'fetch', url, snapshotRef]);
-      const text = await this.git.show([`FETCH_HEAD:${rel}`]);
+      const text = await this.git.show([`FETCH_HEAD:${this.inRepo(rel)}`]);
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, text);
       return text;

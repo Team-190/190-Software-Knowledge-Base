@@ -3,8 +3,8 @@ import path from 'node:path';
 
 /**
  * "Check my lesson": each lesson's JUnit tests carry the lesson id as a tag, and the course's
- * build.gradle runs only those with `./gradlew test -Plesson=<id>` (training/shared/test-support,
- * training/scripts/training.mjs `tests`). Here: reading the results, and the student's progress file.
+ * build.gradle runs only those with `./gradlew test -Plesson=<id>` (shared/test-support in Team-190/training-templates,
+ * scripts/training.mjs `tests`). Here: reading the results, and the student's progress file.
  */
 
 export type LessonTestResult = { name: string; ok: boolean; message?: string };

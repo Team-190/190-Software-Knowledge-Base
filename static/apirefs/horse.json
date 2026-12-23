@@ -28,8 +28,9 @@
   ],
   "05-drive-gains": [
     "Gains",
-    "Gains.GainsBuilder",
-    "Gains#builder"
+    "SwerveModuleConstantsConversions",
+    "SwerveModuleConstantsConversions#toVelocityGains",
+    "SwerveModuleConstantsConversions#toPositionGains"
   ],
   "06-bumpers": [
     "org.wpilib.math.util.Units",
@@ -37,61 +38,57 @@
   ],
   "07-odometry": [
     "Localization",
-    "Timer",
-    "Timer#getTimestamp"
+    "OdometrySample"
   ],
   "08-sim-drive": [
     "SwerveDrive",
     "GyroIO",
-    "SwerveModuleIOSim"
+    "SwerveModuleHardware#sim"
   ],
   "09-real-drive": [
     "GyroIOPigeon2",
-    "SwerveModuleIOTalonFX"
+    "SwerveModuleHardwareTalonFX"
   ],
   "10-deadband": [
-    "MathUtil#applyDeadband",
-    "Rotation2d"
+    "SwerveDriveConstants"
   ],
-  "11-field-velocities": [
-    "Rotation2d",
-    "Rotation2d#getCos",
-    "Rotation2d#getSin",
-    "SwerveDrive#getMaxLinearSpeedMetersPerSec"
+  "11-drive-sticks": [
+    "DriveSticks",
+    "CommandXboxController"
   ],
-  "12-robot-relative": [
-    "ChassisVelocities",
-    "ChassisVelocities#toRobotRelative"
-  ],
-  "13-default-command": [
+  "12-default-command": [
     "SubsystemBase#setDefaultCommand",
-    "CommandNiDsXboxController",
-    "CommandNiDsXboxController#rightBumper",
+    "SwerveDriveCommands#joystickDrive",
     "Command#withName"
   ],
-  "14-drive-overrides": [
-    "Pair"
+  "13-driver-perspective": [
+    "JoystickDrive.Builder#withDriverPerspective"
   ],
-  "15-align-calculate": [
-    "ProfiledPIDController",
-    "ProfiledPIDController#calculate",
-    "ProfiledPIDController#atGoal"
+  "14-drive-overrides": [
+    "JoystickDrive.Builder#with",
+    "DriveBehaviors#faceHeading",
+    "DriveBehaviors#scale"
+  ],
+  "15-turn-gains": [
+    "Gains",
+    "Gains.Builder#withKP",
+    "Gains.Builder#withKD"
   ],
   "16-point-at-hub": [
-    "ProfiledPIDController#reset",
-    "Timer#getTimestamp",
-    "SwerveDrive#getMeasuredChassisVelocities"
+    "DriveBehaviors#faceHeading"
   ],
   "17-rollerfloor-hardware": [
-    "GenericRollerConstants"
+    "MotorConfig",
+    "FollowerMotor"
   ],
   "18-rollerfloor-states": [],
   "19-rollerfloor-command": [
     "Commands#runOnce"
   ],
   "20-rollerfloor-wiring": [
-    "GenericRollerIOSim",
-    "GenericRollerIOTalonFX"
+    "MotorIOSim#factory",
+    "MotorIOTalonFX",
+    "GenericRoller#simMechanism"
   ],
   "21-intake-roller-voltages": [
     "Setpoint"
@@ -108,17 +105,17 @@
   ],
   "25-intake-commands": [],
   "26-intake-wiring": [
-    "GenericRollerIOSim",
-    "ExtensionIOSim"
+    "GenericRoller#simMechanism",
+    "Extension#simMechanism",
+    "MotorIOSim#factory"
   ],
   "27-intake-manual-extend": [
     "Measure#in"
   ],
   "28-shot-table": [
     "InterpolatingTreeMap",
-    "Rotation2d#fromDegrees",
-    "InterpolatingTreeMap#put",
-    "org.wpilib.units.Units"
+    "org.wpilib.units.Units",
+    "InterpolatingTreeMap#put"
   ],
   "29-distance-to-hub": [
     "Translation2d#minus",
@@ -129,24 +126,25 @@
     "InterpolatingTreeMap#get"
   ],
   "31-shooter-stop-states": [
-    "GenericHood#setPositionGoal",
-    "GenericFlywheel#stop"
+    "PositionControllable#setPositionGoal",
+    "Mechanism#stop"
   ],
   "32-shooter-score-states": [
-    "GenericFlywheel#setVelocityGoal"
+    "VelocityControllable#setVelocityGoal"
   ],
   "33-hopper-feedforward": [
     "GenericFlywheel",
-    "Measure#lt"
+    "Measure#lt",
+    "Feedforward#amps"
   ],
   "34-shooter-at-goal": [
     "Trigger"
   ],
   "35-shooter-wiring": [
-    "GenericFlywheelIOTalonFXSim",
-    "GenericHoodIOSim",
-    "GenericFlywheelIOTalonFX",
-    "GenericHoodIOTalonFX"
+    "GenericFlywheel#simMechanism",
+    "GenericHood#simMechanism",
+    "MotorIOSim#factory",
+    "MotorIOTalonFX"
   ],
   "36-intake-composites": [
     "Commands#parallel"
@@ -169,8 +167,7 @@
   ],
   "41-fixed-shot": [
     "Commands#sequence",
-    "Commands#waitUntil",
-    "Commands#waitSeconds"
+    "Commands#waitUntil"
   ],
   "42-auto-score": [
     "Commands#parallel",
@@ -181,7 +178,7 @@
     "Trigger#whileTrue",
     "Trigger#onTrue",
     "Trigger#onFalse",
-    "CommandNiDsXboxController"
+    "CommandXboxController"
   ],
   "44-driver-shoot-binding": [
     "Trigger#whileTrue",
@@ -189,7 +186,7 @@
   ],
   "45-reset-heading": [
     "Trigger#onTrue",
-    "CommandNiDsXboxController#getHID"
+    "CommandXboxController#getHID"
   ],
   "46-fixed-shot-bindings": [
     "Trigger#whileTrue",
@@ -205,12 +202,12 @@
     "Trigger#whileTrue",
     "Trigger#onTrue",
     "Command#andThen",
-    "CommandNiDsXboxController#getHID"
+    "CommandXboxController#getHID"
   ],
   "49-vision-wiring": [
     "Vision",
-    "CameraStaticLimelight",
-    "CameraIOLimelight"
+    "VisionCoprocessor",
+    "VisionCoprocessorHardwareLimelight4"
   ],
   "50-vision-measurements": [
     "Units#degreesToRadians",

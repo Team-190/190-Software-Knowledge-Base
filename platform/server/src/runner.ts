@@ -21,7 +21,10 @@ export const HALSIM_PATH = '/wpilibws';
 /** NT4 server port in a simulated robot program. */
 export const NT4_PORT = 5810;
 /** This repo's training/ directory (dev runner only). */
-const TRAINING_ROOT = path.resolve(import.meta.dirname, '../../../training');
+/** training-templates (the site's training/templates submodule): local dev builds against its .generated/maven and init scripts. */
+const TRAINING_ROOT = path.resolve(import.meta.dirname, '../../../training/templates');
+/** The runner image's own Gradle init scripts (ide, platform-sim, offline...), for local dev. */
+const RUNNER_GRADLE_DIR = path.resolve(import.meta.dirname, '../../runner-image/gradle');
 /** JDK 17 in the runner image, for team repos still on WPILib 2025/2026 (Gradle 8 can't run on 25). */
 export const CONTAINER_JDK17 = '/opt/jdk17';
 /** The image's default JDK (the toolchain's, from eclipse-temurin). */
@@ -233,8 +236,11 @@ export class Session extends EventEmitter {
    * and the Java extension's caches, kept between sessions so the next open is warm.
    */
   get hostVscodeData(): string {
-    return path.join(path.dirname(this.hostWorkspace), '.vscode-data', path.basename(this.hostWorkspace));
+    return this.vscodeDataDir ?? path.join(path.dirname(this.hostWorkspace), '.vscode-data', path.basename(this.hostWorkspace));
   }
+
+  /** Where the VS Code data goes, when not next to the working copy (a course folder sits inside its clone). */
+  vscodeDataDir?: string;
 
   /** JAVA_HOME for Gradle in this project, or undefined for the default JDK. */
   private javaHome(): string | undefined {
@@ -324,7 +330,7 @@ export class Session extends EventEmitter {
       gradleJavaHome: this.javaHome(),
       // The runner image has these in ~/.gradle/init.d; locally they're passed to the import.
       gradleArguments: this.local
-        ? ['local-maven.init.gradle', 'ide.init.gradle'].map((f) => `-I ${path.join(TRAINING_ROOT, 'shared', 'gradle', f)}`).join(' ')
+        ? [path.join(TRAINING_ROOT, 'shared', 'gradle', 'local-maven.init.gradle'), path.join(RUNNER_GRADLE_DIR, 'ide.init.gradle')].map((f) => `-I ${f}`).join(' ')
         : undefined,
       lspMemory: this.config.LSP_MEMORY,
       policy: this.runtime.policy ?? 'course',
@@ -487,11 +493,11 @@ export class Session extends EventEmitter {
     const env: Record<string, string> = { ...(javaHome ? { JAVA_HOME: javaHome } : {}), ...extraEnv };
     if (this.local) {
       // Dev only: no sandbox. detached so stopSim can kill the whole process group (Gradle + JVM).
-      // The pinned GompeiLib comes from training/.generated/maven (`npm run training -- gompeilib`),
+      // The pinned GompeiLib comes from training/templates/.generated/maven (`npm run training -- gompeilib`),
       // the same way the runner image provides it.
       const localMaven = path.join(TRAINING_ROOT, '.generated', 'maven');
       const initScript = path.join(TRAINING_ROOT, 'shared', 'gradle', 'local-maven.init.gradle');
-      const simScript = path.join(TRAINING_ROOT, 'shared', 'gradle', 'platform-sim.init.gradle');
+      const simScript = path.join(RUNNER_GRADLE_DIR, 'platform-sim.init.gradle');
       return spawn('./gradlew', ['--offline', '--console=plain', '-I', initScript, '-I', simScript, ...args], {
         cwd: this.hostWorkspace,
         env: { FRC190_LOCAL_MAVEN: localMaven, ...process.env, ...env },
@@ -741,11 +747,12 @@ export class Runner {
     return `frc190-${login}-${course}`.toLowerCase().replace(/[^a-z0-9_.-]/g, '-');
   }
 
-  async session(login: string, course: string, hostWorkspace: string, runtime: ProjectRuntime = DEFAULT_RUNTIME): Promise<Session> {
+  async session(login: string, course: string, hostWorkspace: string, runtime: ProjectRuntime = DEFAULT_RUNTIME, vscodeData?: string): Promise<Session> {
     const name = Runner.containerName(login, course);
     let s = this.sessions.get(name);
     if (!s) {
       s = new Session(name, hostWorkspace, this.config, this.builds, runtime, () => this.newestImage());
+      s.vscodeDataDir = vscodeData;
       s.log = (text, details) => this.studentLog?.(login, course, text, details);
       s.record = (type, data) => this.studentEvent?.(login, course, type, data);
       this.sessions.set(name, s);

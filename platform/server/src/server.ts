@@ -7,7 +7,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import WebSocket from 'ws';
 import { z } from 'zod';
 import type { Config } from './config.js';
-import { loadCourses, snapshotBranch, studentRepoName, type Course } from './courses.js';
+import { loadCourses, loadRepos, loginOfRepo, snapshotBranch, studentRepoName, type Course } from './courses.js';
 import { noreplyEmail, type GitHub } from './github.js';
 import { codeServerRoutes } from './codeserver.js';
 import type { ControlRequest } from './control.js';
@@ -19,8 +19,9 @@ import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent, type Sess
 import fs from 'node:fs';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, decodeSession, encodeSession, type Session } from './session.js';
 import { setupRoutes, type SetupDeps, type SetupGuard } from './setup.js';
-import { describeError, TOOLCHAIN_BRANCH, updateCourse, type CourseRun, type UpdatePr } from './toolchain-updates.js';
-import { LESSON_BRANCH_PREFIX, updateLessonCourse, updateLessonRepo } from './lesson-updates.js';
+import { describeError, parseSource, updateAll, updateRepo, type UpdatePr, type UpdateRun } from './updates.js';
+import { TemplateSource, type Snapshots } from './template-source.js';
+import { readResetReport, resetEnvironmentsIfUpdated, type ResetReport } from './environments.js';
 import { Workspace } from './workspace.js';
 import { StudentLogs } from './student-log.js';
 import { ActivityStore, type ActivityEvent, type ActivitySource } from './activity.js';
@@ -55,7 +56,7 @@ export type GitHubLike = Pick<
   | 'ensureTeamBranch'
   | 'listStudentRepos'
   | 'readRepoFile'
-  | 'toolchainHost'
+  | 'updateHost'
 >;
 
 /**
@@ -72,6 +73,8 @@ export type Deps = {
   studentLogs?: StudentLogs;
   /** Everything each student does, for the mentors' page (default: <WORKSPACES_DIR>/.logs/activity). */
   activity?: ActivityStore;
+  /** Lesson snapshots from training-templates commits (default: a TemplateSource under STATE_DIR). */
+  snapshots?: Snapshots;
 };
 
 /**
@@ -108,7 +111,7 @@ export async function buildSetupServer(setup: SetupDeps) {
   return app;
 }
 
-export async function buildServer({ config, github, runner, setup, localToken, studentLogs: givenLogs, activity: givenActivity }: Deps) {
+export async function buildServer({ config, github, runner, setup, localToken, studentLogs: givenLogs, activity: givenActivity, snapshots: givenSnapshots }: Deps) {
   const app = newApp();
   /**
    * What each student did (the app's People page): their sessions from Presence, their sandbox's
@@ -204,20 +207,50 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   const workspaces = new Map<string, Workspace>();
   /** Open workspaces per GitHub repo (lowercase full name). A team repo has one per student. */
   const repoToWorkspaces = new Map<string, Set<Workspace>>();
-  /** Open update PR (toolchain first, then lessons) per student repo name (lowercase), shown in the IDE. */
+  /** The generated repos (training-templates repos.json): the template, solutions, and student repo prefix. */
+  const repos = loadRepos(config.TRAINING_DIR);
+  /** Lesson snapshots computed from training-templates commits, for update PRs (template-source.ts). */
+  const snapshots: Snapshots =
+    givenSnapshots ?? new TemplateSource({ dir: path.join(config.STATE_DIR, 'training-templates'), url: () => github.authedUrl(repos.source) });
+  /**
+   * After a server update (a new server build or runner image), every student environment starts
+   * over from GitHub (environments.ts): unsaved work is pushed to rescue/<time> first. Not for dev
+   * builds (no FRC190_SERVER_VERSION) or tests.
+   */
+  let environmentReset: ResetReport | undefined;
+  if (serverVersion() !== 'dev' && !config.DEV_MODE) {
+    const image = config.RUNNER_MODE === 'local' ? 'local' : ((await runner.newestImage().catch(() => undefined)) ?? 'unknown');
+    environmentReset = await resetEnvironmentsIfUpdated({
+      workspacesDir: config.WORKSPACES_DIR,
+      version: `server ${serverVersion()} ${process.env.FRC190_SERVER_SHA || ''} runner ${image}`.replace(/\s+/g, ' '),
+      authedUrl: (repo) => github.authedUrl(repo),
+      home: (login, project) => {
+        const p = projects.get(project);
+        if (!p) return undefined;
+        return p.kind === 'course'
+          ? { repo: `${config.GITHUB_ORG}/${studentRepoName(repos, login)}`, branch: 'main', folder: p.course.folder }
+          : { repo: p.team.repo, branch: teamBranch(teamRepos, login) };
+      },
+      log: (msg, data) => app.log.info(data ?? {}, msg),
+    }).catch((err) => {
+      app.log.error({ err: redactSecrets(String(err)) }, "couldn't reset the student environments after the update");
+      return undefined;
+    });
+  }
+  /** Open update PR per student repo name (lowercase), shown in the IDE. */
   const pendingUpdates = new Map<string, UpdatePr>();
-  /** The last toolchain-update run per course, for mentors. */
-  const toolchainRuns = new Map<string, CourseRun>();
-  /** The last lesson-update run per course, for mentors. */
-  const lessonRuns = new Map<string, CourseRun>();
-  const isLessonPr = (pr: UpdatePr) => pr.branch.startsWith(LESSON_BRANCH_PREFIX);
+  /** The last update run (every repo, or the ones the check found moved), for mentors. */
+  let lastUpdateRun: UpdateRun | undefined;
   /** What the IDE gets about a waiting update PR. */
-  const updateInfo = (u: UpdatePr | undefined) => u && { url: u.url, title: u.title, kind: isLessonPr(u) ? ('lessons' as const) : ('toolchain' as const) };
+  const updateInfo = (u: UpdatePr | undefined) => u && { url: u.url, title: u.title, kind: 'courses' as const };
+
+  /** The course projects a student has open (each course is a folder in their one repo). */
+  const openCourses = (login: string) =>
+    [...workspaces.keys()].filter((k) => k.startsWith(`${login.toLowerCase()}/`)).map((k) => k.slice(login.length + 1)).filter((id) => courses.has(id));
 
   async function refreshPendingUpdate(repoName: string): Promise<void> {
     try {
-      // Toolchain PRs first: build files before lesson files.
-      const prs = (await (await github.toolchainHost()).listUpdatePrs(repoName)).sort((a, b) => Number(isLessonPr(a)) - Number(isLessonPr(b)));
+      const prs = await (await github.updateHost()).listUpdatePrs(repoName);
       const key = repoName.toLowerCase();
       const before = pendingUpdates.get(key)?.url;
       if (prs[0]) pendingUpdates.set(key, prs[0]);
@@ -225,41 +258,47 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       // The IDE reads this through /status, which it may have asked for before this lookup ended
       // (the lookup runs in the background on open) or before the PR existed: tell an open IDE to
       // ask again. Any 'git' event makes it re-fetch /status.
-      if (pendingUpdates.get(key)?.url !== before) {
-        const course = [...courses.values()]
-          .filter((c) => key.startsWith(c.studentRepoPrefix.toLowerCase()))
-          .sort((a, b) => b.studentRepoPrefix.length - a.studentRepoPrefix.length)[0];
-        if (course) {
-          const login = key.slice(course.studentRepoPrefix.length);
-          broadcast(login, course.id, { type: 'git', event: 'toolchain-update' });
-          toEditor(login, course.id, { type: 'toolchainUpdate', update: updateInfo(pendingUpdates.get(key)) });
+      const login = loginOfRepo(repos, key);
+      if (login && pendingUpdates.get(key)?.url !== before) {
+        for (const course of openCourses(login)) {
+          broadcast(login, course, { type: 'git', event: 'toolchain-update' });
+          toEditor(login, course, { type: 'toolchainUpdate', update: updateInfo(pendingUpdates.get(key)) });
         }
       }
     } catch (err) {
-      app.log.warn({ err: redactSecrets(String(err)) }, `toolchain-update lookup failed for ${repoName}`);
+      app.log.warn({ err: redactSecrets(String(err)) }, `update lookup failed for ${repoName}`);
     }
   }
 
-  async function runToolchainUpdates(course: Course, dryRun = false): Promise<CourseRun> {
-    const run = await updateCourse(await github.toolchainHost(), course, { dryRun });
-    if (!dryRun) {
-      toolchainRuns.set(course.id, run);
-      for (const r of run.results) if (r.status === 'opened') void refreshPendingUpdate(r.repo);
-    }
-    const counts = run.results.reduce<Record<string, number>>((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {});
-    app.log.info({ course: course.id, counts, note: run.note, dryRun }, 'toolchain updates');
-    return run;
+  /** The training-templates commit the template was last published from (its course folders' source.json). */
+  async function publishedCommit(): Promise<string | undefined> {
+    const host = await github.updateHost();
+    const tree = await host.readMain(repos.template);
+    const file = [...tree.keys()].find((k) => /^[^/]+\/\.frc190\/source\.json$/.test(k));
+    if (!file) return undefined;
+    return parseSource((await host.readBlob(repos.template, tree.get(file)!.sha)).toString('utf8'))?.commit;
   }
 
-  async function runLessonUpdates(course: Course, dryRun = false): Promise<CourseRun> {
-    const run = await updateLessonCourse(await github.toolchainHost(), course, { dryRun });
-    if (!dryRun) {
-      lessonRuns.set(course.id, run);
-      for (const r of run.results) if (r.status === 'opened' || r.status === 'current') void refreshPendingUpdate(r.repo);
-    }
-    const counts = run.results.reduce<Record<string, number>>((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {});
-    app.log.info({ course: course.id, counts, note: run.note, dryRun }, 'lesson updates');
-    return run;
+  /** One update run at a time (two runs on one repo would open two PRs). */
+  let updateQueue: Promise<unknown> = Promise.resolve();
+  /** Opens update PRs on every student repo (or `only` these) that's behind the published template. */
+  function runUpdates(o: { dryRun?: boolean; only?: string[] } = {}): Promise<UpdateRun> {
+    const next = updateQueue.then(async () => {
+      const latest = await publishedCommit();
+      const run: UpdateRun = latest
+        ? await updateAll(await github.updateHost(), snapshots, repos.studentPrefix, latest, { dryRun: o.dryRun, only: o.only })
+        : { at: new Date().toISOString(), note: `${repos.template} has no published courses yet (has CI published the template?)`, results: [] };
+      if (!o.dryRun) {
+        lastUpdateRun = run;
+        for (const r of run.results) if (r.status !== 'error') void refreshPendingUpdate(r.repo);
+      }
+      const counts = run.results.reduce<Record<string, number>>((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {});
+      if (run.results.length || run.note) app.log.info({ commit: run.commit?.slice(0, 12), counts, note: run.note, dryRun: o.dryRun, only: o.only?.length }, 'update PRs');
+      for (const r of run.results) if (r.status === 'error') app.log.warn({ repo: r.repo, error: redactSecrets(r.error ?? '') }, 'update PR failed');
+      return run;
+    });
+    updateQueue = next.catch(() => undefined);
+    return next;
   }
 
   await app.register(cookie);
@@ -319,7 +358,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
 
   /** The GitHub repo (owner/name) a student's workspace for this project lives in. */
   const repoOf = (project: Project, login: string): string =>
-    project.kind === 'course' ? `${config.GITHUB_ORG}/${studentRepoName(project.course, login)}` : project.team.repo;
+    project.kind === 'course' ? `${config.GITHUB_ORG}/${studentRepoName(repos, login)}` : project.team.repo;
 
   const workspaceKey = (login: string, course: string) => `${login.toLowerCase()}/${course}`;
 
@@ -337,15 +376,17 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       const branch = team ? teamBranch(teamRepos, user.login) : 'main';
       const repo = team
         ? await github.ensureTeamBranch(project.team.repo, branch)
-        : await github.ensureStudentRepo(project.course.templateRepo, studentRepoName(project.course, user.login), user);
+        : await github.ensureStudentRepo(repos.template, studentRepoName(repos, user.login), user);
       ws = new Workspace({
         root: workspaceRoot(user.login, project.id),
+        // A course is a folder in the student's one repo: this working copy checks out only it.
+        folder: team ? undefined : project.course.folder,
         remoteUrl: () => github.authedUrl(repo),
         author: { name: user.name || user.login, email: noreplyEmail({ id: user.id, login: user.login, name: user.name }) },
         branch,
         policy: project.policy,
         // Conflict side branches can't live under students/<login>/ (that's a branch already).
-        parkPrefix: team ? `web-autosave/${user.login.toLowerCase()}/` : undefined,
+        parkPrefix: team ? `web-autosave/${user.login.toLowerCase()}/` : `web-autosave/${project.id}/`,
         autosaveMs: config.AUTOSAVE_COMMIT_SECONDS * 1000,
         onEvent: (e) => {
           gitLog(user.login, project.id, e);
@@ -359,7 +400,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       repoToWorkspaces.set(repo.toLowerCase(), set);
     }
     await ws.open();
-    if (project.kind === 'course') void refreshPendingUpdate(studentRepoName(project.course, user.login));
+    if (project.kind === 'course') void refreshPendingUpdate(studentRepoName(repos, user.login));
     return ws;
   }
 
@@ -394,12 +435,14 @@ export async function buildServer({ config, github, runner, setup, localToken, s
 
   const wiredSessions = new WeakSet<object>();
   async function runnerFor(user: Session, project: Project, ws: Workspace) {
-    const s = await runner.session(user.login, project.id, ws.root, {
-      mainClass: project.mainClass,
-      simTask: project.simTask,
-      java: project.java,
-      policy: project.policy,
-    });
+    const s = await runner.session(
+      user.login,
+      project.id,
+      ws.dir,
+      { mainClass: project.mainClass, simTask: project.simTask, java: project.java, policy: project.policy },
+      // Next to the working copy, not in it (a course folder sits inside its clone).
+      path.join(config.WORKSPACES_DIR, user.login.toLowerCase(), '.vscode-data', project.id),
+    );
     if (!wiredSessions.has(s)) {
       wiredSessions.add(s);
       s.on('event', (e: RunnerEvent) => broadcast(user.login, project.id, e));
@@ -413,7 +456,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   async function editorHello(user: Session, project: Project, s: RunnerSession) {
     const w = workspaces.get(workspaceKey(user.login, project.id));
     const tree = w ? await w.tree().catch(() => []) : [];
-    const update = project.kind === 'course' ? pendingUpdates.get(studentRepoName(project.course, user.login).toLowerCase()) : undefined;
+    const update = project.kind === 'course' ? pendingUpdates.get(studentRepoName(repos, user.login).toLowerCase()) : undefined;
     return {
       project: { id: project.id, kind: project.kind, title: project.title, repo: repoOf(project, user.login), branch: w?.branch ?? 'main' },
       lessons: project.kind === 'course' ? project.course.lessons.map((l) => ({ id: l.id, title: lessonTitle(l.id), blocks: l.blocks })) : [],
@@ -510,7 +553,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
         const { path: rel, lesson } = z.object({ path: z.string(), lesson: z.string() }).parse(req);
         if (!project.course.lessons.some((l) => l.id === lesson)) throw new Error('unknown lesson');
         try {
-          await w.resetFile(rel, await github.authedUrl(project.course.templateRepo), snapshotBranch(lesson));
+          await w.resetFile(rel, await github.authedUrl(repos.template), snapshotBranch(project.course, lesson));
           studentLogs.write(user.login, project.id, `reset ${rel} to the start of lesson ${lesson}`);
           record(user.login, project.id, 'server', 'reset-file', { path: rel, lesson });
         } catch (err) {
@@ -530,38 +573,35 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   }
 
   /**
-   * Merges the student's waiting update PR (after saving their edits) and pulls it in. A lesson
-   * update is worked out again first: the student may have edited one of its files since it opened.
+   * Merges the student's waiting update PR (after saving their edits) and pulls it in. It's worked
+   * out again first: the student may have edited one of its files since it opened.
    */
   async function applyToolchainUpdate(user: Session, project: Project, w: Workspace): Promise<{ ok: true }> {
     if (project.kind !== 'course') throw new PathError('not a training course', 404);
-    const name = studentRepoName(project.course, user.login);
+    const name = studentRepoName(repos, user.login);
     const pr = pendingUpdates.get(name.toLowerCase());
     if (!pr) throw new PathError('no update waiting', 404);
-    // Save first, so the student's latest edits are on main before the merge; the push webhook
-    // then pulls the merge into the workspace (and sync() is called here too, for no-webhook setups).
-    await w.commit().catch(() => undefined);
-    const host = await github.toolchainHost();
+    // Save first (every open course of this repo), so the student's latest edits are on main before
+    // the merge; the push webhook then pulls the merge into the workspaces (and sync() is called
+    // here too, for no-webhook setups).
+    for (const id of openCourses(user.login)) await workspaces.get(workspaceKey(user.login, id))?.commit().catch(() => undefined);
+    const host = await github.updateHost();
     try {
-      let merge: UpdatePr | undefined = pr;
-      if (isLessonPr(pr)) {
-        const template = await host.readTemplate(project.course.templateRepo);
-        if (!template) throw new Error(`${project.course.templateRepo} has no main branch`);
-        const r = await updateLessonRepo(host, project.course, name, template, { replace: true });
-        if (r.status === 'error') throw new Error(r.error);
-        merge = r.opened; // undefined: nothing left to bring over (the old PR was closed)
-      }
-      if (merge) await host.mergeUpdatePr(name, merge);
+      const latest = await publishedCommit();
+      if (!latest) throw new Error(`${repos.template} has no published courses`);
+      const r = await updateRepo(host, snapshots, name, latest, { replace: true });
+      if (r.status === 'error') throw new Error(r.error);
+      // undefined: nothing left to bring over (the old PR was closed)
+      if (r.opened) await host.mergeUpdatePr(name, r.opened);
     } catch (err) {
       throw Object.assign(new Error(describeError(err)), { statusCode: 502 });
     }
     pendingUpdates.delete(name.toLowerCase());
-    studentLogs.write(user.login, project.id, `applied the project update (${isLessonPr(pr) ? 'lesson files' : 'toolchain'})`);
-    record(user.login, project.id, 'server', 'update-applied', { kind: isLessonPr(pr) ? 'lessons' : 'toolchain', url: pr.url });
-    await w.sync();
-    // A second update (the other kind) may be waiting too.
+    studentLogs.write(user.login, project.id, 'applied the course update');
+    record(user.login, project.id, 'server', 'update-applied', { kind: 'courses', url: pr.url });
+    for (const id of openCourses(user.login)) await workspaces.get(workspaceKey(user.login, id))?.sync().catch(() => undefined);
     await refreshPendingUpdate(name);
-    if (!pendingUpdates.has(name.toLowerCase())) toEditor(user.login, project.id, { type: 'toolchainUpdate' });
+    if (!pendingUpdates.has(name.toLowerCase())) for (const id of openCourses(user.login)) toEditor(user.login, id, { type: 'toolchainUpdate' });
     return { ok: true };
   }
 
@@ -758,7 +798,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const { path: rel, lesson } = z.object({ path: z.string(), lesson: z.string() }).parse(req.body);
     const course = c.course();
     if (!course.lessons.some((l) => l.id === lesson)) throw new PathError('unknown lesson', 404);
-    const content = await c.w.resetFile(rel, await github.authedUrl(course.templateRepo), snapshotBranch(lesson));
+    const content = await c.w.resetFile(rel, await github.authedUrl(repos.template), snapshotBranch(course, lesson));
     return { path: rel, content };
   });
 
@@ -766,7 +806,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const c = await ws(req, reply);
     if (!c) return;
     const s = runner.get(c.user.login, c.project.id);
-    const update = c.project.kind === 'course' ? pendingUpdates.get(studentRepoName(c.project.course, c.user.login).toLowerCase()) : undefined;
+    const update = c.project.kind === 'course' ? pendingUpdates.get(studentRepoName(repos, c.user.login).toLowerCase()) : undefined;
     return {
       ...(await c.w.status()),
       simRunning: s?.simRunning ?? false,
@@ -938,29 +978,49 @@ export async function buildServer({ config, github, runner, setup, localToken, s
 
   github.webhooks.on('push', async ({ payload }) => {
     const full = payload.repository.full_name.toLowerCase();
-    // A course's toolchain was republished: open update PRs on its student repos.
-    const course = [...courses.values()].find((c) => c.templateRepo.toLowerCase() === full);
-    if (course && payload.ref === `refs/heads/${TOOLCHAIN_BRANCH}`) {
-      void runToolchainUpdates(course).catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'toolchain updates failed'));
+    // The template was republished: open update PRs on every student repo that's behind.
+    if (full === repos.template.toLowerCase()) {
+      if (payload.ref === 'refs/heads/main') void runUpdates().catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'update PRs failed'));
       return;
     }
-    // Its lessons were republished: open lesson-update PRs.
-    if (course && payload.ref === 'refs/heads/main') {
-      void runLessonUpdates(course).catch((err) => app.log.error({ err: redactSecrets(String(err)) }, 'lesson updates failed'));
-      return;
-    }
-    // A student pushed (maybe from a laptop): read their progress file again next time.
-    for (const c of courses.values()) {
-      const prefix = `${config.GITHUB_ORG}/${c.studentRepoPrefix}`.toLowerCase();
-      if (full.startsWith(prefix)) progressCache.delete(`${full.slice(prefix.length)}/${c.id}`);
-    }
-    for (const w of repoToWorkspaces.get(full) ?? []) {
-      if (payload.ref !== `refs/heads/${w.branch}`) continue;
-      await w.sync();
-      // A mentor may have merged the update PR on GitHub.
-      if (pendingUpdates.has(payload.repository.name.toLowerCase())) await refreshPendingUpdate(payload.repository.name);
-    }
+    // A student pushed (maybe from a laptop): read their progress files again next time.
+    const login = full.startsWith(`${config.GITHUB_ORG}/`.toLowerCase()) ? loginOfRepo(repos, full.slice(config.GITHUB_ORG.length + 1)) : undefined;
+    if (login) for (const c of courses.values()) progressCache.delete(`${login}/${c.id}`);
+    await syncRepo(full, payload.ref);
   });
+
+  /** Pulls a push into the open workspaces of that repo and branch (all of a student's courses). */
+  async function syncRepo(full: string, ref?: string): Promise<void> {
+    for (const w of repoToWorkspaces.get(full.toLowerCase()) ?? []) {
+      if (ref && ref !== `refs/heads/${w.branch}`) continue;
+      await w.sync().catch((err) => app.log.warn({ err: redactSecrets(String(err)), repo: full }, 'pull failed'));
+    }
+    // A mentor may have merged the update PR on GitHub.
+    const name = full.split('/')[1] ?? full;
+    if (pendingUpdates.has(name)) await refreshPendingUpdate(name);
+  }
+
+  /**
+   * Every UPDATE_CHECK_MINUTES (and soon after start): the safety net under the webhooks. Pulls any
+   * student repo that moved on GitHub into its open workspaces (a push from a laptop, a merged update
+   * PR, a mentor's edit), and opens update PRs on repos that are behind the published template
+   * (every repo when the template moved, else the ones that moved). One GitHub listing of the org's
+   * repos per check; a repo is only read when its last push changed.
+   */
+  const pushedSeen = new Map<string, string | null>();
+  let publishedSeen: string | undefined;
+  async function updateCheck(): Promise<void> {
+    const latest = await publishedCommit().catch(() => undefined);
+    const list = (await github.listStudentRepos()).filter((r) => loginOfRepo(repos, r.name));
+    const moved = list.filter((r) => !pushedSeen.has(r.name) || pushedSeen.get(r.name) !== r.pushedAt);
+    for (const r of moved) await syncRepo(`${config.GITHUB_ORG}/${r.name}`);
+    if (latest) {
+      const only = latest !== publishedSeen ? undefined : moved.map((r) => r.name);
+      if (!only || only.length) await runUpdates({ only });
+    }
+    for (const r of list) pushedSeen.set(r.name, r.pushedAt);
+    publishedSeen = latest;
+  }
 
   app.post('/webhooks/github', async (req, reply) => {
     const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
@@ -1006,11 +1066,10 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     return [...all].sort();
   }
 
-  /** The org's student training repos, by login and course (GitHub, cached for a few minutes). */
+  /** The org's student training repos, by login and course folder (GitHub, cached for a few minutes). */
   let repoCache: { at: number; repos: { login: string; course: string; pushedAt: string | null; url: string }[] } | undefined;
   async function studentRepos() {
     if (repoCache && Date.now() - repoCache.at < MENTOR_CACHE_MS) return repoCache.repos;
-    const prefixes = [...courses.values()].sort((a, b) => b.studentRepoPrefix.length - a.studentRepoPrefix.length);
     let list: { name: string; pushedAt: string | null; url: string }[] = [];
     try {
       list = await github.listStudentRepos();
@@ -1018,12 +1077,13 @@ export async function buildServer({ config, github, runner, setup, localToken, s
       app.log.warn({ err: redactSecrets(String(err)) }, "mentors: couldn't list the student repos");
       return repoCache?.repos ?? [];
     }
-    const repos = list.flatMap((r) => {
-      const c = prefixes.find((c) => r.name.toLowerCase().startsWith(c.studentRepoPrefix.toLowerCase()));
-      return c ? [{ login: r.name.slice(c.studentRepoPrefix.length).toLowerCase(), course: c.id, pushedAt: r.pushedAt, url: r.url }] : [];
+    // One repo per student; each course is a folder in it.
+    const found = list.flatMap((r) => {
+      const login = loginOfRepo(repos, r.name);
+      return login ? [...courses.values()].map((c) => ({ login, course: c.id, pushedAt: r.pushedAt, url: r.url })) : [];
     });
-    repoCache = { at: Date.now(), repos };
-    return repos;
+    repoCache = { at: Date.now(), repos: found };
+    return found;
   }
 
   /**
@@ -1032,7 +1092,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
    */
   async function progressOf(login: string): Promise<Record<string, Progress>> {
     const out: Record<string, Progress> = {};
-    const repos = new Set((await studentRepos()).filter((r) => r.login === login).map((r) => r.course));
+    const studentHas = new Set((await studentRepos()).filter((r) => r.login === login).map((r) => r.course));
     for (const c of courses.values()) {
       const key = `${login}/${c.id}`;
       const hit = progressCache.get(key);
@@ -1040,9 +1100,9 @@ export async function buildServer({ config, github, runner, setup, localToken, s
         out[c.id] = hit.progress;
         continue;
       }
-      const local = path.join(workspaceRoot(login, c.id), PROGRESS_PATH);
+      const local = path.join(workspaceRoot(login, c.id), c.folder, PROGRESS_PATH);
       let text = await fs.promises.readFile(local, 'utf8').catch(() => undefined);
-      if (text === undefined && repos.has(c.id)) text = await github.readRepoFile(studentRepoName(c, login), PROGRESS_PATH).catch(() => undefined);
+      if (text === undefined && studentHas.has(c.id)) text = await github.readRepoFile(studentRepoName(repos, login), `${c.folder}/${PROGRESS_PATH}`).catch(() => undefined);
       const progress = parseProgress(text);
       progressCache.set(key, { at: Date.now(), progress });
       out[c.id] = progress;
@@ -1194,36 +1254,23 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     });
   });
 
-  /** Runs toolchain updates now (all courses, or ?course=), or previews them with ?dryRun=1. */
-  app.post('/api/mentor/toolchain-updates', async (req, reply) => {
+  /** Runs update PRs now (every student repo, or ?repo=), or previews them with ?dryRun=1. */
+  app.post('/api/mentor/updates', async (req, reply) => {
     if (!(await requireMentor(req, reply))) return;
-    const q = z.object({ course: z.string().optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
-    const list = q.course ? [getCourse(q.course)] : [...courses.values()];
+    const q = z.object({ repo: z.string().regex(/^[A-Za-z0-9._-]+$/).optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
     const dryRun = q.dryRun === '1' || q.dryRun === 'true';
-    const runs: CourseRun[] = [];
-    for (const c of list) runs.push(await runToolchainUpdates(c, dryRun));
-    return { dryRun, runs };
+    return { dryRun, run: await runUpdates({ dryRun, only: q.repo ? [q.repo] : undefined }) };
   });
 
-  app.get('/api/mentor/toolchain-updates', async (req, reply) => {
+  app.get('/api/mentor/updates', async (req, reply) => {
     if (!(await requireMentor(req, reply))) return;
-    return { runs: [...toolchainRuns.values()] };
+    return { run: lastUpdateRun, publishedCommit: await publishedCommit().catch(() => undefined) };
   });
 
-  /** Runs lesson updates now (all courses, or ?course=), or previews them with ?dryRun=1. */
-  app.post('/api/mentor/lesson-updates', async (req, reply) => {
+  /** The last server update's environment reset (environments.ts): what was rescued, and any working copy kept. */
+  app.get('/api/mentor/environment-reset', async (req, reply) => {
     if (!(await requireMentor(req, reply))) return;
-    const q = z.object({ course: z.string().optional(), dryRun: z.enum(['0', '1', 'true', 'false']).optional() }).parse(req.query);
-    const list = q.course ? [getCourse(q.course)] : [...courses.values()];
-    const dryRun = q.dryRun === '1' || q.dryRun === 'true';
-    const runs: CourseRun[] = [];
-    for (const c of list) runs.push(await runLessonUpdates(c, dryRun));
-    return { dryRun, runs };
-  });
-
-  app.get('/api/mentor/lesson-updates', async (req, reply) => {
-    if (!(await requireMentor(req, reply))) return;
-    return { runs: [...lessonRuns.values()] };
+    return { report: environmentReset ?? (await readResetReport(config.WORKSPACES_DIR)) };
   });
 
   // ---- who is on (the FRC 190 Training Server app's People page; needs the setup code) ---------
@@ -1303,18 +1350,25 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     };
   });
 
-  // Catch repos made from an older template, or a publish the server missed while it was off.
+  // Catch repos made from an older template, a publish the server missed while it was off, or a
+  // webhook that never came: soon after start, then every UPDATE_CHECK_MINUTES.
   if (config.TOOLCHAIN_UPDATES_ON_START) {
-    const startup = setTimeout(() => {
-      void (async () => {
-        for (const c of courses.values()) {
-          await runToolchainUpdates(c).catch((err) => app.log.warn({ err: redactSecrets(String(err)) }, `toolchain updates for ${c.id} failed`));
-          await runLessonUpdates(c).catch((err) => app.log.warn({ err: redactSecrets(String(err)) }, `lesson updates for ${c.id} failed`));
-        }
-      })();
-    }, 30_000);
+    let checking = false;
+    const tick = () => {
+      if (checking) return;
+      checking = true;
+      void updateCheck()
+        .catch((err) => app.log.warn({ err: redactSecrets(String(err)) }, 'update check failed'))
+        .finally(() => (checking = false));
+    };
+    const startup = setTimeout(tick, 30_000);
+    const every = setInterval(tick, config.UPDATE_CHECK_MINUTES * 60_000);
     startup.unref();
-    app.addHook('onClose', async () => clearTimeout(startup));
+    every.unref();
+    app.addHook('onClose', async () => {
+      clearTimeout(startup);
+      clearInterval(every);
+    });
   }
 
   // ---- the host's update loop (platform/stack) ---------------------------------------------

@@ -11,7 +11,13 @@ platform/advantagescope-lite/.src
 platform/advantagescope-lite/dist
 platform/elastic-web
 platform/java-playground
-# training/.generated: the runner image needs maven/ and each course's snapshots, not these
-training/.generated/.check
-training/.generated/dev
-training/.generated/gompeilib-src
+# training/templates/.generated: the runner image needs maven/ and each course's snapshots, not these
+training/templates/.generated/.check
+training/templates/.generated/.tests
+training/templates/.generated/.sim-check
+training/templates/.generated/apidocs
+training/templates/.generated/apidocs-work
+training/.generated
+training/templates/.git
+training/templates/lib/build
+training/templates/lib/.gradle

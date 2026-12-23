@@ -1,0 +1,4 @@
+[submodule "training/templates"]
+	path = training/templates
+	url = https://github.com/Team-190/training-templates.git
+	branch = main

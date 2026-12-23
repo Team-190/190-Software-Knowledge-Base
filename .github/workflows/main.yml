@@ -4,17 +4,32 @@ on:
   push:
     branches:
       - main
-    # Review gh actions docs if you want to further define triggers, paths, etc
-    # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#on
+    # Nothing the site serves is built from these, so a push that only touches them doesn't redeploy.
+    paths-ignore:
+      - 'platform/server/**'
+      - 'platform/runner-image/**'
+      - 'platform/vscode-extension/**'
+      - 'platform/windows/**'
+      - 'platform/TESTING.md'
+      - '.github/workflows/training.yml'
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: 3.41.9  # the desktop app's Flutter; same as training.yml
 
 jobs:
   build:
     name: Build Docusaurus
     runs-on: ubuntu-latest
     steps:
+      # The courses are the private training-templates repo, this repo's submodule at training/templates.
+      # TRAINING_TEMPLATES_TOKEN: a fine-grained token with Contents: read on Team-190/training-templates
+      # (training.yml also uses it to publish Team-190/training-student and training-solutions).
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: true
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,21 +37,74 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-      - name: Read toolchain
-        id: tc
-        run: echo "java=$(node -p "require('./training/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      # Every prebuilt part of the site (GompeiLib's Maven repo, the API docs, the apt repo, PathPlanner,
+      # Elastic, the Java playground) is cached under a key made from its own inputs: the git blob ids
+      # of the files it is built from, plus the toolchain.json pins it reads. A push that touches none
+      # of a part's inputs (docs, lessons, the site, the server) restores it instead of rebuilding it.
+      # Bump a key's v1 to force a rebuild (e.g. after rotating APT_SIGNING_KEY).
+      - name: Cache keys for the prebuilt parts
+        id: keys
+        run: |
+          # Paths under training/templates/ are read from the submodule's own index.
+          key() {  # <toolchain.json fields, comma-separated> <paths...>
+            local fields="$1"; shift
+            local site=() tpl=()
+            for p in "$@"; do case "$p" in training/templates/*) tpl+=("${p#training/templates/}") ;; *) site+=("$p") ;; esac; done
+            { [ ${#site[@]} -eq 0 ] || git ls-files -s -- "${site[@]}"
+              [ ${#tpl[@]} -eq 0 ] || git -C training/templates ls-files -s -- "${tpl[@]}"
+              node -e "const t={...require('./training/templates/toolchain.json'),...require('./training/toolchain.json')};console.log(JSON.stringify(process.argv[1].split(',').map((k)=>[k,t[k]])))" "$fields"
+            } | sha256sum | cut -c1-40
+          }
+          {
+            echo "java=$(node -p "require('./training/templates/toolchain.json').wpilib.java")"
+            echo "maven=v2-$(key wpilib,vendordeps,libraries,gompeilib training/templates/lib training/templates/shared training/templates/scripts)"
+            echo "apt=v1-$(key advantagescope platform/desktop platform/linux platform/stack platform/branding platform/advantagescope-lite platform/docker-compose.yml platform/.env.example)-flutter-$FLUTTER_VERSION"
+            echo "pathplanner=v1-$(key pathplanner platform/pathplanner-web)-flutter-$FLUTTER_VERSION"
+            echo "elastic=v1-$(key elastic platform/elastic-web)"
+            echo "playground=v1-$(key wpilib,playground platform/java-playground)"
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: maven
+        with:
+          path: |
+            static/maven
+            static/apidocs
+          key: pages-maven-apidocs-${{ steps.keys.outputs.maven }}
+      - uses: actions/cache@v4
+        id: apt
+        with:
+          path: static/apt
+          key: pages-apt-${{ steps.keys.outputs.apt }}
+      - uses: actions/cache@v4
+        id: pathplanner
+        with:
+          path: static/pathplanner
+          key: pages-pathplanner-${{ steps.keys.outputs.pathplanner }}
+      - uses: actions/cache@v4
+        id: elastic
+        with:
+          path: static/elastic
+          key: pages-elastic-${{ steps.keys.outputs.elastic }}
+      - uses: actions/cache@v4
+        id: playground-dist
+        with:
+          path: platform/java-playground/dist
+          key: pages-playground-${{ steps.keys.outputs.playground }}
+
       - uses: actions/setup-java@v4
+        if: steps.maven.outputs.cache-hit != 'true' || steps.playground-dist.outputs.cache-hit != 'true'
         with:
           distribution: temurin
-          java-version: ${{ steps.tc.outputs.java }}
+          java-version: ${{ steps.keys.outputs.java }}
       # Without a Gradle cache this job downloads everything from Maven Central while training.yml's
       # jobs do too, and Central answers 429 (Too Many Requests). Starts from training.yml's caches.
       - uses: actions/cache@v4
+        if: steps.maven.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-pages-${{ hashFiles('training/toolchain.json', 'training/shared/**') }}
+          key: gradle-pages-${{ hashFiles('training/templates/toolchain.json', 'training/templates/shared/**', 'training/templates/lib/gradle/**') }}
           restore-keys: |
             gradle-pages-
             gradle-apidocs-
@@ -44,20 +112,26 @@ jobs:
       # Serve the pinned GompeiLib at frc190code.com/maven (GompeiLib.json points there), so
       # students' laptops can build training repos without a GitHub token.
       - name: Build GompeiLib Maven repo
+        if: steps.maven.outputs.cache-hit != 'true'
         run: |
           npm run training -- gompeilib
-          rm -rf static/maven && cp -r training/.generated/maven static/maven
+          rm -rf static/maven && cp -r training/templates/.generated/maven static/maven
       # Pinned, self-hosted API docs at frc190code.com/apidocs (the /api page, lesson links, the
       # IDE's Docs tab). Writes static/apidocs.
       - name: Build API docs
+        if: steps.maven.outputs.cache-hit != 'true'
         run: npm run training -- apidocs
       # The Linux package as an apt repo at frc190code.com/apt (see platform/README.md). Needs the
-      # APT_SIGNING_KEY secret (an armored GPG private key); skipped until it exists.
+      # APT_SIGNING_KEY secret (an armored GPG private key); skipped until it exists. Its version
+      # (1.0.<commit count>) now only moves when the package's inputs change, so `apt upgrade` on the
+      # servers only sees a new version when there is something new in it.
       - uses: subosito/flutter-action@v2
+        if: steps.apt.outputs.cache-hit != 'true' || steps.pathplanner.outputs.cache-hit != 'true'
         with:
-          flutter-version: 3.41.9  # the desktop app's Flutter; same as training.yml
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - name: Build the app for the Linux package
+        if: steps.apt.outputs.cache-hit != 'true'
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
         run: |
@@ -69,6 +143,7 @@ jobs:
           flutter build linux --release --build-name="$version" --dart-define=APP_VERSION="$version"
           echo "APP_BUNDLE=$PWD/build/linux/x64/release/bundle" >> "$GITHUB_ENV"
       - name: Build the apt repo
+        if: steps.apt.outputs.cache-hit != 'true'
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
         run: |
@@ -84,21 +159,26 @@ jobs:
       # PathPlanner for the browser at frc190code.com/pathplanner (the IDE's PathPlanner pane;
       # platform/pathplanner-web/build.sh). The site offers it when static/pathplanner exists.
       - name: Build PathPlanner for the web
+        if: steps.pathplanner.outputs.cache-hit != 'true'
         run: |
           platform/pathplanner-web/build.sh
           rm -rf static/pathplanner && cp -r platform/pathplanner-web/dist static/pathplanner
       # Elastic at frc190code.com/elastic (the IDE's dashboard pane; platform/elastic-web/build.sh).
       - name: Add Elastic for the web
+        if: steps.elastic.outputs.cache-hit != 'true'
         run: |
           platform/elastic-web/build.sh
           rm -rf static/elastic && cp -r platform/elastic-web/dist static/elastic
-      # frc190code.com/playground: the Java compiler for runnable snippets takes minutes to build, and only changes with its pin.
+      # frc190code.com/playground. When its kit changes but not the compiler pin, this restores the
+      # compiler (it takes minutes to build) and rebuilds only the kit.
       - uses: actions/cache@v4
         id: playground
+        if: steps.playground-dist.outputs.cache-hit != 'true'
         with:
           path: platform/java-playground/dist
-          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json') }}
+          key: java-playground-${{ hashFiles('platform/java-playground/build.sh', 'training/toolchain.json', 'training/templates/toolchain.json') }}
       - name: Build the Java playground
+        if: steps.playground-dist.outputs.cache-hit != 'true'
         run: platform/java-playground/build.sh ${{ steps.playground.outputs.cache-hit == 'true' && '--kit' || '' }}
       - name: Copy the Java playground into the site
         run: rm -rf static/playground && cp -r platform/java-playground/dist static/playground

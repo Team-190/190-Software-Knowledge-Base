@@ -3,8 +3,8 @@
 #   npm run training -- gompeilib && npm run training -- build
 #   docker build -f platform/runner-image/Dockerfile -t ghcr.io/team-190/frc190-training-runner .
 #
-# JDK_VERSION comes from training/toolchain.json (wpilib.java) and the CODE_SERVER_* / JAVA_EXT_* /
-# JAVA_DEBUG_EXT_* args from its "vscode" block; CI passes them as build args (the defaults below
+# JDK_VERSION comes from training/templates/toolchain.json (wpilib.java) and the CODE_SERVER_* / JAVA_EXT_* /
+# JAVA_DEBUG_EXT_* args from training/toolchain.json "vscode" block; CI passes them as build args (the defaults below
 # must match).
 ARG JDK_VERSION=25
 
@@ -58,15 +58,15 @@ ENV GRADLE_USER_HOME=/home/runner/.gradle \
     JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=40"
 # The pinned GompeiLib, as a local Maven repo every build sees (the sandbox has no internet, so
 # it can't reach frc190code.com/maven).
-COPY --chown=runner:runner training/.generated/maven /opt/frc190/maven
-COPY --chown=runner:runner training/shared/gradle/local-maven.init.gradle /home/runner/.gradle/init.d/frc190-local-maven.gradle
+COPY --chown=runner:runner training/templates/.generated/maven /opt/frc190/maven
+COPY --chown=runner:runner training/templates/shared/gradle/local-maven.init.gradle /home/runner/.gradle/init.d/frc190-local-maven.gradle
 # Headless sim + halsim_ws for repos that don't handle FRC190_PLATFORM_SIM themselves (team repos).
-COPY --chown=runner:runner training/shared/gradle/platform-sim.init.gradle /home/runner/.gradle/init.d/frc190-platform-sim.gradle
+COPY --chown=runner:runner platform/runner-image/gradle/platform-sim.init.gradle /home/runner/.gradle/init.d/frc190-platform-sim.gradle
 # Keeps the language server's import from seeing a build's generated sources twice (see the file).
-COPY --chown=runner:runner training/shared/gradle/ide.init.gradle /home/runner/.gradle/init.d/frc190-ide.gradle
+COPY --chown=runner:runner platform/runner-image/gradle/ide.init.gradle /home/runner/.gradle/init.d/frc190-ide.gradle
 # `build` without the robot-side (SystemCore/roboRIO) libraries a deploy needs (see the file): the
 # warm-up below doesn't cache them, so ./gradlew build in the terminal works offline.
-COPY --chown=runner:runner training/shared/gradle/skip-deploy-deps.init.gradle /home/runner/.gradle/init.d/frc190-skip-deploy-deps.gradle
+COPY --chown=runner:runner platform/runner-image/gradle/skip-deploy-deps.init.gradle /home/runner/.gradle/init.d/frc190-skip-deploy-deps.gradle
 ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 
 # Pre-warm the Gradle cache with every course's final snapshot so student containers can build
@@ -77,8 +77,8 @@ ENV FRC190_LOCAL_MAVEN=/opt/frc190/maven
 # frc190DownloadSources also caches each library's -sources.jar, which the language server attaches
 # so students can open WPILib, vendor and GompeiLib classes as real code (not decompiled).
 # retry: these downloads hit many vendors' Maven servers, and one brief outage would fail the build.
-COPY --chown=runner:runner training/shared/gradle/download-sources.init.gradle /tmp/download-sources.init.gradle
-COPY --chown=runner:runner training/.generated /tmp/warm
+COPY --chown=runner:runner platform/runner-image/gradle/download-sources.init.gradle /tmp/download-sources.init.gradle
+COPY --chown=runner:runner training/templates/.generated /tmp/warm
 RUN set -e; retry() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }; \
     for d in /tmp/warm/*/final; do \
       cd "$d"; \
@@ -134,7 +134,7 @@ USER runner
 COPY platform/runner-image/jdtls-launch.sh /opt/frc190/jdtls-launch.sh
 # Every build offline from here on, also ./gradlew typed in the IDE's terminal (the warm-up above
 # needed the network).
-COPY --chown=runner:runner training/shared/gradle/offline.init.gradle /home/runner/.gradle/init.d/frc190-offline.gradle
+COPY --chown=runner:runner platform/runner-image/gradle/offline.init.gradle /home/runner/.gradle/init.d/frc190-offline.gradle
 # VS Code's settings and the Java extension's caches, per student and project (mounted by the server).
 RUN mkdir -p /home/runner/.local/share/code-server
 

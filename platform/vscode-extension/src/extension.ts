@@ -12,7 +12,7 @@ import { trackActivity } from './activity';
 type ToolId = 'ds' | 'ascope' | 'elastic' | 'pathplanner' | 'docs';
 type Diagnostic = { file: string; line: number; column: number; severity: 'error' | 'warning'; message: string };
 /** A waiting update PR: build files (toolchain) or the lesson files the student hasn't changed. */
-type Update = { url: string; title: string; kind?: 'toolchain' | 'lessons' };
+type Update = { url: string; title: string; kind?: 'toolchain' | 'lessons' | 'courses' };
 type Hello = {
   type: 'hello';
   project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string };
@@ -380,9 +380,11 @@ export function activate(context: vscode.ExtensionContext): void {
     shownUpdate = update.url;
     const what = update.title.replace(/^Update toolchain:?\s*/, '');
     const message =
-      update.kind === 'lessons'
-        ? 'Updated lesson files are ready for your project. Only files you have not changed are replaced.'
-        : `A toolchain update is ready for your project (${what}). It changes only build files.`;
+      update.kind === 'courses'
+        ? 'The lessons changed: an update for your courses is ready. Your own code is kept; the rest is merged in.'
+        : update.kind === 'lessons'
+          ? 'Updated lesson files are ready for your project. Only files you have not changed are replaced.'
+          : `A toolchain update is ready for your project (${what}). It changes only build files.`;
     void vscode.window
       .showInformationMessage(message, 'Apply', 'What changes?')
       .then((a) => {
