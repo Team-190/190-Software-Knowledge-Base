@@ -154,17 +154,17 @@
           "type": "point",
           "member": "method-summary-table-tab1",
           "label": "Static Methods",
-          "say": "No friendly constructor here, so look for a static method that makes one. There's a `builder()`."
+          "say": "No friendly constructor here, so look for a static method that makes one. There's a `builder(...)`."
         },
         {
           "type": "point",
-          "member": "builder()",
-          "label": "builder()",
-          "say": "`builder()` returns a `Gains.GainsBuilder`. That return type is a link: the builder has its own page."
+          "member": "builder(O,Q,D)",
+          "label": "builder(...)",
+          "say": "`builder(...)` takes the units the gains work in, and returns a `Gains.Builder`. That return type is a link: the builder has its own page."
         },
         {
           "type": "follow",
-          "ref": "Gains.GainsBuilder",
+          "ref": "Gains.Builder",
           "say": "Following the link opens the builder's page."
         },
         {
@@ -175,14 +175,14 @@
         },
         {
           "type": "read",
-          "signature": "public Gains.GainsBuilder withKP(double kP)",
+          "signature": "public Gains.Builder<O,Q,D> withKP(Per<O,Q> kP)",
           "parts": [
             { "text": "public", "label": "anyone can call it" },
-            { "text": "Gains.GainsBuilder", "label": "returns the builder again, so calls can chain" },
+            { "text": "Gains.Builder<O,Q,D>", "label": "returns the builder again, so calls can chain" },
             { "text": "withKP", "label": "sets one value, by name" },
-            { "text": "(double kP)", "label": "the value to set" }
+            { "text": "(Per<O,Q> kP)", "label": "the value to set, with its unit: output per controlled unit" }
           ],
-          "say": "Each `with...` hands the builder back, so you chain them: start with `builder()`, call the `with...` methods for the values you have, and finish with `build()`."
+          "say": "Each `with...` hands the builder back, so you chain them: start with `builder(...)`, call the `with...` methods for the values you have, and finish with `build()`. The values have units, so a volts gain can't end up where amps belong."
         }
       ]
     }

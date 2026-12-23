@@ -31,7 +31,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import WebSocket from 'ws';
 import { githubConfigured, loadConfig, type Config } from './config.js';
-import { loadCourses, snapshotBranch } from './courses.js';
+import { loadCourses, loadRepos, snapshotBranch } from './courses.js';
 import { GitHub } from './github.js';
 import { courseRuntime } from './projects.js';
 import { HALSIM_PATH, HALSIM_PORT, NT4_PORT, Runner, type RunnerEvent, type Session } from './runner.js';
@@ -105,10 +105,15 @@ async function prepareTemplate(): Promise<void> {
   const course = loadCourses(config.TRAINING_DIR).get(courseId);
   if (!course) throw new Error(`no course ${courseId} in ${config.TRAINING_DIR}`);
   if (!githubConfigured(config)) throw new Error('GitHub is not set up on this server: pass --from <dir> with a project to use');
-  const url = await new GitHub(config).authedUrl(course.templateRepo);
-  const branch = lessonId ? snapshotBranch(lessonId) : 'main';
-  console.log(`Cloning ${course.templateRepo} (${branch})…`);
-  await exec('git', ['clone', '--quiet', '--depth', '1', '--branch', branch, url, template]);
+  // Snapshot branches hold one course folder each; main holds every course, so take its folder.
+  const { template: templateRepo } = loadRepos(config.TRAINING_DIR);
+  const url = await new GitHub(config).authedUrl(templateRepo);
+  const branch = lessonId ? snapshotBranch(course, lessonId) : 'main';
+  console.log(`Cloning ${templateRepo} (${branch})…`);
+  const clone = path.join(ROOT, 'clone');
+  await exec('git', ['clone', '--quiet', '--depth', '1', '--branch', branch, url, clone]);
+  await fs.rename(path.join(clone, course.folder), template);
+  await fs.rm(clone, { recursive: true, force: true });
 }
 
 // ---- measurements -------------------------------------------------------------------------------

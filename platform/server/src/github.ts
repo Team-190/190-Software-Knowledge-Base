@@ -2,19 +2,7 @@ import fs from 'node:fs';
 import { App } from '@octokit/app';
 import { Octokit } from '@octokit/rest';
 import type { Config } from './config.js';
-import {
-  STAMP_PATH,
-  TOOLCHAIN_BRANCH,
-  UPDATE_BRANCH_PREFIX,
-  parseStamp,
-  type ToolchainFile,
-  type ToolchainHost,
-  type UpdatePr,
-} from './toolchain-updates.js';
-import { LESSON_BRANCH_PREFIX, LESSON_STAMP_PATH, parseLessonStamp, type LessonHost, type Tree } from './lesson-updates.js';
-
-/** Toolchain- and lesson-update PRs on student repos, through one GitHub client. */
-export type UpdateHost = ToolchainHost & LessonHost;
+import { isOurPr, type Tree, type UpdateHost, type UpdatePr } from './updates.js';
 
 export type GitHubUser = { id: number; login: string; name: string | null };
 
@@ -193,9 +181,9 @@ export class GitHub {
     return fullName;
   }
 
-  /** Reads template toolchains and opens/merges update PRs on student repos (toolchain-updates.ts). */
-  async toolchainHost(): Promise<UpdateHost> {
-    return octokitToolchainHost(await this.octokit(), this.config.GITHUB_ORG);
+  /** Reads the template and student repos and opens/merges update PRs on them (updates.ts). */
+  async updateHost(): Promise<UpdateHost> {
+    return octokitUpdateHost(await this.octokit(), this.config.GITHUB_ORG);
   }
 
   /** Lists students' training repos (topic training-student), most recently pushed first. */
@@ -365,35 +353,24 @@ export function noreplyEmail(user: GitHubUser): string {
 }
 
 /**
- * ToolchainHost and LessonHost on the GitHub API (toolchain-updates.ts, lesson-updates.ts). Uses the Git Data API so nothing is
- * cloned: blobs are copied from the template into the student repo, then one commit on top of main.
+ * UpdateHost on the GitHub API (updates.ts). Uses the Git Data API so nothing is cloned: one
+ * commit with the merged files on top of the student's main.
  */
-export function octokitToolchainHost(gh: Octokit, org: string): UpdateHost {
+export function octokitUpdateHost(gh: Octokit, org: string): UpdateHost {
   const split = (full: string) => {
     const [owner, repo] = full.includes('/') ? full.split('/') : [org, full];
     return { owner, repo };
   };
-  const mainTree = async (repo: string) => {
-    const { data: ref } = await gh.rest.git.getRef({ owner: org, repo, ref: 'heads/main' });
-    const { data: commit } = await gh.rest.git.getCommit({ owner: org, repo, commit_sha: ref.object.sha });
-    const { data: tree } = await gh.rest.git.getTree({ owner: org, repo, tree_sha: commit.tree.sha, recursive: 'true' });
+  const mainTree = async (full: string) => {
+    const { owner, repo } = split(full);
+    const { data: ref } = await gh.rest.git.getRef({ owner, repo, ref: 'heads/main' });
+    const { data: commit } = await gh.rest.git.getCommit({ owner, repo, commit_sha: ref.object.sha });
+    const { data: tree } = await gh.rest.git.getTree({ owner, repo, tree_sha: commit.tree.sha, recursive: 'true' });
     return { commitSha: ref.object.sha, treeSha: commit.tree.sha, entries: tree.tree };
   };
   type Entry = { path?: string; type?: string; sha?: string; mode?: string };
   const toTree = (entries: Entry[]): Tree =>
     new Map(entries.filter((e) => e.type === 'blob' && e.path && e.sha).map((e) => [e.path!, { sha: e.sha!, mode: e.mode ?? '100644' }]));
-  const treeAt = async (owner: string, repo: string, treeSha: string) =>
-    toTree((await gh.rest.git.getTree({ owner, repo, tree_sha: treeSha, recursive: 'true' })).data.tree);
-  const readText = async (owner: string, repo: string, filePath: string, ref?: string) => {
-    try {
-      const { data } = await gh.rest.repos.getContent({ owner, repo, path: filePath, ...(ref ? { ref } : {}) });
-      if (Array.isArray(data) || data.type !== 'file') return undefined;
-      return Buffer.from((data as { content: string }).content, 'base64').toString('utf8');
-    } catch (err) {
-      if ((err as { status?: number }).status === 404) return undefined;
-      throw err;
-    }
-  };
   const toPr = (p: { number: number; head: { ref: string }; html_url: string; title: string }): UpdatePr => ({
     number: p.number,
     branch: p.head.ref,
@@ -402,28 +379,6 @@ export function octokitToolchainHost(gh: Octokit, org: string): UpdateHost {
   });
 
   return {
-    async readToolchainBranch(template) {
-      const { owner, repo } = split(template);
-      let sha: string;
-      try {
-        sha = (await gh.rest.git.getRef({ owner, repo, ref: `heads/${TOOLCHAIN_BRANCH}` })).data.object.sha;
-      } catch (err) {
-        if ((err as { status?: number }).status === 404) return undefined;
-        throw err;
-      }
-      const { data: commit } = await gh.rest.git.getCommit({ owner, repo, commit_sha: sha });
-      const { data: tree } = await gh.rest.git.getTree({ owner, repo, tree_sha: commit.tree.sha, recursive: 'true' });
-      const files: ToolchainFile[] = [];
-      for (const e of tree.tree) {
-        if (e.type !== 'blob' || !e.path || !e.sha) continue;
-        const { data: blob } = await gh.rest.git.getBlob({ owner, repo, file_sha: e.sha });
-        files.push({ path: e.path, mode: e.mode === '100755' ? '100755' : '100644', content: Buffer.from(blob.content, 'base64') });
-      }
-      const stamp = parseStamp(files.find((f) => f.path === STAMP_PATH)?.content.toString('utf8'));
-      if (!stamp) throw new Error(`${template}@${TOOLCHAIN_BRANCH} has no valid ${STAMP_PATH}`);
-      return { stamp, files };
-    },
-
     async listStudentRepoNames(prefix) {
       const repos = await gh.paginate(gh.rest.repos.listForOrg, { org, per_page: 100 });
       return repos
@@ -432,19 +387,24 @@ export function octokitToolchainHost(gh: Octokit, org: string): UpdateHost {
         .sort();
     },
 
-    async readStamp(repo) {
-      return parseStamp(await readText(org, repo, STAMP_PATH, 'main'));
+    async readMain(repo) {
+      try {
+        return toTree((await mainTree(repo)).entries);
+      } catch (err) {
+        if ((err as { status?: number }).status === 404 || (err as { status?: number }).status === 409) return new Map(); // no main yet (empty repo)
+        throw err;
+      }
     },
 
-    async listPaths(repo, prefix) {
-      const { entries } = await mainTree(repo);
-      return entries.filter((e) => e.type === 'blob' && e.path?.startsWith(prefix)).map((e) => e.path!);
+    async readBlob(full, sha) {
+      const { owner, repo } = split(full);
+      const { data } = await gh.rest.git.getBlob({ owner, repo, file_sha: sha });
+      return Buffer.from(data.content, 'base64');
     },
 
     async listUpdatePrs(repo) {
       const prs = await gh.paginate(gh.rest.pulls.list, { owner: org, repo, state: 'open', per_page: 100 });
-      const ours = (ref: string) => ref.startsWith(UPDATE_BRANCH_PREFIX) || ref.startsWith(LESSON_BRANCH_PREFIX);
-      return prs.filter((p) => ours(p.head.ref) && p.head.repo?.full_name === `${org}/${repo}`).map(toPr);
+      return prs.filter((p) => isOurPr(p.head.ref) && p.head.repo?.full_name === `${org}/${repo}`).map(toPr);
     },
 
     async closeUpdatePr(repo, pr) {
@@ -479,47 +439,6 @@ export function octokitToolchainHost(gh: Octokit, org: string): UpdateHost {
       }
       const { data: pr } = await gh.rest.pulls.create({ owner: org, repo, base: 'main', head: o.branch, title: o.title, body: o.body });
       return toPr(pr);
-    },
-
-    async readTemplate(template) {
-      const { owner, repo } = split(template);
-      const tree = async (branch: string) => {
-        try {
-          const { data: ref } = await gh.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-          const { data: commit } = await gh.rest.git.getCommit({ owner, repo, commit_sha: ref.object.sha });
-          return { commit: ref.object.sha, files: await treeAt(owner, repo, commit.tree.sha) };
-        } catch (err) {
-          if ((err as { status?: number }).status === 404) return undefined;
-          throw err;
-        }
-      };
-      const main = await tree('main');
-      if (!main) return undefined;
-      const tc = await tree(TOOLCHAIN_BRANCH);
-      return { ...main, toolchainPaths: new Set(tc?.files.keys() ?? []) };
-    },
-
-    async readMain(repo) {
-      const { entries } = await mainTree(repo);
-      return toTree(entries);
-    },
-
-    async readRootTree(repo) {
-      // Commits come newest first: the last page of one-per-page is the first commit.
-      const first = await gh.rest.repos.listCommits({ owner: org, repo, sha: 'main', per_page: 1 });
-      const last = /[?&]page=(\d+)>; rel="last"/.exec(first.headers.link ?? '');
-      const root = last ? (await gh.rest.repos.listCommits({ owner: org, repo, sha: 'main', per_page: 1, page: Number(last[1]) })).data[0] : first.data[0];
-      return treeAt(org, repo, root.commit.tree.sha);
-    },
-
-    async readLessonStamp(repo) {
-      return parseLessonStamp(await readText(org, repo, LESSON_STAMP_PATH, 'main'));
-    },
-
-    async readBlob(template, sha) {
-      const { owner, repo } = split(template);
-      const { data } = await gh.rest.git.getBlob({ owner, repo, file_sha: sha });
-      return Buffer.from(data.content, 'base64');
     },
 
     async mergeUpdatePr(repo, pr) {

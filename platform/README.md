@@ -36,7 +36,8 @@ browser ──https/wss──▶ Cloudflare Tunnel ──▶ server (Fastify, :8
 | `stack/` | `start.sh` / `stop.sh`: bring the compose stack up and down. Shared by the Linux package and the Windows WSL distro. |
 | `branding/` | The server logo and the icons made from it (`make-icons.sh`): the `.exe`, `.msi`, and `.deb` all use them. |
 | `windows/` | The Windows installer: `frc190-training.exe` (launcher, Go: the startup task and the app's helper), the WSL2 distro (`rootfs/`), and the `.msi` (`installer/`). |
-| `../training/` | Course projects, the WPILib version manifest, and the snapshot/publish tool. |
+| `../training/templates/` | **Submodule: `Team-190/training-templates`** (private). Every course's robot code (`courses/<course>`), shared season lesson text (`seasons/`), build files (`shared/`), GompeiLib (`lib/`), the WPILib/vendordep manifest (`toolchain.json`), and the snapshot/publish tool (`scripts/training.mjs`). The submodule pointer is the pin: the site builds and publishes exactly that commit. |
+| `../training/toolchain.json` | Versions of the IDE's own tools (code-server, AdvantageScope, PathPlanner, Elastic, the playground). |
 
 ## First-time setup on the server
 
@@ -229,64 +230,77 @@ writes `platform/windows/out/`; the app is built on Windows (`flutter build wind
 `platform/windows/installer/Package.wxs` and the windows-installer job in
 `.github/workflows/training.yml`).
 
-## Updating WPILib
+## Courses, templates and student repos
 
-Everything version-related lives in `training/toolchain.json`.
+The robots and lessons live in **`Team-190/training-templates`**, checked out here as the
+`training/templates` submodule. It holds every course and one pinned GompeiLib (`lib/`, pulled with
+its **Pull GompeiLib** workflow like any robot repo) and one pinned WPILib (`toolchain.json`). Each
+course has its own CI job there (it runs only when that course, or something every course uses,
+changes: check, lesson tests, a headless sim run). On `main`, its CI opens a PR here bumping the
+submodule (`training-templates` branch; needs the `SITE_PR_TOKEN` secret there). Merging that PR is
+how a change reaches students: the site's CI then
 
-```bash
-npm run training -- bump 2027.0.0-beta-1 --year 2027_beta1   # edits the manifest, re-syncs vendordeps, compiles every lesson
-```
+1. builds the site from that commit's lesson text,
+2. rebuilds the runner image when its dependencies changed (students build offline),
+3. publishes (`publish-templates` job, `npm run training -- publish`) to
+   - **`Team-190/training-student`**: the one template. `main` has a folder per course at its first
+     lesson; `snapshots/<course>/<lesson>-start` branches hold each lesson's starting point (reset a
+     file, jump to a lesson). Publishing is deterministic, so an unchanged lesson keeps its commit.
+   - **`Team-190/training-solutions`** (mentors only): every course finished.
 
-Fix any compile errors the bump reveals in `training/<course>/`. The lesson pages pull their code from
-those same files, so they update too. Then open a PR. On merge, CI:
+Each student has **one repo, `Team-190/student-<login>`**, made from the template. Each course is a
+standalone Gradle project in its own folder, which the IDE opens on its own (a sparse checkout of that
+folder). `<course>/.frc190/source.json` records the training-templates commit and lesson the folder
+came from; `<course>/.frc190/progress.json` the lessons passed.
 
-1. compiles every lesson snapshot,
-2. force-pushes fresh snapshots to the template repos, plus a `toolchain` branch holding only the
-   toolchain files and `.frc190/toolchain.json` (a stamp with a fingerprint of those files),
-3. rebuilds the runner image with the new Gradle cache (a bump changes its dependency hash).
+### Update PRs
 
-New student repos start on the new toolchain. **Existing ones get a PR**: the `toolchain` push reaches
-the server's webhook, which compares each student repo's `.frc190/toolchain.json` with the template's
-and, where they differ, opens a PR (branch `toolchain-update/<fingerprint>`) that changes only
-`build.gradle`, `settings.gradle`, the Gradle wrapper, `vendordeps/` and `.wpilib/`. It closes an older
-update PR first, so each repo has at most one. Students see a notification in the IDE with **Apply**
-(the server saves their work, merges the PR and pulls it); mentors can also merge on GitHub. The
-server also checks every repo 30 s after it starts (`TOOLCHAIN_UPDATES_ON_START`).
+When a new commit is published, **each student repo gets one PR** (branch `update/<commit>`, title
+**Update your training courses**) bringing every course folder up to it (`server/src/updates.ts`).
+For each folder, the server works out the folder's lesson snapshot at its old commit (what the
+student started from) and at the new one, then per file:
 
-Mentors can run or preview it by hand (signed in to the site, from the browser console):
+- the student never changed it: it takes the new version (or is deleted, if the lessons dropped it);
+- both changed it: a line-by-line three-way merge. Where a change overlaps the student's own lines,
+  **their lines are kept** and the PR shows what changed there (in the lesson, and in the finished
+  code) for them to do by hand with a mentor;
+- only the student changed it: it stays as it is.
+
+This one PR covers build files, WPILib, GompeiLib, lesson stubs and lesson tests alike. It replaces
+the older toolchain-update and lesson-update PRs (the server closes any still open). Students see a
+notification in the IDE with **Apply** (the server saves their work, works the PR out again so edits
+made since are kept, merges it and pulls it); mentors can merge it on GitHub. The server keeps a
+mirror of training-templates in `<STATE_DIR>/training-templates` to compute old snapshots, and only
+uses commits on its `main` (a student could edit `source.json`).
+
+**The update check** runs in the server 30 s after start and every `UPDATE_CHECK_MINUTES` (10): it pulls
+any student repo that moved on GitHub into its open workspaces (a laptop push, a merged PR) and opens
+update PRs on repos behind the template. Webhooks do the same at once; the check catches what they
+miss. Mentors can run or preview it (signed in to the site, from the browser console):
 
 ```js
-await fetch('https://api.frc190code.com/api/mentor/toolchain-updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
-// drop dryRun=1 to open the PRs; add &course=horse for one course; GET shows the last run
+await fetch('https://api.frc190code.com/api/mentor/updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
+// drop dryRun=1 to open the PRs; add &repo=student-alice for one repo; GET shows the last run
 ```
 
 This needs the App's **Pull requests: read and write** permission. An App created before it was added
 lacks it: the setup page says so and links to where to add and accept it.
 
-### Lesson updates
+### After a server update
 
-Lesson changes (a reworded TODO, a moved method, new lesson tests) reach existing student repos the
-same way. When CI republishes a template's `main`, the webhook (and the 30 s startup check) opens a PR
-(branch `lesson-update/<template commit>`, title **Update lesson files**) on every student repo that
-has a lesson file **the student hasn't changed** and the template has. A file counts as unchanged when
-it still matches what the repo started with: its first commit, or the versions the last merged lesson
-update recorded in `.frc190/lessons.json`. Files the student edited are left alone and listed in the
-PR. Toolchain files and `.frc190/` are never touched (toolchain updates own them). Students get the
-same **Apply** notification; Apply works the PR out again first, so edits made since it opened are kept.
+When the server starts as a new version (a new server build or runner image), **every student
+environment starts over from GitHub** (`server/src/environments.ts`): unsaved work in each working
+copy is pushed to a `rescue/<time>` branch of its repo first, then the working copies, the VS Code
+data and the sandboxes are removed and every project is cloned again in the background, four at a
+time. A working copy whose rescue push fails (offline) is **kept** as it is, logged, and listed at
+`GET /api/mentor/environment-reset`. Logs and activity are kept.
 
-A partial update can leave a lesson test that no longer compiles: it calls something that changed in a
-file the student had already edited. **Check my lesson** builds with `-Plesson=<id>`, and then the
-templates' `build.gradle` compiles only that lesson's tagged tests, the untagged helpers and the
-classes they name, so one stale test only breaks its own lesson's check. A stale *helper* still breaks
-every check; then reset the file to its lesson start, or make the change by hand. Preview before
-publishing a big lesson change:
+### Updating WPILib or GompeiLib
 
-```js
-await fetch('https://api.frc190code.com/api/mentor/lesson-updates?dryRun=1', { method: 'POST', credentials: 'include' }).then((r) => r.json())
-// drop dryRun=1 to open the PRs; add &course=horse for one course; GET shows the last run
-```
-
-Then on the server: `docker pull ghcr.io/team-190/frc190-training-runner:latest`.
+In training-templates: `toolchain.json` has the WPILib and vendordep versions; `lib/` is GompeiLib
+(its Pull GompeiLib workflow updates it). Change them in a PR there, fix what the course jobs report
+in `courses/<course>/`, merge, then merge the submodule-bump PR here. The update PRs carry the change
+to existing student repos.
 
 ## Load test (sizing the server)
 
@@ -370,7 +384,7 @@ with an `https` API_ORIGIN.
   when it's built (weekly in CI): a branch that adds a new dependency won't build until the next
   image. To simulate, set the robot type to a sim one in the code (e.g. `RobotConfig.ROBOT`), as in
   WPILib VS Code; the server makes the sim headless with halsim_ws
-  (`training/shared/gradle/platform-sim.init.gradle`). Adding a repo: add it to
+  (`platform/runner-image/gradle/platform-sim.init.gradle`). Adding a repo: add it to
   `team-repos.json` (with its JDK: 17 for WPILib 2025/2026, 25 for 2027, and simulate task) and
   rebuild the runner image. The setup page warns if the App can't see a listed repo.
 
@@ -496,7 +510,7 @@ code a lesson teaches is wrapped in a student block:
 - Block ids are lesson ids from course.json. A course.json lesson has `id`, `doc`, and `unit` (the
   sidebar group). Code shared between robots uses `shared-*` ids, with page text in
   `training/rebuilt_2026/shared-lessons.yml` (listed in course.json `sharedLessons`).
-- Page text lives in `training/<course>/lessons.yml` (idea, steps, escalating hints, check, quiz).
+- Page text lives in `courses/<course>/lessons.yml` in training-templates (idea, steps, escalating hints, check, quiz).
   `npm run training -- pages <course>` writes the MDX pages and the overview's lesson table. Pages
   show only the starter view of the code (`<Todo>`), never the solution.
 - **One format, fading guidance.** Every lesson page has the same layout: the idea, the task as
@@ -548,7 +562,7 @@ code a lesson teaches is wrapped in a student block:
     answer passes. Other correct answers live in `<course>/alternates/<lesson>/*.patch`, and `tests`
     requires them to pass too. A lesson whose effect only shows after a later one is checked by that
     lesson's tests (for example, align fixes show only once all four align lessons are done).
-  - `training/shared/test-support/` (copied into those tracks' snapshots) has `LessonTest` (HAL
+  - `shared/test-support/` in training-templates (copied into those tracks' snapshots) has `LessonTest` (HAL
     started, sim time paused, the scheduler and Driver Station reset before each test; `enable`,
     `loops`, `seconds`), `SimRobot` (one shared `Robot`), `Peek` (private fields and static
     methods), `Pretend` (reloads `first.robot.*` as another robot type, or as real hardware),
@@ -562,15 +576,15 @@ code a lesson teaches is wrapped in a student block:
     When everything passes, the server records the lesson in `.frc190/progress.json`, committed with
     the student's work, and the page shows ✓.
 - **An AdvantageScope layout for each lesson with code to write**, in
-  `training/<course>/ascope/<lesson id>.json` (every robot). The IDE's AdvantageScope pane
+  `courses/<course>/ascope/<lesson id>.json` (every robot). The IDE's AdvantageScope pane
   switches to it when the student opens that lesson, once: after that the arrangement is theirs.
   - The file is AdvantageScope's own **File > Export Layout** (desktop), so build it there: open a sim
     log of the lesson's finished code (or connect to the sim), arrange the tabs, export.
   - Show what the student's code just changed, using keys that exist **once that lesson is done**:
     later lessons' blocks are still TODOs then (in unit 1 the drive doesn't move yet). List them with
-    `node training/tools/sim-smoke.mjs <copy of training/.generated/<course>/<next lesson>-start> --list .`
+    `node tools/sim-smoke.mjs <copy of .generated/<course>/<next lesson>-start> --list .` (in training-templates)
   - Turnover, DoomSpiral, Poot, Redundancy and StackUp's layouts are generated:
-    `python3 training/tools/ascope_layouts.py <course> <topics.txt>` writes them all and checks every
+    `python3 tools/ascope_layouts.py <course> <topics.txt>` writes them all and checks every
     key and type against a topic list (`sim-smoke.mjs .generated/<course>/final --list .`). Edit the
     script, not the JSON. Keys come from `final`, so a layout can show a mechanism before the lesson
     that wires it in (it stays empty until then).
@@ -608,7 +622,7 @@ code a lesson teaches is wrapped in a student block:
   `inheritance`, `description`, `nested`, `fields`, `constructors`, `methods`, `inherited`,
   `details`, `search`, or a page `member` id). Keep demo examples to Foundations material.
 - The finished code goes only to the mentors' `solutionsRepo`.
-- Helpers for placing blocks: `training/tools/mark_student.py` (`mark`, `mark_body`, `mark_braced`,
+- Helpers for placing blocks: `tools/mark_student.py` (training-templates) (`mark`, `mark_body`, `mark_braced`,
   `mark_stmts`, `mark_parens`, `unmark`). After editing a ported robot's `final-src`, regenerate its
   `port-fixes.patch` (diff from a fresh `port_2k26.py` run) and check the re-port is identical.
 

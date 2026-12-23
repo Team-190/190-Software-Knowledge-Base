@@ -1,10 +1,10 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
-import horseCourse from './training/horse/course.json';
-import turnoverCourse from './training/turnover/course.json';
-import doomspiralCourse from './training/doomspiral/course.json';
-import stackupCourse from './training/stackup/course.json';
-import redundancyCourse from './training/redundancy/course.json';
-import pootCourse from './training/poot/course.json';
+import horseCourse from './training/templates/courses/horse/course.json';
+import turnoverCourse from './training/templates/courses/turnover/course.json';
+import doomspiralCourse from './training/templates/courses/doomspiral/course.json';
+import stackupCourse from './training/templates/courses/stackup/course.json';
+import redundancyCourse from './training/templates/courses/redundancy/course.json';
+import pootCourse from './training/templates/courses/poot/course.json';
 
 /** A robot track's sidebar: its overview page, then one category per `unit` in course.json. */
 function robotTrack(label: string, dir: string, course: {lessons: {doc: string; unit?: string}[]}) {

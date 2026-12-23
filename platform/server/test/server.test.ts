@@ -35,8 +35,11 @@ function fakeGitHub(): GitHub {
         git(tmp, 'init', '--quiet', '--bare', '--initial-branch=main', dir);
         const seed = fs.mkdtempSync(path.join(tmp, 'seed-'));
         git(tmp, 'clone', '--quiet', dir, seed);
-        fs.mkdirSync(path.join(seed, 'src/main/java/first/robot'), { recursive: true });
-        fs.writeFileSync(path.join(seed, ROBOT), `// ${repo}\n`);
+        // One folder per course, like Team-190/training-student.
+        for (const folder of ['xrp', 'horse']) {
+          fs.mkdirSync(path.join(seed, folder, 'src/main/java/first/robot'), { recursive: true });
+          fs.writeFileSync(path.join(seed, folder, ROBOT), `// ${repo} ${folder}\n`);
+        }
         git(seed, 'add', '-A');
         git(seed, 'commit', '--quiet', '-m', 'template');
         git(seed, 'push', '--quiet', 'origin', 'HEAD:main');
@@ -54,12 +57,12 @@ function fakeGitHub(): GitHub {
     isOrgMember: async () => true,
     // Mentors are logins starting with "mentor" (taking someone off the team: see mentorTeam).
     isMentor: async (login: string) => login.startsWith('mentor') && !removedMentors.has(login),
-    // alice's xrp repo has an open toolchain-update PR.
-    async toolchainHost() {
+    // alice's repo has an open update PR.
+    async updateHost() {
       return {
         listUpdatePrs: async (repo: string) =>
-          repo === 'xrp-alice'
-            ? [{ number: 7, branch: 'toolchain-update/abcd1234', url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1' }]
+          repo === 'student-alice'
+            ? [{ number: 7, branch: 'update/abcd12345678', url: 'https://github.com/Team-190/student-alice/pull/7', title: 'Update your training courses' }]
             : [],
       };
     },
@@ -140,14 +143,14 @@ describe('server', () => {
     const cookies = cookieFor('alice', 1);
     const open = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
     expect(open.statusCode).toBe(200);
-    expect(open.json().repo).toBe('Team-190/xrp-alice');
+    expect(open.json().repo).toBe('Team-190/student-alice');
     expect(open.json().tree).toContainEqual({ path: ROBOT, writable: true });
 
     const put = await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'hi\n' } });
     expect(put.statusCode).toBe(200);
     const cp = await app.inject({ method: 'POST', url: '/api/workspaces/xrp/checkpoint', cookies, payload: { message: 'Lesson 4 done' } });
     expect(cp.json()).toMatchObject({ status: 'ok', committed: true });
-    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s|%ae', 'main')).toBe(
+    expect(git(path.join(tmp, 'github', 'student-alice.git'), 'log', '-1', '--format=%s|%ae', 'main')).toBe(
       'Lesson 4 done|1+alice@users.noreply.github.com',
     );
   });
@@ -176,7 +179,7 @@ describe('server', () => {
       { onInit: (ws) => ws.on('message', (d) => sent.push(JSON.parse(String(d)))) },
     );
     const ask = (req: object) => (fakeSession as unknown as { onControl: (r: object) => Promise<unknown> }).onControl({ id: 1, ...req });
-    const lesson = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/xrp/course.json'), 'utf8')).lessons[0].id;
+    const lesson = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/templates/courses/xrp/course.json'), 'utf8')).lessons[0].id;
     await ask({ type: 'lesson', lesson });
     await ask({ type: 'openTool', tool: 'elastic' });
     await expect(ask({ type: 'lesson', lesson: 'nope' })).rejects.toThrow(/not part of this project/);
@@ -219,7 +222,7 @@ describe('server', () => {
     await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies: cookieFor('alice', 1), payload: { path: ROBOT, content: 'alice secret\n' } });
     await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor('bob', 2) });
     const bob = await app.inject({ method: 'GET', url: `/api/workspaces/xrp/file?path=${ROBOT}`, cookies: cookieFor('bob', 2) });
-    expect(bob.json().content).toBe('// xrp-bob\n');
+    expect(bob.json().content).toBe('// student-bob xrp\n');
     const escape = await app.inject({ method: 'GET', url: `/api/workspaces/xrp/file?path=../../alice/xrp/${ROBOT}`, cookies: cookieFor('bob', 2) });
     expect(escape.statusCode).toBe(400);
   });
@@ -266,7 +269,7 @@ describe('server', () => {
     expect(open.statusCode).toBe(200);
     expect(await event).toEqual({ type: 'git', event: 'toolchain-update' });
     const status = await app.inject({ method: 'GET', url: '/api/workspaces/xrp/status', cookies });
-    expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/xrp-alice/pull/7', title: 'Update toolchain: 2027.0.0-beta-1', kind: 'toolchain' });
+    expect(status.json().toolchainUpdate).toEqual({ url: 'https://github.com/Team-190/student-alice/pull/7', title: 'Update your training courses', kind: 'courses' });
   });
 
   it('refuses a sign-in whose GitHub profile has no name', async () => {
@@ -316,7 +319,7 @@ describe('server', () => {
     await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
     await app.inject({ method: 'PUT', url: '/api/workspaces/xrp/file', cookies, payload: { path: ROBOT, content: 'unsaved edit\n' } });
     await app.close();
-    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Autosave before server restart');
+    expect(git(path.join(tmp, 'github', 'student-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Autosave before server restart');
   });
 
   it('reports what it is running', async () => {
@@ -396,7 +399,7 @@ describe('who is on, and signing people out', () => {
     expect((await kick({ ...local, origin: 'https://evil.example' })).statusCode).toBe(403);
     expect((await kick()).json()).toMatchObject({ ok: true, wasOn: true, saved: ['xrp'] });
     expect(ended).toEqual(['alice/xrp']);
-    expect(git(path.join(tmp, 'github', 'xrp-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Saved when a mentor signed you out');
+    expect(git(path.join(tmp, 'github', 'student-alice.git'), 'log', '-1', '--format=%s', 'main')).toBe('Saved when a mentor signed you out');
 
     expect((await admin.inject({ url: '/api/me', cookies })).json()).toEqual({ user: null });
     expect((await admin.inject({ url: '/setup/people', cookies: setupCookies })).json().people).toEqual([]);
@@ -422,7 +425,7 @@ describe("the mentors' page", () => {
         },
       },
     );
-  const xrpLesson = () => JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/xrp/course.json'), 'utf8')).lessons[0].id as string;
+  const xrpLesson = () => JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../training/templates/courses/xrp/course.json'), 'utf8')).lessons[0].id as string;
 
   afterEach(() => removedMentors.clear());
 
@@ -507,7 +510,7 @@ describe("the mentors' page", () => {
     const cookies = cookieFor('alice', 1);
     const lesson = xrpLesson();
     await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies });
-    const dir = path.join(tmp, 'workspaces', 'alice', 'xrp', '.frc190');
+    const dir = path.join(tmp, 'workspaces', 'alice', 'xrp', 'xrp', '.frc190');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'progress.json'), JSON.stringify({ passed: { [lesson]: '2026-12-20T18:00:00.000Z' } }));
     const overview = (await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('mentor-sam', 9, true) })).json();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type JSX } from 'react';
 import styles from './apidocs.module.css';
 
-/** A place on a javadoc page (see training/shared/apidocs/bridge.js), plus what to say about it. */
+/** A place on a javadoc page (see training/templates/shared/apidocs/bridge.js), plus what to say about it. */
 export type TourStep = {
   /** title, declaration, inheritance, description, nested, fields, constructors, methods,
    *  inherited, details, search, or member:<anchor> */

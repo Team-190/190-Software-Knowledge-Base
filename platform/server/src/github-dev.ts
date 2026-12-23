@@ -2,8 +2,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Config } from './config.js';
+import { loadRepos, templatesDir } from './courses.js';
 import type { GitHubUser } from './github.js';
-import type { UpdateHost } from './github.js';
+import type { UpdateHost } from './updates.js';
 
 /**
  * Stand-in for GitHub in local development (DEV_MODE=1): student "repos" are bare git repos under
@@ -34,7 +35,7 @@ export class DevGitHub {
   async authedUrl(fullName: string): Promise<string> {
     const repo = fullName.split('/')[1];
     const dir = path.join(this.root, `${repo}.git`);
-    if (!fs.existsSync(dir) && repo.endsWith('-template')) this.seedTemplate(repo, dir);
+    if (!fs.existsSync(dir) && fullName.toLowerCase() === loadRepos(this.config.TRAINING_DIR).template.toLowerCase()) this.seedTemplate(dir);
     if (!fs.existsSync(dir) && this.isTeamRepo(fullName)) {
       // Team robot repos are public: mirror the real one once, then it's all local.
       this.git(this.root, 'clone', '--quiet', '--bare', `https://github.com/${fullName}.git`, dir);
@@ -42,19 +43,16 @@ export class DevGitHub {
     return dir;
   }
 
-  /** Builds a template repo with snapshot branches, mirroring `npm run training -- publish`. */
-  private seedTemplate(repo: string, dir: string): void {
-    const course = fs
-      .readdirSync(this.config.TRAINING_DIR)
-      .find((c) => {
-        const f = path.join(this.config.TRAINING_DIR, c, 'course.json');
-        return fs.existsSync(f) && JSON.parse(fs.readFileSync(f, 'utf8')).templateRepo.endsWith(`/${repo}`);
-      });
-    if (!course) throw new Error(`no course uses template ${repo}`);
+  /** Builds the template (every course, with snapshot branches) the way CI's `npm run training -- publish` does. */
+  private seedTemplate(dir: string): void {
     this.git(this.root, 'init', '--quiet', '--bare', '--initial-branch=main', dir);
-    execFileSync('node', [path.join(this.config.TRAINING_DIR, 'scripts', 'training.mjs'), 'publish', course, '--remote', dir], {
-      stdio: 'inherit',
-    });
+    const solutions = path.join(this.root, 'training-solutions.git');
+    if (!fs.existsSync(solutions)) this.git(this.root, 'init', '--quiet', '--bare', '--initial-branch=main', solutions);
+    execFileSync(
+      'node',
+      [path.join(templatesDir(this.config.TRAINING_DIR), 'scripts', 'training.mjs'), 'publish', '--remote', dir, '--solutions-remote', solutions, '--allow-dirty'],
+      { stdio: 'inherit' },
+    );
   }
 
   private isTeamRepo(fullName: string): boolean {
@@ -104,11 +102,12 @@ export class DevGitHub {
     return `${this.config.GITHUB_ORG}/${repo}`;
   }
 
-  /** Local bare repos have no topics: every repo that isn't a template is a student's. */
+  /** Local bare repos have no topics: every repo named like a student's is one. */
   async listStudentRepos() {
+    const prefix = loadRepos(this.config.TRAINING_DIR).studentPrefix;
     return fs
       .readdirSync(this.root)
-      .filter((d) => d.endsWith('.git') && !d.includes('-template'))
+      .filter((d) => d.endsWith('.git') && d.startsWith(prefix))
       .map((d) => ({ name: d.replace(/\.git$/, ''), pushedAt: null, url: path.join(this.root, d) }));
   }
 
@@ -122,24 +121,18 @@ export class DevGitHub {
     }
   }
 
-  /** No pull requests locally: toolchain and lesson updates find nothing to do in DEV_MODE. */
-  async toolchainHost(): Promise<UpdateHost> {
+  /** No pull requests locally: update PRs find nothing to do in DEV_MODE. */
+  async updateHost(): Promise<UpdateHost> {
     const none = async () => {
-      throw new Error('toolchain-update PRs need real GitHub (not DEV_MODE)');
+      throw new Error('update PRs need real GitHub (not DEV_MODE)');
     };
     return {
-      readToolchainBranch: async () => undefined,
       listStudentRepoNames: async () => [],
-      readStamp: async () => undefined,
-      listPaths: async () => [],
       listUpdatePrs: async () => [],
       closeUpdatePr: none,
       openUpdatePr: none,
       mergeUpdatePr: none,
-      readTemplate: async () => undefined,
       readMain: async () => new Map(),
-      readRootTree: async () => new Map(),
-      readLessonStamp: async () => undefined,
       readBlob: none,
     };
   }

@@ -5,7 +5,7 @@ const STUDENT_END = /^\s*\/\/\s*#endstudent\b/;
 /**
  * The starter view of a training source file: every `// #student` block (code the student writes
  * in some lesson) becomes the TODO the student sees, so lesson pages can show real code without ever
- * showing an answer. Mirrors applyStudentBlocks() in training/scripts/training.mjs.
+ * showing an answer. Mirrors applyStudentBlocks() in training/templates/scripts/training.mjs.
  */
 export function toStarter(source: string): string {
   const lines = source.replace(/\r\n/g, '\n').split('\n');

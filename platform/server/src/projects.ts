@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Course } from './courses.js';
+import { templatesDir, type Course } from './courses.js';
 import type { PathPolicy } from './paths.js';
 
 /** One of the team's real robot repos, from training/team-repos.json. */
@@ -17,8 +17,8 @@ export type TeamRepo = {
 };
 
 /**
- * Something the IDE can open. A course is a training track (the student's own private repo made
- * from a template); a team project is a Team-190 robot repo, worked on in a branch of its own.
+ * Something the IDE can open. A course is a training track (a folder in the student's own private
+ * repo made from the template); a team project is a Team-190 robot repo, worked on in a branch of its own.
  */
 export type Project =
   | { kind: 'course'; id: string; title: string; course: Course; mainClass: string; simTask: string; java?: undefined; policy: PathPolicy }
@@ -46,7 +46,7 @@ export function teamBranch(teamRepos: TeamRepos, login: string): string {
 /** Reads a course.json's runtime fields (Main class, sim task) that courses.ts doesn't keep. */
 export function courseRuntime(trainingDir: string, id: string): { mainClass: string; simTask: string } {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(trainingDir, id, 'course.json'), 'utf8')) as { mainClass?: string };
+    const raw = JSON.parse(fs.readFileSync(path.join(templatesDir(trainingDir), 'courses', id, 'course.json'), 'utf8')) as { mainClass?: string };
     return { mainClass: raw.mainClass ?? 'first.Main', simTask: 'run' };
   } catch {
     return { mainClass: 'first.Main', simTask: 'run' };

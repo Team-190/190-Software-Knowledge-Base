@@ -6,8 +6,7 @@ import { activeMinutes, activityGrid, courseStats, findStuck, lessonsAcross, par
 const course: Course = {
   id: 'horse',
   title: 'Horse',
-  templateRepo: 'Team-190/horse-training-template',
-  studentRepoPrefix: 'horse-',
+  folder: 'horse',
   lessons: [
     { id: '01-robot-mode', doc: 'training/horse/robot-mode', unit: 'Robot skeleton' },
     { id: '02-logging', doc: 'training/horse/logging', unit: 'Robot skeleton' },

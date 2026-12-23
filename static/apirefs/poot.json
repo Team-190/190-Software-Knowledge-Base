@@ -27,8 +27,9 @@
   ],
   "reef-drive-gains": [
     "Gains",
-    "Gains.GainsBuilder",
-    "Gains#builder"
+    "SwerveModuleConstantsConversions",
+    "SwerveModuleConstantsConversions#toVelocityGains",
+    "SwerveModuleConstantsConversions#toPositionGains"
   ],
   "reef-bumpers": [
     "org.wpilib.math.util.Units",
@@ -64,24 +65,21 @@
   ],
   "poot-cameras": [],
   "reef-elevator-gearing": [
-    "org.wpilib.math.util.Units",
-    "Units#inchesToMeters"
+    "org.wpilib.units.Units",
+    "Distance"
   ],
   "reef-elevator-periodic": [],
   "reef-elevator-reef-height": [],
   "reef-elevator-at-goal": [],
   "poot-intake-pivot": [
-    "Rotation2d#fromDegrees"
+    "org.wpilib.units.Units",
+    "Angle"
   ],
   "poot-intake-sensors": [],
   "poot-intake-has-coral": [],
   "poot-intake-rollers": [],
   "poot-intake-at-goal": [],
   "poot-manipulator-continuous": [],
-  "poot-manipulator-sim-ff": [
-    "ArmFeedforward"
-  ],
-  "poot-manipulator-sim-control": [],
   "poot-manipulator-side": [],
   "poot-manipulator-at-goal": [],
   "poot-manipulator-hold": [],

@@ -3,39 +3,39 @@ import { Arrow, DIM, GREEN, ORANGE, RobotTop, Text } from '../../figure/art';
 import { Choice, Frame, Say, useCalm, useFrames } from '../Frame';
 import s from '../lessons.module.css';
 
-const GOAL = 100;
+const HUB: [number, number] = [250, 95];
+const SIDE = -90; // the shooter faces out of the robot's right side
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 const rad = (d: number) => (d * Math.PI) / 180;
-/** Goal and measurement are both plain numbers. Swap them, and the robot turns away from where it should face. */
-export function WrongWayAround(): JSX.Element {
-  const [order, setOrder] = useState<'right' | 'swapped'>('swapped');
-  const [heading, setHeading] = useState(70);
-  const way = order === 'right' ? 1 : -1;
-  const box = useFrames((dt) => setHeading(heading + Math.max(-140, Math.min(140, way * wrap(GOAL - heading) * 3)) * dt));
-  const at = useCalm() ? (order === 'right' ? GOAL : GOAL - 180) : heading;
-  const off = wrap(GOAL - at);
-  const ok = Math.abs(off) < 2;
+
+/** While the trigger is held, the drive's turning comes from the hub's direction. The sticks still move the robot. */
+export function HoldToAim(): JSX.Element {
+  const [held, setHeld] = useState<'no' | 'yes'>('no');
+  const [t, setT] = useState(0);
+  const [heading, setHeading] = useState(30);
+  const x = 110 + 55 * Math.cos(t * 0.6);
+  const y = 95 + 45 * Math.sin(t * 0.6);
+  const want = (Math.atan2(-(HUB[1] - y), HUB[0] - x) * 180) / Math.PI - SIDE;
+  const still = useCalm();
+  const box = useFrames((dt) => {
+    setT((v) => v + dt);
+    setHeading((h) => (held === 'yes' ? h + Math.max(-200, Math.min(200, wrap(want - h) * 6)) * dt : h + 25 * dt));
+  });
+  const shown = still && held === 'yes' ? want : heading;
+  const aim = shown + SIDE;
+  const off = Math.abs(wrap(want - shown));
   return (
     <Frame box={box}>
-      <Choice<'right' | 'swapped'> label="Order of the numbers" options={[['right', 'goal, measurement'], ['swapped', 'measurement, goal']]} value={order} set={(v) => {
-        setOrder(v);
-        setHeading(70);
-      }} />
-      <svg viewBox="0 0 330 190" className={s.art} role="img" aria-label="The robot from above, with a dashed line the way it should face. With the numbers in the right order, it turns to the line. Swapped, it turns away until it faces the opposite way.">
-        <path d={`M165 100L${165 + 92 * Math.cos(rad(GOAL))} ${100 - 92 * Math.sin(rad(GOAL))}`} stroke={GREEN} strokeWidth="3" strokeDasharray="5 5" />
-        <RobotTop x={165} y={100} heading={at} size={34} />
-        <Arrow from={[165 + 38 * Math.cos(rad(at)), 100 - 38 * Math.sin(rad(at))]} to={[165 + 78 * Math.cos(rad(at)), 100 - 78 * Math.sin(rad(at))]} color={ok ? GREEN : ORANGE} />
-        <Text x={10} y={24} text="goal" color="#9be3c0" bold />
-        <Text x={46} y={24} text={`${GOAL}°`} />
-        <Text x={10} y={44} text="off by" color={DIM} />
-        <Text x={56} y={44} text={`${Math.abs(off).toFixed(0)}°`} bold color={ok ? '#9be3c0' : ORANGE} />
+      <Choice<'no' | 'yes'> label="Right trigger" options={[['no', 'Let go'], ['yes', 'Held']]} value={held} set={setHeld} />
+      <svg viewBox="0 0 330 190" className={s.art} role="img" aria-label="The robot from above, driving a loop near the hub. An arrow out of its side shows where the shooter points. With the trigger held, the robot keeps turning so the arrow stays on the hub.">
+        <circle cx={HUB[0]} cy={HUB[1]} r="18" fill="none" stroke={GREEN} strokeWidth="3" />
+        <Text x={HUB[0]} y={HUB[1] + 36} text="hub" middle color="#9be3c0" />
+        <path d={`M${x} ${y}L${HUB[0]} ${HUB[1]}`} stroke={DIM} strokeDasharray="4 5" />
+        <RobotTop x={x} y={y} heading={shown} size={26} />
+        <Arrow from={[x + 22 * Math.cos(rad(aim)), y - 22 * Math.sin(rad(aim))]} to={[x + 58 * Math.cos(rad(aim)), y - 58 * Math.sin(rad(aim))]} color={off < 4 ? GREEN : ORANGE} />
+        <Text x={10} y={24} text={`shooter off by ${off.toFixed(0)}°`} bold color={off < 4 ? '#9be3c0' : ORANGE} />
       </svg>
-      <div className={s.controls}>
-        <button type="button" onClick={() => setHeading(GOAL + (Math.random() - 0.5) * 160)}>
-          Bump it
-        </button>
-      </div>
-      <Say>{order === 'right' ? 'It turns toward the goal, from either side.' : 'It turns away! To the controller, the error has the wrong sign. It ends up facing backward.'}</Say>
+      <Say>{held === 'yes' ? 'Held: the robot still goes where the sticks say, but it turns so its side faces the hub.' : 'Let go: the right stick turns the robot, and the shooter points wherever it happens to.'}</Say>
     </Frame>
   );
 }

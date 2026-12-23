@@ -39,7 +39,7 @@ const Env = z.object({
 
   /** Where student working copies live on disk. */
   WORKSPACES_DIR: z.string().default('/srv/frc190/workspaces'),
-  /** Path to this repo's training/ directory (course.json files). */
+  /** Path to this repo's training/ directory: team-repos.json, and the training-templates submodule in templates/ (course.json files, repos.json). */
   TRAINING_DIR: z.string().default(path.resolve(import.meta.dirname, '../../../training')),
 
   RUNNER_IMAGE: z.string().default('ghcr.io/team-190/frc190-training-runner:latest'),
@@ -69,10 +69,12 @@ const Env = z.object({
   /** The mentors' activity view (activity.ts) drops events and file snapshots older than this. */
   ACTIVITY_RETENTION_DAYS: z.coerce.number().int().min(1).default(180),
   /**
-   * 30 s after start, check every student repo against its course's toolchain and open update PRs
-   * (also done whenever CI republishes a template). Off for tests.
+   * The update check (server.ts updateCheck): 30 s after start and then every UPDATE_CHECK_MINUTES,
+   * pull student repos that moved on GitHub into their open workspaces and open update PRs on the
+   * ones behind the published template (also done whenever CI republishes it). Off for tests.
    */
   TOOLCHAIN_UPDATES_ON_START: z.stringbool().default(true),
+  UPDATE_CHECK_MINUTES: z.coerce.number().min(1).max(24 * 60).default(10),
 
   /**
    * Local development only. DEV_MODE=1 replaces GitHub with local bare repos and adds
