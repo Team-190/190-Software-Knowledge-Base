@@ -173,6 +173,22 @@ export default function Welcome(): JSX.Element {
               <h1>FRC 190 Training</h1>
               <p>WPILib VS Code, in your browser</p>
             </div>
+            <div className="tour-cards">
+              <button type="button" className="tour-card" onClick={takeTour} disabled={!projects?.length}>
+                <strong>🧭 Take the IDE tour</strong>
+                <span>Every part of the IDE, one at a time. You try each one as you go.</span>
+              </button>
+              <a className="tour-card" href="/api/tour">
+                <strong>🧭 Take the API docs tour</strong>
+                <span>How to search the docs and read a class's page.</span>
+              </a>
+              {user.mentor && (
+                <a className="tour-card mentor-card" href="/mentor">
+                  <strong>📈 Student progress</strong>
+                  <span>How every student is doing. Only mentors see this.</span>
+                </a>
+              )}
+            </div>
             <div className={styles.welcomeCols}>
               <div>
                 <h2>Start</h2>
@@ -183,27 +199,10 @@ export default function Welcome(): JSX.Element {
                     </button>
                   </li>
                   <li>
-                    <button type="button" className={styles.welcomeLink} onClick={takeTour} disabled={!projects?.length}>
-                      <i className="codicon codicon-compass" /> Take the IDE tour
-                    </button>
-                  </li>
-                  <li>
-                    <a className={styles.welcomeLink} href="/api/tour">
-                      <i className="codicon codicon-book" /> Take the API docs tour
-                    </a>
-                  </li>
-                  <li>
                     <a className={styles.welcomeLink} href="/training/TRAINING_OVERVIEW">
                       <i className="codicon codicon-mortar-board" /> Browse the lessons
                     </a>
                   </li>
-                  {user.mentor && (
-                    <li>
-                      <a className={styles.welcomeLink} href="/mentor">
-                        <i className="codicon codicon-pulse" /> Student progress (mentors)
-                      </a>
-                    </li>
-                  )}
                 </ul>
                 <h2>Recent</h2>
                 {projects === undefined ? (

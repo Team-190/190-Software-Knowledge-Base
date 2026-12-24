@@ -11,13 +11,13 @@ export default function TakeTheTour({ course, lesson }: { course?: string; lesso
   const pane = usePaneCourse();
   if (pane) {
     return (
-      <button type="button" className="button button--primary" onClick={() => tellIde({ frc190: 'tour' })}>
+      <button type="button" className="button tour-button" onClick={() => tellIde({ frc190: 'tour' })}>
         🧭 Start the IDE tour
       </button>
     );
   }
   return (
-    <Link className="button button--primary" to={`/ide?${new URLSearchParams({ ...(course && { course }), ...(lesson && { lesson }), tour: '1' })}`}>
+    <Link className="button tour-button" to={`/ide?${new URLSearchParams({ ...(course && { course }), ...(lesson && { lesson }), tour: '1' })}`}>
       🧭 Open the IDE and start the tour
     </Link>
   );

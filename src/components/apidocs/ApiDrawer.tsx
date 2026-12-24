@@ -4,6 +4,7 @@ import { inIde, tellIde } from '@site/src/components/training/ide/lessonBridge';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '.';
 import ApiSearch from './ApiSearch';
+import ApiTourButton from './ApiTourButton';
 import ApiViewer from './ApiViewer';
 import styles from './apidocs.module.css';
 import { isShortcut, TOOL_KEYS } from '../shortcuts';
@@ -86,6 +87,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
                   {state.list ? 'Hide results' : '🔎 Search again'}
                 </button>
               )}
+              <ApiTourButton onClick={api.close} />
               <Link className={styles.drawerLink} to="/api/how-to" onClick={api.close}>
                 How do I read these?
               </Link>
@@ -116,7 +118,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
                   <div className={styles.welcomeSmall}>
                     <p>Search for a class or method on the left, then pick it to open its page here.</p>
                     <p>
-                      New to docs like these? <Link to="/api/tour" onClick={api.close}>Take the tour</Link>, or <Link to="/api/how-to" onClick={api.close}>watch how a lookup works</Link>.
+                      New to docs like these? Take the tour with the blue button above, or <Link to="/api/how-to" onClick={api.close}>watch how a lookup works</Link>.
                     </p>
                   </div>
                 )}

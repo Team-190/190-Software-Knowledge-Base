@@ -3,6 +3,7 @@ import Layout from '@theme/Layout';
 import { useEffect, useState, type JSX } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
 import ApiSearch from '@site/src/components/apidocs/ApiSearch';
+import ApiTourButton from '@site/src/components/apidocs/ApiTourButton';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
 import styles from '@site/src/components/apidocs/apidocs.module.css';
 
@@ -42,6 +43,7 @@ function ApiBrowser(): JSX.Element {
   return (
     <div className={styles.page}>
       <div className={styles.pageSearch}>
+        <ApiTourButton className={styles.pageTour} />
         <ApiSearch query={params.get('q') ?? ''} onPick={pick} selected={selected} autoFocus />
       </div>
       <div className={styles.pageViewer}>
@@ -60,7 +62,7 @@ function ApiBrowser(): JSX.Element {
               own classes, WPILib, CTRE Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib.
             </p>
             <p>
-              New to reading docs like these? <a href="/api/tour">Take the tour</a>, or start with <a href="/training/frc_foundations/READING_API_DOCS">Reading API docs</a>.
+              New to reading docs like these? Take the tour with the blue button on the left, or start with <a href="/training/frc_foundations/READING_API_DOCS">Reading API docs</a>.
             </p>
           </div>
         )}

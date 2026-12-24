@@ -4,15 +4,17 @@ import styles from './apidocs.module.css';
 /** A place on a javadoc page (see training/templates/shared/apidocs/bridge.js), plus what to say about it. */
 export type TourStep = {
   /** title, declaration, inheritance, description, nested, fields, constructors, methods,
-   *  inherited, details, search, or member:<anchor> */
+   *  inherited, details, search, member:<anchor>, or link:<path> (the link to that page) */
   region: string;
   say: string;
+  /** Something to click: it pulses until it's clicked. */
+  act?: boolean;
 };
 
 type Props = {
   /** A /apidocs/... page, optionally with #anchor. */
   url: string;
-  /** Tour mode: numbered callouts, one step at a time. */
+  /** Tour mode: a box and a labelled arrow, one step at a time. Keep the array the same between renders. */
   tour?: TourStep[];
   step?: number;
   /** Called when the student follows a link inside the docs. */

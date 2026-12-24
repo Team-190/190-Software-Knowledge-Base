@@ -25,7 +25,7 @@ export function ideTourSteps(ctx: TourContext): TourStep[] {
       body: [
         "This is where you write code for every 190 training. It's **real VS Code**, the same editor WPILib installs on a laptop. It runs on the team's training server, so all you need is a browser.",
         'Your code lives in **your own GitHub repository**. The IDE saves it as you type, so you never lose work.',
-        'This tour shows each part and has you try a few things. Press **Next**, or [[Esc]] to leave. You can take it again any time from **Tools**.',
+        'This tour shows each part and has you try a few things. Press **Next**, or [[Esc]] to leave. You can take it again any time with the blue **Tour** button at the top.',
       ],
     },
     {
@@ -301,7 +301,7 @@ export function ideTourSteps(ctx: TourContext): TourStep[] {
       page: 'openDocs',
       body: [
         "The **API docs** describe every class you can use: Java's own, WPILib, and the team's libraries. Search here, or right-click a word in your code and pick **Look Up in API Docs** ([[Ctrl+Alt+Shift+H]]).",
-        "Reading them is a skill. The **API docs tour** (on the docs' welcome page, and at frc190code.com/api/tour) shows how, with five things to find yourself.",
+        "Reading them is a skill. The **API docs tour** (the blue **Take the tour** button above the search) shows how, with five things to find yourself.",
       ],
     },
     ctx.robot && {
@@ -333,9 +333,10 @@ export function ideTourSteps(ctx: TourContext): TourStep[] {
     {
       id: 'done',
       title: "That's the tour",
+      target: { page: 'tour-button' },
       page: 'showLesson',
       body: [
-        "You've seen every part of the IDE. If you forget where something is, take the tour again from **Tools → Take the IDE tour**.",
+        "You've seen every part of the IDE. If you forget where something is, take the tour again with this button.",
         ctx.robot ? 'Now back to your lesson.' : 'Now back to the lesson: next you write your first line of Java.',
       ],
     },

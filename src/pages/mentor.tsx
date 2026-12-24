@@ -4,8 +4,8 @@ import Layout from '@theme/Layout';
 import type { JSX } from 'react';
 
 /**
- * /mentor: how the students are doing in the training (src/components/training/mentor). Not linked
- * from the navbar; the IDE shows mentors a link. The training server only answers mentors.
+ * /mentor: how the students are doing in the training (src/components/training/mentor). The navbar
+ * and the IDE show mentors a button for it. The training server only answers mentors.
  */
 export default function MentorPage(): JSX.Element {
   return (

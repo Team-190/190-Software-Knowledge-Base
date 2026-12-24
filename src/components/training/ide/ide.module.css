@@ -632,6 +632,56 @@
   box-shadow: inset 0 -2px 0 var(--vs-accent);
 }
 
+.viewBar .tourButton,
+.viewBar .mentorButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.viewBar .tourButton {
+  background: var(--tour-color);
+}
+
+.viewBar .tourButton:hover {
+  background: var(--tour-color-hover);
+}
+
+.viewBar .mentorButton {
+  background: var(--mentor-color);
+}
+
+.viewBar .mentorButton:hover {
+  background: var(--mentor-color-hover);
+}
+
+/* Not enough room for the words: the icons stay, in their colors. */
+@media (max-width: 1150px) {
+  .viewBar .mentorButton span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .viewBar .tourButton span {
+    display: none;
+  }
+}
+
+.tourBanner {
+  border-left: 3px solid var(--tour-color);
+}
+
+.tourBanner > .codicon {
+  color: var(--tour-color-text);
+}
+
 .toolMenuWrap {
   position: relative;
 }
@@ -1385,7 +1435,14 @@ button.statusItem:hover {
 }
 
 .docsSearch {
+  display: flex;
+  flex-direction: column;
   padding: 8px;
+}
+
+.docsTour {
+  align-self: flex-start;
+  margin-bottom: 6px;
 }
 
 .docsViewer {

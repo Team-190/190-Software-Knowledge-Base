@@ -106,3 +106,127 @@ html[data-lesson-pane] main .row > .col {
 html[data-lesson-pane] .markdown h1:first-child {
   --ifm-h1-font-size: 1.8rem;
 }
+
+/* ---- the tours are blue and the mentors' page is purple, everywhere they're linked ----
+   Doubled class names, so the IDE's and the site's own link and button styles don't win. */
+:root {
+  --tour-color: #0078d4;
+  --tour-color-hover: #026ec1;
+  --tour-color-text: #4daafc;
+  --mentor-color: #7c4ddb;
+  --mentor-color-hover: #6b3fc6;
+  --mentor-color-text: #b794f6;
+}
+
+.tour-button.tour-button,
+.mentor-button.mentor-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tour-button.tour-button {
+  background: var(--tour-color);
+}
+
+.mentor-button.mentor-button {
+  background: var(--mentor-color);
+}
+
+.tour-button.tour-button:hover {
+  background: var(--tour-color-hover);
+}
+
+.mentor-button.mentor-button:hover {
+  background: var(--mentor-color-hover);
+}
+
+.tour-button.tour-button:hover,
+.mentor-button.mentor-button:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+/* The navbar's Tours menu: the link that opens it is the button. */
+.navbar .navbar__link.navbar-tours {
+  white-space: nowrap;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--tour-color);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.navbar .navbar__link.navbar-tours:hover {
+  background: var(--tour-color-hover);
+}
+
+.navbar-sidebar .navbar-tours {
+  color: var(--tour-color-text);
+}
+
+.navbar-sidebar .navbar-mentor-mobile {
+  color: var(--mentor-color-text);
+}
+
+@media (max-width: 1200px) {
+  .navbar .mentor-button.mentor-button {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+.tour-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tour-cards .tour-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--tour-color);
+  border-left-width: 5px;
+  border-radius: 8px;
+  background: rgba(0, 120, 212, 0.14);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tour-cards .tour-card strong {
+  color: var(--tour-color-text);
+  font-size: 1.1em;
+}
+
+.tour-cards .tour-card:hover {
+  background: rgba(0, 120, 212, 0.26);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.tour-cards .tour-card.mentor-card {
+  border-color: var(--mentor-color);
+  background: rgba(124, 77, 219, 0.16);
+}
+
+.tour-cards .tour-card.mentor-card strong {
+  color: var(--mentor-color-text);
+}
+
+.tour-cards .tour-card.mentor-card:hover {
+  background: rgba(124, 77, 219, 0.3);
+}

@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Fragment, useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry, type ApiIndex } from '.';
 import { useApiDrawer } from './ApiDrawer';
-import ApiSearch from './ApiSearch';
+import ApiSearch, { type SearchPoint } from './ApiSearch';
 import ApiViewer, { type TourStep } from './ApiViewer';
 import demoData from './demos.json';
 import styles from './apidocs.module.css';
@@ -20,7 +20,9 @@ export type Demo = { id: string; title: string; question: string; steps: DemoSte
 export const DEMOS = (demoData as { demos: Demo[] }).demos;
 
 const TYPE_MS = 110;
-const PULSE_MS = 1100;
+/** How long an arrow shows on a result or link before the demo "clicks" it. A link has to scroll into view first. */
+const PULSE_MS = 1600;
+const FOLLOW_MS = 2600;
 /** Time to read a caption before autoplay moves on. */
 const readMs = (s: DemoStep) => 2200 + 38 * s.say.length + (s.type === 'read' ? 2500 : 0);
 
@@ -37,28 +39,33 @@ const ICONS: Record<DemoStep['type'], string> = { think: '💭', search: '⌨️
 function screenAt(steps: DemoStep[], i: number, index: ApiIndex | undefined, typed: number, picked: boolean) {
   let query = '';
   let entry: ApiEntry | undefined;
-  let pulse: string | undefined;
+  let point: SearchPoint | undefined;
   let tour: TourStep[] | undefined;
   for (let k = 0; k <= i; k++) {
     const s = steps[k];
     const now = k === i;
-    if (s.type === 'search') query = now ? s.text.slice(0, typed) : s.text;
+    if (s.type === 'search') {
+      query = now ? s.text.slice(0, typed) : s.text;
+      if (now && typed < s.text.length) point = { input: 'Type here' };
+    }
+    let link: TourStep[] | undefined;
     if ((s.type === 'pick' || s.type === 'follow') && index) {
       const e = index.resolve(s.ref);
       if (!e) continue;
-      if (now && s.type === 'pick' && !picked) pulse = entryName(e);
+      if (now && s.type === 'pick' && !picked) point = { find: e, type: query };
+      else if (now && !picked) link = [{ region: `link:${urlOf(e)}`, say: 'Click this', act: true }];
       else entry = e;
     }
     // A point stays lit through the "how to read it" card that follows it; anything else clears it.
     if (s.type === 'point') tour = [{ region: s.member ? `member:${s.member}` : (s.region ?? ''), say: s.label ?? '' }];
-    else if (s.type !== 'read') tour = undefined;
+    else if (s.type !== 'read') tour = link;
   }
-  return { query, entry, pulse, tour };
+  return { query, entry, point, tour };
 }
 
 /**
  * A scripted, self-playing lookup in the real search box and docs viewer (/api/how-to): the query
- * types itself, the right result pulses and opens, the page scrolls to the part that matters, and a
+ * types itself, an arrow shows the right result and it opens, the page scrolls to the part that matters, and a
  * last card breaks the signature into labelled pieces.
  */
 export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
@@ -67,7 +74,9 @@ export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
   const [error, setError] = useState<string>();
   const [i, setI] = useState(0);
   const [typed, setTyped] = useState(0);
-  const [picked, setPicked] = useState(false);
+  // The step whose result or link has been "clicked". By step, so the next one never starts as clicked.
+  const [pickedStep, setPickedStep] = useState<number>();
+  const picked = pickedStep === i;
   const [playing, setPlaying] = useState(false);
   const searchBox = useRef<HTMLDivElement>(null);
   const captions = useRef<HTMLOListElement>(null);
@@ -89,7 +98,7 @@ export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
   // Each step starts its own animation from scratch.
   useEffect(() => {
     setTyped(0);
-    setPicked(false);
+    setPickedStep(undefined);
   }, [i, demo.id]);
 
   const typing = step.type === 'search' && typed < step.text.length;
@@ -99,12 +108,12 @@ export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
     return () => clearTimeout(t);
   }, [typing, typed]);
 
-  const pulsing = step.type === 'pick' && !picked;
+  const pulsing = (step.type === 'pick' || step.type === 'follow') && !picked;
   useEffect(() => {
     if (!pulsing || !index) return undefined;
-    const t = setTimeout(() => setPicked(true), PULSE_MS);
+    const t = setTimeout(() => setPickedStep(i), step.type === 'follow' ? FOLLOW_MS : PULSE_MS);
     return () => clearTimeout(t);
-  }, [pulsing, index]);
+  }, [pulsing, index, i, step.type]);
 
   // Autoplay: once this step's animation is done and its caption has been read, go on.
   const busy = typing || pulsing;
@@ -121,12 +130,7 @@ export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
   const screen = useMemo(() => screenAt(steps, i, index, typed, picked), [steps, i, index, typed, picked]);
   const url = screen.entry ? urlOf(screen.entry) : undefined;
 
-  // Keep the pulsing result and the current caption in view.
-  useEffect(() => {
-    if (!screen.pulse) return;
-    const el = searchBox.current?.querySelector(`[data-entry="${CSS.escape(screen.pulse)}"]`);
-    el?.scrollIntoView({ block: 'nearest' });
-  }, [screen.pulse, screen.query]);
+  // Keep the current caption in view.
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     (card.current ?? captions.current?.querySelector(`[data-step="${i}"]`))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -161,7 +165,7 @@ export default function LookupDemo({ demo }: { demo: Demo }): JSX.Element {
       <div className={styles.demoBody}>
         <div className={styles.demoScreen} aria-label="Demo: the API docs">
           <div className={styles.demoSearch} ref={searchBox}>
-            <ApiSearch query={screen.query} onPick={() => {}} selected={screen.entry ? entryName(screen.entry) : undefined} pulse={screen.pulse} readOnly />
+            <ApiSearch query={screen.query} onPick={() => {}} selected={screen.entry ? entryName(screen.entry) : undefined} point={screen.point} readOnly />
           </div>
           <div className={styles.demoViewer}>
             {error && <p className={styles.error}>{error}</p>}

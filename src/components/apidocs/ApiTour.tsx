@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 import { Fragment, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry, type ApiIndex } from '.';
-import ApiSearch from './ApiSearch';
-import ApiViewer from './ApiViewer';
+import ApiSearch, { type SearchPoint } from './ApiSearch';
+import ApiViewer, { type TourStep } from './ApiViewer';
 import tourData from './apiTour.json';
 import styles from './apidocs.module.css';
 
-export type ApiTourStep = { title: string; say: string; open?: string; point?: string; wait?: { pick?: string; page?: string } };
+export type ApiTourStep = { title: string; say: string; open?: string; point?: string; act?: string; libraries?: string; wait?: { pick?: string; page?: string; via?: string } };
 export type ApiTourQuestion = { ask: string; answer: string; hint: string };
 const { steps: STEPS, quiz: QUIZ } = tourData as { steps: ApiTourStep[]; quiz: ApiTourQuestion[] };
 
@@ -90,7 +90,25 @@ export default function ApiTour(): JSX.Element {
     setI(Math.max(0, Math.min(STEPS.length, n)));
   };
 
-  const tour = !quizzing && step.point && url ? [{ region: step.point, say: step.title }] : undefined;
+  // What to use next, with an arrow: the search until the page is found, then the link inside it.
+  // The questions get none: finding it is the point.
+  const via = index && waiting && step.wait?.via ? index.resolve(step.wait.via) : undefined;
+  const onVia = !!via && !!url && page(url) === page(urlOf(via));
+  const searchPoint = useMemo<SearchPoint | undefined>(() => {
+    if (!index || quizzing) return undefined;
+    if (step.libraries) {
+      const e = index.resolve(step.libraries);
+      return e && { libraries: e };
+    }
+    const find = waiting && !onVia ? (via ?? (step.wait?.pick ? index.resolve(step.wait.pick) : undefined)) : undefined;
+    return find && { find, type: find.kind === 'type' ? find.name : find.label };
+  }, [index, step, quizzing, waiting, via, onVia]);
+  const hasPage = !!url;
+  const tour = useMemo<TourStep[] | undefined>(() => {
+    if (quizzing || !hasPage) return undefined;
+    if (onVia && want) return [{ region: `link:${want}`, say: 'Click this link', act: true }];
+    return step.point ? [{ region: step.point, say: step.act ?? step.title, act: !!step.act }] : undefined;
+  }, [step, quizzing, hasPage, onVia, want]);
   const allRight = right.size === QUIZ.length;
 
   return (
@@ -112,7 +130,7 @@ export default function ApiTour(): JSX.Element {
       <div className={styles.demoBody}>
         <div className={styles.demoScreen} style={{ userSelect: 'auto' }}>
           <div className={styles.demoSearch}>
-            <ApiSearch onPick={pick} selected={selected} />
+            <ApiSearch onPick={pick} selected={selected} point={searchPoint} />
           </div>
           <div className={styles.demoViewer}>
             {error && <p className={styles.error}>{error}</p>}

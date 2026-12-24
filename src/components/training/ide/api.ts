@@ -1,5 +1,6 @@
 import type { LessonCheckResult } from './lessonBridge';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { rememberMentor } from '../mentor/isMentor';
 
 /** What the training server runs (GET /api/version): shown in the IDE's status bar and Help: About. */
 export type ServerVersion = {
@@ -98,9 +99,16 @@ export class Api {
     return `${this.base}/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
   }
 
-  me = () => this.req<{ user: User | null }>('GET', '/api/me');
+  me = async () => {
+    const r = await this.req<{ user: User | null }>('GET', '/api/me');
+    if (r.user) rememberMentor(r.user.mentor);
+    return r;
+  };
   version = () => this.req<ServerVersion>('GET', '/api/version');
-  logout = () => this.req('POST', '/auth/logout');
+  logout = async () => {
+    await this.req('POST', '/auth/logout');
+    rememberMentor(false);
+  };
   courses = () => this.req<CourseInfo[]>('GET', '/api/courses');
   projects = () => this.req<ProjectInfo[]>('GET', '/api/projects');
 

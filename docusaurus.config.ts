@@ -109,6 +109,21 @@ const config: Config = {
           position: 'left',
         },
         {
+          type: 'dropdown',
+          label: '🧭 Tours',
+          position: 'left',
+          className: 'navbar-tours',
+          items: [
+            { to: '/ide?tour=1', label: 'IDE tour' },
+            { to: '/api/tour', label: 'API docs tour' },
+          ],
+        },
+        {
+          // "Student progress", for mentors only (src/components/training/mentor/MentorButton.tsx).
+          type: 'custom-mentor',
+          position: 'right',
+        },
+        {
           // "📖 API docs" button: opens the docs drawer on any page (src/theme/NavbarItem/ComponentTypes.tsx).
           type: 'custom-apiDocs',
           position: 'right',

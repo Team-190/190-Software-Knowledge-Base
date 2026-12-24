@@ -6,6 +6,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type JSX, 
 import '@vscode/codicons/dist/codicon.css';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '@site/src/components/apidocs';
 import ApiSearch from '@site/src/components/apidocs/ApiSearch';
+import { rememberMentor } from '../mentor/isMentor';
+import ApiTourButton from '@site/src/components/apidocs/ApiTourButton';
 import ApiViewer from '@site/src/components/apidocs/ApiViewer';
 import { ActivityTracker } from './activity';
 import { Api, useApiBase, versionLines, type CourseInfo, type OpenResult, type ServerVersion, type TreeEntry, type User } from './api';
@@ -522,6 +524,7 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
         if (ev.code === 4401) {
           // Signed out (by a mentor, or the session ended): back to the sign-in page.
           setSignedOut(true);
+          rememberMentor(false);
           setUser(null);
           return;
         }
@@ -706,6 +709,7 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
         return (
           <div className={styles.docsPane}>
             <div className={styles.docsSearch}>
+              <ApiTourButton newTab className={styles.docsTour} />
               <ApiSearch query={docsQuery} onPick={showDoc} selected={docsSelected} suggestions={lessonRefs} autoFocus={!docsUrl} />
             </div>
             <div className={styles.docsViewer}>
@@ -833,23 +837,21 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
                   <i className="codicon codicon-keyboard" />
                   <span>All keyboard shortcuts</span>
                 </button>
-                <button
-                  type="button"
-                  className={styles.toolMenuFooter}
-                  onClick={() => {
-                    setToolMenu(false);
-                    startTour('menu');
-                  }}>
-                  <i className="codicon codicon-compass" />
-                  <span>Take the IDE tour</span>
-                </button>
               </div>
             )}
           </div>
         </div>
+        <button type="button" className={styles.tourButton} data-tour="tour-button" title="Take the IDE tour" aria-label="Take the IDE tour" onClick={() => startTour('menu')}>
+          <i className="codicon codicon-compass" /> <span>Tour</span>
+        </button>
+        {user?.mentor && (
+          <a className={styles.mentorButton} href="/mentor" target="_blank" rel="noreferrer" title="How the students are doing (mentors only)" aria-label="Student progress">
+            <i className="codicon codicon-pulse" /> <span>Student progress</span>
+          </a>
+        )}
       </nav>
       {tourOffer && !touring && (
-        <div className={styles.simEndedBanner} role="status">
+        <div className={clsx(styles.simEndedBanner, styles.tourBanner)} role="status">
           <i className="codicon codicon-compass" />
           <span>New to this IDE? A short tour shows every part of it, and has you try a few things.</span>
           <button type="button" onClick={() => startTour('offer')}>

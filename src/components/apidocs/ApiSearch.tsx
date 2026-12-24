@@ -1,7 +1,16 @@
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { entryName, loadApiIndex, type ApiEntry, type ApiIndex } from '.';
+import { entryName, loadApiIndex, urlOf, type ApiEntry, type ApiIndex } from '.';
 import styles from './apidocs.module.css';
+
+/** What the box points at with an arrow, for the tour and the how-to demo. */
+export type SearchPoint =
+  /** Lead the student to this entry: type `type`, then click the result once it's listed. */
+  | { find: ApiEntry; type: string }
+  /** Just the box, as the demo types in it. */
+  | { input: string }
+  /** The library filters, and this entry's library tag. */
+  | { libraries: ApiEntry };
 
 type Props = {
   /** Text to search for when the box first appears (and whenever it changes). */
@@ -14,8 +23,7 @@ type Props = {
   suggestions?: { label: string; name: string }[];
   /** Told about every keystroke, so a parent can keep the text when the box is hidden. */
   onQueryChange?: (q: string) => void;
-  /** A result to point at (by entryName), as the /api/how-to demo does before it "clicks". */
-  pulse?: string;
+  point?: SearchPoint;
   /** Demo mode: the box shows the text but can't be typed in or clicked. */
   readOnly?: boolean;
 };
@@ -29,13 +37,23 @@ export function useApiIndex(): { index?: ApiIndex; error?: string } {
   return { index, error };
 }
 
+/** An arrow up at the thing above it, and what to do with it. The step's text says the same, so it's hidden from screen readers. */
+function Pointer({ children, right }: { children: string; right?: boolean }): JSX.Element {
+  return (
+    <div className={clsx(styles.pointer, right && styles.pointerRight)} aria-hidden>
+      <span>{children}</span>
+    </div>
+  );
+}
+
 /** Search box with library filter chips. Results are grouped as Classes and Members. */
-export default function ApiSearch({ query = '', onPick, selected, autoFocus, suggestions, onQueryChange, pulse, readOnly }: Props): JSX.Element {
+export default function ApiSearch({ query = '', onPick, selected, autoFocus, suggestions, onQueryChange, point, readOnly }: Props): JSX.Element {
   const { index, error } = useApiIndex();
   const [q, setQ] = useState(query);
   const [libs, setLibs] = useState<string[]>([]);
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => setQ(query), [query]);
   useEffect(() => {
@@ -48,17 +66,31 @@ export default function ApiSearch({ query = '', onPick, selected, autoFocus, sug
   const ordered = [...types, ...members];
   useEffect(() => setCursor(0), [q, libs]);
 
+  // Where the arrow goes: the wanted result once it's listed, else the box to type it in (or the
+  // filter that's hiding it).
+  const wanted = point && ('find' in point ? point.find : 'libraries' in point ? point.libraries : undefined);
+  const same = wanted && ordered.filter((e) => urlOf(e) === urlOf(wanted));
+  const target = same?.find((e) => entryName(e) === entryName(wanted!)) ?? same?.[0];
+  const finding = point && 'find' in point;
+  const filtered = finding && !target && libs.length > 0 && !libs.includes((wanted!.kind === 'type' ? wanted! : wanted!.type).lib.id);
+  const boxLabel = !point ? undefined : 'input' in point ? point.input : finding && !target && !filtered ? `Type ${point.type}` : undefined;
+  const chipsLabel = filtered ? 'Turn this filter off' : point && 'libraries' in point ? 'Show only one library' : undefined;
+  const targetUrl = target && urlOf(target);
+  useEffect(() => {
+    if (targetUrl) list.current?.querySelector('[data-pointed]')?.scrollIntoView({ block: 'nearest' });
+  }, [targetUrl, q]);
+
   const toggle = (id: string) => setLibs((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
 
   const row = (e: ApiEntry) => {
     const name = entryName(e);
     const n = ordered.indexOf(e);
+    const pointed = e === target;
     return (
-      <li key={`${e.kind}:${name}:${e.kind === 'member' ? e.anchor : ''}:${e.kind === 'type' ? e.lib.id : e.type.lib.id}`}>
+      <li data-pointed={pointed || undefined} key={`${e.kind}:${name}:${e.kind === 'member' ? e.anchor : ''}:${e.kind === 'type' ? e.lib.id : e.type.lib.id}`}>
         <button
           type="button"
-          className={clsx(styles.result, ((!readOnly && n === cursor) || selected === name) && styles.resultActive, pulse === name && styles.resultPulse)}
-          data-entry={name}
+          className={clsx(styles.result, ((!readOnly && n === cursor) || selected === name) && styles.resultActive, pointed && finding && styles.pointed)}
           onMouseEnter={() => setCursor(n)}
           onClick={() => onPick(e)}>
           <span className={styles.resultName}>
@@ -73,9 +105,10 @@ export default function ApiSearch({ query = '', onPick, selected, autoFocus, sug
           </span>
           <span className={styles.resultMeta}>
             {e.kind === 'type' ? e.pkg : e.via ? `inherited from ${e.type.name}` : e.type.pkg}
-            <span className={styles.libTag}>{(e.kind === 'type' ? e.lib : e.type.lib).title}</span>
+            <span className={clsx(styles.libTag, pointed && !finding && styles.pointed)}>{(e.kind === 'type' ? e.lib : e.type.lib).title}</span>
           </span>
         </button>
+        {pointed && (finding ? <Pointer>Click this</Pointer> : <Pointer right>Its library</Pointer>)}
       </li>
     );
   };
@@ -84,7 +117,7 @@ export default function ApiSearch({ query = '', onPick, selected, autoFocus, sug
     <div className={styles.search}>
       <input
         ref={input}
-        className={styles.searchInput}
+        className={clsx(styles.searchInput, boxLabel && styles.pointed)}
         type="search"
         placeholder="Search classes and methods: TalonFX, Rotation2d, Logger.record…"
         value={q}
@@ -106,7 +139,8 @@ export default function ApiSearch({ query = '', onPick, selected, autoFocus, sug
         }}
         aria-label="Search the API docs"
       />
-      <div className={styles.chips} role="group" aria-label="Libraries">
+      {boxLabel && <Pointer>{boxLabel}</Pointer>}
+      <div className={clsx(styles.chips, chipsLabel && styles.pointed)} role="group" aria-label="Libraries">
         {index?.libs.map((l) => (
           <button
             key={l.id}
@@ -119,7 +153,8 @@ export default function ApiSearch({ query = '', onPick, selected, autoFocus, sug
           </button>
         ))}
       </div>
-      <div className={styles.results}>
+      {chipsLabel && <Pointer>{chipsLabel}</Pointer>}
+      <div className={styles.results} ref={list}>
         {error && <p className={styles.error}>{error}</p>}
         {!index && !error && <p className={styles.hint}>Loading the docs index…</p>}
         {index && !q.trim() && (

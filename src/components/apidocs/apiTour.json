@@ -1,5 +1,5 @@
 {
-  "$comment": "The API docs tour (/api/tour, ApiTour.tsx). Each step: title, say (`code`, **bold**), and optionally open (a ref the viewer opens), point (a region or member:<anchor> to light up on that page), and wait: {pick: ref} (the student picks it in the search) or {page: ref} (the student follows a link to it). The quiz: questions the student answers by finding the member in the search. Every ref, member and region is checked by `npm run training -- pages --check`.",
+  "$comment": "The API docs tour (/api/tour, ApiTour.tsx). Each step: title, say (`code`, **bold**), and optionally open (a ref the viewer opens), point (a region or member:<anchor> to light up on that page), act (the label when what it points at is there to be clicked), libraries: ref (points at that result's library tag and at the filter chips), and wait: {pick: ref} (the student picks it in the search) or {page: ref, via: ref} (the student opens `via` and follows its link to `page`). A wait step's arrows come from its refs. The quiz: questions the student answers by finding the member in the search. Every ref, member and region is checked by `npm run training -- pages --check`.",
   "steps": [
     {
       "title": "What the API docs are",
@@ -12,7 +12,8 @@
     },
     {
       "title": "Which library",
-      "say": "Each result has a tag that says where it's from. This `String` is Java's own (**Java**). Some names are in more than one library, and the tag is how you tell them apart. The chips above the results filter to one library."
+      "say": "Each result has a tag that says where it's from. This `String` is Java's own (**Java**). Some names are in more than one library, and the tag is how you tell them apart. The chips above the results filter to one library.",
+      "libraries": "java:java.lang.String"
     },
     {
       "title": "The name and its package",
@@ -57,7 +58,7 @@
     {
       "title": "Follow a link",
       "say": "Every type on a page is a link. Search for **ArrayList** and open it. Then, in its declaration near the top, click **List** (the interface it implements).",
-      "wait": { "page": "java:java.util.List" }
+      "wait": { "page": "java:java.util.List", "via": "java:java.util.ArrayList" }
     },
     {
       "title": "Interfaces",
@@ -71,8 +72,9 @@
     },
     {
       "title": "The Static Methods tab",
-      "say": "A method without `static` needs an object: `name.toUpperCase()`, not `String.toUpperCase()`. The tabs tell the two apart.",
-      "point": "member:method-summary-table-tab1"
+      "say": "A method without `static` needs an object: `name.toUpperCase()`, not `String.toUpperCase()`. The tabs tell the two apart: click this one to see only the static methods.",
+      "point": "member:method-summary-table-tab1",
+      "act": "Click this tab"
     },
     {
       "title": "Fields",
