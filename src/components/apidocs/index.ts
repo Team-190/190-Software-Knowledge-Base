@@ -8,7 +8,8 @@
 
 export const APIDOCS_BASE = '/apidocs';
 
-export type Lib = { id: string; title: string; version: string };
+/** `module`: the library's pages sit in a folder named for its Java module (the JDK's java.base). */
+export type Lib = { id: string; title: string; version: string; module?: string };
 type RawIndex = {
   stamp: Record<string, unknown>;
   libs: Lib[];
@@ -83,8 +84,9 @@ export class ApiIndex {
     const candidates = (this.typesByName.get(name.toLowerCase()) ?? []).filter(
       (t) => inLib(t) && (t.name === name || t.name.endsWith(`.${name}`) || t.name.toLowerCase() === name.toLowerCase()),
     );
-    // A top-level `Map` beats a nested `FlexBuffers.Map`; exact case beats any case.
-    const rank = (t: ApiType) => (t.name === name ? 0 : t.name.toLowerCase() === name.toLowerCase() ? 1 : 2);
+    // A top-level `Map` beats a nested `FlexBuffers.Map`; exact case beats any case. On a tie, a robot
+    // library's class beats Java's own (WPILib's Timer, not java.util.Timer): write `java:Timer` for that.
+    const rank = (t: ApiType) => (t.name === name ? 0 : t.name.toLowerCase() === name.toLowerCase() ? 2 : 4) + (t.lib.id === 'java' ? 1 : 0);
     return candidates.sort((a, b) => rank(a) - rank(b));
   }
 
@@ -222,7 +224,7 @@ export function entryName(e: ApiEntry): string {
 }
 
 export function typeUrl(t: ApiType): string {
-  return `${APIDOCS_BASE}/${t.lib.id}/${t.pkg.replace(/\./g, '/')}/${t.name}.html`;
+  return `${APIDOCS_BASE}/${t.lib.id}/${t.lib.module ? `${t.lib.module}/` : ''}${t.pkg.replace(/\./g, '/')}/${t.name}.html`;
 }
 
 /** The javadoc page (and anchor) for an entry. Inherited members link to the declaring class. */

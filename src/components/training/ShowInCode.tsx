@@ -1,6 +1,6 @@
 import Link from '@docusaurus/Link';
 import type { JSX } from 'react';
-import { headingInView, tellIde, usePaneCourse } from './ide/lessonBridge';
+import { headingInView, tellIde, usePaneCourse, useRelatedCourse } from './ide/lessonBridge';
 
 type Props = {
   course: string;
@@ -15,8 +15,10 @@ type Props = {
  * code, at the same spot on the page. Inside the IDE's lesson pane it jumps to the TODO in the
  * editor next to it.
  */
-export default function ShowInCode({ course, lesson, todo, file }: Props): JSX.Element {
+export default function ShowInCode({ course, lesson, todo, file }: Props): JSX.Element | null {
   const pane = usePaneCourse();
+  // The IDE's Related tab is for reading another lesson: nothing there acts on the student's code.
+  if (useRelatedCourse()) return null;
   if (pane === course && file) {
     return (
       <button type="button" className="button button--primary button--sm" onClick={() => tellIde({ frc190: 'show', lesson: todo ?? lesson, file })}>

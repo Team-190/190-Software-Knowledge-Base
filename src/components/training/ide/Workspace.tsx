@@ -13,17 +13,22 @@ import DriverStation from './DriverStation';
 import ElasticPane from './ElasticPane';
 import LessonPane from './LessonPane';
 import PathPlannerPane from './PathPlannerPane';
+import RelatedPane from './RelatedPane';
+import Tour, { type PageAction, type TourAction, type TourStep } from './Tour';
+import { ideTourSteps } from './tourSteps';
 import styles from './ide.module.css';
 import { ROOMY_PX, VIEWS, ZONES, changeView, makeRoom, useLayout, viewById, viewState, withTool, withView, withoutTool, type DockTool, type ZoneId } from './layout';
 import type { PaneMessage } from './lessonBridge';
 import Sash from './shell/Sash';
 import FitFrame from './FitFrame';
 import { TOOLS, toolById, type ToolContext, type ToolId } from './tools';
-import { isShortcut, shortcutLabel, TOOL_KEYS } from '../../shortcuts';
+import { isShortcut, shortcutLabel, toolKey, TOOL_KEYS, type KeyedTool } from '../../shortcuts';
 import { NoNameWarning, TrackingNotice } from './Welcome';
 
 /** The list of the IDE's keyboard shortcuts (opens in the lesson pane). */
 const SHORTCUTS_DOC = '/training/IDE_SHORTCUTS';
+/** Set once a student has taken (or turned down) the IDE tour in a project: it isn't offered there again by itself. */
+const tourSeen = (course: string) => `frc190.ide.tourSeen.${course}`;
 
 type Props = {
   course: string;
@@ -31,6 +36,8 @@ type Props = {
   file?: string;
   /** The heading the student was reading when they opened the IDE. */
   at?: string;
+  /** Start the IDE tour once VS Code is up (a lesson's Take the tour link). */
+  tour?: boolean;
 };
 
 /** Below this width one zone shows at a time. */
@@ -60,7 +67,7 @@ function WpilibLogo({ size = 16 }: { size?: number }): JSX.Element {
  * this page listens on the project's console websocket. Tools also open by themselves when the sim
  * starts or a path is opened (unless the student closed that tool).
  */
-export default function Workspace({ course, lesson, file, at }: Props): JSX.Element {
+export default function Workspace({ course, lesson, file, at, tour: tourAsked }: Props): JSX.Element {
   const { api: apiBase, ascope } = useApiBase();
   const { siteConfig } = useDocusaurusContext();
   const pathPlannerUrl = siteConfig.customFields?.pathPlannerUrl ? String(siteConfig.customFields.pathPlannerUrl) : undefined;
@@ -119,6 +126,13 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   const [docsSelected, setDocsSelected] = useState<string>();
   const [lessonRefs, setLessonRefs] = useState<{ label: string; name: string }[]>([]);
   const [ascopeSeen, setAscopeSeen] = useState(false);
+  /** The page a See also link opened in the Related tab. */
+  const [relatedGo, setRelatedGo] = useState<{ to: string; n: number }>();
+  /** The IDE tour, and the latest thing VS Code says the student did during it. */
+  const [touring, setTouring] = useState(false);
+  const [tourEvent, setTourEvent] = useState<{ event: string; n: number }>();
+  const [tourOffer, setTourOffer] = useState(false);
+  const vscodeFrame = useRef<HTMLIFrameElement>(null);
   const [ascopeKey, setAscopeKey] = useState(0);
   const groupsRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef({ a: 0, b: 0, px: 0 });
@@ -135,7 +149,9 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
 
   const courseInfo = courses.find((c) => c.id === course);
   const isTeam = opened?.kind === 'team';
-  const toolCtx: ToolContext = { hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')), pathPlannerUrl, elasticUrl };
+  /** A plain Java course runs in a terminal: no simulator, Driver Station or robot tools. */
+  const robot = courseInfo?.runtime !== 'java';
+  const toolCtx: ToolContext = { robot, hasRelated: Boolean(relatedGo), hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')), pathPlannerUrl, elasticUrl };
   const toolCtxRef = useRef(toolCtx);
   toolCtxRef.current = toolCtx;
   const ntUrl = api.wsUrl(`/api/workspaces/${course}/nt`);
@@ -188,7 +204,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
     [update],
   );
   const popOut = (id: DockTool) => {
-    const url = id === 'ascope' ? ascopeUrl : id === 'pathplanner' ? pathPlannerUrl : id === 'elastic' ? elasticSrc : undefined;
+    const url = id === 'ascope' ? ascopeUrl : id === 'pathplanner' ? pathPlannerUrl : id === 'elastic' ? elasticSrc : id === 'related' ? relatedGo?.to : undefined;
     if (!url) return;
     window.open(url, `frc190-${id}`, 'noopener');
     closeTool(id);
@@ -199,7 +215,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   // the site-wide API docs drawer doesn't open over the IDE as well.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tool = (Object.keys(TOOL_KEYS) as ToolId[]).find((id) => isShortcut(e, TOOL_KEYS[id]));
+      const tool = (Object.keys(TOOL_KEYS) as KeyedTool[]).find((id) => isShortcut(e, TOOL_KEYS[id]));
       if (!tool) return;
       e.preventDefault();
       e.stopPropagation();
@@ -271,6 +287,46 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
       api.show(course, msg.file, msg.lesson && `TODO(${msg.lesson})`).catch((e: Error) => setNotice(`Couldn't open that file: ${e.message}`));
     } else if (msg.frc190 === 'docs') void lookUpRef.current(msg.query);
     else if (msg.frc190 === 'tool') openTool(msg.tool);
+    else if (msg.frc190 === 'related') showRelated(msg.path, msg.from);
+    else if (msg.frc190 === 'tour') startTour('lesson');
+  };
+
+  /** A See also link: that page in the Related tab, beside the lesson. */
+  const showRelated = (path: string, from?: string) => {
+    if (!path.startsWith('/')) return;
+    tracker.track('related-open', { path, from: from ?? page?.path }, 'lesson');
+    setRelatedGo((g) => ({ to: path, n: (g?.n ?? 0) + 1 }));
+    // The tool is available once there's a page for it: open it after this render.
+    setTimeout(() => openToolRef.current('related'), 0);
+  };
+
+  // ---- the IDE tour -------------------------------------------------------------------------------
+  const startTour = useCallback(
+    (how: 'menu' | 'offer' | 'lesson' | 'link') => {
+      setTourOffer(false);
+      window.localStorage.setItem(tourSeen(course), '1');
+      tracker.track('tour-start', { how });
+      void api.tour(course, 'start').catch(() => undefined);
+      setTouring(true);
+    },
+    [api, course, tracker],
+  );
+  const endTour = (finished: boolean, at?: number) => {
+    tracker.track('tour-end', { finished, at });
+    void api.tour(course, 'end').catch(() => undefined);
+    setTouring(false);
+  };
+  const tourAt = useRef(0);
+  const tourVsCode = useCallback((action: TourAction, f?: string) => void api.tour(course, action, f).catch(() => undefined), [api, course]);
+  const tourPage = (action: PageAction) => {
+    if (action === 'showLesson') showZone('lesson', true);
+    else if (action === 'showCode') showZone('code', true);
+    else if (action === 'openDocs') openTool('docs');
+    else if (action === 'closeDocs') closeTool('docs');
+  };
+  const tourStep = (index: number, step: TourStep) => {
+    tourAt.current = index;
+    tracker.track('tour-step', { index, step: step.id });
   };
 
   /** Each page the lesson pane loads gets the tracker's listeners (and the last page loses them). */
@@ -454,6 +510,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
             setPassed((p) => (p?.includes(id) ? p : [...(p ?? []), id]));
           }
           else if (msg.action === 'docs') void lookUpRef.current(String(msg.query ?? ''));
+          else if (msg.action === 'tourEvent') setTourEvent((t) => ({ event: String(msg.event ?? ''), n: (t?.n ?? 0) + 1 }));
           else if (msg.action === 'navigate') {
             if (msg.to === 'welcome') history.push('/ide');
             else window.location.href = backHrefRef.current;
@@ -478,6 +535,14 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
       ws?.close();
     };
   }, [api, course, opened, refreshTree, history, tracker]);
+
+  // The tour: asked for by a link, else offered once to someone who hasn't seen it.
+  useEffect(() => {
+    if (!opened?.editor || !courseInfo) return;
+    if (tourAsked) startTour('link');
+    else if (!window.localStorage.getItem(tourSeen(course))) setTourOffer(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the IDE is up
+  }, [Boolean(opened?.editor), Boolean(courseInfo)]);
 
   // The IDE opened: the screen it's on and the browser, once.
   useEffect(() => {
@@ -604,6 +669,12 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
   };
   const resetSash = () => update((l) => changeView(l, { weights: viewById(l.view).start.weights }));
   const closed = TOOLS.filter((t): t is typeof t & { id: DockTool } => t.id !== 'ds' && t.available(toolCtx) && !tools.includes(t.id as DockTool));
+  const mainClass = courseInfo?.mainClass ?? (isTeam ? undefined : 'first.Main');
+  const tourSteps = ideTourSteps({
+    robot,
+    mainFile: mainClass ? `src/main/java/${mainClass.replaceAll('.', '/')}.java` : (tree.find((e) => e.path.endsWith('/Main.java'))?.path ?? 'src/main/java/Main.java'),
+    elastic: Boolean(elasticUrl),
+  });
 
   const renderTool = (id: DockTool): ReactNode => {
     switch (id) {
@@ -646,6 +717,8 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
             </div>
           </div>
         );
+      case 'related':
+        return <RelatedPane course={course} go={relatedGo} onMessage={onPaneMessage} onPage={(path, title) => tracker.track('related-page', { path, title }, 'lesson')} />;
       case 'pathplanner':
         return pathPlannerUrl ? (
           // Saves go through the workspace API to disk, where VS Code picks them up.
@@ -677,8 +750,8 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
           </span>
         </div>
       )}
-      <nav className={styles.viewBar} aria-label="Views">
-        <a className={styles.titleBack} href={backHref} title="Leave the IDE">
+      <nav className={styles.viewBar} aria-label="Views" data-tour="bar">
+        <a className={styles.titleBack} href={backHref} title="Leave the IDE" data-tour="back">
           <i className="codicon codicon-chevron-left" /> Knowledge base
         </a>
         <span className={styles.titleSpacer} />
@@ -696,7 +769,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
             )}
           </div>
         ) : (
-          <div className={styles.viewTabs} role="radiogroup" aria-label="View">
+          <div className={styles.viewTabs} role="radiogroup" aria-label="View" data-tour="views">
             {VIEWS.filter((v) => !v.tools.length || v.tools.some((t) => toolById(t).available(toolCtx))).map((v) => (
               <button
                 key={v.id}
@@ -712,7 +785,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
           </div>
         )}
         <span className={styles.titleSpacer} />
-        <div className={styles.zoneToggles}>
+        <div className={styles.zoneToggles} data-tour="zones">
           {!narrow && (
             <>
               <button type="button" aria-pressed={wanted.lesson} title="Show or hide the lesson" onClick={() => showZone('lesson', !view.zones.lesson)}>
@@ -724,6 +797,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
             </>
           )}
           <div
+            data-tour="tools-menu"
             className={styles.toolMenuWrap}
             onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setToolMenu(false)}
             onKeyDown={(e) => e.key === 'Escape' && setToolMenu(false)}>
@@ -745,7 +819,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                       <strong>{t.title}</strong>
                       <small>{t.description}</small>
                     </span>
-                    <kbd className={styles.toolKey}>{shortcutLabel(TOOL_KEYS[t.id])}</kbd>
+                    {toolKey(t.id) && <kbd className={styles.toolKey}>{shortcutLabel(toolKey(t.id)!)}</kbd>}
                   </button>
                 ))}
                 <button
@@ -759,11 +833,39 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                   <i className="codicon codicon-keyboard" />
                   <span>All keyboard shortcuts</span>
                 </button>
+                <button
+                  type="button"
+                  className={styles.toolMenuFooter}
+                  onClick={() => {
+                    setToolMenu(false);
+                    startTour('menu');
+                  }}>
+                  <i className="codicon codicon-compass" />
+                  <span>Take the IDE tour</span>
+                </button>
               </div>
             )}
           </div>
         </div>
       </nav>
+      {tourOffer && !touring && (
+        <div className={styles.simEndedBanner} role="status">
+          <i className="codicon codicon-compass" />
+          <span>New to this IDE? A short tour shows every part of it, and has you try a few things.</span>
+          <button type="button" onClick={() => startTour('offer')}>
+            Take the tour
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTourOffer(false);
+              window.localStorage.setItem(tourSeen(course), '1');
+              tracker.track('tour-declined');
+            }}>
+            No thanks
+          </button>
+        </div>
+      )}
       {notice && (
         <div className={styles.simEndedBanner} role="status">
           <i className="codicon codicon-info" />
@@ -786,13 +888,13 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
               {visible && slot > 0 && (
                 <Sash direction="vertical" onStart={() => startZoneDrag(left, z)} onMove={(dx) => moveZoneSash(left, z, dx)} onDragging={setDragging} onReset={resetSash} />
               )}
-              <div className={clsx(styles.toolGroup, !visible && styles.offstage)} style={visible ? { flex: `${view.weights[z]} 1 0` } : undefined} aria-hidden={!visible}>
+              <div data-tour={z} className={clsx(styles.toolGroup, !visible && styles.offstage)} style={visible ? { flex: `${view.weights[z]} 1 0` } : undefined} aria-hidden={!visible}>
                 {z === 'lesson' && startPage && (
                   <LessonPane course={course} start={startPage} go={paneGo} title={page?.title} onFrameLoad={onLessonLoad} onMessage={onPaneMessage} onCheck={isTeam ? undefined : checkLesson} passed={passed} onClose={() => showZone('lesson', false)} />
                 )}
                 {z === 'code' && (
                   <div className={styles.toolBody}>
-                    <iframe key={editorKey} className={styles.vscodeFrame} src={`${apiBase}${opened.editor}`} title="VS Code" allow="clipboard-read; clipboard-write; fullscreen" />
+                    <iframe ref={vscodeFrame} key={editorKey} className={styles.vscodeFrame} src={`${apiBase}${opened.editor}`} title="VS Code" allow="clipboard-read; clipboard-write; fullscreen" />
                   </div>
                 )}
                 {z === 'dock' && tools.length > 0 && (
@@ -811,7 +913,7 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
                           </div>
                         ))}
                         {closed.map((t) => (
-                          <button key={t.id} type="button" className={styles.tabGhost} title={`Open ${t.title} (${shortcutLabel(TOOL_KEYS[t.id])})`} aria-label={`Open ${t.title}`} onClick={() => openTool(t.id)}>
+                          <button key={t.id} type="button" className={styles.tabGhost} title={toolKey(t.id) ? `Open ${t.title} (${shortcutLabel(toolKey(t.id)!)})` : `Open ${t.title}`} aria-label={`Open ${t.title}`} onClick={() => openTool(t.id)}>
                             <i className={`codicon codicon-${t.icon}`} />
                           </button>
                         ))}
@@ -853,6 +955,19 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
           );
         })}
       </div>
+      {touring && (
+        <Tour
+          steps={tourSteps}
+          vscodeFrame={() => vscodeFrame.current}
+          event={tourEvent}
+          onVsCode={tourVsCode}
+          onPage={tourPage}
+          onStep={tourStep}
+          onClose={(finished) => endTour(finished, tourAt.current)}
+        />
+      )}
+      {robot && (
+      <div data-tour="ds">
       <DriverStation
         url={api.wsUrl(`/api/workspaces/${course}/halsim`)}
         running={simRunning}
@@ -863,6 +978,8 @@ export default function Workspace({ course, lesson, file, at }: Props): JSX.Elem
         onStop={stopSim}
         onState={(enabled, mode) => tracker.track('robot-state', { enabled, mode })}
       />
+      </div>
+      )}
     </div>
   );
 }

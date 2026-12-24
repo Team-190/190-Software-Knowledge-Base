@@ -552,3 +552,38 @@
     grid-template-rows: 40% 60%;
   }
 }
+
+/* The API docs tour (/api/tour). */
+.tourTitle {
+  margin: 0;
+}
+.tourSay {
+  margin: 0;
+  line-height: 1.5;
+}
+.tourWait {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 4px solid var(--ifm-color-warning);
+  background: var(--ifm-color-emphasis-100);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+.tourDone {
+  border-left-color: var(--ifm-color-success);
+}
+.tourQuiz {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.tourQuiz li {
+  border-left: 4px solid transparent;
+  padding-left: 0.3rem;
+}
+.tourQuiz button {
+  text-align: left;
+  padding: 0.2rem 0;
+}
+.tourQuizOn {
+  font-weight: 700;
+}

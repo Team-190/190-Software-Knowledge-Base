@@ -43,7 +43,7 @@ export default function HowToPage(): JSX.Element {
           <p>
             Pick an example and press <strong>Play</strong>. Watch where the search goes and which part of the page it reads. You can open the
             docs yourself at any time with the <strong>📖 API docs</strong> button at the top of every page, or go to the{' '}
-            <Link to="/api">full docs page</Link>.
+            <Link to="/api">full docs page</Link>. To learn by doing instead, <Link to="/api/tour">take the tour</Link>.
           </p>
         </header>
         <BrowserOnly fallback={<p>Loading the demo…</p>}>{() => <HowTo />}</BrowserOnly>

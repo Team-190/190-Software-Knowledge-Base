@@ -19,3 +19,7 @@ concise logic instead of boilerplate loops and classes, and enums are the standa
 to represent a mechanism's named states. None of these are required to write basic
 Java, but all of them are common in the kind of code you'll actually read and write on
 a team.
+
+The last four pages cover tools that show up all over robot libraries: records for small values that
+travel together, `Optional` for answers that might be missing, the functional interfaces (`Supplier`
+and friends) that commands are built on, and the builder pattern for objects with many settings.

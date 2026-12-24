@@ -56,11 +56,11 @@ function ApiBrowser(): JSX.Element {
           <div className={styles.welcome}>
             <h1>API docs</h1>
             <p>
-              The documentation for every library the training robots use, at the exact versions they build with: WPILib, CTRE
-              Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib.
+              The documentation for Java and every library the training robots use, at the exact versions they build with: Java's
+              own classes, WPILib, CTRE Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib.
             </p>
             <p>
-              New to reading docs like these? Start with <a href="/training/frc_foundations/READING_API_DOCS">Reading API docs</a>.
+              New to reading docs like these? <a href="/api/tour">Take the tour</a>, or start with <a href="/training/frc_foundations/READING_API_DOCS">Reading API docs</a>.
             </p>
           </div>
         )}

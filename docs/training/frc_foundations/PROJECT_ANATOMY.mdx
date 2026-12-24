@@ -2,7 +2,7 @@
 title: Project Anatomy
 ---
 
-import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Exercise, Snippet, SeeAlso } from '@site/src/components/training';
 import { InAndOut, WhichFile } from '@site/src/components/training/lessons/foundations/2-project-anatomy';
 import Constants from '!!raw-loader!@site/training/templates/courses/frc-foundations/base/src/main/java/first/robot/Constants.java';
 import Robot from '!!raw-loader!@site/training/templates/courses/frc-foundations/base/src/main/java/first/robot/Robot.java';
@@ -68,6 +68,8 @@ Click **Simulate**, then in the console find the line where AdvantageKit starts 
 list every constructor and method that ran between `Main.main` and the robot sitting disabled.
 
 </Exercise>
+
+<SeeAlso links={[{"to": "/robot_code/ROBOT_CODE_ARCHITECTURE", "title": "Robot Code Architecture", "why": "The whole layout, and why it's that way."}, {"to": "/robot_code/LOGGING", "title": "Logging", "why": "Logging with AdvantageKit."}, {"to": "/java/oop/PACKAGES_AND_IMPORTS", "title": "Packages and Imports", "why": "Packages: the folders in the layout."}]} />
 
 ## Check your understanding
 

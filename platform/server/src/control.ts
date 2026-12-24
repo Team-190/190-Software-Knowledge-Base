@@ -8,7 +8,7 @@ import net from 'node:net';
  *
  * Extension → server: requests `{ id, type, ...args }`, answered `{ id, ok, result | error }`.
  * Server → extension: events without an id (`hello` on connect, build/sim `output` and `status`,
- * `diagnostics`, `openFile`, `toolchainUpdate`, `conflict`, `git`).
+ * `diagnostics`, `openFile`, `toolchainUpdate`, `conflict`, `git`, `tour`).
  */
 export type ControlRequest = { id: number; type: string; [k: string]: unknown };
 export type ControlHandler = (req: ControlRequest) => Promise<unknown>;

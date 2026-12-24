@@ -21,8 +21,11 @@ export type TeamRepo = {
  * repo made from the template); a team project is a Team-190 robot repo, worked on in a branch of its own.
  */
 export type Project =
-  | { kind: 'course'; id: string; title: string; course: Course; mainClass: string; simTask: string; java?: undefined; policy: PathPolicy }
-  | { kind: 'team'; id: string; title: string; team: TeamRepo; mainClass: string; simTask: string; java: number; policy: PathPolicy };
+  | { kind: 'course'; id: string; title: string; course: Course; mainClass: string; simTask: string; runtime: Runtime; java?: undefined; policy: PathPolicy }
+  | { kind: 'team'; id: string; title: string; team: TeamRepo; mainClass: string; simTask: string; runtime: 'robot'; java: number; policy: PathPolicy };
+
+/** A robot project (built, then simulated) or a plain Java program (course.json "runtime": "java", run in a terminal). */
+export type Runtime = 'robot' | 'java';
 
 export type TeamRepos = { branchPrefix: string; repos: Map<string, TeamRepo> };
 
@@ -43,13 +46,13 @@ export function teamBranch(teamRepos: TeamRepos, login: string): string {
   return `${teamRepos.branchPrefix}${login.toLowerCase()}`;
 }
 
-/** Reads a course.json's runtime fields (Main class, sim task) that courses.ts doesn't keep. */
-export function courseRuntime(trainingDir: string, id: string): { mainClass: string; simTask: string } {
+/** Reads a course.json's runtime fields (Main class, sim task, robot or plain Java) that courses.ts doesn't keep. */
+export function courseRuntime(trainingDir: string, id: string): { mainClass: string; simTask: string; runtime: Runtime } {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(templatesDir(trainingDir), 'courses', id, 'course.json'), 'utf8')) as { mainClass?: string };
-    return { mainClass: raw.mainClass ?? 'first.Main', simTask: 'run' };
+    const raw = JSON.parse(fs.readFileSync(path.join(templatesDir(trainingDir), 'courses', id, 'course.json'), 'utf8')) as { mainClass?: string; runtime?: string };
+    return { mainClass: raw.mainClass ?? 'first.Main', simTask: 'run', runtime: raw.runtime === 'java' ? 'java' : 'robot' };
   } catch {
-    return { mainClass: 'first.Main', simTask: 'run' };
+    return { mainClass: 'first.Main', simTask: 'run', runtime: 'robot' };
   }
 }
 
@@ -59,7 +62,7 @@ export function loadProjects(trainingDir: string, courses: Map<string, Course>, 
     projects.set(c.id, { kind: 'course', id: c.id, title: c.title, course: c, policy: 'course', ...courseRuntime(trainingDir, c.id) });
   }
   for (const t of teamRepos.repos.values()) {
-    projects.set(t.id, { kind: 'team', id: t.id, title: t.title, team: t, mainClass: t.mainClass, simTask: t.simTask, java: t.java, policy: 'team' });
+    projects.set(t.id, { kind: 'team', id: t.id, title: t.title, team: t, mainClass: t.mainClass, simTask: t.simTask, runtime: 'robot', java: t.java, policy: 'team' });
   }
   return projects;
 }

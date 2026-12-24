@@ -35,7 +35,8 @@ export type WorkspaceStatus = {
   /** An open PR that moves the student's repo to the course's current toolchain. */
   toolchainUpdate?: { url: string; title: string };
 };
-export type CourseInfo = { id: string; title: string; lessons: { id: string; doc: string }[] };
+/** runtime: a robot project, or a plain Java program (course.json "runtime": "java") that runs in a terminal. */
+export type CourseInfo = { id: string; title: string; lessons: { id: string; doc: string }[]; runtime?: 'robot' | 'java'; mainClass?: string };
 /** Something the IDE can open: a training track, or one of the team's robot repos. */
 export type ProjectInfo = {
   id: string;
@@ -105,6 +106,8 @@ export class Api {
 
   /** Opens (cloning on first use) the project and starts its sandbox; `file` opens in VS Code once it's connected. */
   open = (course: string, start?: { file?: string; line?: number }) => this.req<OpenResult>('POST', `/api/workspaces/${course}/open`, start ?? {});
+  /** The IDE tour: VS Code shows one of its parts (Tour.tsx `TourAction`, platform/server `TourAction`). */
+  tour = (course: string, action: string, file?: string) => this.req('POST', `/api/workspaces/${course}/tour`, { action, file });
   /** Opens a file in VS Code at `find` (a lesson's TODO), if that's still in it. */
   show = async (course: string, file: string, find?: string): Promise<void> => {
     try {

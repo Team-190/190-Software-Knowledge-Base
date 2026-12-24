@@ -2,8 +2,7 @@ import { useLocation } from '@docusaurus/router';
 import { useEffect, type JSX, type ReactNode } from 'react';
 import { ApiDrawerProvider } from '@site/src/components/apidocs/ApiDrawer';
 import { paneCourse, tellIde } from '@site/src/components/training/ide/lessonBridge';
-import { isShortcut, TOOL_KEYS } from '@site/src/components/shortcuts';
-import type { ToolId } from '@site/src/components/training/ide/tools';
+import { isShortcut, TOOL_KEYS, type KeyedTool } from '@site/src/components/shortcuts';
 
 /** Wraps the whole site (Docusaurus "Root" swizzle) so any page can open the API docs drawer. */
 export default function Root({ children }: { children: ReactNode }): JSX.Element {
@@ -19,7 +18,7 @@ export default function Root({ children }: { children: ReactNode }): JSX.Element
   useEffect(() => {
     if (!paneCourse()) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      const tool = (Object.keys(TOOL_KEYS) as ToolId[]).find((id) => id !== 'docs' && isShortcut(e, TOOL_KEYS[id]));
+      const tool = (Object.keys(TOOL_KEYS) as KeyedTool[]).find((id) => id !== 'docs' && isShortcut(e, TOOL_KEYS[id]));
       if (!tool) return;
       e.preventDefault();
       tellIde({ frc190: 'tool', tool });

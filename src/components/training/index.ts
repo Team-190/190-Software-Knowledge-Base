@@ -10,3 +10,5 @@ export { default as Snippet } from './Snippet';
 export { default as Todo } from './Todo';
 export { default as Why } from './Why';
 export { default as CheckLesson } from './CheckLesson';
+export { default as SeeAlso } from './SeeAlso';
+export { default as TakeTheTour } from './TakeTheTour';

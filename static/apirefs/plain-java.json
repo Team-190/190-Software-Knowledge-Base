@@ -1,0 +1,82 @@
+{
+  "01-ide-tour": [],
+  "02-hello": [],
+  "03-variables": [],
+  "04-types": [],
+  "05-strings": [
+    "java:String"
+  ],
+  "06-constants": [],
+  "07-arithmetic": [],
+  "08-remainder-power": [
+    "java:Math"
+  ],
+  "09-math-class": [
+    "java:Math"
+  ],
+  "10-casting": [],
+  "11-rounding": [],
+  "12-booleans": [
+    "java:Double"
+  ],
+  "13-if-else": [],
+  "14-switch": [],
+  "15-logical": [],
+  "16-scanner": [
+    "java:Scanner"
+  ],
+  "17-equals": [
+    "java:String"
+  ],
+  "18-while": [],
+  "19-parse-line": [
+    "java:Scanner"
+  ],
+  "20-for-loop": [],
+  "21-gcd": [],
+  "22-commands": [],
+  "23-write-a-method": [],
+  "24-call-a-method": [],
+  "25-factorial": [],
+  "26-overloading": [],
+  "27-memory-class": [],
+  "28-constructor": [],
+  "29-instance-methods": [],
+  "30-memory-commands": [],
+  "31-tostring": [],
+  "32-arrays": [],
+  "33-array-max": [],
+  "34-stats-command": [],
+  "35-arraylist": [
+    "java:ArrayList"
+  ],
+  "36-history": [],
+  "37-hashmap": [
+    "java:HashMap"
+  ],
+  "38-assignment": [],
+  "39-interface": [],
+  "40-implement": [],
+  "41-more-operators": [],
+  "42-operator-map": [],
+  "43-enum": [
+    "java:Math"
+  ],
+  "44-exceptions": [],
+  "45-try-catch": [],
+  "46-record": [],
+  "47-tokenizer": [],
+  "48-precedence": [],
+  "49-evaluate": [],
+  "50-parentheses": [],
+  "51-variables-in-expressions": [],
+  "52-lambdas": [
+    "java:java.util.function.DoubleUnaryOperator"
+  ],
+  "53-builder": [],
+  "54-optional": [
+    "java:Optional"
+  ],
+  "55-trig": [],
+  "56-conversions": []
+}

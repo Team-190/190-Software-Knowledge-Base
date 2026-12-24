@@ -2,7 +2,7 @@
 title: Reading API Docs
 ---
 
-import { LessonHeader, Quiz, Api, FindIt } from '@site/src/components/training';
+import { LessonHeader, Quiz, Api, FindIt, SeeAlso } from '@site/src/components/training';
 import { ReadTheLine } from '@site/src/components/training/lessons/foundations/6-reading-api-docs';
 
 # 📖 Reading API Docs
@@ -27,12 +27,15 @@ Robot tracks won't tell you which method to call. They tell you **what** the rob
 lesson is how to look.
 
 Every library the training robots use is documented at the exact versions your projects build
-with: WPILib, CTRE Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib. Open the docs
+with: Java's own classes (String, Math, ArrayList...), WPILib, CTRE Phoenix 6, AdvantageKit, PathPlannerLib, and GompeiLib. Open the docs
 any time with the **📖 API docs** button at the top of every page (or **Ctrl+Alt+Shift+H**, **⌃⌥⇧H**
 on a Mac). The same keys open the docs in the IDE, and with the cursor on a word in your code they
 look that word up.
 
-## Watch a lookup first
+## Take the tour, or watch a lookup first
+
+[**Take the API docs tour →**](/api/tour): every part of a real docs page, one at a time, using the
+search yourself. It ends with five things to find on your own.
 
 [**Watch how a lookup works →**](/api/how-to)
 
@@ -128,6 +131,8 @@ The vendor libraries each have a style. Once you know it, their docs read quickl
 <FindIt start="AutoBuilder#followPath" answers={['Command']} hint="Read the return type on the left of the method, or in its Details.">
   What type does PathPlanner's `AutoBuilder.followPath(...)` return?
 </FindIt>
+
+<SeeAlso links={[{"to": "/java/advanced_concepts/BUILDER_PATTERN", "title": "The Builder Pattern", "why": "Builders, which vendor docs use everywhere."}, {"to": "/java/oop/INTERFACES", "title": "Interfaces", "why": "Interfaces and what implementing one means."}]} />
 
 ## Check your understanding
 

@@ -5,8 +5,9 @@ import doomspiralCourse from './training/templates/courses/doomspiral/course.jso
 import stackupCourse from './training/templates/courses/stackup/course.json';
 import redundancyCourse from './training/templates/courses/redundancy/course.json';
 import pootCourse from './training/templates/courses/poot/course.json';
+import plainJavaCourse from './training/templates/courses/plain-java/course.json';
 
-/** A robot track's sidebar: its overview page, then one category per `unit` in course.json. */
+/** A track's sidebar (robots and Plain Java): its overview page, then one category per `unit` in course.json. */
 function robotTrack(label: string, dir: string, course: {lessons: {doc: string; unit?: string}[]}) {
     const units: {type: 'category'; label: string; items: string[]}[] = [];
     for (const lesson of course.lessons) {
@@ -146,7 +147,11 @@ const sidebars: SidebarsConfig = {
                                 'java/advanced_concepts/GENERICS',
                                 'java/advanced_concepts/LAMBDAS',
                                 'java/advanced_concepts/STREAMS',
-                                'java/advanced_concepts/ENUMS'
+                                'java/advanced_concepts/ENUMS',
+                                'java/advanced_concepts/RECORDS',
+                                'java/advanced_concepts/OPTIONAL',
+                                'java/advanced_concepts/FUNCTIONAL_INTERFACES',
+                                'java/advanced_concepts/BUILDER_PATTERN'
                             ],
                         },
                     ],
@@ -526,6 +531,7 @@ const sidebars: SidebarsConfig = {
             items: [
                 'training/TRAINING_OVERVIEW',
                 'training/IDE_SHORTCUTS',
+                robotTrack('Plain Java', 'plain_java', plainJavaCourse),
                 {
                     type: 'category',
                     label: 'XRP Java Course',

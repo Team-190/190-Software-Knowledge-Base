@@ -2,7 +2,7 @@
 title: Commands And Triggers
 ---
 
-import { LessonHeader, Quiz, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Exercise, Snippet, SeeAlso } from '@site/src/components/training';
 import { OneButtonThreeWays } from '@site/src/components/training/lessons/foundations/4-commands-and-triggers';
 import RobotContainer from '!!raw-loader!@site/training/templates/courses/frc-foundations/lessons/04-commands-and-triggers/files/src/main/java/first/robot/RobotContainer.java';
 
@@ -68,6 +68,8 @@ watch the sequence run.
    `new Trigger(roller::isSpinning)` to log a message when the roller gets up to speed.
 
 </Exercise>
+
+<SeeAlso links={[{"to": "/java/advanced_concepts/FUNCTIONAL_INTERFACES", "title": "Functional Interfaces", "why": "Suppliers, and why commands take () -> value."}, {"to": "/training/plain_java/lambdas", "title": "Lambdas", "why": "Lambdas from scratch, in Plain Java."}, {"to": "/robot_code/SUBSYSTEM_STATE_MANAGEMENT", "title": "Subsystem State Management", "why": "States and goals: what commands ask subsystems for."}]} />
 
 ## Check your understanding
 

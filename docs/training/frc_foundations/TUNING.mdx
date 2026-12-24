@@ -2,7 +2,7 @@
 title: Tuning With AdvantageScope
 ---
 
-import { LessonHeader, Quiz, Hint, Exercise, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Hint, Exercise, Snippet, SeeAlso } from '@site/src/components/training';
 import { TwoCopies } from '@site/src/components/training/lessons/foundations/5-tuning';
 import Roller from '!!raw-loader!@site/training/templates/courses/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/subsystems/roller/Roller.java';
 import RobotContainer from '!!raw-loader!@site/training/templates/courses/frc-foundations/lessons/05-tuning/files/src/main/java/first/robot/RobotContainer.java';
@@ -105,6 +105,8 @@ small kP beats a big kP alone.
 - **Editing gains in the code while tuning mode is on.** The dashboard value wins until you
   restart; leave the box blank to go back to the robot's value.
 :::
+
+<SeeAlso links={[{"to": "/controls/closed_loop_control/PID_TUNING", "title": "PID Tuning", "why": "PID tuning, step by step."}, {"to": "/controls/open_loop_control/FEEDFORWARD", "title": "Feedforward Models", "why": "Feedforward: the volts you know you need."}, {"to": "/robot_code/NETWORKTABLES", "title": "NetworkTables", "why": "NetworkTables: how tunables reach the dashboard."}]} />
 
 ## Check your understanding
 

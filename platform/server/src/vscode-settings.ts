@@ -96,6 +96,9 @@ export function machineSettings(o: MachineSettingsOptions): Record<string, unkno
       'frc190.openPathPlanner',
       'frc190.openApiDocs',
       'frc190.showShortcuts',
+      // A plain Java course's program runs in a terminal: F5 runs it again, Shift+F5 stops it.
+      'frc190.run',
+      'frc190.stopSim',
     ],
     // No AI features: nothing could reach them, and this is a place to learn to write the code.
     'chat.disableAIFeatures': true,

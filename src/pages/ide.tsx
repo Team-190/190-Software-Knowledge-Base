@@ -25,7 +25,7 @@ export default function IdePage(): JSX.Element {
           }
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           const Workspace = require('@site/src/components/training/ide/Workspace').default;
-          return <Workspace key={course} course={course} lesson={params.get('lesson') ?? undefined} file={params.get('file') ?? undefined} at={params.get('at') ?? undefined} />;
+          return <Workspace key={course} course={course} lesson={params.get('lesson') ?? undefined} file={params.get('file') ?? undefined} at={params.get('at') ?? undefined} tour={params.get('tour') === '1'} />;
         }}
       </BrowserOnly>
     </Layout>

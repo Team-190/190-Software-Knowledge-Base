@@ -37,6 +37,8 @@ declare module 'fastify' {
 const EDIT_POLL_MS = 5_000;
 /** The tools the IDE page opens beside VS Code. */
 const ToolId = z.enum(['ds', 'ascope', 'elastic', 'pathplanner', 'docs']);
+/** What the IDE tour may ask VS Code to show (platform/vscode-extension `tour` events). */
+const TourAction = z.enum(['start', 'end', 'explorer', 'search', 'scm', 'open', 'focusEditor', 'problems', 'output', 'terminal', 'closePanel', 'palette', 'closePalette', 'shortcuts']);
 /** Mentor-team checks, the student repo list and progress files are reused for this long. */
 const MENTOR_CACHE_MS = 5 * 60_000;
 /** At most this many activity events in one batch from the IDE or VS Code. */
@@ -458,7 +460,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const tree = w ? await w.tree().catch(() => []) : [];
     const update = project.kind === 'course' ? pendingUpdates.get(studentRepoName(repos, user.login).toLowerCase()) : undefined;
     return {
-      project: { id: project.id, kind: project.kind, title: project.title, repo: repoOf(project, user.login), branch: w?.branch ?? 'main' },
+      project: { id: project.id, kind: project.kind, title: project.title, repo: repoOf(project, user.login), branch: w?.branch ?? 'main', runtime: project.runtime, mainClass: project.mainClass },
       lessons: project.kind === 'course' ? project.course.lessons.map((l) => ({ id: l.id, title: lessonTitle(l.id), blocks: l.blocks })) : [],
       simRunning: s.simRunning,
       hasPaths: tree.some((e) => e.path.startsWith('src/main/deploy/pathplanner/')),
@@ -520,6 +522,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
         takeActivity(user.login, project.id, 'editor', req.events);
         return { ok: true };
       case 'simulate':
+        if (project.runtime === 'java') throw new Error('This project is a plain Java program, not a robot: press Run (F5) to run it in a terminal.');
         await w.commit().catch(() => undefined);
         return s.startSim({ debug: req.debug === true });
       case 'stopSim':
@@ -535,6 +538,10 @@ export async function buildServer({ config, github, runner, setup, localToken, s
         return { ok: true };
       case 'docs':
         ui({ action: 'docs', query: z.string().max(200).catch('').parse(req.query) });
+        return { ok: true };
+      case 'tourEvent':
+        // What the student did in VS Code during the IDE tour (opened a file, typed, ran): the tour waits for it.
+        ui({ action: 'tourEvent', event: z.string().max(300).parse(req.event) });
         return { ok: true };
       case 'lesson': {
         // "Open lesson" above a TODO, or the Show Lesson command (no id: whatever the pane showed last).
@@ -680,7 +687,7 @@ export async function buildServer({ config, github, runner, setup, localToken, s
   app.get('/api/me', async (req) => ({ user: req.user }));
 
   app.get('/api/courses', async () =>
-    [...courses.values()].map((c) => ({ id: c.id, title: c.title, lessons: c.lessons })),
+    [...courses.values()].map((c) => ({ id: c.id, title: c.title, lessons: c.lessons, runtime: projects.get(c.id)?.runtime ?? 'robot', mainClass: projects.get(c.id)?.mainClass })),
   );
 
   /**
@@ -754,6 +761,21 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const s = runner.get(r.user.login, r.project.id);
     if (!s || !(await r.w.tree()).some((e) => e.path === file)) return reply.code(404).send({ error: `${file} isn't in this project` });
     s.control.openFile(file, undefined, find);
+    return { ok: true };
+  });
+
+  /**
+   * The IDE tour (src/components/training/ide/Tour.tsx) asks VS Code to show the part a step is about:
+   * the Explorer, a file, the Problems panel, the terminal, the command palette, ... The extension
+   * answers what the student then does as `tourEvent` requests (editorRequest below).
+   */
+  app.post('/api/workspaces/:course/tour', async (req, reply) => {
+    const r = await ws(req, reply);
+    if (!r) return;
+    const { action, file } = z.object({ action: TourAction, file: z.string().max(512).optional() }).parse(req.body);
+    const s = runner.get(r.user.login, r.project.id);
+    if (!s) return reply.code(404).send({ error: 'VS Code is not running for this project' });
+    s.control.send({ type: 'tour', action, file });
     return { ok: true };
   });
 

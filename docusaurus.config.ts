@@ -29,13 +29,13 @@ const config: Config = {
     pathPlannerUrl: process.env.PATHPLANNER_URL ?? (existsSync('static/pathplanner/index.html') ? '/pathplanner/' : ''),
   },
 
-  // A page inside the IDE's lesson pane (src/components/training/ide/LessonPane.tsx) shows without the
-  // site's navigation. Marked before the first paint, so the navbar never flashes.
+  // A page inside the IDE's lesson pane (src/components/training/ide/LessonPane.tsx) or its Related tab
+  // (RelatedPane.tsx) shows without the site's navigation. Marked before the first paint, so the navbar never flashes.
   headTags: [
     {
       tagName: 'script',
       attributes: {},
-      innerHTML: "if(window.parent!==window&&window.name.indexOf('frc190-lesson:')===0)document.documentElement.setAttribute('data-lesson-pane','')",
+      innerHTML: "if(window.parent!==window){if(window.name.indexOf('frc190-lesson:')===0)document.documentElement.setAttribute('data-lesson-pane','');if(window.name.indexOf('frc190-related:')===0){document.documentElement.setAttribute('data-lesson-pane','');document.documentElement.setAttribute('data-related-pane','')}}",
     },
   ],
 

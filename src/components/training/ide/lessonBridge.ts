@@ -8,6 +8,12 @@ import type { ToolId } from './tools';
  */
 const NAME = 'frc190-lesson:';
 export const paneName = (course: string): string => NAME + course;
+/**
+ * The IDE's Related tab (RelatedPane.tsx): another page a See also box linked to, read-only. Its
+ * window name marks it the same way, so the page leaves out buttons that act on the student's code.
+ */
+const RELATED = 'frc190-related:';
+export const relatedName = (course: string): string => RELATED + course;
 
 /** From the page to the IDE. */
 export type PaneMessage =
@@ -17,6 +23,10 @@ export type PaneMessage =
   | { frc190: 'show'; lesson?: string; file?: string }
   /** An API docs link: opens in the IDE's docs tab, not over the narrow lesson. */
   | { frc190: 'docs'; query: string }
+  /** A See also link: the page opens in the IDE's Related tab, beside the lesson. */
+  | { frc190: 'related'; path: string; from?: string }
+  /** A lesson's Take the tour button: the IDE tour starts. */
+  | { frc190: 'tour' }
   /** A tool's keyboard shortcut pressed while the lesson has focus (src/components/shortcuts.ts). */
   | { frc190: 'tool'; tool: ToolId }
   /** Check my lesson: run this lesson's tests. */
@@ -39,6 +49,24 @@ export type IdeMessage =
 export function paneCourse(): string | undefined {
   if (typeof window === 'undefined' || window.parent === window || !window.name.startsWith(NAME)) return undefined;
   return window.name.slice(NAME.length);
+}
+
+/** The project whose IDE shows this page in its Related tab (read-only), or undefined. */
+export function relatedCourse(): string | undefined {
+  if (typeof window === 'undefined' || window.parent === window || !window.name.startsWith(RELATED)) return undefined;
+  return window.name.slice(RELATED.length);
+}
+
+/** {@link relatedCourse} for rendering. */
+export function useRelatedCourse(): string | undefined {
+  const [course, setCourse] = useState<string>();
+  useEffect(() => setCourse(relatedCourse()), []);
+  return course;
+}
+
+/** Inside the IDE at all: its lesson pane or its Related tab. Links to the API docs go to the IDE's docs tab. */
+export function inIde(): boolean {
+  return paneCourse() !== undefined || relatedCourse() !== undefined;
 }
 
 /** {@link paneCourse} for rendering: undefined during the server render and the first client one. */

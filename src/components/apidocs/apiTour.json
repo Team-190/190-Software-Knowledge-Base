@@ -1,0 +1,141 @@
+{
+  "$comment": "The API docs tour (/api/tour, ApiTour.tsx). Each step: title, say (`code`, **bold**), and optionally open (a ref the viewer opens), point (a region or member:<anchor> to light up on that page), and wait: {pick: ref} (the student picks it in the search) or {page: ref} (the student follows a link to it). The quiz: questions the student answers by finding the member in the search. Every ref, member and region is checked by `npm run training -- pages --check`.",
+  "steps": [
+    {
+      "title": "What the API docs are",
+      "say": "Every class you'll use (Java's own `String` and `Math`, and WPILib's, CTRE's, GompeiLib's) has a page saying what it is and everything it can do. Robot programmers spend a lot of their time on these pages. This tour shows you how to read one, then sets you five things to find yourself."
+    },
+    {
+      "title": "Search",
+      "say": "Type **String** in the search box on the left, then click the class **String** in the results.",
+      "wait": { "pick": "java:java.lang.String" }
+    },
+    {
+      "title": "Which library",
+      "say": "Each result has a tag that says where it's from. This `String` is Java's own (**Java**). Some names are in more than one library, and the tag is how you tell them apart. The chips above the results filter to one library."
+    },
+    {
+      "title": "The name and its package",
+      "say": "The top says what kind of thing it is (a class, an interface, an enum, a record) and its full name: the package `java.lang` and then `String`.",
+      "point": "title"
+    },
+    {
+      "title": "The family tree",
+      "say": "Every class extends another, all the way up to `Object`. A class can use every public method of the classes above it.",
+      "point": "inheritance"
+    },
+    {
+      "title": "The declaration",
+      "say": "The class's first line, as it's written in its code: `public final class String`, and the interfaces it implements. `final` means no class can extend it.",
+      "point": "declaration"
+    },
+    {
+      "title": "Read the description",
+      "say": "Read this first, every time. It says what the class is for, and often how to use it, with examples. Most mistakes come from skipping it.",
+      "point": "description"
+    },
+    {
+      "title": "Constructors",
+      "say": "The ways to make one with `new`. Each line is one constructor and what it takes.",
+      "point": "constructors"
+    },
+    {
+      "title": "The method summary",
+      "say": "Every method, one line each: what it gives back on the left, its name and what it takes in the middle, and one sentence about it. This is where you look for what a class can do.",
+      "point": "methods"
+    },
+    {
+      "title": "One method",
+      "say": "Here's `toUpperCase()`: it gives back a `String`, and takes nothing. Its name is a link to the details further down the page.",
+      "point": "member:toUpperCase()"
+    },
+    {
+      "title": "Inherited methods",
+      "say": "Below the summary, the methods String gets from the classes and interfaces above it. They're just as usable: `String` has them too.",
+      "point": "inherited"
+    },
+    {
+      "title": "Follow a link",
+      "say": "Every type on a page is a link. Search for **ArrayList** and open it. Then, in its declaration near the top, click **List** (the interface it implements).",
+      "wait": { "page": "java:java.util.List" }
+    },
+    {
+      "title": "Interfaces",
+      "say": "You followed the link to `List`: an interface. Its methods are a promise every list keeps, so any class that implements `List` has all of these.",
+      "point": "methods"
+    },
+    {
+      "title": "Static or not",
+      "say": "Search for **Math** and open it. Its methods are all **static**: you call them on the class, like `Math.sqrt(2)`, without making a Math. The Static Methods tab shows only those.",
+      "wait": { "pick": "java:java.lang.Math" }
+    },
+    {
+      "title": "The Static Methods tab",
+      "say": "A method without `static` needs an object: `name.toUpperCase()`, not `String.toUpperCase()`. The tabs tell the two apart.",
+      "point": "member:method-summary-table-tab1"
+    },
+    {
+      "title": "Fields",
+      "say": "Fields are values, not things to do, so you use them without parentheses: `Math.PI`.",
+      "point": "fields"
+    },
+    {
+      "title": "Enums",
+      "open": "java:java.math.RoundingMode",
+      "say": "An enum's page lists its constants first. `RoundingMode` is Java's enum for how to round: each constant is one way, with a sentence on what it does.",
+      "point": "enumConstants"
+    },
+    {
+      "title": "WPILib",
+      "open": "wpilib:Rotation2d",
+      "say": "Robot libraries read the same way. This is WPILib's `Rotation2d`, an angle. Read the description: it says what units it uses. Mixing up units is the most common robot bug.",
+      "point": "description"
+    },
+    {
+      "title": "Names that say their units",
+      "say": "Good libraries put the unit in the name: `fromDegrees`, `getDegrees`, `getRadians`. When a method doesn't, the description or its parameter's name says.",
+      "point": "member:getDegrees()"
+    },
+    {
+      "title": "Units",
+      "open": "wpilib:org.wpilib.units.Units",
+      "say": "WPILib also has types for measurements: `Meters.of(2)` is a distance, and the compiler won't let you pass it where a time goes. `Units` lists them all.",
+      "point": "fields"
+    },
+    {
+      "title": "Versions",
+      "say": "Libraries change between years: a method can be renamed or removed. These docs are the exact versions your projects build with, so what you read here is what the IDE will accept. The version is on each page's title."
+    },
+    {
+      "title": "In the IDE",
+      "say": "In the IDE, put the cursor on any word in your code and press **Ctrl+Alt+Shift+H**: the docs open on that class or method, in the **Docs** tab beside your code. The **📖 API docs** button at the top of every page opens this same search."
+    }
+  ],
+  "quiz": [
+    {
+      "ask": "A String method that says whether the text starts with some other text.",
+      "answer": "java:String#startsWith(java.lang.String)",
+      "hint": "Search the name you'd guess for it. Members show up in the results too."
+    },
+    {
+      "ask": "The Math method that gives back the bigger of two doubles.",
+      "answer": "java:Math#max(double,double)",
+      "hint": "There are four with this name, one for each number type. Pick the one for doubles."
+    },
+    {
+      "ask": "The ArrayList method that removes every element at once.",
+      "answer": "java:ArrayList#clear()",
+      "hint": "Open ArrayList and read its method summary: one sentence per method."
+    },
+    {
+      "ask": "The HashMap method that asks whether there's a value for a key.",
+      "answer": "java:HashMap#containsKey(java.lang.Object)",
+      "hint": "It answers yes or no, so it gives back a boolean."
+    },
+    {
+      "ask": "WPILib's way to make a Rotation2d from an angle in degrees.",
+      "answer": "wpilib:Rotation2d#fromDegrees(double)",
+      "hint": "Look at Rotation2d's Static Methods tab."
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 title: On The Straight And Narrow
 ---
 
-import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet } from '@site/src/components/training';
+import { LessonHeader, Quiz, Hint, Exercise, RunOnXRP, Snippet, SeeAlso } from '@site/src/components/training';
 import Constants from '!!raw-loader!@site/training/templates/courses/xrp/lessons/10-on-the-straight-and-narrow/files/src/main/java/first/robot/Constants.java';
 import XRPDrive from '!!raw-loader!@site/training/templates/courses/xrp/lessons/10-on-the-straight-and-narrow/files/src/main/java/first/robot/XRPDrive.java';
 
@@ -131,6 +131,8 @@ oscillating? Pick the value that stays straightest and write down why.
 You just measured something about the world, compared it to what you wanted, and corrected for the
 difference automatically. That's a **feedback control loop**, the same idea behind cruise control,
 a thermostat, and much of the code on our competition robot.
+
+<SeeAlso links={[{"to": "/controls/closed_loop_control/PROPORTIONAL", "title": "Proportional Control (P)", "why": "Proportional control, with graphs."}, {"to": "/training/frc_foundations/TUNING", "title": "Tuning With AdvantageScope", "why": "How 190 tunes gains on the real robots."}]} />
 
 ## Check your understanding
 

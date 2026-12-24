@@ -1,5 +1,5 @@
 import { useCallback, useState, type JSX } from 'react';
-import { tellIde, useIdeMessages, usePaneCourse, type IdeMessage, type LessonCheckResult } from './ide/lessonBridge';
+import { tellIde, useIdeMessages, usePaneCourse, useRelatedCourse, type IdeMessage, type LessonCheckResult } from './ide/lessonBridge';
 import styles from './CheckLesson.module.css';
 
 type Props = { course: string; lesson: string };
@@ -9,8 +9,9 @@ type Props = { course: string; lesson: string };
  * lesson's JUnit tests on the student's own code (the IDE asks the training server) and lists each
  * check, passed or not, with the reason. On the normal site it says where to find it.
  */
-export default function CheckLesson({ course, lesson }: Props): JSX.Element {
+export default function CheckLesson({ course, lesson }: Props): JSX.Element | null {
   const pane = usePaneCourse();
+  const related = useRelatedCourse();
   const [state, setState] = useState<{ running?: boolean; result?: LessonCheckResult; error?: string }>({});
   const [passed, setPassed] = useState(false);
 
@@ -24,6 +25,7 @@ export default function CheckLesson({ course, lesson }: Props): JSX.Element {
     ),
   );
 
+  if (related) return null;
   if (pane !== course) {
     return (
       <p className={styles.note}>

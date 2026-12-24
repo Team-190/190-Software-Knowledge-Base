@@ -4,9 +4,13 @@
  * palette) and the IDE opens some by itself at the right moment (sim start, opening a path), unless
  * the student closed that tool before.
  */
-export type ToolId = 'ds' | 'ascope' | 'elastic' | 'docs' | 'pathplanner';
+export type ToolId = 'ds' | 'ascope' | 'elastic' | 'docs' | 'pathplanner' | 'related';
 
 export type ToolContext = {
+  /** A robot project: false for a plain Java program (course.json "runtime": "java"), which has no simulator. */
+  robot: boolean;
+  /** A See also link has opened a page in the Related tab. */
+  hasRelated: boolean;
   /** The workspace has PathPlanner paths (src/main/deploy/pathplanner/). */
   hasPaths: boolean;
   /** A browser build of PathPlanner is deployed with the site (platform/pathplanner-web). */
@@ -32,14 +36,14 @@ export const TOOLS: Tool[] = [
     title: 'Driver Station',
     icon: 'game',
     description: 'Enable the simulated robot, pick a mode, drive with a gamepad or the keyboard',
-    available: () => true,
+    available: (ctx) => ctx.robot,
   },
   {
     id: 'ascope',
     title: 'AdvantageScope',
     icon: 'graph-line',
     description: 'Live plots, field and 3D views of the running simulator',
-    available: () => true,
+    available: (ctx) => ctx.robot,
     popOut: true,
   },
   {
@@ -47,7 +51,7 @@ export const TOOLS: Tool[] = [
     title: 'Elastic',
     icon: 'dashboard',
     description: 'The drive team dashboard: pick an auto, watch values live',
-    available: (ctx) => Boolean(ctx.elasticUrl),
+    available: (ctx) => ctx.robot && Boolean(ctx.elasticUrl),
     popOut: true,
   },
   {
@@ -55,7 +59,7 @@ export const TOOLS: Tool[] = [
     title: 'PathPlanner',
     icon: 'map',
     description: "Edit this robot's autonomous paths",
-    available: (ctx) => ctx.hasPaths && Boolean(ctx.pathPlannerUrl),
+    available: (ctx) => ctx.robot && ctx.hasPaths && Boolean(ctx.pathPlannerUrl),
     popOut: true,
   },
   {
@@ -64,6 +68,14 @@ export const TOOLS: Tool[] = [
     icon: 'book',
     description: 'Search WPILib, vendor and GompeiLib javadoc',
     available: () => true,
+  },
+  {
+    id: 'related',
+    title: 'Related',
+    icon: 'references',
+    description: 'A page a See also box links to, beside your lesson',
+    available: (ctx) => ctx.hasRelated,
+    popOut: true,
   },
 ];
 

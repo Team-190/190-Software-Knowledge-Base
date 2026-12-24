@@ -41,6 +41,20 @@ export default function Welcome(): JSX.Element {
 
   const open = (id: string) => history.push(`/ide?course=${encodeURIComponent(id)}`);
   const recent = (projects ?? []).filter((p) => p.opened);
+  /** The IDE tour runs inside a project: the last one opened, else Plain Java (or the first track). */
+  const tourProject = () => recent[0]?.id ?? (projects ?? []).find((p) => p.id === 'plain-java')?.id ?? (projects ?? []).find((p) => p.kind === 'course')?.id;
+  const takeTour = () => {
+    const id = tourProject();
+    if (id) history.push(`/ide?${new URLSearchParams({ course: id, tour: '1' })}`);
+  };
+  // /ide?tour=1 with no project (the site's "Take the IDE tour" links): pick one and start it there.
+  const tourAsked = new URLSearchParams(window.location.search).get('tour') === '1';
+  useEffect(() => {
+    if (!tourAsked || !projects) return;
+    const id = tourProject();
+    if (id) history.replace(`/ide?${new URLSearchParams({ course: id, tour: '1' })}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the projects are in
+  }, [tourAsked, projects]);
   const tracks = (projects ?? []).filter((p) => p.kind === 'course');
   const team = (projects ?? []).filter((p) => p.kind === 'team');
   const items: QuickItem[] = [...(projects ?? [])]
@@ -169,6 +183,16 @@ export default function Welcome(): JSX.Element {
                     </button>
                   </li>
                   <li>
+                    <button type="button" className={styles.welcomeLink} onClick={takeTour} disabled={!projects?.length}>
+                      <i className="codicon codicon-compass" /> Take the IDE tour
+                    </button>
+                  </li>
+                  <li>
+                    <a className={styles.welcomeLink} href="/api/tour">
+                      <i className="codicon codicon-book" /> Take the API docs tour
+                    </a>
+                  </li>
+                  <li>
                     <a className={styles.welcomeLink} href="/training/TRAINING_OVERVIEW">
                       <i className="codicon codicon-mortar-board" /> Browse the lessons
                     </a>
@@ -251,7 +275,7 @@ export function NoNameWarning(): JSX.Element {
 export function TrackingNotice(): JSX.Element {
   return (
     <p className={styles.muted}>
-      <i className="codicon codicon-eye" /> Mentors can see your activity in the IDE (what you click and type, your builds, checks and time on each lesson) so they can help you.
+      <i className="codicon codicon-eye" /> This IDE tracks some of your activity so we can better improve the trainings!
     </p>
   );
 }

@@ -7,13 +7,18 @@
  */
 import type { ToolId } from './training/ide/tools';
 
-export const TOOL_KEYS: Record<ToolId, string> = {
+/** Tools with a key of their own (the Related tab opens from a See also link). */
+export type KeyedTool = Exclude<ToolId, 'related'>;
+export const TOOL_KEYS: Record<KeyedTool, string> = {
   ds: 'D',
   ascope: 'A',
   elastic: 'E',
   pathplanner: 'P',
   docs: 'H',
 };
+
+/** A tool's key, if it has one. */
+export const toolKey = (id: ToolId): string | undefined => (id === 'related' ? undefined : TOOL_KEYS[id]);
 
 /** Matches by physical key: with Alt held, `e.key` is another character on many layouts (and on a Mac). */
 export const isShortcut = (e: KeyboardEvent, letter: string): boolean =>

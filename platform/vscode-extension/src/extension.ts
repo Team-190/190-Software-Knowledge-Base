@@ -15,7 +15,8 @@ type Diagnostic = { file: string; line: number; column: number; severity: 'error
 type Update = { url: string; title: string; kind?: 'toolchain' | 'lessons' | 'courses' };
 type Hello = {
   type: 'hello';
-  project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string };
+  /** runtime: a robot project (build, simulate) or a plain Java program (course.json "runtime": "java": Run in a terminal). */
+  project: { id: string; kind: 'course' | 'team'; title: string; repo: string; branch: string; runtime?: 'robot' | 'java'; mainClass?: string };
   lessons: { id: string; title: string; blocks?: string[] }[];
   simRunning: boolean;
   hasPaths: boolean;
@@ -34,7 +35,9 @@ type ServerEvent =
   | { type: 'conflict'; branch?: string }
   | { type: 'git'; event: string; detail?: string }
   /** The sandbox moves to a newer image (an update): VS Code restarts, the IDE page reloads it. */
-  | { type: 'sandbox'; event: 'restarting' | 'restarted'; seconds?: number };
+  | { type: 'sandbox'; event: 'restarting' | 'restarted'; seconds?: number }
+  /** The IDE tour (the page around VS Code) shows a part of VS Code: platform/server `TourAction`. */
+  | { type: 'tour'; action: string; file?: string };
 type Reply = { id: number; ok: boolean; result?: unknown; error?: string };
 
 /** The robot program died: GradleRIO's sim prints one of these first. */
@@ -142,6 +145,10 @@ export function activate(context: vscode.ExtensionContext): void {
   let debugAfterStart = false;
   let shownUpdate: string | undefined;
   let shownConflict: string | undefined;
+  /** A plain Java course: Run opens the program in a terminal instead of simulating a robot. */
+  const isJava = () => hello?.project.runtime === 'java';
+  let programTerminal: vscode.Terminal | undefined;
+  const programRunning = () => programTerminal !== undefined && programTerminal.exitStatus === undefined;
   /** The lesson list arrives with `hello`, maybe after a file is already open. */
   const lensesChanged = new vscode.EventEmitter<void>();
   context.subscriptions.push(lensesChanged);
@@ -236,6 +243,10 @@ export function activate(context: vscode.ExtensionContext): void {
       simItem.text = '$(sync~spin) Starting simulation…';
       simItem.tooltip = 'Building, then starting the simulator';
       simItem.command = 'workbench.action.output.toggleOutput';
+    } else if (isJava()) {
+      simItem.text = programRunning() ? '$(debug-restart) Run Again' : '$(play) Run';
+      simItem.tooltip = programRunning() ? 'Stop your program and run it again (F5); Shift+F5 stops it' : 'Build your program and run it in the terminal (F5)';
+      simItem.command = 'frc190.run';
     } else if (simRunning) {
       simItem.text = '$(debug-stop) Stop Simulation';
       simItem.tooltip = 'The robot simulation is running (Shift+F5 stops it)';
@@ -247,14 +258,16 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     simItem.show();
     for (const [id, item] of Object.entries(toolItems) as [ToolId, vscode.StatusBarItem][]) {
-      if (control.connected && (id !== 'pathplanner' || hello?.hasPaths)) item.show();
+      // A plain Java program has no robot: no Driver Station, AdvantageScope or Elastic.
+      if (control.connected && (id !== 'pathplanner' || hello?.hasPaths) && (id === 'docs' || !isJava())) item.show();
       else item.hide();
     }
     if (control.connected) lessonItem.show();
     else lessonItem.hide();
     if (control.connected && hello?.project.kind === 'course') checkItem.show();
     else checkItem.hide();
-    setContext('frc190.simRunning', simRunning);
+    setContext('frc190.simRunning', isJava() ? programRunning() : simRunning);
+    setContext('frc190.isJava', isJava());
   };
 
   // ---- events from the server -------------------------------------------------------------------
@@ -317,6 +330,9 @@ export function activate(context: vscode.ExtensionContext): void {
         break;
       case 'conflict':
         showConflict(e.branch);
+        break;
+      case 'tour':
+        void tourAction(e.action, e.file);
         break;
       case 'git':
         if (e.event === 'pulled') vscode.window.setStatusBarMessage('$(cloud-download) Pulled new commits from GitHub', 5000);
@@ -421,6 +437,135 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!ok) void vscode.window.showErrorMessage("Couldn't attach the debugger to the simulator. Is the Java extension still loading? Try Debug again in a moment.");
   }
 
+  // ---- plain Java: Run ----------------------------------------------------------------------------
+  /**
+   * Builds on the server (so errors show like a robot build), then runs the main class in a terminal
+   * of its own, where the student types the program's input. Running again replaces the last run.
+   */
+  async function runProgram() {
+    if (busy || !hello) return;
+    busy = 'build';
+    render();
+    output.clear();
+    output.appendLine('> Run');
+    try {
+      await vscode.workspace.saveAll(false);
+      const r = await control.request<{ ok: boolean; diagnostics: Diagnostic[] }>('build');
+      if (!r.ok) {
+        const n = r.diagnostics.filter((d) => d.severity === 'error').length;
+        output.appendLine(`BUILD FAILED: ${n} error(s).`);
+        tourEvent('build-failed');
+        const a = await vscode.window.showErrorMessage(`Your program has ${n || 'some'} error${n === 1 ? '' : 's'}, so it can't run yet. Red squiggles show where.`, 'Show Problems', 'Show Output');
+        if (a === 'Show Problems') void vscode.commands.executeCommand('workbench.actions.view.problems');
+        if (a === 'Show Output') output.show(false);
+        const first = r.diagnostics.find((d) => d.severity === 'error');
+        if (first) await openFile(first.file, first.line);
+        return;
+      }
+      stopProgram();
+      programTerminal = vscode.window.createTerminal({ name: `Run: ${hello.project.title}`, cwd: root(), iconPath: new vscode.ThemeIcon('play') });
+      programTerminal.show(false);
+      programTerminal.sendText(`clear; java -cp build/classes/java/main ${hello.project.mainClass ?? 'Main'}`);
+      tourEvent('ran');
+    } catch (e) {
+      fail('Could not run your program')(e as Error);
+    } finally {
+      busy = undefined;
+      render();
+    }
+  }
+
+  function stopProgram() {
+    programTerminal?.dispose();
+    programTerminal = undefined;
+    render();
+  }
+  context.subscriptions.push(
+    vscode.window.onDidCloseTerminal((t) => {
+      if (t === programTerminal) {
+        programTerminal = undefined;
+        render();
+      }
+    }),
+  );
+
+  // ---- the IDE tour --------------------------------------------------------------------------------
+  /** On while the page's IDE tour runs: then what the student does here goes back to it. */
+  let touring = false;
+  const tourEvent = (event: string) => {
+    if (touring) void control.request('tourEvent', { event }).catch(() => undefined);
+  };
+
+  /** Shows the part of VS Code a tour step is about. */
+  async function tourAction(action: string, file?: string) {
+    const run = (id: string, ...args: unknown[]) => vscode.commands.executeCommand(id, ...args).then(undefined, () => undefined);
+    // Any step means a tour is on (VS Code may have connected after it started).
+    touring = action !== 'end';
+    switch (action) {
+      case 'start':
+      case 'end':
+        break;
+      case 'explorer':
+        await run('workbench.view.explorer');
+        break;
+      case 'search':
+        await run('workbench.view.search');
+        break;
+      case 'scm':
+        await run('workbench.view.scm');
+        break;
+      case 'open':
+        if (file) await openFile(file);
+        break;
+      case 'focusEditor':
+        await run('workbench.action.focusActiveEditorGroup');
+        break;
+      case 'problems':
+        await run('workbench.actions.view.problems');
+        break;
+      case 'output':
+        output.show(true);
+        break;
+      case 'terminal':
+        await run('workbench.action.terminal.focus');
+        break;
+      case 'closePanel':
+        await run('workbench.action.closePanel');
+        break;
+      case 'palette':
+        await run('workbench.action.showCommands');
+        break;
+      case 'closePalette':
+        await run('workbench.action.closeQuickOpen');
+        break;
+      case 'shortcuts':
+        await run('frc190.showShortcuts');
+        break;
+    }
+  }
+
+  // What the tour waits for: a file opened, typing, a red squiggle and its fix, a save, a terminal.
+  let tourHadError = false;
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor((ed) => {
+      const file = ed && rel(ed.document.uri);
+      if (file) tourEvent(`editor:${file}`);
+    }),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.contentChanges.length && rel(e.document.uri)) tourEvent('typed');
+    }),
+    vscode.workspace.onDidSaveTextDocument((d) => rel(d.uri) && tourEvent('saved')),
+    vscode.languages.onDidChangeDiagnostics((e) => {
+      const ed = vscode.window.activeTextEditor;
+      if (!touring || !ed || !e.uris.some((u) => u.toString() === ed.document.uri.toString())) return;
+      const errors = vscode.languages.getDiagnostics(ed.document.uri).filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length;
+      if (errors && !tourHadError) tourEvent('error');
+      if (!errors && tourHadError) tourEvent('clean');
+      tourHadError = errors > 0;
+    }),
+    vscode.window.onDidOpenTerminal(() => tourEvent('terminal')),
+  );
+
   // ---- commands ---------------------------------------------------------------------------------
   const fail = (what: string) => (e: Error) => void vscode.window.showErrorMessage(`${what}: ${e.message}`);
   const cmd = (id: string, fn: (...args: unknown[]) => unknown) =>
@@ -520,6 +665,7 @@ export function activate(context: vscode.ExtensionContext): void {
         if (!t.ok && t.message) checkOutput.appendLine(`      ${t.message}`);
       }
       const failed = r.tests.filter((t) => !t.ok).length;
+      tourEvent('checked');
       if (r.ok) {
         checkOutput.appendLine(`\nAll ${r.tests.length} checks pass. Saved to your progress.`);
         void vscode.window.showInformationMessage(`✓ ${title}: all ${r.tests.length} checks pass.`);
@@ -539,10 +685,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const openTool = (tool: ToolId) => control.request('openTool', { tool }).catch(fail('Could not open the tool'));
 
   cmd('frc190.wpilibMenu', () => vscode.commands.executeCommand('workbench.action.quickOpen', '>WPILib: '));
-  cmd('frc190.simulate', () => run('sim'));
+  cmd('frc190.simulate', () => (isJava() ? runProgram() : run('sim')));
+  cmd('frc190.run', () => (isJava() ? runProgram() : run('sim')));
   cmd('frc190.debug', () => run('debug'));
   cmd('frc190.build', () => run('build'));
   cmd('frc190.stopSim', async () => {
+    if (isJava()) return stopProgram();
     debugAfterStart = false;
     if (vscode.debug.activeDebugSession?.name === 'Robot Code (simulation)') await vscode.debug.stopDebugging(vscode.debug.activeDebugSession);
     await control.request('stopSim').catch(fail('Could not stop the simulation'));

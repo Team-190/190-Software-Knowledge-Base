@@ -1,6 +1,6 @@
 import Link from '@docusaurus/Link';
 import clsx from 'clsx';
-import { paneCourse, tellIde } from '@site/src/components/training/ide/lessonBridge';
+import { inIde, tellIde } from '@site/src/components/training/ide/lessonBridge';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { entryName, loadApiIndex, urlOf, type ApiEntry } from '.';
 import ApiSearch from './ApiSearch';
@@ -39,7 +39,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
     () => ({
       openRef: (name) => {
         // Beside the code in the IDE: its docs tab has more room than a drawer over the lesson.
-        if (paneCourse()) return tellIde({ frc190: 'docs', query: name.replace(/^\w+:/, '').replace('#', '.') });
+        if (inIde()) return tellIde({ frc190: 'docs', query: name.replace(/^\w+:/, '').replace('#', '.') });
         setState((s) => ({ ...s, open: true, query: '', missing: undefined }));
         loadApiIndex()
           .then((index) => {
@@ -49,7 +49,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
           })
           .catch(() => setState((s) => ({ ...s, missing: name })));
       },
-      openSearch: (query = '') => paneCourse() ? tellIde({ frc190: 'docs', query }) : setState((s) => ({ ...s, open: true, query, missing: undefined, list: true })),
+      openSearch: (query = '') => inIde() ? tellIde({ frc190: 'docs', query }) : setState((s) => ({ ...s, open: true, query, missing: undefined, list: true })),
       close: () => setState((s) => ({ ...s, open: false })),
     }),
     [show],
@@ -116,7 +116,7 @@ export function ApiDrawerProvider({ children }: { children: ReactNode }): JSX.El
                   <div className={styles.welcomeSmall}>
                     <p>Search for a class or method on the left, then pick it to open its page here.</p>
                     <p>
-                      New to docs like these? <Link to="/api/how-to" onClick={api.close}>Watch how a lookup works</Link>.
+                      New to docs like these? <Link to="/api/tour" onClick={api.close}>Take the tour</Link>, or <Link to="/api/how-to" onClick={api.close}>watch how a lookup works</Link>.
                     </p>
                   </div>
                 )}

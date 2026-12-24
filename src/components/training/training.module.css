@@ -245,3 +245,39 @@
     margin: 0 auto 0.75rem;
   }
 }
+
+/* See also (SeeAlso.tsx): the same idea elsewhere, a small box under the idea. */
+.seeAlso {
+  margin: 1rem 0 1.25rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 4px solid #8e6ad8;
+  border-radius: var(--ifm-global-radius);
+  font-size: 0.92rem;
+}
+
+.seeAlso > strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.seeAlso ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.seeAlso li {
+  margin: 0.15rem 0;
+}
+
+.seeAlso li > span {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.seeAlso li > span::before {
+  content: ' — ';
+}

@@ -1606,3 +1606,58 @@ button.statusItem:hover {
   border: 0;
   transform-origin: 0 0;
 }
+
+/* ---- the Related tab (RelatedPane.tsx): a page a See also box linked to, read-only ---- */
+.relatedPane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.relatedBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 6px;
+  background: var(--vs-editor);
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.relatedBar > button,
+.relatedBar > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--vs-fg) !important;
+}
+
+.relatedBar > button:hover,
+.relatedBar > a:hover {
+  background: var(--vs-hover);
+}
+
+.relatedTitle {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.relatedNote {
+  flex: none;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--vs-muted);
+  background: var(--vs-bg);
+  border-bottom: 1px solid var(--vs-border);
+}

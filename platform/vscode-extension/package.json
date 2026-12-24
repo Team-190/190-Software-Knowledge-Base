@@ -26,6 +26,7 @@
     "commands": [
       { "command": "frc190.wpilibMenu", "title": "WPILib Command Palette", "category": "WPILib", "icon": "resources/wpilib.svg" },
       { "command": "frc190.simulate", "title": "Simulate Robot Code", "category": "WPILib", "icon": "$(debug-start)" },
+      { "command": "frc190.run", "title": "Run Program", "category": "FRC 190", "icon": "$(play)" },
       { "command": "frc190.debug", "title": "Debug Robot Code (Simulation)", "category": "WPILib", "icon": "$(debug-alt)" },
       { "command": "frc190.build", "title": "Build Robot Code", "category": "WPILib", "icon": "$(tools)" },
       { "command": "frc190.stopSim", "title": "Stop Simulation", "category": "WPILib", "icon": "$(debug-stop)" },
@@ -58,12 +59,16 @@
       ],
       "commandPalette": [
         { "command": "frc190.stopSim", "when": "frc190.simRunning" },
+        { "command": "frc190.run", "when": "frc190.isJava" },
+        { "command": "frc190.simulate", "when": "!frc190.isJava" },
+        { "command": "frc190.debug", "when": "!frc190.isJava" },
         { "command": "frc190.lookUpDocs", "when": "editorLangId == java" }
       ]
     },
     "keybindings": [
-      { "command": "frc190.simulate", "key": "f5", "when": "!inDebugMode && !frc190.simRunning" },
+      { "command": "frc190.simulate", "key": "f5", "when": "!inDebugMode && !frc190.simRunning && !frc190.isJava" },
       { "command": "frc190.stopSim", "key": "shift+f5", "when": "!inDebugMode && frc190.simRunning" },
+      { "command": "frc190.run", "key": "f5", "when": "!inDebugMode && frc190.isJava" },
       { "command": "frc190.openDriverStation", "key": "ctrl+alt+shift+d" },
       { "command": "frc190.openAdvantageScope", "key": "ctrl+alt+shift+a" },
       { "command": "frc190.openElastic", "key": "ctrl+alt+shift+e" },

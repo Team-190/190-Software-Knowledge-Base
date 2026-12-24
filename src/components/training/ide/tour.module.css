@@ -1,0 +1,208 @@
+/* The IDE tour (Tour.tsx): a dimmed page with a hole over one part of the IDE, and a card. */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', system-ui, Ubuntu, sans-serif;
+  font-size: 13px;
+  color: #cccccc;
+}
+
+.shade {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.62);
+  pointer-events: auto;
+  transition: all 0.25s ease;
+}
+
+.ring {
+  position: fixed;
+  border: 2px solid #4daafc;
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px rgba(77, 170, 252, 0.25);
+  pointer-events: none;
+  transition: all 0.25s ease;
+}
+
+.ringWaiting {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 9px rgba(77, 170, 252, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shade,
+  .ring {
+    transition: none;
+  }
+  .ringWaiting {
+    animation: none;
+  }
+}
+
+.card {
+  position: fixed;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px 14px 12px;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  transition: left 0.25s ease, top 0.25s ease;
+}
+
+.card h3 {
+  margin: 2px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.card p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.card code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #3a3d41;
+  color: #e8e8e8;
+  font-size: 12px;
+}
+
+.card kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid #5a5a5a;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: #333;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.count {
+  font-size: 11px;
+  color: #9d9d9d;
+}
+
+.close {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 4px;
+  color: #cccccc;
+}
+
+.close:hover {
+  background: #2a2d2e;
+}
+
+.todo {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(77, 170, 252, 0.12);
+  color: #e8e8e8;
+}
+
+.todo :global(.codicon) {
+  margin-top: 2px;
+}
+
+.todoDone {
+  background: rgba(115, 201, 145, 0.15);
+}
+
+.todoDone :global(.codicon) {
+  color: #73c991;
+}
+
+.progress {
+  height: 3px;
+  margin: 10px 0 10px;
+  border-radius: 2px;
+  background: #3c3c3c;
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: #0078d4;
+  transition: width 0.25s ease;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.buttons > .primary {
+  margin-left: auto;
+}
+
+.primary,
+.secondary {
+  min-height: 26px;
+  padding: 3px 14px;
+  border-radius: 2px;
+}
+
+.primary {
+  background: #0078d4;
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #026ec1;
+}
+
+.secondary {
+  background: #313131;
+}
+
+.secondary:hover:not(:disabled) {
+  background: #3c3c3c;
+}
+
+.link {
+  color: #4daafc;
+  text-decoration: underline;
+}
+
+.tour button {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+.tour button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.close,
+.link {
+  background: none;
+  padding: 2px;
+}
