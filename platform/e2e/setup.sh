@@ -38,6 +38,34 @@ lessons() {
   cd "$root"
   [ -d training/templates/.generated/maven ] || npm run training -- gompeilib
   npm run training -- build
+  warm
+}
+
+# The server always runs Gradle with --offline (students' sandboxes have no internet), so everything a
+# project needs has to be in the Gradle cache first, as in the runner image (platform/runner-image/Dockerfile).
+warm() {
+  local shared="$root/training/templates/shared/gradle" image="$root/platform/runner-image/gradle" sim
+  export FRC190_LOCAL_MAVEN="$root/training/templates/.generated/maven"
+  rm -rf "$cache/warm"
+  cp -r training/templates/.generated/horse/final "$cache/warm"
+  cd "$cache/warm"
+  chmod +x gradlew
+  gradle() { ./gradlew --console=plain -I "$shared/local-maven.init.gradle" -I "$image/platform-sim.init.gradle" "$@"; }
+  gradle -I "$image/download-sources.init.gradle" compileJava frc190DownloadSources spotlessApply
+  gradle test -Plesson=01-robot-mode
+  # The simulator's own libraries download just before it starts; once it has, it can stop.
+  FRC190_PLATFORM_SIM=1 setsid ./gradlew --no-daemon --console=plain -I "$shared/local-maven.init.gradle" -I "$image/platform-sim.init.gradle" run > "$cache/logs/setup-sim.log" 2>&1 &
+  sim=$!
+  for _ in $(seq 180); do
+    if grep -q '^> Task :run$' "$cache/logs/setup-sim.log" || ! kill -0 "$sim" 2>/dev/null; then break; fi
+    sleep 1
+  done
+  sleep 5
+  kill -- "-$sim" 2>/dev/null || true
+  wait "$sim" || true
+  grep -q '^> Task :run$' "$cache/logs/setup-sim.log" || { tail -30 "$cache/logs/setup-sim.log"; return 1; }
+  cd "$root"
+  rm -rf "$cache/warm"
 }
 
 site() {

@@ -53,6 +53,9 @@ function step(name: string, timeout: number, fn: () => Promise<void>): void {
       await fn();
     } catch (err) {
       failed = true;
+      // The student's log has what Gradle said about a failed build.
+      const log = path.join(RUN, 'workspaces/.logs/students/student.log');
+      if (fs.existsSync(log)) fs.copyFileSync(log, path.join(LOGS, 'student.log'));
       for (const [i, p] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) {
         await p.screenshot({ path: path.join(LOGS, `failed-${i}.png`) }).catch(() => undefined);
       }
@@ -62,6 +65,12 @@ function step(name: string, timeout: number, fn: () => Promise<void>): void {
 }
 
 const lessonPane = (): FrameLocator => page.frameLocator('iframe[title="Lesson"]');
+/** Waits for a lesson check to end as expected. Code that didn't build at all fails here at once. */
+async function checkSays(expected: RegExp): Promise<void> {
+  const broken = lessonPane().getByText("Your code didn't compile");
+  await lessonPane().getByText(expected).or(broken).first().waitFor({ timeout: 300_000 });
+  assert.equal(await broken.count(), 0, 'the project did not build: see student.log');
+}
 const vscode = (): FrameLocator => page.frameLocator('iframe[title="VS Code"]');
 const api = async <T>(ctx: BrowserContext, url: string): Promise<T> => {
   const r = await ctx.request.get(`${API}${url}`);
@@ -117,9 +126,9 @@ step('a student signs in and the lesson opens beside VS Code', 300_000, async ()
   await page.getByRole('button', { name: 'No thanks' }).click(); // the tour offer
 });
 
-step('the unfinished lesson fails its check, and says why', 920_000, async () => {
+step('the unfinished lesson fails its check, and says why', 320_000, async () => {
   await lessonPane().getByRole('button', { name: 'Check my lesson' }).click();
-  await lessonPane().getByText(/\d+ of \d+ checks don't pass yet\./).waitFor({ timeout: 900_000 }); // the first build downloads WPILib on a new machine
+  await checkSays(/\d+ of \d+ checks don't pass yet\./);
   assert.ok((await lessonPane().getByLabel("doesn't pass").count()) > 0);
 });
 
@@ -134,7 +143,7 @@ step('code typed in VS Code is saved, and the check passes', 420_000, async () =
     return squash(content) === squash(solution);
   });
   await lessonPane().getByRole('button', { name: 'Check my lesson' }).click();
-  await lessonPane().getByText(/All \d+ checks pass\./).waitFor({ timeout: 400_000 });
+  await checkSays(/All \d+ checks pass\./);
   const { passed } = await api<{ passed: string[] }>(student, '/api/workspaces/horse/progress');
   assert.deepEqual(passed, [LESSON]);
 });
