@@ -1,7 +1,8 @@
 # Still to test
 
 Features that are built but have not been tried for real yet. Tick an item off when it passes, and
-note anything that broke. Last updated 2026-12-15.
+note anything that broke. Last updated 2026-12-24.
+The basic journey (sign in, lesson, edit, check, simulate, mentor page) is tested in CI by `platform/e2e`.
 
 ## Pit computer
 
@@ -57,10 +58,9 @@ Checked locally in headless Chrome and Firefox, at 1366×768 too.
 
 ## Check my lesson (PLAN #13)
 
-`npm run training -- tests horse` checks the tests themselves; these need the real IDE.
+`npm run training -- tests horse` checks the tests themselves, and the student journey test
+(`platform/e2e`, in CI) fails and passes lesson 01 in the IDE. These still need the real server.
 
-- [ ] **Fresh Horse repo**: Check my lesson on lesson 01 lists 3 checks, 2 not passing, with their
-  messages. After writing `modeFor`, all pass and the lesson page shows ✓.
 - [ ] `.frc190/progress.json` is committed and pushed with the next autosave, and the ✓ is still
   there after reopening the project (and on another computer).
 - [ ] A compile error: Check my lesson says to fix it first and the squiggles show where.

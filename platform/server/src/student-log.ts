@@ -86,6 +86,13 @@ export class StudentLogs {
     return lines.slice(-maxLines);
   }
 
+  /** Deletes [login]'s log. */
+  async remove(login: string): Promise<void> {
+    const file = this.file(login);
+    await this.queues.get(path.basename(file));
+    for (const f of [file, `${file}.1`]) await fs.rm(f, { force: true });
+  }
+
   /** Every student with a log, most recently active first. */
   async list(): Promise<StudentLogInfo[]> {
     await this.flush();

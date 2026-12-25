@@ -22,7 +22,12 @@ public class Main {
 Java standardizes an entry point where all programs written in the language start. This is the main method:
 ```public static void main(String[] args) {}```. As far as the skeleton goes, this is the entry for all Java programs. For more information about methods and classes, see the section about object oriented programming.
 
-<img
-src={useBaseUrl("img/images/javafundamentals/fireship-java-java.gif")}
-alt="fireship-java-java"
+<video
+src={useBaseUrl("img/images/javafundamentals/fireship-java-java.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A man in a beanie, captioned "static"'}
+style={{maxWidth: "100%"}}
 />

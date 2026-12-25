@@ -27,6 +27,9 @@ case "$1" in
     node -e 'require("net").createServer((s) => s.end()).listen(process.argv[1])' "$run/code.sock" >/dev/null 2>&1 &
     echo $! > "$d/listener.pid"
     echo container-id ;;
+  exec)
+    # A simulation runs until it's killed; anything else (a build, pkill) is done at once.
+    case "$*" in *FRC190_PLATFORM_SIM*) exec sleep 30 ;; esac ;;
 esac
 exit 0
 `;
@@ -76,6 +79,18 @@ afterEach(async () => {
 });
 
 describe('runner sandboxes', () => {
+  it('tells the IDE once when a simulation is stopped', async () => {
+    const s = await open(makeRunner());
+    const states: string[] = [];
+    s.on('event', (e: RunnerEvent) => e.type === 'status' && states.push(e.state));
+    expect((await s.startSim()).ok).toBe(true);
+    expect(s.simRunning).toBe(true);
+    await s.stopSim();
+    await new Promise((r) => setTimeout(r, 200)); // its process ending isn't a second one
+    expect(s.simRunning).toBe(false);
+    expect(states.filter((x) => x === 'sim-stopped')).toHaveLength(1);
+  });
+
   it('reuses a running sandbox that is on the newest image', async () => {
     const r = makeRunner();
     await open(r);

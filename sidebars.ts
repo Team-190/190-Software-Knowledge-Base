@@ -269,6 +269,7 @@ const sidebars: SidebarsConfig = {
                     },
                     collapsed: true,
                     items: [
+                        'controls/INTRODUCTION_TO_CONTROLS',
                         {
                             type: 'category',
                             label: '💡 Open Loop Control',
@@ -352,6 +353,21 @@ const sidebars: SidebarsConfig = {
                                 'controls/hardware_communication/COMPARISON',
                             ],
                         },
+                    ],
+                },
+                {
+                    type: 'category',
+                    label: 'Networking',
+                    link: {
+                        type: 'generated-index',
+                    },
+                    collapsed: true,
+                    items: [
+                        'networking/NETWORKING',
+                        'networking/IP_ADDRESSES',
+                        'networking/PORTS_AND_TRANSPORT',
+                        'networking/DNS',
+                        'networking/ROBOT_NETWORK',
                     ],
                 },
                 {

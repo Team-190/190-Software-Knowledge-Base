@@ -10,6 +10,7 @@ on:
       - 'platform/runner-image/**'
       - 'platform/vscode-extension/**'
       - 'platform/windows/**'
+      - 'platform/e2e/**'
       - 'platform/TESTING.md'
       - '.github/workflows/training.yml'
   workflow_dispatch:
@@ -182,6 +183,13 @@ jobs:
         run: platform/java-playground/build.sh ${{ steps.playground.outputs.cache-hit == 'true' && '--kit' || '' }}
       - name: Copy the Java playground into the site
         run: rm -rf static/playground && cp -r platform/java-playground/dist static/playground
+      # The same checks as training.yml's "Build site" job, which runs beside this one: a site that fails
+      # them must not go out. (Its snippets check stays there: it takes minutes.)
+      - name: Check the site before it goes out
+        run: |
+          npm run typecheck
+          npm test
+          npm run training -- pages --check
       - name: Build website
         run: npm run build
 

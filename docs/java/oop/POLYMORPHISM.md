@@ -8,9 +8,14 @@ specific subclass. It's one of the most powerful ideas in OOP, since it lets you
 code that works with many different types of objects, without needing to know exactly
 which one it's dealing with.
 
-<img
-src={useBaseUrl("img/images/javaoop/transformer-robot.gif")}
-alt="transformer-robot"
+<video
+src={useBaseUrl("img/images/javaoop/transformer-robot.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A costume that changes from a car into a robot'}
+style={{maxWidth: "100%"}}
 />
 
 ## Upcasting

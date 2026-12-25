@@ -36,9 +36,14 @@ Narrowing casting is required when converting a larger data type into a smaller 
 since data could potentially be lost in the process. Because of this risk, Java
 requires you to explicitly tell it that you understand the potential consequences.
 
-<img
-src={useBaseUrl("img/images/javafundamentals/square-peg-round-hole.gif")}
-alt="square-peg-round-hole"
+<video
+src={useBaseUrl("img/images/javafundamentals/square-peg-round-hole.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A toddler putting a block into a shape sorter'}
+style={{maxWidth: "100%"}}
 />
 
 ### Casting Formula

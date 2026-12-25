@@ -14,9 +14,14 @@ behave. A class by itself doesn't take up memory for actual data, it just define
 structure: what **fields** (data) and **methods** (behavior) any object built from it
 will have.
 
-<img
-src={useBaseUrl("img/images/javaoop/cookie-cutter-class.gif")}
-alt="cookie-cutter-class"
+<video
+src={useBaseUrl("img/images/javaoop/cookie-cutter-class.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A baker cutting cookies out of dough'}
+style={{maxWidth: "100%"}}
 />
 
 Think of a class like a cookie cutter. The cutter itself isn't a cookie, it just

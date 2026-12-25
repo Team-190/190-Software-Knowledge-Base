@@ -78,7 +78,7 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
   const history = useHistory();
   const [layout, update] = useLayout(course);
   // Someone who comes from a lesson's button wants that lesson and their code, whatever view they left open.
-  // The button's `file` then leaves the address, so a reload comes back to the view they were in.
+  // Once they're signed in, the button's `file` leaves the address, so a reload comes back to the view they were in.
   useEffect(() => {
     if (!file) return;
     update((l) => {
@@ -87,13 +87,17 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
       // On a small screen a tool left open would squeeze both; its button is still there.
       return { ...next, ...changeView(next, { zones: { lesson: true, code: true, ...(window.innerWidth < ROOMY_PX && { dock: false }) } }) };
     });
-    const url = new URL(window.location.href);
-    url.searchParams.delete('file');
-    window.history.replaceState(window.history.state, '', url);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // Not before sign-in: signing in comes back to this address, and still needs the file.
+  useEffect(() => {
+    if (!user || !file) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('file');
+    window.history.replaceState(window.history.state, '', url);
+  }, [user, file]);
   const [courses, setCourses] = useState<CourseInfo[]>([]);
   const [opened, setOpened] = useState<OpenResult>();
   const [openError, setOpenError] = useState<string>();
@@ -646,6 +650,7 @@ export default function Workspace({ course, lesson, file, at, tour: tourAsked }:
           {lessonDoc ? 'Back to the lesson' : 'Back to frc190code.com'}
         </a>
         {serverVersion && <p className={styles.muted} title={versionLines(serverVersion).join('\n')}>{versionLines(serverVersion)[0]}</p>}
+        <TrackingNotice />
       </div>
     );
   }

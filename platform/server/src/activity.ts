@@ -102,6 +102,50 @@ export class ActivityStore {
     await fs.appendFile(file, text, { mode: 0o600 });
   }
 
+  /** Like [enqueue], for work whose result or failure the caller needs. */
+  private async exclusive<T>(file: string, fn: () => Promise<T>): Promise<T> {
+    let done: { value: T } | undefined;
+    let error: unknown;
+    await this.enqueue(file, async () => {
+      try {
+        done = { value: await fn() };
+      } catch (err) {
+        error = err;
+      }
+    });
+    if (!done) throw error;
+    return done.value;
+  }
+
+  /** Deletes everything recorded about [login]. */
+  async remove(login: string): Promise<void> {
+    const events = this.eventsFile(login);
+    await this.flush();
+    const name = login.toLowerCase();
+    for (const file of [events, ...(await this.snapshotProjects(name)).map((p) => this.snapshotFile(name, p))]) {
+      await this.exclusive(file, async () => {
+        await fs.rm(file, { force: true });
+        await fs.rm(`${file}.1`, { force: true });
+      });
+    }
+    this.cache.delete(events);
+    for (const key of this.lastSnapshot.keys()) if (key.startsWith(`${name}/`)) this.lastSnapshot.delete(key);
+  }
+
+  /** Everything recorded about [login], as one JSON document in pieces (it can be large). */
+  async *exportJson(login: string, extra: Record<string, unknown> = {}): AsyncGenerator<string> {
+    yield JSON.stringify({ login: login.toLowerCase(), exportedAt: this.now().toISOString(), ...extra }).slice(0, -1);
+    yield `,"events":${JSON.stringify(await this.all(login))},"snapshots":{`;
+    for (const [i, project] of (await this.snapshotProjects(login)).entries()) {
+      const file = this.snapshotFile(login, project);
+      await this.queues.get(file);
+      yield `${i ? ',' : ''}${JSON.stringify(project)}:[`;
+      for (const [j, s] of (await this.readLines<Snapshot>(file)).entries()) yield (j ? ',' : '') + JSON.stringify(s);
+      yield ']';
+    }
+    yield '}}\n';
+  }
+
   /** Called for every event as it's recorded (the mentors' live view). Returns the unsubscribe. */
   subscribe(fn: (login: string, e: ActivityEvent) => void): () => void {
     this.listeners.add(fn);

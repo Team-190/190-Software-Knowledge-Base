@@ -6,9 +6,14 @@ Inheritance allows a class to acquire the fields and methods of another class,
 letting you build new classes on top of existing ones instead of writing everything
 from scratch.
 
-<img
-src={useBaseUrl("img/images/javaoop/inheritance-money.gif")}
-alt="inheritance-money"
+<video
+src={useBaseUrl("img/images/javaoop/inheritance-money.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A cartoon penguin fanning out money in front of a wall of cash'}
+style={{maxWidth: "100%"}}
 />
 
 ## Superclasses and Subclasses

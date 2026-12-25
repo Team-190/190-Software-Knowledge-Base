@@ -6,7 +6,8 @@ The robot radio creates the robot's local network and acts as the bridge between
 
 The current robot radio used in FRC is manufactured by a company called Vivid Hosting, and features 2.4, 5, and 6 GHz network connectivity capabilities.
 
-For more information about networking and communication protocols see COMMUNICATION_PROTOCOLS
+For how devices find and talk to each other over it, see [Networking](../networking/NETWORKING.md). For the wired protocols between the robot
+controller and its hardware, see [Hardware Communication](../controls/hardware_communication/HARDWARE_COMMUNICATION.md).
 
 ## Tips, Tricks, and Documentation
 ### Radio Configuration

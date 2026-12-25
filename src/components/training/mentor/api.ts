@@ -112,6 +112,19 @@ export class MentorApi {
   files = (login: string, project: string) => this.get<{ files: { path: string; count: number; first: string; last: string }[] }>(`/api/mentor/students/${login}/files?${q({ project })}`);
   history = (login: string, project: string, path: string) => this.get<{ snapshots: Snapshot[] }>(`/api/mentor/students/${login}/files/history?${q({ project, path })}`);
   log = (login: string) => this.get<{ lines: string[] }>(`/api/mentor/students/${login}/log?lines=5000`);
+  exportUrl = (login: string) => `${this.api.base}/api/mentor/students/${login}/export`;
+  /** Deletes what was recorded about a student. `confirm`: their login, as the mentor typed it. */
+  forget = async (login: string, confirm: string): Promise<void> => {
+    const r = await fetch(`${this.api.base}/api/mentor/students/${login}/activity`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm }),
+    });
+    if (r.ok) return;
+    const data = (await r.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? r.statusText);
+  };
   lessons = (course: string) => this.get<{ course: { id: string; title: string }; lessons: LessonAcross[] }>(`/api/mentor/lessons?${q({ course })}`);
   liveUrl = (login?: string) => this.api.wsUrl(`/api/mentor/live${login ? `?login=${login}` : ''}`);
 }

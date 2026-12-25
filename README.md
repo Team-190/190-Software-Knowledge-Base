@@ -18,7 +18,7 @@ Content lives under `docs/`, organized into sections that build on each other:
   logging, and GompeiLib
 * **Controls** — open loop, closed loop, motion profiling, motors/commutation, and hardware
   communication protocols
-* **Networking** — IP addressing, ports/transport, DNS, FRC network topology, NetworkTables
+* **Networking** — IP addressing, ports/transport, DNS, the robot's network and debugging it
 * **Vision & Localization** — odometry, cameras, vision processing, coordinate frames, pose
   estimation, sensor fusion, latency
 * **Software Engineering Practices** — git standards, code quality, team development,

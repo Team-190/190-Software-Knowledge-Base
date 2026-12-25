@@ -7,9 +7,14 @@ or more values, known as operands. You've already seen operators used to build
 expressions, such as `+` and `>`, but Java has several different categories of
 operators, each with their own purpose.
 
-<img
-src={useBaseUrl("img/images/javafundamentals/telephone-operator.gif")}
-alt="telephone-operator"
+<video
+src={useBaseUrl("img/images/javafundamentals/telephone-operator.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A telephone operator at a switchboard'}
+style={{maxWidth: "100%"}}
 />
 
 ## Arithmetic Operators

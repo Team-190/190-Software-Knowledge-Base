@@ -8,9 +8,14 @@ In any program, the computer will be manipulating data, that is the point of a p
     
 Before we can talk about types of data, we need to talk about how data is stored. Computers store information in individual small segments called bits. Bits are units of information that store either a 0 or a 1. All information on a computer is made up of 0s and 1s strung together in meaningful ways. These 0s and 1s are represented by electrical signals. In a wire, a 0 represents no electricity flowing through the wire, while a 1 represents electricity flowing through the wire.
     
-<img
-    src={useBaseUrl("img/images/javafundamentals/chris-evans-blames-electricity.gif")}
-    alt="y2k2"
+<video
+src={useBaseUrl("img/images/javafundamentals/chris-evans-blames-electricity.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'Captain America looks at a control panel and says it seems to run on some form of electricity'}
+style={{maxWidth: "100%"}}
 />
 
 While a single bit is useful, computers almost never work with just one bit at a time. Instead, bits are grouped together into larger chunks called **bytes**. A byte is made up of 8 bits. Since each bit can be either a 0 or a 1, a byte can store 256 different combinations of values.

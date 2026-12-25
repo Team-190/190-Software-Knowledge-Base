@@ -5,9 +5,14 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 In Java, a variable is a named memory location where you can hold data
 that can change (vary) as the program runs. Think of it like a container or box for storing info.
 
-<img
-src={useBaseUrl("img/images/javafundamentals/too-many-variables.gif")}
-alt="too-many-variables"
+<video
+src={useBaseUrl("img/images/javafundamentals/too-many-variables.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A man saying there are way too many variables'}
+style={{maxWidth: "100%"}}
 />
 
 ## Memory and Categorization

@@ -7,9 +7,14 @@ back to back. A `LinkedList` takes a completely different approach: instead of o
 block of memory, it stores each element in its own small object, called a **node**,
 and each node holds a reference (a "link") to the next node in the list.
 
-<img
-src={useBaseUrl("img/images/javadatastructures/dog-conga-line.gif")}
-alt="dog-conga-line"
+<video
+src={useBaseUrl("img/images/javadatastructures/dog-conga-line.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A line of small dogs walking on their hind legs behind each other'}
+style={{maxWidth: "100%"}}
 />
 
 Think of it like a conga line: each node only knows about the node directly behind

@@ -397,7 +397,6 @@ export class Session extends EventEmitter {
         while (this.busy) await sleep(1000);
         const hadSim = this.simRunning;
         await this.stopSim().catch(() => undefined);
-        if (hadSim) this.emitEvent({ type: 'status', state: 'sim-stopped' });
         await this.launch();
         this.emitEvent({ type: 'sandbox', event: 'restarted' });
         this.sandboxLog(`VS Code restarted on the new sandbox image${hadSim ? ' (the simulation was stopped)' : ''}`);
@@ -668,24 +667,25 @@ export class Session extends EventEmitter {
     return built;
   }
 
+  /** Stops the simulation, and tells the IDE. Cleared first, so its process ending isn't announced again. */
   async stopSim(): Promise<void> {
-    if (!this.sim) return;
-    this.stoppedSims.add(this.sim);
+    const p = this.sim;
+    if (!p) return;
+    this.stoppedSims.add(p);
+    this.sim = undefined;
+    this.simRunning = false;
     if (this.local) {
       try {
-        process.kill(-this.sim.pid!, 'SIGTERM');
+        process.kill(-p.pid!, 'SIGTERM');
       } catch {
         // already exited
       }
-      this.sim = undefined;
-      this.simRunning = false;
-      return;
+    } else {
+      // Killing `docker exec` doesn't kill the process inside the container; stop the JVMs directly.
+      await run('docker', ['exec', this.name, 'pkill', '-f', this.runtime.mainClass]);
+      p.kill();
     }
-    // Killing `docker exec` doesn't kill the process inside the container; stop the JVMs directly.
-    await run('docker', ['exec', this.name, 'pkill', '-f', this.runtime.mainClass]);
-    this.sim.kill();
-    this.sim = undefined;
-    this.simRunning = false;
+    this.emitEvent({ type: 'status', state: 'sim-stopped' });
   }
 
   /** Stops the sandbox. `reason` goes in the student's log ("idle 15 min", ...). */

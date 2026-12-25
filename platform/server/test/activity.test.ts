@@ -98,4 +98,30 @@ describe('activity store', () => {
     expect(await store.all('bob')).toEqual([]);
     expect(await store.snapshotFiles('alice', 'horse')).toEqual([]);
   });
+
+  it('exports everything about one student as JSON, and deletes only them', async () => {
+    const store = new ActivityStore(tmp, { maxBytes: 300 });
+    for (const type of ['build', 'check', 'edit', 'sim-start']) store.record('alice', { src: 'server', type, project: 'horse' });
+    store.record('bob', { src: 'server', type: 'build', project: 'horse' });
+    store.snapshot('alice', 'horse', 'Robot.java', 'class Robot { /* é ✓ */ }');
+    store.snapshot('bob', 'horse', 'Robot.java', 'secret-of-bob');
+    await store.flush();
+    expect(fs.existsSync(path.join(tmp, 'events', 'alice.jsonl.1'))).toBe(true); // rolled over: both halves count
+
+    let text = '';
+    for await (const part of store.exportJson('alice', { log: ['line'] })) text += part;
+    const out = JSON.parse(text);
+    expect(out).toMatchObject({ login: 'alice', log: ['line'], snapshots: { horse: [{ path: 'Robot.java', content: 'class Robot { /* é ✓ */ }' }] } });
+    expect(out.events).toHaveLength(4);
+    expect(text).not.toContain('bob');
+
+    await store.remove('Alice');
+    expect(await store.logins()).toEqual(['bob']);
+    expect(await store.all('alice')).toEqual([]);
+    expect(await store.snapshotProjects('alice')).toEqual([]);
+    expect(await store.snapshotHistory('bob', 'horse', 'Robot.java')).toHaveLength(1);
+    // The same file again is stored again: nothing remembers the deleted copy.
+    expect(store.snapshot('alice', 'horse', 'Robot.java', 'class Robot { /* é ✓ */ }')).toBe(true);
+    await store.flush();
+  });
 });

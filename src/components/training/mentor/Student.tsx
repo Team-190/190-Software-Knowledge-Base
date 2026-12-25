@@ -124,7 +124,61 @@ export default function Student({ mentor, login, tab, onTab }: { mentor: MentorA
       {current === 'timeline' && <Timeline mentor={mentor} login={login} live={liveEvents} />}
       {current === 'files' && <Files mentor={mentor} login={login} projects={data.snapshotProjects} />}
       {current === 'log' && <ServerLog mentor={mentor} login={login} />}
+      <RecordedData mentor={mentor} login={login} onDeleted={() => void load()} />
     </>
+  );
+}
+
+/** A copy of what's recorded about this student, or deleting it (for a student who leaves, or a parent who asks). */
+function RecordedData({ mentor, login, onDeleted }: { mentor: MentorApi; login: string; onDeleted: () => void }): JSX.Element {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+  const remove = () => {
+    setBusy(true);
+    setMessage(undefined);
+    mentor
+      .forget(login, typed)
+      .then(
+        () => {
+          setTyped('');
+          setMessage({ ok: true, text: 'Deleted.' });
+          onDeleted();
+        },
+        (e: Error) => setMessage({ ok: false, text: `Couldn't delete it: ${e.message}` }),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <details className={styles.section}>
+      <summary>Recorded data</summary>
+      <p>
+        <a className={styles.smallButton} href={mentor.exportUrl(login)} download>
+          <i className="codicon codicon-cloud-download" /> Download everything recorded
+        </a>
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          remove();
+        }}>
+        <p>
+          <label>
+            To delete it for good, type <strong>{login}</strong>:{' '}
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
+          </label>{' '}
+          <button type="submit" className={styles.smallButton} disabled={busy || typed.trim().toLowerCase() !== login.toLowerCase()}>
+            {busy ? 'Deleting…' : 'Delete recorded activity'}
+          </button>
+        </p>
+        <p className={styles.muted}>Deletes their activity, typing replay and server log. Their code and lesson progress stay in their GitHub repo. If they use the IDE again, recording starts again.</p>
+      </form>
+      {message && (
+        <p role="status" className={message.ok ? undefined : styles.bad}>
+          {message.text}
+        </p>
+      )}
+    </details>
   );
 }
 

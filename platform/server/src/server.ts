@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
@@ -1232,6 +1233,32 @@ export async function buildServer({ config, github, runner, setup, localToken, s
     const { login } = LoginParams.parse(req.params);
     const { lines } = z.object({ lines: z.coerce.number().int().min(1).max(20_000).default(2000) }).parse(req.query);
     return { lines: await studentLogs.read(login, lines) };
+  });
+
+  /** Everything recorded about a student, as a JSON download. */
+  app.get('/api/mentor/students/:login/export', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const log = await studentLogs.read(login, Infinity);
+    return reply
+      .type('application/json; charset=utf-8')
+      .header('content-disposition', `attachment; filename="activity-${login}.json"`)
+      .send(Readable.from(activity.exportJson(login, { log })));
+  });
+
+  /**
+   * Deletes a student's recorded activity, typing snapshots and log. Their code and
+   * their lesson progress are in their repo and stay. `confirm`: their login, typed by the mentor.
+   */
+  app.delete('/api/mentor/students/:login/activity', async (req, reply) => {
+    if (!(await requireMentor(req, reply))) return;
+    const { login } = LoginParams.parse(req.params);
+    const { confirm } = z.object({ confirm: z.string().max(100).optional() }).parse(req.body ?? {});
+    if (confirm?.trim().toLowerCase() !== login) return reply.code(400).send({ error: `Type ${login} to confirm.` });
+    await activity.remove(login);
+    await studentLogs.remove(login);
+    app.log.info({ event: 'activity-deleted', login, by: req.user?.login }, `${req.user?.login} deleted ${login}'s activity`);
+    return { ok: true };
   });
 
   /** "Where do students get stuck": every lesson of a course across every student who isn't a mentor. */

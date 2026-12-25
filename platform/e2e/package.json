@@ -1,0 +1,17 @@
+{
+  "name": "frc190-training-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The whole student journey in a real browser: sign in, lesson, VS Code, check, simulate, mentor page.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "./setup.sh",
+    "test": "node --test --test-timeout=1500000 journey.test.ts"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}

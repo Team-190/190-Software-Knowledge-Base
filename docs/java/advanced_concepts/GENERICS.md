@@ -7,9 +7,14 @@ time you wrote something like `ArrayList<Integer>`. Generics allow a class or me
 to operate on a type that is specified later, when the class or method is actually
 used, instead of being locked into one specific type.
 
-<img
-src={useBaseUrl("img/images/javaadvanced/mad-libs.gif")}
-alt="mad-libs"
+<video
+src={useBaseUrl("img/images/javaadvanced/mad-libs.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A news anchor beside a filled-in Mad Libs page'}
+style={{maxWidth: "100%"}}
 />
 
 Think of a generic class like a Mad Libs template: the structure is written once,

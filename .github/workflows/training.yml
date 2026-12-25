@@ -31,6 +31,7 @@ jobs:
       server: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.server == 'true' }}
       runner: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.runner == 'true' }}
       apps: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.apps == 'true' }}
+      journey: ${{ steps.all.outputs.all == 'true' || steps.f.outputs.journey == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - id: all
@@ -56,6 +57,18 @@ jobs:
               - 'training/**'
               - 'platform/runner-image/**'
               - 'platform/vscode-extension/**'
+            # Everything the student journey test runs: the server, the IDE and mentor pages, the lessons.
+            journey:
+              - *workflow
+              - 'platform/e2e/**'
+              - 'platform/server/**'
+              - 'platform/vscode-extension/**'
+              - 'platform/runner-image/gradle/**'
+              - 'training/**'
+              - 'src/**'
+              - 'docs/training/**'
+              - docusaurus.config.ts
+              - package-lock.json
             apps:
               - *workflow
               - 'platform/desktop/**'
@@ -104,6 +117,7 @@ jobs:
       # Lesson pages are generated: fail if a lessons.yml is invalid (no steps, a missing visual,
       # an API reference that no longer exists after a version bump) or a page is stale.
       - run: npm run training -- pages --check
+      - run: npm run typecheck
       - run: npm test
       # The Java compiler for runnable snippets takes minutes to build, and only changes with its pin.
       - uses: actions/cache@v4
@@ -151,6 +165,65 @@ jobs:
       - name: Package the VS Code extension
         working-directory: platform/vscode-extension
         run: npm ci --no-audit --no-fund && npm run package
+
+  journey:
+    # One student's whole journey in a real browser (platform/e2e): sign in, lesson, VS Code, a check
+    # that fails and then passes, the simulator, and a mentor's view of it. The server image isn't
+    # published unless it passes: servers install a new one within minutes.
+    name: Student journey (browser)
+    needs: [changes]
+    if: needs.changes.outputs.journey == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          token: ${{ secrets.TRAINING_TEMPLATES_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            platform/server/package-lock.json
+            platform/e2e/package-lock.json
+            platform/vscode-extension/package-lock.json
+      - id: tc
+        run: echo "java=$(node -p "require('./training/templates/toolchain.json').wpilib.java")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.tc.outputs.java }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-journey-${{ hashFiles('training/templates/toolchain.json', 'training/templates/shared/**', 'training/templates/lib/gradle/**') }}
+          restore-keys: |
+            gradle-journey-
+            gradle-apidocs-
+      - uses: actions/cache@v4
+        with:
+          path: platform/e2e/.cache/downloads
+          key: journey-vscode-${{ hashFiles('training/toolchain.json') }}
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund & a=$!
+          npm ci --no-audit --no-fund --prefix platform/server & b=$!
+          npm ci --no-audit --no-fund --prefix platform/e2e & c=$!
+          wait $a && wait $b && wait $c
+      - run: platform/e2e/setup.sh
+      # Chrome is on GitHub's runner image.
+      - run: npm test --prefix platform/e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: journey-logs
+          path: platform/e2e/.cache/logs/
+          include-hidden-files: true
+          retention-days: 7
 
   publish-templates:
     name: Publish the student template
@@ -286,7 +359,7 @@ jobs:
   server-image:
     # Windows runs the server from this image (Linux can still build it locally with `up --build`).
     name: Build server image
-    needs: [changes, server]
+    needs: [changes, server, journey]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.server == 'true' }}
     runs-on: ubuntu-latest
     permissions:

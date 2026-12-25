@@ -441,6 +441,29 @@ describe("the mentors' page", () => {
     expect((await app.inject({ url: '/api/mentor/overview', cookies: cookieFor('mentor-sam', 9, true) })).statusCode).toBe(200);
   });
 
+  it("exports and deletes one student's activity, for mentors who type the login", async () => {
+    const mentor = cookieFor('mentor-sam', 9, true);
+    for (const login of ['alice', 'bob']) await app.inject({ method: 'POST', url: '/api/workspaces/xrp/open', cookies: cookieFor(login, 1) });
+    const logins = async () => (await app.inject({ url: '/api/mentor/overview', cookies: mentor })).json().students.map((s: { login: string }) => s.login);
+    expect(await logins()).toEqual(expect.arrayContaining(['alice', 'bob']));
+
+    const url = '/api/mentor/students/alice';
+    expect((await app.inject({ url: `${url}/export`, cookies: cookieFor('alice', 1) })).statusCode).toBe(403);
+    const copy = await app.inject({ url: `${url}/export`, cookies: mentor });
+    expect(copy.headers['content-disposition']).toContain('activity-alice.json');
+    expect(copy.json().events.length).toBeGreaterThan(0);
+
+    const remove = (cookies: Record<string, string>, confirm?: string) => app.inject({ method: 'DELETE', url: `${url}/activity`, cookies, payload: { confirm } });
+    expect((await remove(cookieFor('alice', 1), 'alice')).statusCode).toBe(403);
+    expect((await remove(mentor)).statusCode).toBe(400);
+    expect((await remove(mentor, 'bob')).statusCode).toBe(400);
+    expect((await app.inject({ url: `${url}/events`, cookies: mentor })).json().events.length).toBeGreaterThan(0);
+    expect((await remove(mentor, 'Alice')).json()).toEqual({ ok: true });
+    expect((await app.inject({ url: `${url}/events`, cookies: mentor })).json().events).toEqual([]);
+    expect((await app.inject({ url: `${url}/log`, cookies: mentor })).json().lines).toEqual([]);
+    expect((await app.inject({ url: '/api/mentor/students/bob/events', cookies: mentor })).json().events.length).toBeGreaterThan(0);
+  });
+
   it("records what a student does in the IDE and VS Code, and shows it to mentors", async () => {
     await app.ready();
     const cookies = cookieFor('alice', 1);

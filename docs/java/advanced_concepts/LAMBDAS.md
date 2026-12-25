@@ -7,9 +7,14 @@ value; essentially, a shorthand way of writing a method without needing to forma
 declare a class and method for it. Lambdas make code that passes behavior around
 (like a small calculation or a callback) much more concise.
 
-<img
-src={useBaseUrl("img/images/javaadvanced/excel-shortcut.gif")}
-alt="excel-shortcut"
+<video
+src={useBaseUrl("img/images/javaadvanced/excel-shortcut.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'Excel keyboard shortcuts formatting a table'}
+style={{maxWidth: "100%"}}
 />
 
 ## Functional Interfaces

@@ -268,7 +268,7 @@ export function NoNameWarning(): JSX.Element {
 }
 
 /**
- * Students are told, where they sign in and on the Welcome page, that mentors see what they do in
+ * Students are told, where they sign in, while a project opens and on the Welcome page, that mentors see what they do in
  * the IDE (the mentors' page, /mentor: clicks, edits, builds, checks, time on each lesson).
  */
 export function TrackingNotice(): JSX.Element {

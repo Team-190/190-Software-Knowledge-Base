@@ -6,9 +6,14 @@ A loop lets a program repeat a block of code multiple times, without having to
 manually write that code over and over. Java provides a few different kinds of loops,
 each suited to slightly different situations.
 
-<img
-src={useBaseUrl("img/images/javacontrolflow/hamster-wheel.gif")}
-alt="hamster-wheel"
+<video
+src={useBaseUrl("img/images/javacontrolflow/hamster-wheel.mp4")}
+autoPlay
+loop
+muted
+playsInline
+aria-label={'A hamster wheel'}
+style={{maxWidth: "100%"}}
 />
 
 ## The for Loop

@@ -295,6 +295,11 @@ data and the sandboxes are removed and every project is cloned again in the back
 time. A working copy whose rescue push fails (offline) is **kept** as it is, logged, and listed at
 `GET /api/mentor/environment-reset`. Logs and activity are kept.
 
+### One student's recorded data
+
+On the mentors' page, a student's **Recorded data** section downloads everything recorded about them
+as JSON, or deletes it for good (type their login). Their code and lesson progress stay in their repo.
+
 ### Updating WPILib or GompeiLib
 
 In training-templates: `toolchain.json` has the WPILib and vendordep versions; `lib/` is GompeiLib
@@ -357,6 +362,21 @@ Open http://localhost:3000/ide and click **Sign in**: dev mode logs you in as `s
 `http://localhost:8787/auth/dev-login?login=<name>` (names starting with `mentor` are mentors).
 `RUNNER_MODE=local` runs Gradle directly on your machine **without a sandbox**. It refuses to start
 with an `https` API_ORIGIN.
+
+### The student journey test
+
+`platform/e2e` runs one student's whole journey in headless Chrome against the real server and the
+built site: sign in, open Horse's first lesson, fail its check, write the code in VS Code, pass,
+simulate, then a mentor sees it, downloads it and deletes it. It uses dev mode (no GitHub, no Docker),
+on ports 18787 and 13000. About a minute, once the setup is done:
+
+```bash
+(cd platform/server && npm ci) && cd platform/e2e && npm ci
+./setup.sh        # VS Code, lesson snapshots, the site; after a change, only its part: ./setup.sh site
+npm test          # CHROME_PATH=... if google-chrome isn't on PATH; logs and screenshots: .cache/logs
+```
+
+CI runs it on PRs and main (job "Student journey"). The server image isn't published unless it passes.
 
 ## How student work is kept safe
 
