@@ -214,6 +214,7 @@ jobs:
           npm ci --no-audit --no-fund --prefix platform/server & b=$!
           npm ci --no-audit --no-fund --prefix platform/e2e & c=$!
           wait $a && wait $b && wait $c
+      - run: npx tsc -p platform/e2e
       - run: platform/e2e/setup.sh
       # Chrome is on GitHub's runner image.
       - run: npm test --prefix platform/e2e

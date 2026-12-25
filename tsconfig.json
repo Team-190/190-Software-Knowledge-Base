@@ -7,5 +7,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": [".docusaurus", "build", "static", "platform/pathplanner-web", "platform/elastic-web", "platform/advantagescope-lite"]
+  // platform/ has its own packages and checks: CI's site jobs don't install them.
+  "exclude": [".docusaurus", "build", "static", "platform"]
 }

@@ -187,6 +187,9 @@ jobs:
       # them must not go out. (Its snippets check stays there: it takes minutes.)
       - name: Check the site before it goes out
         run: |
+          # pages --check reads the API index where the build writes it; the cache restores only static/.
+          mkdir -p training/templates/.generated/apidocs
+          cp static/apidocs/index.json training/templates/.generated/apidocs/
           npm run typecheck
           npm test
           npm run training -- pages --check
